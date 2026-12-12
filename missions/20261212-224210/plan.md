@@ -8,8 +8,8 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 
 | ID | Dio | Min | Zavisi od | Tvrdnje |
 |---|---|---|---|---|
-| F001 | Kostur Next.js projekta [CLARIFIED] | 30 | — | AS-169 |
-| F002 | shadcn/ui i narandžasto-tamna tema [CLARIFIED] | 30 | F001 | AS-020 |
+| F001 | Kostur Next.js projekta [CLARIFIED] [COMPLETE] | 30 | — | AS-169 |
+| F002 | shadcn/ui i narandžasto-tamna tema [CLARIFIED] [COMPLETE] | 30 | F001 | AS-020 |
 | F003 | Vitest, pokrivenost i Playwright [CLARIFIED] | 30 | F001 | AS-165 |
 | F004 | Supabase klijenti i proxy za sesiju [CLARIFIED] | 30 | F001 | AS-036 |
 | F005 | Višejezičnost (next-intl) — srpski podrazumijevano [CLARIFIED] | 30 | F001 | AS-162, AS-002 |
