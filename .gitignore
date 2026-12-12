@@ -35,3 +35,11 @@ __pycache__/
 
 # NOTE: do NOT ignore `missions/` in general — mission state IS the project's
 # documentation. Only the verify/ subdirectory is excluded.
+
+# --- NEXT.JS / TESTING ---
+next-env.d.ts
+.vercel
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo

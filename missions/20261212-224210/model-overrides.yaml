@@ -1,0 +1,5 @@
+# Provjereno 2026-12-13: aktuelna Claude 5 porodica (Opus 5.5 = claude-opus-5-5, Sonnet 5.5 = claude-sonnet-5-5).
+# Agent fajlovi imaju zastarjele ID-jeve (claude-sonnet-4-6 / claude-opus-4-8); orkestrator prosljeđuje alias.
+worker: sonnet
+scrutiny-validator: opus
+ux-validator: opus
