@@ -1,0 +1,5 @@
+# Minimalna konfiguracija Supabase CLI-ja; projekat je udaljeni (hostovani).
+project_id = "qr-order-easy"
+
+[db]
+major_version = 17
