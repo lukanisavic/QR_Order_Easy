@@ -218,3 +218,27 @@ AS-167: Greške na serveru i u browseru se bilježe u Sentry.
 AS-168: Aplikacija je objavljena na Vercel adresi i automatski se ponovo objavljuje nakon izmjene na glavnoj grani.
 AS-169: Build, lint i provjera tipova prolaze bez grešaka.
 AS-170: Slike u ugrađenoj galeriji kategorija su slobodne za komercijalnu upotrebu, a izvor svake slike je zapisan.
+
+## O. Dodato nakon odobrenja — funkcionalne odluke korisnika (2026-12-13)
+
+_Izvor: clarifications/FUNKCIONALNE-ODLUKE.md. Postojeće tvrdnje nisu mijenjane._
+
+AS-171: Gost vidi porudžbine sa svog uređaja iz posljednja 4 sata; starije porudžbine mu se ne prikazuju.
+AS-172: Nakon poziva konobara, gost može ponovo pozvati konobara tek nakon 1 minute; do tada dugme pokazuje da je konobar pozvan.
+AS-173: Nakon zahtjeva za plaćanje, gost može ponovo poslati zahtjev za plaćanje tek nakon 1 minute.
+AS-174: Gost može uz porudžbinu dodati jednu opštu napomenu za cijelu porudžbinu, dužine do 200 znakova.
+AS-175: Opšta napomena porudžbine se prikazuje osoblju uz tu porudžbinu.
+AS-176: Gost ne može postaviti količinu jedne stavke veću od 20.
+AS-177: Svaka porudžbina dobija redni broj koji svaki dan kreće od 1, posebno za svaki lokal.
+AS-178: Gost i osoblje vide redni broj porudžbine u obliku „#12“.
+AS-179: Poziv konobara i zahtjev za plaćanje puštaju drugačiji zvuk od zvuka nove porudžbine.
+AS-180: Zahtjev za plaćanje u panelu osoblja prikazuje ukupan iznos posluženih porudžbina tog stola od trenutka kada je sto posljednji put postao slobodan.
+AS-181: Potvrda brisanja kategorije navodi broj proizvoda koji će biti obrisani, a nakon potvrde brišu se i ti proizvodi.
+AS-182: Sto koji ima neposluženu i neodbijenu porudžbinu ne može biti obrisan; vlasnik vidi poruku zašto.
+AS-183: Vlasnik odjednom može dodati najviše 50 stolova; veći broj se odbija sa porukom.
+AS-184: PDF za štampu ima 4 QR kartice po A4 strani.
+AS-185: Kada lokal ima postavljen logo, svaka kartica u PDF-u prikazuje logo lokala.
+AS-186: Vlasnik za najprodavanije proizvode bira period: danas, posljednjih 7 dana, ovaj mjesec ili prošli mjesec.
+AS-187: Kada superadmin označi lokal kao „Aktivan (plaćen)“, upisuje datum „plaćeno do“ koji se prikazuje na kartici lokala.
+AS-188: Lokal čiji datum „plaćeno do“ ističe u narednih 7 dana pojavljuje se u superadmin listi lokala koji ističu.
+AS-189: Kontakt forma ima polja: ime, naziv lokala, telefon ili email, i poruka.

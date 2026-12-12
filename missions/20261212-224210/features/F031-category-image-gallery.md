@@ -19,3 +19,38 @@ public/galerija/*, public/galerija/IZVORI.md, src/components/panel/gallery-picke
 
 ## Notes for clarification
 - MCP at run: none
+
+---
+
+## Clarified implementation (from clarifications/F031-clarification.md)
+
+- Način: TypeScript skripta u scripts/ (tsx) ili statični fajlovi prema nacrtu
+- Ponovljivost: Idempotentno: ponovno pokretanje ne pravi duplikate
+- Tajni podaci: Iz .env, nikad u kodu
+- Greške: Jasna poruka i izlaz sa kodom 1, bez djelimičnih podataka
+- Izvor sadržaja: Prema nacrtu i funkcionalnim odlukama
+- Prazno stanje: N/A
+- Provjera: zod/tipovi nad ulaznim podacima
+- Brzina: Nije bitna
+- Pristup: Pokreće orkestrator/radnik; koristi admin klijent
+- Šta se dira: scripts/ ili public/ prema nacrtu
+
+### Follow-up decisions
+- Ispis: Ispisuje sažetak bez tajnih vrijednosti
+- Imenovanje: Kod engleski, rute/tekstovi srpski (Conventions)
+- Testabilnost: Logika izdvojena u src/lib čiste funkcije
+- Pristupačnost: Osnovno: labeli na poljima, fokus vidljiv (WCAG nije prioritet, R1-15)
+- Commit: Jedan commit `F<NNN>: <naslov>` na kraju
+- Slike sa Unsplash ili Pexels (licenca dozvoljava komercijalnu upotrebu bez navođenja), 800px WebP, ~16 kategorija.
+- public/galerija/IZVORI.md: fajl, autor, link, licenca.
+- Funkcionalne odluke korisnika koje se tiču ovog dijela: clarifications/FUNKCIONALNE-ODLUKE.md (obavezno pročitati).
+
+## Definition of done
+
+- **Primary success test:** Skripta se izvrši i rezultat je vidljiv u bazi/aplikaciji — pokriva:
+  - AS-068: Vlasnik može izabrati sliku kategorije iz ugrađene galerije slika.
+  - AS-170: Slike u ugrađenoj galeriji kategorija su slobodne za komercijalnu upotrebu, a izvor svake slike je zapisan.
+- **Failure test:** Test za svaku granu greške (neispravan unos, zabranjen pristup, mreža)
+- **Manual verification:** Kratak scenario od 3 koraka u handoff-u, izvršen na lokalnom serveru
+- **Side-effect verification:** Test da drugi lokal/uloga nije pogođen i da nijedna druga tabela/stranica nije izmijenjena
+- **Evidence artifact:** Izlaz testova + pokrivenost (+ screenshot za ekrane) u handoff-u

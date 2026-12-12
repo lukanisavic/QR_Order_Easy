@@ -17,3 +17,38 @@ src/lib/sound/*, public/zvuk/*
 
 ## Notes for clarification
 - MCP at run: none
+
+---
+
+## Clarified implementation (from clarifications/F054-clarification.md)
+
+- Način: Server komponenta za čitanje + Server Actions za izmjene (zod + provjera uloge), klijentske komponente samo za interakciju
+- Oblik podataka: Tipovi iz database.types.ts; podaci se uzimaju samo za trenutni lokal
+- Gdje živi stanje: Lista u klijentskom stanju, inicijalno sa servera, ažurira se iz Realtime događaja; pri ponovnom spajanju ponovo učitava
+- Prikazana stanja: Učitavanje (skeleton), prazno, greška, uspjeh (toast)
+- Greške: Poruka na jeziku korisnika uz polje/toast; neočekivano u Sentry
+- Prazno stanje: Kratka poruka + dugme za prvu akciju
+- Provjera unosa: zod šema dijeljena između forme i servera
+- Brzina: Događaj vidljiv < 2 s (AS-122/132)
+- Pristup: Prema ugovoru: provjera uloge i venue_id na serveru + RLS
+- Ekrani (responsive): Mobilni (375 px), tablet i desktop
+
+### Follow-up decisions
+- Prekid veze: Oznaka „Veza prekinuta“ + automatsko ponovno spajanje i učitavanje
+- Imenovanje: Kod engleski, rute/tekstovi srpski (Conventions)
+- Testabilnost: Logika izdvojena u src/lib čiste funkcije
+- Pristupačnost: Osnovno: labeli na poljima, fokus vidljiv (WCAG nije prioritet, R1-15)
+- Commit: Jedan commit `F<NNN>: <naslov>` na kraju
+- Web Audio API; sopstveni kratki zvuk (generisan, bez licence) u public/zvuk/.
+- Browser zahtijeva klik: dugme „Uključi zvuk“, ikona precrtanog zvučnika dok zvuk nije aktiviran.
+- Funkcionalne odluke korisnika koje se tiču ovog dijela: clarifications/FUNKCIONALNE-ODLUKE.md (obavezno pročitati).
+
+## Definition of done
+
+- **Primary success test:** Integracioni/Playwright test sa dva konteksta (promjena stiže < 2 s) — pokriva:
+  - AS-125: Dolazak nove porudžbine pušta zvučni signal.
+  - AS-128: Panel ima dugme za aktiviranje zvuka i jasno pokazuje kada zvuk nije aktivan.
+- **Failure test:** Test za svaku granu greške (neispravan unos, zabranjen pristup, mreža)
+- **Manual verification:** Kratak scenario od 3 koraka u handoff-u, izvršen na lokalnom serveru
+- **Side-effect verification:** Test da drugi lokal/uloga nije pogođen i da nijedna druga tabela/stranica nije izmijenjena
+- **Evidence artifact:** Izlaz testova + pokrivenost (+ screenshot za ekrane) u handoff-u
