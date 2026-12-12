@@ -1,0 +1,37 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { useTransition } from "react";
+import { setLocale } from "@/i18n/actions";
+import { locales } from "@/i18n/config";
+import { Button } from "@/components/ui/button";
+
+export function LocaleSwitcher() {
+  const current = useLocale();
+  const t = useTranslations("LocaleSwitcher");
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+
+  return (
+    <div role="group" aria-label={t("label")} className="flex gap-2">
+      {locales.map((loc) => (
+        <Button
+          key={loc}
+          size="sm"
+          variant={loc === current ? "default" : "outline"}
+          aria-pressed={loc === current}
+          disabled={pending}
+          onClick={() =>
+            startTransition(async () => {
+              await setLocale(loc);
+              router.refresh();
+            })
+          }
+        >
+          {t(loc)}
+        </Button>
+      ))}
+    </div>
+  );
+}
