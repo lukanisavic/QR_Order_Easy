@@ -109,3 +109,44 @@ export async function deleteProduct(deps: ProductDeps, raw: unknown): Promise<Pr
   if (!r.data || r.data.length === 0) return { ok: false, error: "notFound" };
   return { ok: true };
 }
+
+const priceOnlySchema = z.object({
+  id: idSchema,
+  price: z.unknown().transform((v, ctx) => {
+    const n = parsePriceInput(v);
+    if (n === null) {
+      ctx.addIssue({ code: "custom", message: "priceInvalid" });
+      return z.NEVER;
+    }
+    return n;
+  }),
+});
+const hiddenSchema = z.object({ id: idSchema, hidden: z.boolean() });
+
+export type ProductPatchDeps = {
+  actor: () => Promise<ProductActor>;
+  patch: (venueId: string, id: string, patch: { price: number } | { is_hidden: boolean }) => Promise<{ data: { id: string }[] | null; error: unknown }>;
+};
+
+async function applyPatch(deps: ProductPatchDeps, id: string, patch: { price: number } | { is_hidden: boolean }): Promise<ProductResult> {
+  const actor = await deps.actor();
+  if (!actor) return { ok: false, error: "forbidden" };
+  const r = await deps.patch(actor.venueId, id, patch);
+  if (r.error) return { ok: false, error: "generic" };
+  if (!r.data || r.data.length === 0) return { ok: false, error: "notFound" };
+  return { ok: true };
+}
+
+/** Brza izmjena samo cijene (gost čita svježe iz baze pri sljedećem otvaranju). */
+export async function updateProductPrice(deps: ProductPatchDeps, raw: unknown): Promise<ProductResult> {
+  const p = priceOnlySchema.safeParse(raw);
+  if (!p.success) return { ok: false, error: productErrorKey(p.error.issues) };
+  return applyPatch(deps, p.data.id, { price: p.data.price });
+}
+
+/** Sakrij/prikaži proizvod gostu. */
+export async function setProductHidden(deps: ProductPatchDeps, raw: unknown): Promise<ProductResult> {
+  const p = hiddenSchema.safeParse(raw);
+  if (!p.success) return { ok: false, error: "invalidInput" };
+  return applyPatch(deps, p.data.id, { is_hidden: p.data.hidden });
+}

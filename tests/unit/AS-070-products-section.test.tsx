@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import sr from "../../messages/sr.json";
@@ -13,7 +13,7 @@ vi.mock("next-intl/server", () => ({
   getTranslations: async () => (key: string) => (sr.PanelProducts as unknown as Record<string, string>)[key],
 }));
 vi.mock("@/lib/auth/venue-access.server", () => ({ getVenueAccess: async () => m.access }));
-vi.mock("@/app/panel/proizvodi/actions", () => ({ createProductAction: vi.fn(), updateProductAction: vi.fn(), deleteProductAction: vi.fn() }));
+vi.mock("@/app/panel/proizvodi/actions", () => ({ createProductAction: vi.fn(), updateProductAction: vi.fn(), deleteProductAction: vi.fn(), setProductHiddenAction: vi.fn(), updateProductPriceAction: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     from: (table: string) => ({
@@ -37,9 +37,10 @@ const show = async () =>
     </NextIntlClientProvider>,
   );
 beforeEach(() => {
+  cleanup();
   m.access = { kind: "allowed", role: "owner", venueId: "v1" };
   m.cats = { data: [{ id: "c1", name: "Pića" }], error: null };
-  m.prods = { data: [{ id: "p1", category_id: "c1", name: "Kafa", description: null, price: "3.50" }], error: null };
+  m.prods = { data: [{ id: "p1", category_id: "c1", name: "Kafa", description: null, price: "3.50", is_hidden: true }], error: null };
   m.eqs = [];
 });
 
@@ -65,5 +66,13 @@ describe("ProductsSection", () => {
     m.prods = { data: null as never, error: null };
     await show();
     expect(screen.getByTestId("products-no-categories")).toBeInTheDocument();
+  });
+});
+
+describe("ProductsSection hidden flag", () => {
+  it("test_AS_074_section_passes_is_hidden_so_hidden_badge_and_show_button_render", async () => {
+    await show();
+    expect(screen.getByTestId("product-hidden-badge")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Prikaži proizvod Kafa" })).toBeInTheDocument();
   });
 });

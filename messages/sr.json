@@ -318,6 +318,18 @@
       "forbidden": "Nemate dozvolu za ovu radnju.",
       "notFound": "Proizvod ili kategorija više ne postoji.",
       "generic": "Došlo je do greške. Pokušajte ponovo."
-    }
+    },
+    "priceUpdated": "Cijena je promijenjena.",
+    "hiddenDone": "Proizvod je sakriven od gostiju.",
+    "shownDone": "Proizvod je ponovo vidljiv gostima.",
+    "hiddenBadge": "Sakriven",
+    "quickPrice": "Cijena",
+    "quickPriceEditAria": "Brza izmjena cijene za {name}",
+    "quickPriceAria": "Nova cijena za {name}",
+    "quickSaveAria": "Sačuvaj cijenu za {name}",
+    "hide": "Sakrij",
+    "hideAria": "Sakrij proizvod {name}",
+    "show": "Prikaži",
+    "showAria": "Prikaži proizvod {name}"
   }
 }

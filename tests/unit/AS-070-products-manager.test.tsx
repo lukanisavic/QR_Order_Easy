@@ -12,6 +12,8 @@ const acts = (): ProductActions => ({
   create: vi.fn().mockResolvedValue({ ok: true }),
   update: vi.fn().mockResolvedValue({ ok: true }),
   remove: vi.fn().mockResolvedValue({ ok: true }),
+  setPrice: vi.fn().mockResolvedValue({ ok: true }),
+  setHidden: vi.fn().mockResolvedValue({ ok: true }),
 });
 const C1 = "11111111-1111-4111-8111-111111111111";
 const C2 = "22222222-2222-4222-8222-222222222222";

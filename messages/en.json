@@ -318,6 +318,18 @@
       "forbidden": "You do not have permission for this action.",
       "notFound": "The product or category no longer exists.",
       "generic": "Something went wrong. Please try again."
-    }
+    },
+    "priceUpdated": "Price updated.",
+    "hiddenDone": "Product is hidden from guests.",
+    "shownDone": "Product is visible to guests again.",
+    "hiddenBadge": "Hidden",
+    "quickPrice": "Price",
+    "quickPriceEditAria": "Quick price edit for {name}",
+    "quickPriceAria": "New price for {name}",
+    "quickSaveAria": "Save price for {name}",
+    "hide": "Hide",
+    "hideAria": "Hide product {name}",
+    "show": "Show",
+    "showAria": "Show product {name}"
   }
 }

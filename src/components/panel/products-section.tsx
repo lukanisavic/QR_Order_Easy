@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { createProductAction, deleteProductAction, updateProductAction } from "@/app/panel/proizvodi/actions";
+import { createProductAction, deleteProductAction, setProductHiddenAction, updateProductAction, updateProductPriceAction } from "@/app/panel/proizvodi/actions";
 import { ProductsManager, type ProductCategory, type ProductItem } from "@/components/panel/products-manager";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
 import { createClient } from "@/lib/supabase/server";
@@ -12,7 +12,7 @@ export async function ProductsSection() {
   const supabase = await createClient();
   const [cats, prods] = await Promise.all([
     supabase.from("categories").select("id, name").eq("venue_id", access.venueId).order("position", { ascending: true }),
-    supabase.from("products").select("id, category_id, name, description, price").eq("venue_id", access.venueId).order("position", { ascending: true }),
+    supabase.from("products").select("id, category_id, name, description, price, is_hidden").eq("venue_id", access.venueId).order("position", { ascending: true }),
   ]);
   if (cats.error || prods.error) {
     return (
@@ -22,6 +22,6 @@ export async function ProductsSection() {
     );
   }
   const categories: ProductCategory[] = (cats.data ?? []).map((c) => ({ id: c.id, name: c.name }));
-  const products: ProductItem[] = (prods.data ?? []).map((p) => ({ id: p.id, categoryId: p.category_id, name: p.name, description: p.description, price: Number(p.price) }));
-  return <ProductsManager categories={categories} products={products} actions={{ create: createProductAction, update: updateProductAction, remove: deleteProductAction }} />;
+  const products: ProductItem[] = (prods.data ?? []).map((p) => ({ id: p.id, categoryId: p.category_id, name: p.name, description: p.description, price: Number(p.price), isHidden: p.is_hidden === true }));
+  return <ProductsManager categories={categories} products={products} actions={{ create: createProductAction, update: updateProductAction, remove: deleteProductAction, setPrice: updateProductPriceAction, setHidden: setProductHiddenAction }} />;
 }

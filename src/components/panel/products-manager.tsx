@@ -11,11 +11,13 @@ import { formatPrice } from "@/lib/format/price";
 import { fieldErrors, productFieldsSchema, type ProductErrorKey, type ProductResult } from "@/lib/menu/products";
 
 export type ProductCategory = { id: string; name: string };
-export type ProductItem = { id: string; categoryId: string; name: string; description: string | null; price: number };
+export type ProductItem = { id: string; categoryId: string; name: string; description: string | null; price: number; isHidden?: boolean };
 export type ProductActions = {
   create: (input: { name: string; description: string; price: string; categoryId: string }) => Promise<ProductResult>;
   update: (input: { id: string; name: string; description: string; price: string; categoryId: string }) => Promise<ProductResult>;
   remove: (input: { id: string }) => Promise<ProductResult>;
+  setPrice: (input: { id: string; price: string }) => Promise<ProductResult>;
+  setHidden: (input: { id: string; hidden: boolean }) => Promise<ProductResult>;
 };
 
 type Editing = { mode: "create" } | { mode: "edit"; item: ProductItem };
@@ -85,6 +87,46 @@ export function ProductsManager({ categories, products, actions }: { categories:
     });
   };
 
+  const [quickId, setQuickId] = useState<string | null>(null);
+  const [quickPrice, setQuickPrice] = useState("");
+  const [quickError, setQuickError] = useState<ProductErrorKey | null>(null);
+
+  const saveQuickPrice = (item: ProductItem) => {
+    const f = fieldErrors({ name: item.name, description: null, price: quickPrice, categoryId: item.categoryId });
+    if (f.price) {
+      setQuickError(f.price);
+      return;
+    }
+    setQuickError(null);
+    start(async () => {
+      let r: ProductResult;
+      try {
+        r = await actions.setPrice({ id: item.id, price: quickPrice });
+      } catch {
+        r = { ok: false, error: "generic" };
+      }
+      if (r.ok) {
+        toast.success(t("priceUpdated"));
+        setQuickId(null);
+      } else if (r.error === "priceInvalid") setQuickError("priceInvalid");
+      else toast.error(t(`errors.${r.error}`));
+    });
+  };
+
+  const toggleHidden = (item: ProductItem) => {
+    const hidden = !item.isHidden;
+    start(async () => {
+      let r: ProductResult;
+      try {
+        r = await actions.setHidden({ id: item.id, hidden });
+      } catch {
+        r = { ok: false, error: "generic" };
+      }
+      if (r.ok) toast.success(t(hidden ? "hiddenDone" : "shownDone"));
+      else toast.error(t(`errors.${r.error}`));
+    });
+  };
+
   const err = (k: keyof Form) => (errors[k] ? t(`errors.${errors[k]}`) : null);
 
   return (
@@ -127,12 +169,62 @@ export function ProductsManager({ categories, products, actions }: { categories:
                         <span className="font-medium" data-testid="product-name">
                           {p.name}
                         </span>
+                        {p.isHidden ? (
+                          <span className="text-xs text-muted-foreground" data-testid="product-hidden-badge">
+                            {t("hiddenBadge")}
+                          </span>
+                        ) : null}
                         {p.description ? <span className="text-sm text-muted-foreground">{p.description}</span> : null}
                       </div>
-                      <span className="font-medium" data-testid="product-price">
-                        {formatPrice(p.price)}
-                      </span>
-                      <div className="flex gap-2">
+                      {quickId === p.id ? (
+                        <div className="flex flex-col gap-1">
+                          <div className="flex items-center gap-1">
+                            <Input
+                              aria-label={t("quickPriceAria", { name: p.name })}
+                              inputMode="decimal"
+                              className="w-24"
+                              value={quickPrice}
+                              onChange={(e) => setQuickPrice(e.target.value)}
+                              aria-invalid={quickError ? true : undefined}
+                              autoComplete="off"
+                            />
+                            <Button type="button" size="sm" disabled={pending} aria-label={t("quickSaveAria", { name: p.name })} onClick={() => saveQuickPrice(p)}>
+                              {t("save")}
+                            </Button>
+                            <Button type="button" size="sm" variant="outline" onClick={() => setQuickId(null)}>
+                              {t("cancel")}
+                            </Button>
+                          </div>
+                          {quickError ? (
+                            <p role="alert" className="text-sm text-destructive" data-testid="product-quick-price-error">
+                              {t(`errors.${quickError}`)}
+                            </p>
+                          ) : null}
+                        </div>
+                      ) : (
+                        <span className="font-medium" data-testid="product-price">
+                          {formatPrice(p.price)}
+                        </span>
+                      )}
+                      <div className="flex flex-wrap gap-2">
+                        {quickId === p.id ? null : (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            aria-label={t("quickPriceEditAria", { name: p.name })}
+                            onClick={() => {
+                              setQuickId(p.id);
+                              setQuickPrice(String(p.price).replace(".", ","));
+                              setQuickError(null);
+                            }}
+                          >
+                            {t("quickPrice")}
+                          </Button>
+                        )}
+                        <Button type="button" variant="outline" size="sm" disabled={pending} aria-label={t(p.isHidden ? "showAria" : "hideAria", { name: p.name })} onClick={() => toggleHidden(p)}>
+                          {t(p.isHidden ? "show" : "hide")}
+                        </Button>
                         <Button type="button" variant="outline" size="sm" aria-label={t("editAria", { name: p.name })} onClick={() => openEdit(p)}>
                           {t("edit")}
                         </Button>
