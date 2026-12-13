@@ -13,7 +13,7 @@ vi.mock("next-intl/server", () => ({
   getTranslations: async () => (key: string) => (sr.Pending as unknown as Record<string, string>)[key],
 }));
 vi.mock("@/lib/auth/venue-access.server", () => ({ getVenueAccess: async () => access.value }));
-vi.mock("@/app/(auth)/na-cekanju/actions", () => ({ logoutAction: vi.fn() }));
+vi.mock("@/lib/auth/logout", () => ({ logout: vi.fn() }));
 
 import NaCekanjuPage, { generateMetadata } from "@/app/(auth)/na-cekanju/page";
 
@@ -36,10 +36,9 @@ describe("F014 stranica /na-cekanju", () => {
     expect(screen.getByRole("heading")).toHaveTextContent("Zahtjev nije odobren");
     expect(screen.queryByText(/čeka odobrenje/)).toBeNull();
   });
-  it("test_AS_029_disabled_owner_sees_deactivated_message", async () => {
+  it("test_AS_029_disabled_owner_is_sent_to_deactivated_screen", async () => {
     access.value = { kind: "disabled" };
-    render(await NaCekanjuPage());
-    expect(screen.getByRole("heading")).toHaveTextContent("Lokal je deaktiviran");
+    await expect(NaCekanjuPage()).rejects.toThrow("REDIRECT:/iskljucen");
   });
   it("test_AS_029_anonymous_is_sent_to_login", async () => {
     access.value = { kind: "anonymous" };

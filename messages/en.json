@@ -39,6 +39,12 @@
     "disabledBody": "Panel access is currently disabled.",
     "logout": "Log out"
   },
+  "Disabled": {
+    "title": "Venue is switched off — contact us",
+    "body": "Panel access is switched off. Your venue data is kept intact. Contact us to switch the venue back on.",
+    "contact": "Contact",
+    "logout": "Log out"
+  },
   "Login": {
     "title": "Log in",
     "identifier": "Username or email",

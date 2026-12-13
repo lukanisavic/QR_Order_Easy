@@ -15,7 +15,7 @@ describe("F014 provjera statusa lokala", () => {
     expect(panelRedirectFor(a)).toBe("/na-cekanju");
   });
   it("test_AS_029_disabled_owner_cannot_enter_panel", () => {
-    expect(panelRedirectFor(resolveVenueAccess(owner, "disabled"))).toBe("/na-cekanju");
+    expect(panelRedirectFor(resolveVenueAccess(owner, "disabled"))).toBe("/iskljucen");
   });
   it("test_AS_029_staff_of_pending_venue_cannot_enter_panel", () => {
     const a = resolveVenueAccess({ role: "staff", venue_id: "v1" }, "pending");

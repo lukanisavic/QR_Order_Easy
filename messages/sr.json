@@ -39,6 +39,12 @@
     "disabledBody": "Pristup panelu je trenutno onemogućen.",
     "logout": "Odjavi se"
   },
+  "Disabled": {
+    "title": "Lokal je isključen — kontaktirajte nas",
+    "body": "Pristup panelu je isključen. Podaci vašeg lokala su sačuvani. Kontaktirajte nas da ponovo uključimo lokal.",
+    "contact": "Kontakt",
+    "logout": "Odjavi se"
+  },
   "Login": {
     "title": "Prijava",
     "identifier": "Korisničko ime ili email",

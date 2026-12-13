@@ -1,4 +1,4 @@
-import { PENDING_PATH, type VenueAccess } from "./venue-access";
+import { DISABLED_PATH, PENDING_PATH, type VenueAccess } from "./venue-access";
 
 export type Area = "admin" | "panel" | "osoblje";
 
@@ -14,8 +14,10 @@ export function homeFor(access: VenueAccess): string {
       return AREA_PATH.admin;
     case "allowed":
       return access.role === "staff" ? AREA_PATH.osoblje : AREA_PATH.panel;
+    case "disabled":
+      return DISABLED_PATH;
     default:
-      return PENDING_PATH; // pending | rejected | disabled
+      return PENDING_PATH; // pending | rejected
   }
 }
 

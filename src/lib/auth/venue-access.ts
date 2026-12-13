@@ -11,6 +11,7 @@ export type VenueAccess =
 
 export const PENDING_PATH = "/na-cekanju";
 export const PANEL_PATH = "/panel";
+export const DISABLED_PATH = "/iskljucen";
 
 /** Čista funkcija: iz profila i statusa lokala odlučuje šta korisnik smije. */
 export function resolveVenueAccess(
@@ -41,6 +42,8 @@ export function panelRedirectFor(access: VenueAccess): string | null {
     case "superadmin":
     case "allowed":
       return null;
+    case "disabled":
+      return DISABLED_PATH;
     default:
       return PENDING_PATH;
   }

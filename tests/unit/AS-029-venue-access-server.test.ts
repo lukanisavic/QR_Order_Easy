@@ -22,7 +22,7 @@ vi.mock("next/navigation", () => ({
 
 import { registerOwner } from "@/lib/auth/register-owner";
 import { getVenueAccess, requirePanelAccess } from "@/lib/auth/venue-access.server";
-import { logoutAction } from "@/app/(auth)/na-cekanju/actions";
+import { logout as logoutAction } from "@/lib/auth/logout";
 
 describe("F014 server provjera (mock klijent bez prijave)", () => {
   it("test_AS_029_anonymous_user_gets_anonymous_access", async () => {
@@ -35,10 +35,10 @@ describe("F014 server provjera (mock klijent bez prijave)", () => {
     state.client = { auth: { getUser: async () => ({ data: { user: { id: "x" } } }) }, from: () => q };
     expect((await getVenueAccess()).kind).toBe("no-profile");
   });
-  it("test_AS_029_logout_signs_out_and_redirects_home", async () => {
+  it("test_AS_029_logout_signs_out_and_redirects_to_login", async () => {
     const signOut = vi.fn(async () => ({}));
     state.client = { auth: { signOut } };
-    await expect(logoutAction()).rejects.toThrow("REDIRECT:/");
+    await expect(logoutAction()).rejects.toThrow("REDIRECT:/prijava");
     expect(signOut).toHaveBeenCalled();
   });
 });
