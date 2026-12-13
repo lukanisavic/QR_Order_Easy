@@ -1,0 +1,21 @@
+# F124: Sitna ojačanja M2 (FU-4) (M2 scrutiny 2. prolaz, FU-4)
+
+**Milestone:** M9 — Završna provjera i objava
+**Estimated worker time:** 30 minutes
+**Depends on:** F112
+**Follow-up of:** F016 (missions/20261212-224210/milestones/M2-scrutiny.md — drugi prolaz, FU-4)
+
+## Assertion IDs covered
+- AS-035
+- AS-161
+- AS-057
+
+## Follow-up scope (from M2-scrutiny.md, 2. prolaz)
+Implementirati preporuke FU-4 iz `missions/20261212-224210/milestones/M2-scrutiny.md` (pročitati follow-up sekciju i redove tabele za navedene tvrdnje u cjelosti).
+
+
+## Clarified implementation
+Naslijeđeno od F016 (features/F016-*.md, sekcija „Clarified implementation“, i clarifications/F016-clarification.md).
+
+## Definition of done
+Naslijeđeno od F016, plus: svaka tvrdnja koja je u M2-scrutiny.md (2. prolaz) bila FAIL sada ima test koji bi pao kada bi ponašanje bilo pokvareno, i taj test prolazi. lint, typecheck, test (≥90%), build prolaze. e2e koje dodaš/mijenjaš pokrenuto lokalno. GitHub Actions run na HEAD-u zelen za OBA joba (verify, e2e), provjereno preko API-ja.

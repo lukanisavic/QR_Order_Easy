@@ -1,105 +1,108 @@
-# M2 — Scrutiny report (Baza i autentikacija), first pass
+# M2 — Scrutiny report (Baza i autentikacija), second pass
 
-_Validator: scrutiny (adversarial, read-only). Date: 2026-12-13. HEAD: e7cc91b (F019)._
-_Features: F008–F019. Assertions: AS-024–AS-032, AS-034–AS-039, AS-045 (only "a rejected owner cannot enter the panel"), AS-057–AS-062, AS-081, AS-161, AS-162 (panel part), AS-163._
-_Method: 10 parallel reviewers (F008–F010 together, then one per feature). Each got only the assertion text and the file list. I also ran the full suite locally, re-ran it in a clean worktree with CI's environment (no secrets), and checked the GitHub Actions history through the public API._
+_Validator: scrutiny (adversarial, read-only). Date: 2026-12-13. HEAD: c4b296b (after F120)._
+_The first-pass report is in git history (`git show c4b296b:missions/20261212-224210/milestones/M2-scrutiny.md`)._
+_Features: F008–F019 plus follow-ups F113–F120. Method: 9 parallel reviewers (F113, F114, F115, F116, F117, F118, F119, F120, and one for role routing F015–F017). Each got only the assertion text and the file list, not the handoffs. The key reviewer claims were re-checked by hand against the code: FK masking, profiles_select, the rowCounts helper, and login.ts. The full suite was run locally against the hosted DB._
 
-## Verdict: FAIL — 1 milestone-level blocker, 10 failed assertions (all major), 2 inconclusive
+## Verdict: FAIL — 0 blockers, 2 assertions failed (major), 2 inconclusive (deferred to M5)
 
-Locally, lint, typecheck and `npm test` all exit 0 (216/216 tests, 95.82% lines). That result depends on `.env.local` holding the live Supabase secret key.
+Locally: lint exit 0, typecheck exit 0, `npm test` exit 0 (43 files, 277/277 tests, 0 skipped; lines 98.11%, branches 95.3%). The CI design is sound:
+- `tests/setup.ts` throws under `CI` + `CI_REAL_DB=1` when keys are missing.
+- `scripts/ci-supabase-env.sh` fails if a key is empty.
+- e2e specs use `test.skip(!SECRET && !CI)`.
+- `supabase start` applies all 7 migrations.
 
-**Blocker (milestone level): CI has been red on every commit since F008 (ec38fd2 … 94e4e16, 14 runs).** I reproduced the cause in a worktree without secrets:
-- 9 live-database suites use `describe.skipIf(!have)` but call `createClient(url, secret)` directly in the `describe` body. Vitest still runs that body while collecting tests, so the suite crashes with `supabaseKey is required` instead of skipping. These are AS-024-live, AS-029-server, AS-030-live, AS-034-live, AS-057, AS-058, AS-060, AS-062 and AS-081.
-- Even with those suites properly skipped, the coverage gate fails without a database: lines 89.81% and branches 87.21%, against a 90% threshold. `register-owner.ts` drops to 0% and `venue-access.server.ts` to 77%.
-- The e2e job fails as well. AS-024, AS-029, AS-034 and AS-162 call `createClient(URL, process.env.SUPABASE_SECRET_KEY!)` with no guard. `tests/e2e/AS-029.spec.ts:30` is also stale: it expects `/\/$/` after logout, but since F016 logout redirects to `/prijava`. Its cleanup is not in `finally`.
+So CI cannot go green with the DB tests silently skipped. I did not re-check the GitHub Actions runs myself (private repo, and I did not read `.env`). The run log says runs 49094762264 and later are green.
 
-As a result, no M2 database or auth behaviour is checked continuously. The M1 guarantee behind AS-169 (CI green) has regressed.
+All first-pass blockers and most majors are closed:
+- CI is green against a real DB.
+- `venue_is_live()` is part of the RLS policies.
+- The real `requireRole` gate is tested with real sessions, and the e2e checks pending, rejected and disabled users.
+- An e2e proves the password change (the new password works, the old one fails, other sessions are revoked).
+- Locale cookie attributes are asserted exactly, and the e2e covers all 3 roles.
+- Login always calls `signInWithPassword` exactly once.
 
-**Main security finding (major, affects AS-029, AS-039 and AS-045):** RLS (`supabase/migrations/20261213120000_rls_policies.sql`) never looks at `venues.status`. Pending, rejected and disabled owners and staff keep full read and write access through PostgREST using the public publishable key: menu, tables, orders, service requests, and the venue's name, logo and colour. The block exists only in the Next.js layouts.
+Two assertions still fail, for the reasons below.
 
 ## Per-assertion results
 
 | AS | Result | Severity | Reason |
 |---|---|---|---|
-| AS-024 | PASS | — | The form renders exactly username/email/password/venueName (`register-form.tsx:11-16`), and the action reads only those keys. The unit test checks the exact input-name list; the e2e checks there are 4 visible inputs. |
-| AS-025 | PASS | minor | Usernames are trimmed and lowercased, and the column is citext UNIQUE. A `23505` maps to `usernameTaken` after rollback. The live test covers uppercase duplicates and staff usernames. Untested: the race path (`23505` mapping) and username trimming. |
-| AS-026 | PASS | minor | GoTrue enforces email uniqueness, and the live test covers an uppercase duplicate. The detection regex `/already (been )?registered\|exists/i` (`register-owner.ts:23`) is too broad: any GoTrue message containing "exists" shows "email taken". |
-| AS-027 | PASS | minor | Enforced on the server with zod `min(8)`; boundary tests at 7 and 8, plus e2e. Zod counts UTF-16 code units, not bytes, so passwords over 72 bytes with Serbian diacritics show "generic" instead of a length message. |
-| AS-028 | PASS | major (fragile) | Uses `createUser({ email_confirm: true })`. Only the live test checks `email_confirmed_at`, and that test crashes in CI. The unit action test mocks `registerOwner` entirely, so deleting `email_confirm: true` is caught only on a machine with secrets. |
-| AS-029 | FAIL | major | The UI gate works (`panel/layout.tsx` → `requireRole`). But the live tests exercise `requirePanelAccess()`, which is dead code nothing in `src/` calls. The e2e never visits `/panel` and is stale (line 30). No test sends a real pending owner through the real layout, so deleting or swapping the `requireRole("panel")` line is not caught by any AS-029 test. RLS also lets pending owners write venue data directly. |
-| AS-030 | PASS | — | The username is resolved to an email server-side through the admin client; no anon RPC leaks emails. Covered by the live and logic tests. |
-| AS-031 | PASS | — | Input containing `@` is treated as an email; covered by the live test. Minor: staff can also log in with their internal `@staff.qr-order-easy.invalid` email. |
-| AS-032 | FAIL | major | The message is identical, but the code paths differ. An unknown username returns right after one DB query (`login.ts:42-43`) and never calls `signInWithPassword` (bcrypt), so timing reveals which usernames exist. That defeats the "regardless of whether the user exists" intent. Unknown usernames are also never rate-limited, and a 429 is reported as wrong credentials. No test checks path equality. |
-| AS-034 | PASS | major (fragile) | The role comes from `profiles.role` (DB), not `user_metadata`. `profiles_guard` blocks self-changes to role. The real-DB proof is the live test plus the e2e, and neither can run in CI. |
-| AS-035 | PASS | major (fragile) | Server-side `signOut()` then redirect to `/prijava`. The e2e clicks logout and opens `/admin`, but it cannot run in CI. Safety against cookie replay depends on the layout using `getUser()` (the proxy uses `getClaims()`). Switching to `getClaims()` is not caught by any test. |
-| AS-036 | PASS | — | Two layers: the proxy with normalised paths (M1 tests) plus `requireRole` in each layout. Minor: the e2e checks only the area roots. |
-| AS-037 | PASS | — | `admin/layout.tsx` → `requireRole("admin")`. Covered by the mocked layout test, the live test and the e2e. |
-| AS-038 | PASS | major (fragile) | `requireRole("panel")` lets in owners only, and the e2e checks all 6 sub-pages as staff. The check exists only in the layout: there is no role check in the proxy, and server actions or route handlers under `/panel` will not inherit it. `test_AS_038_owner_subpages_render` only checks that the pages render, so its name is misleading. |
-| AS-039 | FAIL | major | The page gate covers owner and staff, and the status is read on every request. But "cannot use the panel" is not enforced in the DB (no RLS status check). No live or e2e test uses a disabled venue; the page tests mock `getVenueAccess`. Deleting `requireRole("osoblje")` from `osoblje/layout.tsx` is not caught by AS-039 tests. `afterLoginPath` is never tested with a disabled user. |
-| AS-045 (partial) | FAIL | major | A rejected owner goes to `/na-cekanju` ("Zahtjev nije odobren") through the UI. The only e2e covering it (`AS-029.spec.ts`) currently fails (stale logout URL) and cannot run in CI. Rejected owners keep RLS write access. |
-| AS-057 | PASS | minor | `orders_select` and `order_items` (via the order) are correct, and the composite FKs keep `venue_id` consistent. AS-060:89 has an exact-list positive control and AS-060:97 an admin re-read. Gaps: no test of owner A inserting an order into B; the order_items check (`every`) passes vacuously if the seed failed (insert on line 64 not checked). |
-| AS-058 | FAIL | major | Update, delete and insert on B's rows are tested, with admin re-reads. Not caught: `categories_update` / `tables_update` WITH CHECK changed to `true`, which lets owner A move their own rows into venue B. The product move test (AS-081:119) is blocked by the composite FK, not the policy. `categories_insert with check (true)` is not caught either. UPDATE/DELETE USING mutations are masked by the SELECT policy. |
-| AS-059 | FAIL | major | Orders and tables are tested with exact lists. Not caught: (1) staff reading `order_items` or `service_requests` of B (only owners and anon query those tables); (2) privilege escalation: staff A updating their own `profiles.venue_id` to B is blocked only by one line in `profiles_guard` (sql:74), which no test exercises, since only `role` is tested. Removing that line gives staff full access to venue B with every test still green. |
-| AS-060 | INCONCLUSIVE | major | No guest access path exists yet (no RPC, no device token, no anonymous auth). The test uses the bare anon key, which has no table grants, so it passes even with RLS disabled. The error is swallowed by `data ?? []`, and there is no positive control. Also owned by F047; re-check then. |
-| AS-061 | INCONCLUSIVE | major | Same as AS-060: the anon UPDATE fails on missing grants, not on RLS or status rules. Also owned by F050. |
-| AS-062 | PASS | minor | Anon has every privilege revoked; live check: zero anon grants, no views, no storage. The authenticated exact-list checks are strong. Minor: the anon checks don't assert error `42501`, so a network error or wrong URL also "passes". |
-| AS-081 | PASS | minor | Delete and insert are owner-only. `products_guard` blocks staff changes to price, name and category_id, each tested, and the delete is re-read through admin. Minor: price is not re-read; description, is_hidden and position are guarded but untested. |
-| AS-161 | FAIL | major | Re-auth before change, own session only, same min length as registration. But every AS-161 test mocks `signInWithPassword` and `updateUser`. No test shows the new password works and the old one fails; turning `update` into a no-op that returns `{error:null}` passes everything. The DoD's Playwright flow does not exist. Other sessions are not revoked after the change. |
-| AS-162 | PASS | minor | The panel part is now present: with no cookie the app falls back to `sr`, and all three layouts render the switch. No hardcoded Serbian strings found. The e2e covers only the owner panel and cannot run in CI. Admin and staff defaults are unit-mocked only. |
-| AS-163 | FAIL | major | `setLocale` sets `NEXT_LOCALE` (path `/`, 1 year, lax). The e2e reloads and re-checks, which is a real persistence check, but it cannot run in CI and covers only the owner. The unit test asserts `maxAge: expect.any(Number)` against a mock. Not caught: `maxAge: 60` and `path: "/panel"`; the latter would break `/admin`, `/osoblje` and `/nalog`. "Remembered" is per device, not per user; this needs a product decision. |
+| AS-024 | PASS | — | The action reads exactly 4 fields (`registracija/actions.ts:11-16`), so extra POST fields are ignored. The e2e asserts 4 visible inputs (`tests/e2e/AS-024.spec.ts:10`) and runs in CI. |
+| AS-025 | PASS | minor | Trim + lowercase, one citext UNIQUE column across owners and staff. The live test covers an uppercase duplicate and a staff username. The 23505 race path is tested only with a mock, and any 23505 (even a PK conflict) is shown as `usernameTaken` without a Sentry report (`register-owner.ts:58`). |
+| AS-026 | PASS | — | Detection by GoTrue `code` only (`register-owner.ts:27`). The live test runs against real GoTrue with an uppercase duplicate, and a mock confirms message text alone is ignored. |
+| AS-027 | PASS | minor | `min(8)` with boundaries 7/8 and a 72-byte limit tested with multibyte "č". `min(8)` counts UTF-16 units, so 4 emoji pass. No exact 73-byte case. |
+| AS-028 | PASS | — | `email_confirm: true`. The live test checks `email_confirmed_at` and that sign-in works, and it now runs in CI against the local stack, so removing the flag is caught. |
+| AS-029 | PASS | major (fragile) | The real `requireRole("panel"/"osoblje")` with real pending sessions goes to `/na-cekanju` (unit `AS-029-venue-access-server.test.ts:105-110,135-140`), and the e2e visits `/panel`, `/panel/proizvodi` and `/osoblje` (`AS-039.spec.ts:92-98`). RLS denies data. Fragile: see the AS-039 test gaps (non-live writes are covered for only 2 of 6 tables, and errors count as 0 rows). |
+| AS-030 | PASS | — | Username → profiles → `getUserById` email. Unit and live tests (staff login, case-insensitive owner login). |
+| AS-031 | PASS | — | An identifier with `@` is treated as an email. The live test covers owner and superadmin login by email (`AS-030-login-live.test.ts:62-65`). |
+| AS-032 | PASS | minor | Unknown user, wrong password and bad input all return `invalidCredentials`, and the test asserts `signIn` is called exactly once in every case (`AS-030-login-logic.test.ts:51-66`), so an early return would be caught. A timing difference remains: a known username makes 2 admin round trips against 1 for an unknown one, and GoTrue does not run bcrypt for a non-existent email, so the comment "same work (bcrypt)" at `login.ts:39` is wrong. Not counted as an assertion failure, because AS-025/AS-026 deliberately reveal username and email existence on the registration form anyway. |
+| AS-034 | PASS | — | The role comes from DB `profiles`. The e2e checks all 3 landing pages (`AS-034.spec.ts:53,61,67`) in the CI e2e job; the live unit test runs in verify. |
+| AS-035 | PASS | major (fragile) | Logout calls `signOut` and redirects; the e2e checks `/admin` → `/prijava` after logout (superadmin only). Replaying the old cookie is never tested: the live test's `signOut()` clears the client's local session, so switching `requireRole` from `getUser()` to `getClaims()` would not be caught by any real-DB test. |
+| AS-036 | PASS | — | The proxy covers /admin, /panel, /osoblje and /nalog and fails closed on a `getClaims` error. Layouts re-check. The e2e covers anonymous visits to all three panel roots. |
+| AS-037 | PASS | — | The e2e covers owner and staff on `/admin` (redirected to `/panel` and `/osoblje`), and the live unit test agrees. |
+| AS-038 | PASS | minor | The e2e opens each of the 6 sub-pages as staff and asserts a redirect to `/osoblje` (`AS-034.spec.ts:70-73`). Protection lives only in the layout; future server actions must check the role themselves. |
+| AS-039 | FAIL | major | **The behaviour gap exists today:** `profiles_select` (`20261213120000_rls_policies.sql:56-59`) has no `venue_is_live()` in its owner branch, and F114 left it that way on purpose. The owner of a **disabled** venue can still read all staff profiles (usernames, display names) through PostgREST. That is panel data, so "cannot use the panel" is not fully met. **The tests cannot catch regressions:** the non-live test (`AS-029-rls-venue-status.test.ts:100-128`) checks inserts only on categories and tables. Removing `venue_is_live` from `products_insert`, `orders_insert`, `order_items_*`, `service_requests_insert/update`, `tables_update/delete` or `categories_delete` would pass. `rowCounts` (`:79`) counts an error as 0 rows, and the writes use `data ?? []`, which passes on any error. `orders.delete` and the staff `orders.update` are never re-read through admin. The UI gate itself is fine (unit + e2e `/iskljucen`). |
+| AS-045 (partial) | PASS | major (fragile) | The real gate sends a rejected owner to `/na-cekanju`. The e2e checks the "Zahtjev nije odobren" heading (`AS-039.spec.ts:108-113`) and the registration→rejection flow (`AS-029.spec.ts:27-30`). RLS denies data. Same test-coverage fragility as AS-039. |
+| AS-057 | PASS | minor | Positive control with exact list plus an admin re-read (`AS-081-rls-policies.test.ts:100-110`). Owner A inserting order, item or request into B is checked with error + admin count (`AS-058-rls-isolation-gaps.test.ts:137-149`). Some reads still use `data ?? []` without an error check (`AS-057-orders-schema.test.ts:80-86`). |
+| AS-058 | FAIL | major | **The "move own row into B" tests check the foreign keys, not the policy.** The composite FKs `(category_id, venue_id)` and `(table_id, venue_id)` are ON UPDATE NO ACTION:<br>- `gaps:116` moves `a.cat`, which `a.prod` still references.<br>- `gaps:118` moves `a.tbl`, which `a.ord` and a service request reference.<br>- `AS-081:124` moves `prodA` without changing `category_id`.<br>All three fail on the FK whatever the policy says. Changing the WITH CHECK clause of `categories_update`, `tables_update` or `products_update` to `true` would leave every test green. A real attack the FK allows is still untested: owner A runs `update({venue_id: B, category_id: <B's category>})` on their own product (no trigger covers owners; only WITH CHECK blocks it). This was finding FU-3 in the first pass and is still open. |
+| AS-059 | PASS | minor | Positive controls (`gaps:154-157`, `AS-081:137-142`). Staff A cannot read B's order_items, service_requests, tables or orders. |
+| AS-060 | INCONCLUSIVE | — | No guest access path exists yet. Deferred to M5 (F047), per the orchestrator's decision. |
+| AS-061 | INCONCLUSIVE | — | Same as AS-060. Deferred to M5 (F050). |
+| AS-062 | PASS | minor | Anon profiles read and anon orders insert assert `42501` (`gaps:210,212`); live check that anon has no grants. Venues and other anon reads still accept empty data (`AS-062-schema.test.ts:229-230`). |
+| AS-081 | PASS | — | Staff changes to price, name and category, and staff product delete, are re-read through admin (`AS-081:169-183`). Description, is_hidden, position and price are re-read (`gaps:194-202`), with a positive control (`is_unavailable`, `:204`). |
+| AS-161 | PASS | minor | Re-auth uses the session email (a unit test injects a form `email` and checks it is ignored). The e2e (`AS-161.spec.ts:61-66`) proves the new password works and the old one fails, and that the older session loses `/panel`; it runs in CI. A no-op `updateUser` would be caught by the e2e. Minor: if `revokeOthers` fails after a successful change, the user sees a `generic` error (`change-password.ts:84-85`) and is not told the password did change; this case has no test. |
+| AS-162 | PASS | — | The locale comes only from the cookie and Accept-Language is never read. Invalid cookie values fall back to `sr` (tested). The e2e checks Serbian for all 3 roles and runs in CI. |
+| AS-163 | PASS | — | `setLocale` validates input, and the cookie is asserted exactly (`path:"/"`, `maxAge:31536000`, `sameSite:"lax"`; `AS-162-panel-language.test.tsx:60`). The e2e covers all 3 roles through switch, reload, `/nalog`, logout and login in English. |
 
-Severity count: blocker 1 (CI, milestone level). Failed assertions: AS-029, AS-032, AS-039, AS-045, AS-058, AS-059, AS-161, AS-163 are major (behaviour mostly works, but tests would not catch the regression); none is "not met" in the UI sense. AS-060 and AS-061 are inconclusive.
+**Count:** FAIL 2 (AS-039, AS-058; both major, no blocker), INCONCLUSIVE 2 (AS-060/061, deferred by decision), PASS 22. Of the passes, 3 are major (fragile): AS-029, AS-035 and AS-045.
 
-## Other findings
+## Other findings (not tied to a failed assertion)
 
-- **major — fails open on unknown values:** `resolveVenueAccess` `default:` → `allowed` (`venue-access.ts:32-33`), and `homeFor` sends any non-staff allowed role to `/panel` (`roles.ts:16`). A new enum value would get full access.
-- **major — the gate exists only in layouts:** no future server action, route handler or panel data loader is protected by default. Layouts don't re-run on client navigation between sibling pages. Every later feature that adds panel actions must call `requireRole` itself. Put this in the worker specs.
-- **major — registration rollback:** rollback paths are untested, and rollback failures are swallowed (`register-owner.ts:34-36`, empty catch, no Sentry), which can leave orphan auth users. A sign-in failure after a successful registration returns "generic" even though the account exists. The public form uses the admin API, which bypasses Supabase sign-up rate limits and CAPTCHA.
-- **major — shared locale cookie:** the panel, landing page and future guest menu all read the same `NEXT_LOCALE` on path `/`. AS-116/AS-117 say the guest menu is Serbian only, so the guest-menu feature must hard-code `sr`.
-- **minor:** `requirePanelAccess` and `panelRedirectFor` are dead code with a different policy: they would let staff and superadmin into `/panel`, and no-profile users go to `/na-cekanju`.
-- **minor:** a logged-in user with no profile lands back on `/prijava` with the session still active and no message.
-- **minor:** `orders.accepted_by` / `served_by`, `service_requests.resolved_by` and `order_items.product_id` can reference another venue's rows (plain FKs, and the guards don't cover them). Staff can forge the `*_by_name` snapshots. Owners can edit `order_items.price_snapshot`.
-- **minor:** `venues_guard` is tested only for `status`; dropping `trial_ends_at` or `paid_until` from it (an owner extending their own trial) is not caught.
-- **minor:** the live tests find users with `listUsers({perPage:1000})`, so the "no user created" checks become vacuous above 1000 users. Cleanup ignores errors.
-- **minor:** `AS-057-orders-schema.test.ts:137-139` (daily_number 1 then 2) can flake around midnight in Europe/Podgorica.
-- **minor:** `changePassword` maps 429 and network errors to "wrong current password".
-- Process note: the F018 reviewer read the F018 handoff and plan on its own initiative. Its conclusions are confirmed from the code (all AS-161 tests mock Supabase; there is no e2e).
+- **major — registration rollback ignores returned errors.** `register-owner.ts:35-43` only catches thrown exceptions, but supabase-js reports a failed `venues.delete()` or `auth.admin.deleteUser()` as a returned `{ error }`, which is never checked. A failed cleanup can leave orphan auth users or pending venues with no Sentry event. The mock test simulates only a throw, so it mirrors the implementation's assumption.
+- **major — no limit on registration abuse.** Admin `createUser` bypasses GoTrue sign-up limits and CAPTCHA, and `supabase/config.toml:9` sets `sign_in_sign_ups = 100000`. A script can flood the superadmin approval queue with confirmed accounts.
+- **major — the login throttle is weak.** It lives in memory, per serverless instance (`login-throttle.ts:7`), and by the file's own comment it is the only brute-force defence. Sending about 5000 junk identifiers evicts a victim's counter (`MAX_KEYS`, oldest-first), and username and email for the same account are separate keys. Anyone can lock out a known username for 15 minutes (there is no per-IP part).
+- **minor — `getVenueAccess` ignores DB errors** (`venue-access.server.ts:12-21`). A temporary DB failure sends a logged-in user to `/prijava` with no message and no Sentry event. It fails closed but invisibly.
+- **minor — the layout gate is the only app-level check.** It does not re-run on client-side navigation between sibling pages, and it does not protect future server actions or route handlers. No unit test imports `panel/layout.tsx` or `osoblje/layout.tsx`, so a removed `requireRole` is caught only by the e2e.
+- **minor — the `profiles_update` migration (20261213140000) is never tested on its own.** `profiles_guard` rejects first, so deleting the migration leaves every test green.
+- **minor — test hygiene.**
+  - Some e2e and live setups ignore insert errors (`AS-162.spec.ts:19-24`, `AS-039.spec.ts:70-72`, `AS-081 seedRaw .data!`).
+  - Cleanup loops ignore errors.
+  - `AS-081:183` depends on test order.
+  - `AS-057:146-151` (`daily_number`) can flake around Europe/Podgorica midnight.
+  - CI runs only `desktop-chromium` (pixel-7 never runs), and Playwright `retries: 1` in CI can hide flakes.
+- **minor — locally, live tests load `.env` and write to the hosted project** (data-pollution risk). CI uses the local stack.
+- **nit:** `Pending.disabledTitle/disabledBody` keys are unused; `test_AS_029_disabled_owner_is_sent_to_deactivated_screen` actually tests AS-039; `AS-162-panel-language.test.tsx:61` compares a constant with itself.
 
 ## Recommended follow-up features
 
-**FU-1 (blocker) — CI green again with real DB checks.** Make every live suite create its Supabase clients inside `beforeAll` (or in a guard) so a missing key skips instead of crashing. Under `CI=true`, the suites should fail loudly if secrets are missing, rather than skip. Give CI a real test database: either GitHub Actions secrets for a dedicated test Supabase project, or `supabase start` with the migrations applied. Pass `SUPABASE_SECRET_KEY` to both the `verify` and `e2e` jobs. Add mocked unit tests for `register-owner.ts` (happy path, `email_exists`, `23505` race, each rollback branch, rollback failure) so the coverage gate holds even without a DB. Guard every e2e spec that needs the secret. Fix `tests/e2e/AS-029.spec.ts:30` to expect `/prijava`, and move all e2e cleanup into `finally`. Done when the GitHub Actions run on the new HEAD is green for both jobs, with the live suites actually executing (not skipped) in the log.
+**FU-1 (major, AS-058) — Policy-only tests for cross-venue moves.** Rewrite the "move into venue B" tests so that only the RLS WITH CHECK clause can stop them:
+- move a category that has no products;
+- move a table that has no orders or service requests;
+- move owner A's own product with `update({ venue_id: B, category_id: <B's category id> })`, which satisfies the composite FK.
 
-**FU-2 (major) — Enforce venue status in the database, and fail closed.** Add `private.venue_is_live()`: security definer, `search_path=''`, true only when the caller's venue status is `trial` or `active`. AND it into the owner and staff branches of every select, insert, update and delete policy on venues (update only), categories, products, tables, orders, order_items and service_requests. Superadmin is unaffected. Change `resolveVenueAccess` to allow only `trial`/`active` explicitly, with an exhaustive `never` check. Change `homeFor` to send `owner` to `/panel` explicitly and unknown roles to `/prijava`. Delete `requirePanelAccess` and `panelRedirectFor`, or align them with `requireRole`. Live tests: owners and staff of pending, rejected and disabled venues get 0 rows or a 42501 on every table through REST, and regain access when the venue is set back to active.
+Each case must assert an RLS error and re-read `venue_id` through the admin client. Acceptance: temporarily setting the WITH CHECK clause of `categories_update`, `tables_update` or `products_update` to `(true)` on a local stack makes the matching test fail. Record the mutation run in the handoff.
 
-**FU-3 (major) — Close the holes in the RLS isolation tests.** Add live tests that would fail under these mutations:
-- owner A moves their own category or table into venue B (`update ... set venue_id = B`);
-- owner A inserts a category, table, order or service_request into B;
-- staff A reads B's order_items and service_requests;
-- staff A updates their own `profiles.venue_id` or `username` (must fail; consider also adding `venue_id = app_venue_id()` to the `profiles_update` WITH CHECK);
-- owner changes `trial_ends_at` / `paid_until` (must fail);
-- staff changes `description`, `is_hidden` or `position` (must fail).
+**FU-2 (major, AS-039; hardens AS-029 and AS-045) — Close the disabled-venue leak and test the full non-live matrix.** Add a migration that ANDs `private.venue_is_live()` into the owner branch of `profiles_select`. Keep the `id = auth.uid()` branch so users can still read their own row. Optionally also require it in `profiles_update` for non-superadmins. Extend `AS-029-rls-venue-status.test.ts` so that, for pending, rejected and disabled venues, it tests every owner and staff operation the policies allow while live:
+- insert into products, orders, order_items and service_requests;
+- update and delete on categories, tables, products, order_items and service_requests;
+- owner reading staff profiles.
 
-In addition:
-- Anon calls assert `error.code === '42501'` instead of `data ?? []`.
-- Every seed insert is checked; order_items get a positive control.
-- Write attempts are also made without `.select()`, and verified by an admin re-read, so the UPDATE/DELETE USING clauses are tested on their own.
+`rowCounts` must require `error === null` and fail otherwise. Writes must assert an error, or `error === null` with 0 rows, and every write must be re-read through admin (including `orders.delete` and the staff `orders.update`). Acceptance: removing `venue_is_live` from any single policy makes at least one test fail.
 
-**FU-4 (major) — Test the real gate, not dead code (AS-029, AS-039, AS-045).** Live integration tests that call the real `requireRole("panel")` and `requireRole("osoblje")` with real sessions for pending, rejected and disabled owners and staff, and assert the redirect targets. Add `afterLoginPath` cases for disabled and pending users with `next=/panel/...`. Playwright (running in CI after FU-1):
-- a pending owner opening `/panel` and `/panel/proizvodi` lands on `/na-cekanju`;
-- a rejected owner sees "Zahtjev nije odobren";
-- a disabled owner and a disabled staff member opening `/panel` and `/osoblje` land on `/iskljucen` with the message.
+**FU-3 (major, not blocking M2 — can be scheduled before launch/M9) — Registration and login abuse hardening.** In `register-owner.ts`, check the returned `{ error }` of every rollback call and report failures to Sentry, with unit tests where the mock returns `{error}` instead of throwing. Map a 23505 to `usernameTaken` only when the constraint is the username unique index; anything else goes to `generic` plus Sentry. Add a registration throttle (per IP and per email). Move the login throttle to a shared store (Postgres table or Upstash) keyed per identifier and per IP, so it holds across serverless instances and cannot be flushed by key eviction. Remove or correct the misleading "same work (bcrypt)" comment in `login.ts`.
 
-**FU-5 (major) — Equal-cost login failure (AS-032).** When the username does not resolve, still call `signInWithPassword` with a fixed non-existent email and the supplied password, so both paths do the same work. Map 429 and network errors to `generic`, not `invalidCredentials`. Add a unit test that asserts `signIn` is called exactly once for unknown-user, wrong-password and good-login cases, and that each failure returns the identical result object. Optionally add app-level throttling per identifier and IP.
-
-**FU-6 (major) — Prove that changing the password works (AS-161).** Add a Playwright or live test against a seeded owner: log in, change the password at `/nalog`, log out; logging in with the new password succeeds and with the old one fails. Assert that `signInWithPassword` receives the session email, not form input. After a successful change, call `signOut({ scope: 'others' })`, and test that an older session's cookie no longer reaches `/panel`. Map 429 and network errors to `generic`. Make the length-consistency test import `registerSchema` rather than hard-coding 8.
-
-**FU-7 (major) — Make "remembered" robust (AS-163) and coordinate the shared cookie.** The unit test asserts the exact cookie attributes: `path: "/"` and `maxAge >= 31536000`. Extend the e2e to the admin and staff panels and to logout followed by login. Decide, and record as a new assertion if needed, whether the language is per user (profile column) or per device. Add a note to the guest-menu features (AS-116/AS-117) that the guest menu must ignore `NEXT_LOCALE`. Show a toast when `setLocale` fails, as the F019 spec requires.
-
-**FU-8 (minor) — Registration hardening.** Validate the password as at most 72 bytes (`TextEncoder`), with a matching length message on registration, change-password and login. Detect existing emails by GoTrue `code` only (`email_exists`, `user_already_exists`). Report rollback failures and `{error:"generic"}` paths to Sentry. If sign-in fails after a successful registration, redirect to `/prijava` with a notice. Replace `listUsers({perPage:1000})` lookups in tests with lookups by id or email.
+**FU-4 (minor) — Test strictness and observability.**
+- Replace `data ?? []` negative read checks with `error === null && data.length === 0` (or an explicit `42501`) in the AS-057, AS-058, AS-060, AS-062 and AS-081 live suites.
+- Add a cookie-replay test for AS-035: capture the access token, sign out on the server, call the guard with a client using the old token, and assert a redirect to `/prijava`.
+- Add unit tests that import `panel/layout.tsx` and `osoblje/layout.tsx` and assert `requireRole` is called with the right area.
+- Have `getVenueAccess` report query errors to Sentry.
+- After a successful password change where revoking other sessions fails, show a specific message ("password changed, other sessions could not be signed out"), and add a test for it.
+- Check seed and insert errors in the e2e specs, and put cleanup in `finally` with errors logged.
 
 ---
 
-## Appendix A — local `npm run lint` (HEAD e7cc91b)
+## Appendix A — local `npm run lint` (HEAD c4b296b)
 
 ```
 
@@ -119,7 +122,7 @@ EXIT 0
 EXIT 0
 ```
 
-## Appendix C — local `npm test` (with .env.local secrets present)
+## Appendix C — local `npm test` (vitest --coverage, live DB from .env.local)
 
 ```
 
@@ -131,34 +134,36 @@ EXIT 0
       Coverage enabled with v8
 
 
- Test Files  37 passed (37)
-      Tests  216 passed (216)
-   Start at  08:56:02
-   Duration  149.99s (tests 71%, environment 17%, setup 7%, import 4%, worker 1%)
+ Test Files  43 passed (43)
+      Tests  277 passed (277)
+   Start at  11:07:30
+   Duration  270.40s (tests 59%, environment 23%, setup 10%, import 7%, worker 1%, transform 1%)
 
-    Isolate  37 workers spawned · ~809ms startup each (spawn + environment, per file)
-             at least ~29.14s faster with isolate: false — reuses workers across files instead of one per file
+    Isolate  43 workers spawned · ~1.72s startup each (spawn + environment, per file)
+             at least ~72.42s faster with isolate: false — reuses workers across files instead of one per file
 
- % Coverage report from v8
+[34m % [39m[2mCoverage report from [22m[33mv8[39m
 -------------------|---------|----------|---------|---------|-------------------
 File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
 -------------------|---------|----------|---------|---------|-------------------
-All files          |   95.21 |    93.44 |   94.28 |   95.82 |                   
- ...(auth)/prijava |   96.15 |       90 |      80 |     100 |                   
-  actions.ts       |   92.85 |       75 |      50 |     100 | 12                
+All files          |   97.54 |     95.3 |   95.65 |   98.11 |                   
+ ...(auth)/prijava |   96.96 |       90 |      80 |     100 |                   
+  actions.ts       |      95 |    85.71 |      50 |     100 | 13                
+  page.tsx         |     100 |     87.5 |     100 |     100 | 16                
  src/app/iskljucen |      75 |      100 |      50 |   71.42 |                   
   page.tsx         |      75 |      100 |      50 |   71.42 | 10-11             
- src/app/nalog     |   94.59 |      100 |      90 |   94.11 |                   
-  page.tsx         |   71.42 |      100 |      50 |   66.66 | 9-10              
- src/components    |     100 |       75 |     100 |     100 |                   
-  ...-switcher.tsx |     100 |       75 |     100 |     100 | 29                
+ src/app/nalog     |   94.73 |      100 |    90.9 |   94.28 |                   
+  page.tsx         |   71.42 |      100 |      50 |   66.66 | 8-9               
+ src/components    |   92.85 |       75 |     100 |    92.3 |                   
+  ...-switcher.tsx |   92.85 |       75 |     100 |    92.3 | 31                
  src/config        |     100 |       75 |     100 |     100 |                   
   site.ts          |     100 |       75 |     100 |     100 | 29-31             
- src/lib/auth      |   92.65 |     90.9 |      95 |   93.75 |                   
-  ...e-password.ts |     100 |    93.33 |     100 |     100 | 41-42             
-  login.ts         |   96.96 |    96.55 |     100 |     100 | 32                
-  ...ster-owner.ts |   63.63 |       64 |      50 |   67.85 | ...33,41-42,50-52 
-  ...ess.server.ts |     100 |    92.85 |     100 |     100 | 21                
+ src/lib/auth      |   98.58 |    95.09 |     100 |     100 |                   
+  ...e-password.ts |   97.43 |     90.9 |     100 |     100 | 48-49,85          
+  ...n-throttle.ts |   94.44 |       90 |     100 |     100 | 24                
+  login.ts         |   97.36 |    97.14 |     100 |     100 | 33                
+  ...ster-owner.ts |     100 |     93.1 |     100 |     100 | 30,47             
+  ...ess.server.ts |     100 |    91.66 |     100 |     100 | 21                
  src/lib/supabase  |   95.08 |    95.23 |    90.9 |   94.44 |                   
   ...base.types.ts |       0 |      100 |     100 |       0 | 563               
   route-guard.ts   |     100 |     90.9 |     100 |     100 | 13                
@@ -167,263 +172,10 @@ All files          |   95.21 |    93.44 |   94.28 |   95.82 |
 -------------------|---------|----------|---------|---------|-------------------
 
 =============================== Coverage summary ===============================
-Statements   : 95.21% ( 418/439 )
-Branches     : 93.44% ( 285/305 )
-Functions    : 94.28% ( 99/105 )
-Lines        : 95.82% ( 367/383 )
+Statements   : 97.54% ( 477/489 )
+Branches     : 95.3% ( 325/341 )
+Functions    : 95.65% ( 110/115 )
+Lines        : 98.11% ( 416/424 )
 ================================================================================
 EXIT 0
-```
-
-## Appendix D — CI-equivalent `vitest run --coverage` (clean worktree of e7cc91b, no .env, CI=true, dummy public env as in ci.yml)
-
-Note: the AS-169 build failure in this run is an artifact of the local node_modules junction (Turbopack refuses files outside the workspace root). It is NOT the CI failure cause. The 9 "supabaseKey is required" suite failures are the real cause, and they match the GitHub Actions `verify` job failing at `npm test`.
-
-```
-
- RUN  v5.1.2 C:/Users/Korisnik/AppData/Local/Temp/claude/s/858810889335/scratchpad/ci-wt
-      Coverage enabled with v8
-
- ❯ tests/unit/AS-169.test.ts (4 tests | 1 failed) 17616ms
-   ❯ AS-169 typecheck and lint pass without errors (4)
-     × test_AS_169_build_passes 2518ms
- ❯ tests/unit/AS-060-rls-isolation.test.ts (0 test)
- ❯ tests/unit/AS-057-orders-schema.test.ts (0 test)
- ❯ tests/unit/AS-081-rls-policies.test.ts (0 test)
- ❯ tests/unit/AS-062-schema.test.ts (0 test)
- ❯ tests/unit/AS-058-menu-schema.test.ts (0 test)
- ❯ tests/unit/AS-024-register-owner-live.test.ts (0 test)
- ❯ tests/unit/AS-030-login-live.test.ts (0 test)
- ❯ tests/unit/AS-029-venue-access-server.test.ts (0 test)
- ❯ tests/unit/AS-034-roles-live.test.ts (0 test)
-
-⎯⎯⎯⎯⎯⎯ Failed Suites 9 ⎯⎯⎯⎯⎯⎯⎯
-
- FAIL  tests/unit/AS-024-register-owner-live.test.ts [ tests/unit/AS-024-register-owner-live.test.ts ]
-Error: supabaseKey is required.
- ❯ new SupabaseClient ../../../../../../../../Desktop/QR_Order_Easy/exexutor/QR_Order_Easy/node_modules/@supabase/supabase-js/src/SupabaseClient.ts:324:29
- ❯ createClient ../../../../../../../../Desktop/QR_Order_Easy/exexutor/QR_Order_Easy/node_modules/@supabase/supabase-js/src/index.ts:67:10
- ❯ tests/unit/AS-024-register-owner-live.test.ts:16:17
-     14|
-     15| describe.skipIf(!have)("F013 registracija vlasnika (živa baza)", () =>…
-     16|   const admin = createClient(url as string, secret as string, opts);
-       |                 ^
-     17|   const sfx = Date.now().toString(36);
-     18|   const mk = (tag: string, over: object = {}) => ({
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/10]⎯
-
- FAIL  tests/unit/AS-029-venue-access-server.test.ts [ tests/unit/AS-029-venue-access-server.test.ts ]
-Error: supabaseKey is required.
- ❯ new SupabaseClient ../../../../../../../../Desktop/QR_Order_Easy/exexutor/QR_Order_Easy/node_modules/@supabase/supabase-js/src/SupabaseClient.ts:324:29
- ❯ Module.createClient ../../../../../../../../Desktop/QR_Order_Easy/exexutor/QR_Order_Easy/node_modules/@supabase/supabase-js/src/index.ts:67:10
- ❯ tests/unit/AS-029-venue-access-server.test.ts:47:17
-     45|
-     46| describe.skipIf(!have)("F014 server provjera (živa baza)", () => {
-     47|   const admin = createClient(url as string, secret as string, opts);
-       |                 ^
-     48|   const sfx = Date.now().toString(36);
-     49|   const users: string[] = [];
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/10]⎯
-
- FAIL  tests/unit/AS-030-login-live.test.ts [ tests/unit/AS-030-login-live.test.ts ]
-Error: supabaseKey is required.
- ❯ new SupabaseClient ../../../../../../../../Desktop/QR_Order_Easy/exexutor/QR_Order_Easy/node_modules/@supabase/supabase-js/src/SupabaseClient.ts:324:29
- ❯ createClient ../../../../../../../../Desktop/QR_Order_Easy/exexutor/QR_Order_Easy/node_modules/@supabase/supabase-js/src/index.ts:67:10
- ❯ tests/unit/AS-030-login-live.test.ts:17:17
-     15|
-     16| describe.skipIf(!have)("F015 prijava (živa baza)", () => {
-     17|   const admin = createClient(url as string, secret as string, opts);
-       |                 ^
-     18|   const sfx = Date.now().toString(36);
-     19|   const pw = "Lozinka-123";
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/10]⎯
-
- FAIL  tests/unit/AS-034-roles-live.test.ts [ tests/unit/AS-034-roles-live.test.ts ]
-Error: supabaseKey is required.
- ❯ new SupabaseClient ../../../../../../../../Desktop/QR_Order_Easy/exexutor/QR_Order_Easy/node_modules/@supabase/supabase-js/src/SupabaseClient.ts:324:29
- ❯ Module.createClient ../../../../../../../../Desktop/QR_Order_Easy/exexutor/QR_Order_Easy/node_modules/@supabase/supabase-js/src/index.ts:67:10
- ❯ tests/unit/AS-034-roles-live.test.ts:26:17
-     24|
-     25| describe.skipIf(!have)("F016 guard po ulozi (živa baza)", () => {
-     26|   const admin = createClient(url as string, secret as string, opts);
-       |                 ^
-     27|   const sfx = Date.now().toString(36);
-     28|   const userIds: string[] = [];
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/10]⎯
-
- FAIL  tests/unit/AS-057-orders-schema.test.ts [ tests/unit/AS-057-orders-schema.test.ts ]
-Error: supabaseKey is required.
- ❯ new SupabaseClient ../../../../../../../../Desktop/QR_Order_Easy/exexutor/QR_Order_Easy/node_modules/@supabase/supabase-js/src/SupabaseClient.ts:324:29
- ❯ createClient ../../../../../../../../Desktop/QR_Order_Easy/exexutor/QR_Order_Easy/node_modules/@supabase/supabase-js/src/index.ts:67:10
- ❯ tests/unit/AS-057-orders-schema.test.ts:16:17
-     14| describe.skipIf(!have)("AS-057 / AS-059 porudžbine i stolovi su izolov…
-     15|   const anon = createClient(url as string, anonKey as string, opts);
-     16|   const admin = createClient(url as string, secret as string, opts);
-       |                 ^
-     17|   const suffix = Date.now().toString(36);
-     18|   const venueIds: string[] = [];
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/10]⎯
-
- FAIL  tests/unit/AS-058-menu-schema.test.ts [ tests/unit/AS-058-menu-schema.test.ts ]
-Error: supabaseKey is required.
- ❯ new SupabaseClient ../../../../../../../../Desktop/QR_Order_Easy/exexutor/QR_Order_Easy/node_modules/@supabase/supabase-js/src/SupabaseClient.ts:324:29
- ❯ createClient ../../../../../../../../Desktop/QR_Order_Easy/exexutor/QR_Order_Easy/node_modules/@supabase/supabase-js/src/index.ts:67:10
- ❯ tests/unit/AS-058-menu-schema.test.ts:16:17
-     14| describe.skipIf(!have)("AS-058 lokal A ne mijenja meni lokala B (živa …
-     15|   const anon = createClient(url as string, anonKey as string, opts);
-     16|   const admin = createClient(url as string, secret as string, opts);
-       |                 ^
-     17|   const suffix = Date.now().toString(36);
-     18|   const venueIds: string[] = [];
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/10]⎯
-
- FAIL  tests/unit/AS-060-rls-isolation.test.ts [ tests/unit/AS-060-rls-isolation.test.ts ]
-Error: supabaseKey is required.
- ❯ new SupabaseClient ../../../../../../../../Desktop/QR_Order_Easy/exexutor/QR_Order_Easy/node_modules/@supabase/supabase-js/src/SupabaseClient.ts:324:29
- ❯ createClient ../../../../../../../../Desktop/QR_Order_Easy/exexutor/QR_Order_Easy/node_modules/@supabase/supabase-js/src/index.ts:67:10
- ❯ tests/unit/AS-060-rls-isolation.test.ts:19:17
-     17| describe.skipIf(!have)("F012 izolacija podataka (živa baza, prefiks te…
-     18|   const anon = createClient(url as string, anonKey as string, opts);
-     19|   const admin = createClient(url as string, secret as string, opts);
-       |                 ^
-     20|   const suffix = Date.now().toString(36);
-     21|   const venueIds: string[] = [];
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/10]⎯
-
- FAIL  tests/unit/AS-062-schema.test.ts [ tests/unit/AS-062-schema.test.ts ]
-Error: supabaseKey is required.
- ❯ new SupabaseClient ../../../../../../../../Desktop/QR_Order_Easy/exexutor/QR_Order_Easy/node_modules/@supabase/supabase-js/src/SupabaseClient.ts:324:29
- ❯ createClient ../../../../../../../../Desktop/QR_Order_Easy/exexutor/QR_Order_Easy/node_modules/@supabase/supabase-js/src/index.ts:67:10
- ❯ tests/unit/AS-062-schema.test.ts:16:17
-     14| describe.skipIf(!have)("AS-062 neprijavljen korisnik ne čita profile i…
-     15|   const anon = createClient(url as string, anonKey as string, opts);
-     16|   const admin = createClient(url as string, secret as string, opts);
-       |                 ^
-     17|   const suffix = Date.now().toString(36);
-     18|   const venueIds: string[] = [];
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/10]⎯
-
- FAIL  tests/unit/AS-081-rls-policies.test.ts [ tests/unit/AS-081-rls-policies.test.ts ]
-Error: supabaseKey is required.
- ❯ new SupabaseClient ../../../../../../../../Desktop/QR_Order_Easy/exexutor/QR_Order_Easy/node_modules/@supabase/supabase-js/src/SupabaseClient.ts:324:29
- ❯ createClient ../../../../../../../../Desktop/QR_Order_Easy/exexutor/QR_Order_Easy/node_modules/@supabase/supabase-js/src/index.ts:67:10
- ❯ tests/unit/AS-081-rls-policies.test.ts:18:17
-     16| describe.skipIf(!have)("F011 RLS politike (živa baza)", () => {
-     17|   const anon = createClient(url as string, anonKey as string, opts);
-     18|   const admin = createClient(url as string, secret as string, opts);
-       |                 ^
-     19|   const suffix = Date.now().toString(36);
-     20|   const venueIds: string[] = [];
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/10]⎯
-
-
-⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
-
- FAIL  tests/unit/AS-169.test.ts > AS-169 typecheck and lint pass without errors > test_AS_169_build_passes
-AssertionError: expected [Function] to not throw an error but 'Error: npm run build failed\n\n> qr-o…' was thrown
-
-- Expected:
-undefined
-
-+ Received:
-"Error: npm run build failed
-
-> qr-order-easy@0.1.0 build
-> next build
-
-▲ Next.js 16.5.1 (Turbopack)
-✓ Running next.config.ts took 585ms
-⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
-Attention: Next.js now collects completely anonymous telemetry regarding usage.
-This information is used to shape Next.js' roadmap and prioritize features.
-You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
-https://nextjs.org/telemetry
-
-- Cache Components enabled
-- Partial Prefetching enabled
-- Experiments (use with caution):
-  · clientTraceMetadata
-
-  Creating an optimized production build ...
-
-
-> Build error occurred
-Error: Turbopack build failed with 1 error:
-./src/app
-Error: Could not find the Next.js package (next/package.json)
-Resolved from: C:\\Users\\Korisnik\\AppData\\Local\\Temp\\claude\\s\\858810889335\\scratchpad\\ci-wt\\src\\app
-Filesystem root used for resolution: C:\\Users\\Korisnik\\AppData\\Local\\Temp\\claude\\s\\858810889335\\scratchpad\\ci-wt
-
-Possible causes:
-  - node_modules is being reorganized by a concurrent install (e.g. pnpm adding a package with a `next` peer dependency). This is transient and should clear once the install completes.
-  - node_modules/next was removed, renamed, or has a broken symlink.
-  - The workspace root is incorrect — see turbopack.root in the Next.js config docs for how to configure it.
-  - In a monorepo, the Next.js package may only exist in a directory above the closest directory containing a package manager lockfile. The workspace root is detected by locating the nearest package manager lockfile.
-  - Next.js is installed globally rather than as a project dependency. This is not supported; install it locally.
-
-Note: To ensure a hermetic build and a portable cache, files outside of the workspace root are not compiled.
-
-https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopack#root-directory
-
-
-    at printBuildErrors (C:\\Users\\Korisnik\\Desktop\\QR_Order_Easy\\exexutor\\QR_Order_Easy\\node_modules\\next\\dist\\build\\print-build-errors.js:134:15)
-    at turbopackBuild (C:\\Users\\Korisnik\\Desktop\\QR_Order_Easy\\exexutor\\QR_Order_Easy\\node_modules\\next\\dist\\build\\turbopack-build\\impl.js:160:69)
-    at async Span.traceAsyncFn (C:\\Users\\Korisnik\\Desktop\\QR_Order_Easy\\exexutor\\QR_Order_Easy\\node_modules\\next\\dist\\trace\\trace.js:168:20)
-    at async C:\\Users\\Korisnik\\Desktop\\QR_Order_Easy\\exexutor\\QR_Order_Easy\\node_modules\\next\\dist\\build\\index.js:994:99
-    at async Span.traceAsyncFn (C:\\Users\\Korisnik\\Desktop\\QR_Order_Easy\\exexutor\\QR_Order_Easy\\node_modules\\next\\dist\\trace\\trace.js:168:20)
-    at async build (C:\\Users\\Korisnik\\Desktop\\QR_Order_Easy\\exexutor\\QR_Order_Easy\\node_modules\\next\\dist\\build\\index.js:491:16)
-"
-
- ❯ tests/unit/AS-169.test.ts:31:44
-     29|
-     30|   it("test_AS_169_build_passes", () => {
-     31|     expect(() => run("npm run build")).not.toThrow();
-       |                                            ^
-     32|   }, 600_000);
-     33|
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/10]⎯
-
-
- Test Files  10 failed | 27 passed (37)
-      Tests  1 failed | 163 passed (164)
-   Start at  08:58:55
-   Duration  71.25s (environment 41%, tests 32%, setup 16%, import 7%, transform 2%, worker 2%)
-
-Environment  jsdom was created 37 times · 25.38s total, 41% of tracked time
-             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
-             learn more: https://vitest.dev/guide/improving-performance#test-environments
-
-EXIT 1
-```
-
-## Appendix E — CI-equivalent coverage with the live suites and AS-169 excluded (what CI would get if the suites skipped correctly)
-
-```
-Test Files  27 passed (27)
-     Tests  160 passed (160)
-All files          |   89.06 |    87.21 |   92.38 |   89.81 |
-  ...ster-owner.ts |       0 |        0 |       0 |       0 | 12-54
-  ...ess.server.ts |   72.72 |    71.42 |   66.66 |   77.77 | 28-31
-ERROR: Coverage for lines (89.81%) does not meet global threshold (90%)
-ERROR: Coverage for branches (87.21%) does not meet global threshold (90%)
-```
-
-## Appendix F — GitHub Actions history (public API)
-
-```
-ec38fd2 (F008) … 94e4e16 (Mission state F012–F018): 14 consecutive runs, conclusion=failure
-Latest run jobs: verify -> lint success, typecheck success, npm test FAILURE, build skipped
-                 e2e    -> playwright test FAILURE
-Last green: 705f2ab (M1 GREEN)
-e7cc91b (F019) not yet pushed / no run found.
 ```
