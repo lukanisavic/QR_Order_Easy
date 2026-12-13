@@ -1,0 +1,129 @@
+"use server";
+
+import * as Sentry from "@sentry/nextjs";
+import { revalidatePath } from "next/cache";
+import { adminMenuPath, resolveMenuActor } from "@/lib/admin/menu-actor";
+import { getVenueAccess } from "@/lib/auth/venue-access.server";
+import { createCategory, deleteCategory, renameCategory, reorderCategories, type CategoryDeps, type CategoryResult, type ReorderDeps } from "@/lib/menu/categories";
+import { createProduct, deleteProduct, setProductHidden, updateProduct, updateProductPrice, type ProductDeps, type ProductPatchDeps, type ProductResult } from "@/lib/menu/products";
+import { createClient } from "@/lib/supabase/server";
+
+/** Sve akcije: prvi argument je id lokala (vezan na serveru), uloga superadmin se provjerava na serveru, RLS je druga linija odbrane. */
+async function actorFor(venueId: unknown) {
+  const supabase = await createClient();
+  const access = await getVenueAccess(supabase);
+  return { supabase, actor: resolveMenuActor(access.kind === "superadmin", venueId) };
+}
+
+async function runCategory(venueId: string, fn: (deps: CategoryDeps) => Promise<CategoryResult>): Promise<CategoryResult> {
+  try {
+    const { supabase, actor } = await actorFor(venueId);
+    const deps: CategoryDeps = {
+      actor: async () => actor,
+      nextPosition: async (vid) => {
+        const r = await supabase.from("categories").select("position").eq("venue_id", vid).order("position", { ascending: false }).limit(1);
+        return (r.data?.[0]?.position ?? 0) + 1;
+      },
+      insert: async (row) => ({ error: (await supabase.from("categories").insert(row)).error }),
+      update: async (vid, id, name) => {
+        const r = await supabase.from("categories").update({ name }).eq("id", id).eq("venue_id", vid).select("id");
+        return { data: r.data, error: r.error };
+      },
+      remove: async (vid, id) => {
+        const r = await supabase.from("categories").delete().eq("id", id).eq("venue_id", vid).select("id");
+        return { data: r.data, error: r.error };
+      },
+    };
+    const result = await fn(deps);
+    if (result.ok) revalidatePath(adminMenuPath(venueId));
+    else if (result.error === "generic") Sentry.captureMessage("admin category change failed");
+    return result;
+  } catch (e) {
+    Sentry.captureException(e);
+    return { ok: false, error: "generic" };
+  }
+}
+
+export async function adminCreateCategoryAction(venueId: string, input: unknown): Promise<CategoryResult> {
+  return runCategory(venueId, (d) => createCategory(d, input));
+}
+export async function adminRenameCategoryAction(venueId: string, input: unknown): Promise<CategoryResult> {
+  return runCategory(venueId, (d) => renameCategory(d, input));
+}
+export async function adminDeleteCategoryAction(venueId: string, input: unknown): Promise<CategoryResult> {
+  return runCategory(venueId, (d) => deleteCategory(d, input));
+}
+
+export async function adminReorderCategoriesAction(venueId: string, input: unknown): Promise<CategoryResult> {
+  try {
+    const { supabase, actor } = await actorFor(venueId);
+    const deps: ReorderDeps = {
+      actor: async () => actor,
+      listIds: async (vid) => {
+        const r = await supabase.from("categories").select("id").eq("venue_id", vid);
+        return r.error ? null : (r.data ?? []).map((c) => c.id);
+      },
+      setPosition: async (vid, id, position) => ({ error: (await supabase.from("categories").update({ position }).eq("id", id).eq("venue_id", vid)).error }),
+    };
+    const result = await reorderCategories(deps, input);
+    if (result.ok) revalidatePath(adminMenuPath(venueId));
+    else if (result.error === "generic") Sentry.captureMessage("admin category reorder failed");
+    return result;
+  } catch (e) {
+    Sentry.captureException(e);
+    return { ok: false, error: "generic" };
+  }
+}
+
+async function runProduct(venueId: string, fn: (deps: ProductDeps & ProductPatchDeps) => Promise<ProductResult>): Promise<ProductResult> {
+  try {
+    const { supabase, actor } = await actorFor(venueId);
+    const deps: ProductDeps & ProductPatchDeps = {
+      actor: async () => actor,
+      categoryExists: async (vid, categoryId) => {
+        const r = await supabase.from("categories").select("id").eq("id", categoryId).eq("venue_id", vid);
+        return !r.error && (r.data?.length ?? 0) > 0;
+      },
+      nextPosition: async (vid, categoryId) => {
+        const r = await supabase.from("products").select("position").eq("venue_id", vid).eq("category_id", categoryId).order("position", { ascending: false }).limit(1);
+        return (r.data?.[0]?.position ?? 0) + 1;
+      },
+      insert: async (row) => ({ error: (await supabase.from("products").insert(row)).error }),
+      update: async (vid, id, patch) => {
+        const r = await supabase.from("products").update(patch).eq("id", id).eq("venue_id", vid).select("id");
+        return { data: r.data, error: r.error };
+      },
+      patch: async (vid, id, patch) => {
+        const r = await supabase.from("products").update(patch).eq("id", id).eq("venue_id", vid).select("id");
+        return { data: r.data, error: r.error };
+      },
+      remove: async (vid, id) => {
+        const r = await supabase.from("products").delete().eq("id", id).eq("venue_id", vid).select("id");
+        return { data: r.data, error: r.error };
+      },
+    };
+    const result = await fn(deps);
+    if (result.ok) revalidatePath(adminMenuPath(venueId));
+    else if (result.error === "generic") Sentry.captureMessage("admin product change failed");
+    return result;
+  } catch (e) {
+    Sentry.captureException(e);
+    return { ok: false, error: "generic" };
+  }
+}
+
+export async function adminCreateProductAction(venueId: string, input: unknown): Promise<ProductResult> {
+  return runProduct(venueId, (d) => createProduct(d, input));
+}
+export async function adminUpdateProductAction(venueId: string, input: unknown): Promise<ProductResult> {
+  return runProduct(venueId, (d) => updateProduct(d, input));
+}
+export async function adminDeleteProductAction(venueId: string, input: unknown): Promise<ProductResult> {
+  return runProduct(venueId, (d) => deleteProduct(d, input));
+}
+export async function adminUpdateProductPriceAction(venueId: string, input: unknown): Promise<ProductResult> {
+  return runProduct(venueId, (d) => updateProductPrice(d, input));
+}
+export async function adminSetProductHiddenAction(venueId: string, input: unknown): Promise<ProductResult> {
+  return runProduct(venueId, (d) => setProductHidden(d, input));
+}

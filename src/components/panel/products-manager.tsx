@@ -24,7 +24,7 @@ type Editing = { mode: "create" } | { mode: "edit"; item: ProductItem };
 type Form = { name: string; description: string; price: string; categoryId: string };
 type Errors = Partial<Record<keyof Form, ProductErrorKey>>;
 
-export function ProductsManager({ categories, products, actions }: { categories: ProductCategory[]; products: ProductItem[]; actions: ProductActions }) {
+export function ProductsManager({ categories, products, actions, categoriesHref = "/panel/kategorije" }: { categories: ProductCategory[]; products: ProductItem[]; actions: ProductActions; categoriesHref?: string }) {
   const t = useTranslations("PanelProducts");
   const [pending, start] = useTransition();
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -142,7 +142,7 @@ export function ProductsManager({ categories, products, actions }: { categories:
       {categories.length === 0 ? (
         <div className="flex flex-col items-start gap-3 rounded-lg border p-4" data-testid="products-no-categories">
           <p>{t("noCategories")}</p>
-          <Link href="/panel/kategorije" className="underline">
+          <Link href={categoriesHref} className="underline">
             {t("goToCategories")}
           </Link>
         </div>

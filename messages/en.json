@@ -160,7 +160,8 @@
       "notChangeable": "This venue's status cannot be changed.",
       "generic": "Action failed. Try again."
     },
-    "resetPassword": "New owner password"
+    "resetPassword": "New owner password",
+    "editMenu": "Edit menu"
   },
   "AdminCreateVenue": {
     "title": "New venue",
@@ -186,6 +187,13 @@
       "forbidden": "You do not have permission for this action.",
       "generic": "Something went wrong. Please try again."
     }
+  },
+  "AdminMenu": {
+    "title": "Venue menu: {name}",
+    "categories": "Categories",
+    "products": "Products",
+    "back": "Back to venues",
+    "loadError": "The menu could not be loaded. Please try again."
   },
   "AdminResetPassword": {
     "title": "New owner password: {name}",

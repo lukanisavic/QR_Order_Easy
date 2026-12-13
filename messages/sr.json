@@ -160,7 +160,8 @@
       "notChangeable": "Status ovog lokala se ne može mijenjati.",
       "generic": "Radnja nije uspjela. Pokušajte ponovo."
     },
-    "resetPassword": "Nova lozinka vlasnika"
+    "resetPassword": "Nova lozinka vlasnika",
+    "editMenu": "Uredi meni"
   },
   "AdminCreateVenue": {
     "title": "Novi lokal",
@@ -186,6 +187,13 @@
       "forbidden": "Nemate dozvolu za ovu radnju.",
       "generic": "Došlo je do greške. Pokušajte ponovo."
     }
+  },
+  "AdminMenu": {
+    "title": "Meni lokala: {name}",
+    "categories": "Kategorije",
+    "products": "Proizvodi",
+    "back": "Nazad na lokale",
+    "loadError": "Meni se nije mogao učitati. Pokušajte ponovo."
   },
   "AdminResetPassword": {
     "title": "Nova lozinka vlasnika: {name}",

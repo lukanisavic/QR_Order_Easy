@@ -52,6 +52,9 @@ export async function VenuesSection({ query }: { query: string }) {
           <a className="underline" href={`/admin/lokali/${v.id}/lozinka`} data-testid="venue-reset-password-link">
             {t("resetPassword")}
           </a>
+          <a className="underline" href={`/admin/lokali/${v.id}/meni`} data-testid="venue-menu-link">
+            {t("editMenu")}
+          </a>
         </>
       }
       labels={{
