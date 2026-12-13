@@ -29,6 +29,7 @@ export type RegisterErrorKey =
   | "venueNameInvalid"
   | "usernameTaken"
   | "emailTaken"
+  | "tooManyAttempts"
   | "generic";
 
 export type RegisterResult =

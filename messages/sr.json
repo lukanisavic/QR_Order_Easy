@@ -28,6 +28,7 @@
       "venueNameInvalid": "Naziv lokala mora imati 2–60 znakova.",
       "usernameTaken": "Korisničko ime je već zauzeto.",
       "emailTaken": "Nalog sa ovim emailom već postoji.",
+      "tooManyAttempts": "Previše pokušaja, pokušajte kasnije",
       "generic": "Došlo je do greške. Pokušajte ponovo."
     },
     "haveAccount": "Već imate nalog?",

@@ -15,7 +15,27 @@ vi.mock("server-only", () => ({}));
 vi.mock("@sentry/nextjs", () => ({ captureException: m.capture }));
 vi.mock("next/navigation", () => ({ redirect: m.redirect }));
 vi.mock("@/lib/auth/login", () => ({ login: m.login }));
-vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
+const store = vi.hoisted(() => ({ rows: [] as { scope: string; key: string; ip: string }[], fail: false, ip: "1.1.1.1" }));
+vi.mock("next/headers", () => ({ headers: async () => ({ get: (n: string) => (n === "x-forwarded-for" ? store.ip : null) }) }));
+// Mali in-memory model tri brojača iz SQL funkcija (pair/ip/key); stvarne funkcije pokriva živi test u AS-032-login-throttle.
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => ({
+    rpc: async (fn: string, a: Record<string, unknown>) => {
+      if (store.fail) return { data: null, error: { message: "db down" } };
+      if (fn === "auth_throttle_record") store.rows.push({ scope: a.p_scope as string, key: a.p_key as string, ip: a.p_ip as string });
+      if (fn === "auth_throttle_clear") store.rows = store.rows.filter((r) => !(r.scope === a.p_scope && r.key === a.p_key && r.ip === a.p_ip));
+      if (fn === "auth_throttle_blocked") {
+        const rs = store.rows.filter((r) => r.scope === a.p_scope);
+        const blocked =
+          rs.filter((r) => r.key === a.p_key && r.ip === a.p_ip).length >= (a.p_max_pair as number) ||
+          rs.filter((r) => r.ip === a.p_ip).length >= (a.p_max_ip as number) ||
+          rs.filter((r) => r.key === a.p_key).length >= (a.p_max_key as number);
+        return { data: blocked, error: null };
+      }
+      return { data: null, error: null };
+    },
+  }),
+}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { signInWithPassword: m.signIn } }) }));
 
 import { loginAction } from "@/app/(auth)/prijava/actions";
@@ -74,5 +94,27 @@ describe("prijava: server action", () => {
     expect(m.login).not.toHaveBeenCalled();
     m.login.mockResolvedValue({ ok: false, error: "tooManyAttempts" });
     expect(await loginAction(null, fd({ identifier: "other", password: "x" }))).toEqual({ ok: false, error: "tooManyAttempts" });
+  });
+  it("test_AS_032_lockout_is_per_ip_so_a_known_username_is_not_locked_for_other_ips", async () => {
+    m.login.mockResolvedValue({ ok: false, error: "invalidCredentials" });
+    for (let i = 0; i < 10; i++) await loginAction(null, fd({ identifier: "zrtva", password: "x" }));
+    expect(await loginAction(null, fd({ identifier: "zrtva", password: "x" }))).toEqual({ ok: false, error: "tooManyAttempts" });
+    store.ip = "2.2.2.2";
+    m.login.mockResolvedValue({ ok: true, data: { next: "/panel" } });
+    await expect(loginAction(null, fd({ identifier: "zrtva", password: "dobra" }))).rejects.toThrow("NEXT_REDIRECT");
+  });
+  it("test_AS_032_successful_login_clears_the_counter", async () => {
+    m.login.mockResolvedValue({ ok: false, error: "invalidCredentials" });
+    for (let i = 0; i < 9; i++) await loginAction(null, fd({ identifier: "mika", password: "x" }));
+    m.login.mockResolvedValue({ ok: true, data: { next: "/panel" } });
+    await expect(loginAction(null, fd({ identifier: "mika", password: "ok" }))).rejects.toThrow("NEXT_REDIRECT");
+    m.login.mockResolvedValue({ ok: false, error: "invalidCredentials" });
+    for (let i = 0; i < 9; i++) expect(await loginAction(null, fd({ identifier: "mika", password: "x" }))).toEqual({ ok: false, error: "invalidCredentials" });
+  });
+  it("test_AS_032_throttle_store_outage_fails_open_and_is_reported", async () => {
+    store.fail = true;
+    m.login.mockResolvedValue({ ok: false, error: "invalidCredentials" });
+    expect(await loginAction(null, fd({ identifier: "x", password: "y" }))).toEqual({ ok: false, error: "invalidCredentials" });
+    expect(m.capture).toHaveBeenCalled();
   });
 });

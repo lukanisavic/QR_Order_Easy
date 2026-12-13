@@ -28,6 +28,7 @@
       "venueNameInvalid": "Venue name must be 2–60 characters.",
       "usernameTaken": "This username is already taken.",
       "emailTaken": "An account with this email already exists.",
+      "tooManyAttempts": "Too many attempts, please try again later",
       "generic": "Something went wrong. Please try again."
     },
     "haveAccount": "Already have an account?",

@@ -11,6 +11,8 @@ type Opts = {
   venueError?: boolean;
   profileError?: { code?: string; message: string } | null;
   rollbackThrows?: boolean;
+  deleteUserError?: boolean;
+  venueDeleteError?: boolean;
 };
 
 function mkAdmin(o: Opts = {}) {
@@ -27,7 +29,7 @@ function mkAdmin(o: Opts = {}) {
         deleteUser: async (id: string) => {
           calls.deleteUser(id);
           if (o.rollbackThrows) throw new Error("boom");
-          return { error: null };
+          return { error: o.deleteUserError ? { message: "deleteUser failed" } : null };
         },
       },
     },
@@ -55,7 +57,7 @@ function mkAdmin(o: Opts = {}) {
         delete: () => ({
           eq: async (_c: string, id: string) => {
             calls.venueDelete(id);
-            return { error: null };
+            return { error: o.venueDeleteError ? { message: "venue delete failed" } : null };
           },
         }),
       };
@@ -119,7 +121,7 @@ describe("AS-024 / AS-028 registerOwner (mock admin, bez baze)", () => {
     expect(calls.venueDelete).not.toHaveBeenCalled();
   });
   it("test_AS_025_23505_race_rolls_back_venue_and_user_and_returns_usernameTaken", async () => {
-    const { admin, calls } = mkAdmin({ profileError: { code: "23505", message: "dup" } });
+    const { admin, calls } = mkAdmin({ profileError: { code: "23505", message: 'duplicate key value violates unique constraint "profiles_username_key"' } });
     expect(await registerOwner(admin, input)).toEqual({ ok: false, error: "usernameTaken", field: "username" });
     expect(calls.venueDelete).toHaveBeenCalledWith("v1");
     expect(calls.deleteUser).toHaveBeenCalledWith("u1");
@@ -133,5 +135,25 @@ describe("AS-024 / AS-028 registerOwner (mock admin, bez baze)", () => {
   it("test_AS_024_rollback_failure_is_swallowed_and_result_still_generic", async () => {
     const { admin } = mkAdmin({ venueError: true, rollbackThrows: true });
     expect(await registerOwner(admin, input)).toEqual({ ok: false, error: "generic" });
+  });
+  it("test_AS_025_23505_on_a_different_constraint_is_generic_and_reported_not_usernameTaken", async () => {
+    capture.mockClear();
+    const { admin, calls } = mkAdmin({ profileError: { code: "23505", message: 'duplicate key value violates unique constraint "profiles_pkey"' } });
+    expect(await registerOwner(admin, input)).toEqual({ ok: false, error: "generic" });
+    expect(capture).toHaveBeenCalled();
+    expect(calls.deleteUser).toHaveBeenCalledWith("u1");
+  });
+  it("test_AS_024_rollback_returned_error_from_venue_delete_is_reported_to_sentry", async () => {
+    capture.mockClear();
+    const { admin, calls } = mkAdmin({ profileError: { code: "XX", message: "x" }, venueDeleteError: true });
+    expect(await registerOwner(admin, input)).toEqual({ ok: false, error: "generic" });
+    expect(capture).toHaveBeenCalledWith(expect.objectContaining({ message: "venue delete failed" }));
+    expect(calls.deleteUser).toHaveBeenCalledWith("u1"); // čišćenje nastavlja uprkos grešci
+  });
+  it("test_AS_024_rollback_returned_error_from_deleteUser_is_reported_to_sentry", async () => {
+    capture.mockClear();
+    const { admin } = mkAdmin({ venueError: true, deleteUserError: true });
+    expect(await registerOwner(admin, input)).toEqual({ ok: false, error: "generic" });
+    expect(capture).toHaveBeenCalledWith(expect.objectContaining({ message: "deleteUser failed" }));
   });
 });

@@ -5,6 +5,11 @@ import { validateRegister, type RegisterResult } from "./register-schema";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AdminClient = SupabaseClient<any, "public", any>;
 
+const USERNAME_CONSTRAINT = "profiles_username_key";
+function isUsernameConflict(e: { message?: string; details?: string | null }): boolean {
+  return `${e.message ?? ""} ${e.details ?? ""}`.includes(USERNAME_CONSTRAINT);
+}
+
 /**
  * Kreira vlasnika: auth korisnik (email potvrđen, bez slanja mejlova) + lokal (pending) + profil (owner).
  * Prima admin klijenta (zaobilazi RLS). Ako bilo koji korak padne, sve kreirano se briše (bez siročadi).
@@ -32,12 +37,20 @@ export async function registerOwner(admin: AdminClient, raw: unknown): Promise<R
   }
   const userId = created.data.user.id;
 
+  // Svaki korak čišćenja prijavljuje i vraćenu { error } i bačen izuzetak (siroče = nalog/lokal bez vlasnika).
   const rollback = async (venueId?: string) => {
+    if (venueId) {
+      try {
+        const r = await admin.from("venues").delete().eq("id", venueId);
+        if (r.error) Sentry.captureException(r.error);
+      } catch (e) {
+        Sentry.captureException(e);
+      }
+    }
     try {
-      if (venueId) await admin.from("venues").delete().eq("id", venueId);
-      await admin.auth.admin.deleteUser(userId);
+      const r = await admin.auth.admin.deleteUser(userId);
+      if (r.error) Sentry.captureException(r.error);
     } catch (e) {
-      // najbolji pokušaj čišćenja; neuspjeh se prijavljuje jer ostavlja siroče
       Sentry.captureException(e);
     }
   };
@@ -55,7 +68,8 @@ export async function registerOwner(admin: AdminClient, raw: unknown): Promise<R
     .insert({ id: userId, role: "owner", username, venue_id: venueId, display_name: username });
   if (profile.error) {
     await rollback(venueId);
-    if (profile.error.code === "23505") return { ok: false, error: "usernameTaken", field: "username" };
+    // Samo kršenje jedinstvenog indeksa korisničkog imena je "usernameTaken"; ostalo je generic + Sentry.
+    if (profile.error.code === "23505" && isUsernameConflict(profile.error)) return { ok: false, error: "usernameTaken", field: "username" };
     Sentry.captureException(profile.error);
     return { ok: false, error: "generic" };
   }

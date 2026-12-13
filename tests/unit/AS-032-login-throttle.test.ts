@@ -1,21 +1,103 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
-import { MAX_FAILURES, WINDOW_MS, clearFailures, isThrottled, recordFailure } from "@/lib/auth/login-throttle";
+// F123: dijeljeno (Postgres) ograničenje. Živi test na stvarnim funkcijama; ključevi imaju prefiks test-.
+import nextEnv from "@next/env";
+import { createClient } from "@supabase/supabase-js";
+import { afterAll, describe, expect, it } from "vitest";
+import { LOGIN_RULE, REGISTER_RULE, clearAttempts, isThrottled, recordAttempt } from "@/lib/auth/login-throttle";
+import { clientIp } from "@/lib/auth/client-ip";
 
-describe("ograničenje pokušaja prijave", () => {
-  it("test_AS_032_throttles_after_max_failures_per_identifier_case_insensitive_and_expires", () => {
-    const t0 = 1_000_000;
-    for (let i = 0; i < MAX_FAILURES - 1; i++) recordFailure("Pera", t0);
-    expect(isThrottled("pera", t0)).toBe(false);
-    recordFailure(" PERA ", t0);
-    expect(isThrottled("pera", t0)).toBe(true);
-    expect(isThrottled("neko.drugi", t0)).toBe(false);
-    expect(isThrottled("pera", t0 + WINDOW_MS + 1)).toBe(false);
+nextEnv.loadEnvConfig(process.cwd());
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+const secret = process.env.SUPABASE_SECRET_KEY;
+const have = Boolean(url && anonKey && secret);
+const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+
+describe("clientIp", () => {
+  it("test_AS_032_client_ip_takes_first_forwarded_entry_then_real_ip_then_unknown", () => {
+    const h = (o: Record<string, string>) => ({ get: (n: string) => o[n] ?? null });
+    expect(clientIp(h({ "x-forwarded-for": "1.2.3.4, 5.6.7.8" }))).toBe("1.2.3.4");
+    expect(clientIp(h({ "x-real-ip": "9.9.9.9" }))).toBe("9.9.9.9");
+    expect(clientIp(h({}))).toBe("unknown");
   });
-  it("test_AS_032_clear_resets_counter", () => {
-    for (let i = 0; i < MAX_FAILURES; i++) recordFailure("mika");
-    expect(isThrottled("mika")).toBe(true);
-    clearFailures("mika");
-    expect(isThrottled("mika")).toBe(false);
+});
+
+describe.skipIf(!have)("AS-032 dijeljeno ograničenje prijave (živa baza)", () => {
+  const admin = createClient(url ?? "http://localhost:54321", secret ?? "missing", opts);
+  const anon = createClient(url ?? "http://localhost:54321", anonKey ?? "missing", opts);
+  const sfx = Date.now().toString(36);
+  const ips = new Set<string>();
+  const ip = (n: string) => {
+    const v = `test-${sfx}-${n}`;
+    ips.add(v);
+    return v;
+  };
+  const rule = LOGIN_RULE;
+  const fail = async (id: string, from: string, n: number) => {
+    for (let i = 0; i < n; i++) await rec(rule, id, from);
+  };
+
+  // Svaki upis ide kroz rec(); čišćenje briše tačno te parove (paralelno).
+  const used: [typeof LOGIN_RULE, string, string][] = [];
+  const rec = async (r: typeof LOGIN_RULE, id: string, from: string) => {
+    used.push([r, id, from]);
+    await recordAttempt(admin, r, id, from);
+  };
+  afterAll(async () => {
+    await Promise.all(used.map(([r, id, from]) => clearAttempts(admin, r, id, from)));
+  }, 60_000);
+
+  it("test_AS_032_blocks_after_max_failures_for_same_identifier_and_ip_case_insensitive", async () => {
+    const id = `test-pera-${sfx}`;
+    const a = ip("a");
+    await fail(id.toUpperCase(), a, rule.maxPair - 1);
+    expect(await isThrottled(admin, rule, id, a)).toBe(false);
+    await rec(rule, ` ${id} `, a);
+    expect(await isThrottled(admin, rule, id, a)).toBe(true);
+  });
+
+  it("test_AS_032_known_username_is_not_locked_out_for_a_different_ip", async () => {
+    const id = `test-mika-${sfx}`;
+    await fail(id, ip("attacker"), rule.maxPair);
+    expect(await isThrottled(admin, rule, id, ip("attacker"))).toBe(true);
+    expect(await isThrottled(admin, rule, id, ip("victim"))).toBe(false);
+  });
+
+  it("test_AS_032_clear_resets_pair_counter_after_success", async () => {
+    const id = `test-zed-${sfx}`;
+    const a = ip("z");
+    await fail(id, a, rule.maxPair);
+    expect(await isThrottled(admin, rule, id, a)).toBe(true);
+    await clearAttempts(admin, rule, id, a);
+    expect(await isThrottled(admin, rule, id, a)).toBe(false);
+  });
+
+  it("test_AS_032_counter_survives_a_new_client_instance_and_is_not_evicted_by_junk_identifiers", async () => {
+    const id = `test-pera-${sfx}`;
+    const a = ip("shared");
+    await fail(id, a, rule.maxPair);
+    for (let i = 0; i < 30; i++) await rec(rule, `test-junk-${sfx}-${i}`, ip(`junk${i}`));
+    const other = createClient(url ?? "", secret ?? "", opts); // druga "instanca"
+    expect(await isThrottled(other, rule, id, a)).toBe(true);
+  });
+
+  it("test_AS_032_throttle_functions_are_not_callable_by_anon", async () => {
+    const { error } = await anon.rpc("auth_throttle_record", { p_scope: "login", p_key: "x", p_ip: "y" });
+    expect(error).not.toBeNull();
+    const r = await anon.rpc("auth_throttle_blocked", {
+      p_scope: "login", p_key: "x", p_ip: "y", p_max_pair: 1, p_max_ip: 1, p_max_key: 1, p_window_seconds: 60,
+    });
+    expect(r.error).not.toBeNull();
+  });
+
+  it("test_AS_024_registration_throttled_per_ip_and_per_email", async () => {
+    const email = `test-reg-${sfx}@x.test`;
+    const a = ip("reg");
+    for (let i = 0; i < REGISTER_RULE.maxPair; i++) await rec(REGISTER_RULE, email, a);
+    expect(await isThrottled(admin, REGISTER_RULE, email, a)).toBe(true);
+    // drugi IP, drugi email: dozvoljeno
+    expect(await isThrottled(admin, REGISTER_RULE, `other-${email}`, ip("reg2"))).toBe(false);
+    // login i registracija imaju odvojene brojače
+    expect(await isThrottled(admin, LOGIN_RULE, email, a)).toBe(false);
   });
 });

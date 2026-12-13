@@ -36,7 +36,7 @@ export async function resolveLoginEmail(admin: AdminClient, identifier: string):
 
 type SignIn = (c: { email: string; password: string }) => Promise<{ error: { status?: number; code?: string } | null }>;
 
-/** Fiksna adresa koja ne postoji: nepoznato korisničko ime obavlja isti posao (bcrypt) kao pogrešna lozinka. */
+/** Fiksna adresa koja ne postoji: nepoznato korisničko ime prolazi kroz isti tok signIn-a i vraća istu opštu grešku (vremenski odnos nije identičan; vidi AS-032). */
 export const DUMMY_LOGIN_EMAIL = "no-such-user@login.qr-order-easy.invalid";
 
 /** Ista opšta greška za svaki neuspjeh prijave (nepoznat korisnik, pogrešna lozinka, neispravan unos). */
