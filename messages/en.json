@@ -331,5 +331,40 @@
     "hideAria": "Hide product {name}",
     "show": "Show",
     "showAria": "Show product {name}"
+  },
+  "PanelTables": {
+    "title": "Tables",
+    "addOne": "Add one table",
+    "addFirst": "Add first table",
+    "addMany": "Add tables",
+    "countLabel": "Number of tables (1-50)",
+    "empty": "You have no tables yet.",
+    "rename": "Rename",
+    "renameAria": "Rename {name}",
+    "delete": "Delete",
+    "deleteAria": "Delete {name}",
+    "renameTitle": "Rename table",
+    "renameBody": "Enter the new table name.",
+    "nameLabel": "Table name",
+    "save": "Save",
+    "cancel": "Cancel",
+    "addedOne": "Table added.",
+    "addedMany": "Tables added: {count}.",
+    "renamed": "Table renamed.",
+    "deleted": "Table deleted.",
+    "deleteTitle": "Delete table",
+    "deleteBody": "Permanently delete \"{name}\"? This cannot be undone.",
+    "deleteConfirm": "Yes, delete",
+    "loadError": "Could not load tables. Please try again.",
+    "errors": {
+      "nameRequired": "Enter a table name.",
+      "nameTooLong": "Name is too long (max 80 characters).",
+      "countInvalid": "Enter a whole number above zero.",
+      "countTooMany": "At most 50 tables at once.",
+      "invalidInput": "Invalid request.",
+      "forbidden": "You are not allowed to do this.",
+      "notFound": "The table no longer exists.",
+      "generic": "Something went wrong. Please try again."
+    }
   }
 }

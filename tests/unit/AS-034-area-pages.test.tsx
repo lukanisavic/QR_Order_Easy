@@ -11,6 +11,7 @@ vi.mock("@/components/admin/venues-section", () => ({ VenuesSection: () => null,
 vi.mock("@/components/admin/trial-expiring", () => ({ TrialExpiring: () => null, TrialExpiringSkeleton: () => null }));
 vi.mock("@/components/panel/categories-section", () => ({ CategoriesSection: () => null }));
 vi.mock("@/components/panel/products-section", () => ({ ProductsSection: () => null }));
+vi.mock("@/components/panel/tables-section", () => ({ TablesSection: () => null }));
 
 import AdminPage from "@/app/admin/page";
 import PanelPage from "@/app/panel/page";
