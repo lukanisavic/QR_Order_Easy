@@ -52,3 +52,7 @@ src/app/admin/lokali/[id]/actions.ts
 - **Manual verification:** Kratak scenario od 3 koraka u handoff-u, izvršen na lokalnom serveru
 - **Side-effect verification:** Test da drugi lokal/uloga nije pogođen i da nijedna druga tabela/stranica nije izmijenjena
 - **Evidence artifact:** Izlaz testova + pokrivenost (+ screenshot za ekrane) u handoff-u
+
+## Napomena orkestratora (M2 UX)
+- Odbijeni vlasnik se trenutno vodi na `/na-cekanju` (tekst ispravan, URL kaže „pending“). Razmotriti posebnu rutu ili neutralan naziv; ostaviti postojeći tekst „Zahtjev nije odobren“.
+- Ponovo provjeriti drugu polovinu AS-045 (superadmin odbija) end-to-end.

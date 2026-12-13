@@ -1,0 +1,298 @@
+{
+  "sfx": "mxlvr15r",
+  "results": {
+    "AS-036": {
+      "ok": true,
+      "note": "{\"/admin\":\"/prijava?next=%2Fadmin\",\"/panel\":\"/prijava?next=%2Fpanel\",\"/osoblje\":\"/prijava?next=%2Fosoblje\",\"/panel/proizvodi\":\"/prijava?next=%2Fpanel%2Fproizvodi\",\"/nalog\":\"/prijava?next=%2Fnalog\",\"/na-cekanju\":\"/prijava\",\"/iskljucen\":\"/prijava\"}"
+    },
+    "AS-032": {
+      "ok": true,
+      "note": "{\"a1\":\"Pogrešno korisničko ime/email ili lozinka|\",\"a2\":\"Pogrešno korisničko ime/email ili lozinka|\",\"a3\":\"Pogrešno korisničko ime/email ili lozinka|\"}"
+    },
+    "AS-035": {
+      "ok": true,
+      "note": "{\"/panel\":\"/prijava\",\"/nalog\":\"/prijava\"}"
+    },
+    "AS-030": {
+      "ok": true,
+      "note": "{\"uOwnUser\":\"/panel\",\"uSupUser\":\"/admin\",\"uStf\":\"/osoblje\"}"
+    },
+    "AS-031": {
+      "ok": true,
+      "note": "{\"uOwnEmail\":\"/panel\",\"uSupEmail\":\"/admin\"}"
+    },
+    "AS-034": {
+      "ok": true,
+      "note": ""
+    },
+    "AS-037": {
+      "ok": true,
+      "note": "{\"own37\":{\"/admin\":\"/panel [200]\",\"/admin/lokali\":\"/admin/lokali [404]\"},\"stf37\":{\"/admin\":\"/osoblje [200]\",\"/admin/lokali\":\"/admin/lokali [404]\"}}"
+    },
+    "AS-038": {
+      "ok": true,
+      "note": "{\"proizvodi\":\"/osoblje\",\"kategorije\":\"/osoblje\",\"stolovi\":\"/osoblje\",\"zaposleni\":\"/osoblje\",\"statistika\":\"/osoblje\",\"podesavanja\":\"/osoblje\",\"(root)/panel\":\"/osoblje\"}"
+    },
+    "AS-162": {
+      "ok": true,
+      "note": "{\"langOwn\":\"sr-Latn\",\"langSup\":\"sr-Latn\",\"langStf\":\"sr-Latn\"}"
+    },
+    "AS-039": {
+      "ok": true,
+      "note": "{\"name\":\"staff-disabled\",\"u\":\"/iskljucen\",\"tries\":{\"/panel\":\"/iskljucen\",\"/panel/proizvodi\":\"/iskljucen\",\"/osoblje\":\"/iskljucen\",\"/nalog\":\"/iskljucen\"}}"
+    },
+    "AS-045": {
+      "ok": true,
+      "note": "{\"name\":\"owner-rejected\",\"u\":\"/na-cekanju\",\"tries\":{\"/panel\":\"/na-cekanju\",\"/panel/proizvodi\":\"/na-cekanju\",\"/osoblje\":\"/na-cekanju\",\"/nalog\":\"/na-cekanju\"}}"
+    },
+    "AS-163": {
+      "ok": true,
+      "note": "{\"l1\":\"en\",\"l2\":\"en\",\"l3\":\"en\",\"l4\":\"en\"}"
+    },
+    "AS-161": {
+      "ok": true,
+      "note": "{\"uOld\":\"/prijava\",\"uNew\":\"/panel\"}"
+    },
+    "AS-057": {
+      "ok": true,
+      "note": "rows=0"
+    },
+    "AS-058": {
+      "ok": true,
+      "note": "{\"price\":3.5,\"name\":\"UX prod B\"}"
+    },
+    "AS-059": {
+      "ok": true,
+      "note": ""
+    },
+    "AS-060": {
+      "ok": {
+        "code": "42501",
+        "details": null,
+        "hint": "Grant the required privileges to the current role with: GRANT SELECT ON public.orders TO anon;",
+        "message": "permission denied for table orders"
+      },
+      "note": ""
+    },
+    "AS-061": {
+      "ok": true,
+      "note": "{\"status\":\"pending\"}"
+    },
+    "AS-062": {
+      "ok": true,
+      "note": "{\"err\":\"permission denied for table profiles\"}"
+    },
+    "AS-081": {
+      "ok": true,
+      "note": "{\"price\":2,\"name\":\"UX prod A\"}"
+    }
+  },
+  "trace": [
+    {
+      "as": "setup",
+      "step": "seed",
+      "ordB_err": null
+    },
+    {
+      "as": "AS-036",
+      "step": "logged-out",
+      "/admin": "/prijava?next=%2Fadmin",
+      "/panel": "/prijava?next=%2Fpanel",
+      "/osoblje": "/prijava?next=%2Fosoblje",
+      "/panel/proizvodi": "/prijava?next=%2Fpanel%2Fproizvodi",
+      "/nalog": "/prijava?next=%2Fnalog",
+      "/na-cekanju": "/prijava",
+      "/iskljucen": "/prijava"
+    },
+    {
+      "as": "AS-032",
+      "step": "messages",
+      "existingWrongPw": "Pogrešno korisničko ime/email ili lozinka|",
+      "unknownUsername": "Pogrešno korisničko ime/email ili lozinka|",
+      "unknownEmail": "Pogrešno korisničko ime/email ili lozinka|",
+      "url": "/prijava"
+    },
+    {
+      "as": "AS-030",
+      "step": "owner-username",
+      "url": "/panel",
+      "lang": "sr-Latn",
+      "text": "Srpski\nEnglish\nPanel lokala\nPromijeni lozinku\nOdjavi se"
+    },
+    {
+      "as": "AS-037",
+      "step": "owner",
+      "/admin": "/panel [200]",
+      "/admin/lokali": "/admin/lokali [404]"
+    },
+    {
+      "as": "AS-035",
+      "step": "after-logout",
+      "/panel": "/prijava",
+      "/nalog": "/prijava"
+    },
+    {
+      "as": "AS-031",
+      "step": "logins",
+      "uOwnEmail": "/panel",
+      "uSupEmail": "/admin",
+      "uSupUser": "/admin"
+    },
+    {
+      "as": "AS-034",
+      "step": "homes",
+      "uOwnUser": "/panel",
+      "uSupEmail": "/admin",
+      "uStf": "/osoblje"
+    },
+    {
+      "as": "AS-037",
+      "step": "staff",
+      "/admin": "/osoblje [200]",
+      "/admin/lokali": "/admin/lokali [404]"
+    },
+    {
+      "as": "AS-038",
+      "step": "staff",
+      "proizvodi": "/osoblje",
+      "kategorije": "/osoblje",
+      "stolovi": "/osoblje",
+      "zaposleni": "/osoblje",
+      "statistika": "/osoblje",
+      "podesavanja": "/osoblje",
+      "(root)/panel": "/osoblje"
+    },
+    {
+      "as": "AS-162",
+      "step": "langs",
+      "langOwn": "sr-Latn",
+      "langSup": "sr-Latn",
+      "langStf": "sr-Latn",
+      "own": "Srpski\nEnglish\nPanel lokala\nPromijeni lozinku\nOdjavi se",
+      "sup": "Srpski\nEnglish\nSuperadmin panel\nPromijeni lozinku\nOdjavi se",
+      "stf": "Srpski\nEnglish\nPanel osoblja\nPromijeni lozinku\nOdjavi se"
+    },
+    {
+      "as": "AS-039",
+      "step": "owner-disabled",
+      "url": "/iskljucen",
+      "text": "Lokal je isključen — kontaktirajte nas\n\nPristup panelu je isključen. Podaci vašeg lokala su sačuvani. Kontaktirajte nas da ponovo uključimo lokal.\n\nEmail: nisavicluka5@gmail.com\nTelefon: +38267885666\nWhatsApp\nViber\nInstagram\nOdjavi se",
+      "tries": {
+        "/panel": "/iskljucen",
+        "/panel/proizvodi": "/iskljucen",
+        "/osoblje": "/iskljucen",
+        "/nalog": "/iskljucen"
+      }
+    },
+    {
+      "as": "AS-039",
+      "step": "staff-disabled",
+      "url": "/iskljucen",
+      "text": "Lokal je isključen — kontaktirajte nas\n\nPristup panelu je isključen. Podaci vašeg lokala su sačuvani. Kontaktirajte nas da ponovo uključimo lokal.\n\nEmail: nisavicluka5@gmail.com\nTelefon: +38267885666\nWhatsApp\nViber\nInstagram\nOdjavi se",
+      "tries": {
+        "/panel": "/iskljucen",
+        "/panel/proizvodi": "/iskljucen",
+        "/osoblje": "/iskljucen",
+        "/nalog": "/iskljucen"
+      }
+    },
+    {
+      "as": "AS-045",
+      "step": "owner-rejected",
+      "url": "/na-cekanju",
+      "text": "Zahtjev nije odobren\n\nVaš zahtjev za lokal nije odobren, pa pristup panelu nije moguć.\n\nOdjavi se",
+      "tries": {
+        "/panel": "/na-cekanju",
+        "/panel/proizvodi": "/na-cekanju",
+        "/osoblje": "/na-cekanju",
+        "/nalog": "/na-cekanju"
+      }
+    },
+    {
+      "as": "AS-163",
+      "step": "switch",
+      "l1": "en",
+      "l2": "en",
+      "l3": "en",
+      "lLogin": "en",
+      "l4": "en",
+      "t1": "Srpski\nEnglish\nVenue panel\nChange password\nLog out",
+      "t4": "Srpski\nEnglish\nVenue panel\nChange password\nLog out",
+      "cookies": [
+        {
+          "name": "NEXT_LOCALE",
+          "value": "en",
+          "expires": 1828704618.14792
+        }
+      ]
+    },
+    {
+      "as": "AS-163",
+      "step": "back-to-sr",
+      "lang": "sr-Latn"
+    },
+    {
+      "as": "AS-161",
+      "step": "flow",
+      "successText": true,
+      "uOld": "/prijava",
+      "aOld": "Pogrešno korisničko ime/email ili lozinka|",
+      "uNew": "/panel"
+    },
+    {
+      "as": "AS-057",
+      "step": "ownerA-read-orders-B",
+      "rows": 0
+    },
+    {
+      "as": "AS-058",
+      "step": "ownerA-write-B",
+      "u58p": 0,
+      "u58c": 0,
+      "d58p": 0,
+      "d58c": 0,
+      "after": {
+        "price": 3.5,
+        "name": "UX prod B"
+      },
+      "afterC": {
+        "name": "UX kat B"
+      }
+    },
+    {
+      "as": "AS-059",
+      "step": "staffA-read-B",
+      "orders": 0,
+      "tables": 0
+    },
+    {
+      "as": "AS-060",
+      "step": "anon-read-orders",
+      "err": "permission denied for table orders"
+    },
+    {
+      "as": "AS-061",
+      "step": "anon-update-status",
+      "res": "permission denied for table orders",
+      "after": {
+        "status": "pending"
+      }
+    },
+    {
+      "as": "AS-062",
+      "step": "anon-read-profiles",
+      "profiles": "permission denied for table profiles",
+      "venues": "permission denied for table venues"
+    },
+    {
+      "as": "AS-081",
+      "step": "staff-write-product",
+      "u81": "Zaposleni smije mijenjati samo \"nema trenutno\"",
+      "d81": 0,
+      "after": {
+        "price": 2,
+        "name": "UX prod A"
+      }
+    }
+  ]
+}

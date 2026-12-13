@@ -1,0 +1,282 @@
+{
+  "sfx": "mxlvnhwt",
+  "results": {
+    "AS-036": {
+      "ok": true,
+      "note": "{\"/admin\":\"/prijava?next=%2Fadmin\",\"/panel\":\"/prijava?next=%2Fpanel\",\"/osoblje\":\"/prijava?next=%2Fosoblje\",\"/panel/proizvodi\":\"/prijava?next=%2Fpanel%2Fproizvodi\",\"/nalog\":\"/prijava?next=%2Fnalog\",\"/na-cekanju\":\"/prijava\",\"/iskljucen\":\"/prijava\"}"
+    },
+    "AS-024": {
+      "ok": true,
+      "note": "[{\"name\":\"username\",\"type\":\"text\",\"label\":\"Korisničko ime\"},{\"name\":\"email\",\"type\":\"email\",\"label\":\"Email\"},{\"name\":\"password\",\"type\":\"password\",\"label\":\"Lozinka\"},{\"name\":\"venueName\",\"type\":\"text\",\"label\":\"Naziv lokala\"}]"
+    },
+    "AS-027": {
+      "ok": true,
+      "note": "[\"Lozinka mora imati najmanje 8 znakova.\",\"\"]"
+    },
+    "AS-025": {
+      "ok": true,
+      "note": "[\"Korisničko ime je već zauzeto.\",\"\"]"
+    },
+    "AS-026": {
+      "ok": true,
+      "note": "[\"Nalog sa ovim emailom već postoji.\",\"\"]"
+    },
+    "AS-028": {
+      "ok": true,
+      "note": "url=/na-cekanju confirmed_at=2026-12-13T13:26:40.343198Z"
+    },
+    "AS-029": {
+      "ok": true,
+      "note": "{\"u2\":\"/na-cekanju\",\"tries\":{\"/panel\":\"/na-cekanju\",\"/panel/proizvodi\":\"/na-cekanju\",\"/osoblje\":\"/na-cekanju\",\"/admin\":\"/na-cekanju\"},\"tries2\":{\"/panel\":\"/na-cekanju\",\"/panel/stolovi\":\"/na-cekanju\"}}"
+    },
+    "AS-032": {
+      "ok": true,
+      "note": "{\"a1\":\"Pogrešno korisničko ime/email ili lozinka|\",\"a2\":\"Pogrešno korisničko ime/email ili lozinka|\",\"a3\":\"Pogrešno korisničko ime/email ili lozinka|\"}"
+    },
+    "AS-035": {
+      "ok": true,
+      "note": "{\"/panel\":\"/prijava\",\"/nalog\":\"/prijava\"}"
+    },
+    "AS-030": {
+      "ok": true,
+      "note": "{\"uOwnUser\":\"/panel\",\"uSupUser\":\"/admin\",\"uStf\":\"/osoblje\"}"
+    },
+    "AS-031": {
+      "ok": true,
+      "note": "{\"uOwnEmail\":\"/panel\",\"uSupEmail\":\"/admin\"}"
+    },
+    "AS-034": {
+      "ok": true,
+      "note": ""
+    },
+    "AS-037": {
+      "ok": false,
+      "note": "{\"own37\":{\"/admin\":\"/panel\",\"/admin/lokali\":\"/admin/lokali\"},\"stf37\":{\"/admin\":\"/osoblje\",\"/admin/lokali\":\"/admin/lokali\"}}"
+    },
+    "AS-038": {
+      "ok": true,
+      "note": "{\"proizvodi\":\"/osoblje\",\"kategorije\":\"/osoblje\",\"stolovi\":\"/osoblje\",\"zaposleni\":\"/osoblje\",\"statistika\":\"/osoblje\",\"podesavanja\":\"/osoblje\",\"(root)/panel\":\"/osoblje\"}"
+    },
+    "AS-162": {
+      "ok": true,
+      "note": "{\"langOwn\":\"sr-Latn\",\"langSup\":\"sr-Latn\",\"langStf\":\"sr-Latn\"}"
+    },
+    "AS-039": {
+      "ok": true,
+      "note": "{\"name\":\"staff-disabled\",\"u\":\"/iskljucen\",\"tries\":{\"/panel\":\"/iskljucen\",\"/panel/proizvodi\":\"/iskljucen\",\"/osoblje\":\"/iskljucen\",\"/nalog\":\"/iskljucen\"}}"
+    },
+    "AS-045": {
+      "ok": true,
+      "note": "{\"name\":\"owner-rejected\",\"u\":\"/na-cekanju\",\"tries\":{\"/panel\":\"/na-cekanju\",\"/panel/proizvodi\":\"/na-cekanju\",\"/osoblje\":\"/na-cekanju\",\"/nalog\":\"/na-cekanju\"}}"
+    }
+  },
+  "trace": [
+    {
+      "as": "setup",
+      "step": "seed",
+      "ordB_err": null
+    },
+    {
+      "as": "AS-036",
+      "step": "logged-out",
+      "/admin": "/prijava?next=%2Fadmin",
+      "/panel": "/prijava?next=%2Fpanel",
+      "/osoblje": "/prijava?next=%2Fosoblje",
+      "/panel/proizvodi": "/prijava?next=%2Fpanel%2Fproizvodi",
+      "/nalog": "/prijava?next=%2Fnalog",
+      "/na-cekanju": "/prijava",
+      "/iskljucen": "/prijava"
+    },
+    {
+      "as": "AS-024",
+      "step": "fields",
+      "inputs": [
+        {
+          "name": "username",
+          "type": "text",
+          "label": "Korisničko ime"
+        },
+        {
+          "name": "email",
+          "type": "email",
+          "label": "Email"
+        },
+        {
+          "name": "password",
+          "type": "password",
+          "label": "Lozinka"
+        },
+        {
+          "name": "venueName",
+          "type": "text",
+          "label": "Naziv lokala"
+        }
+      ],
+      "selects": 0
+    },
+    {
+      "as": "AS-027",
+      "step": "short-pw",
+      "url": "/registracija",
+      "alerts": [
+        "Lozinka mora imati najmanje 8 znakova.",
+        ""
+      ]
+    },
+    {
+      "as": "AS-025",
+      "step": "dup-username",
+      "url": "/registracija",
+      "alerts": [
+        "Korisničko ime je već zauzeto.",
+        ""
+      ]
+    },
+    {
+      "as": "AS-026",
+      "step": "dup-email",
+      "url": "/registracija",
+      "alerts": [
+        "Nalog sa ovim emailom već postoji.",
+        ""
+      ]
+    },
+    {
+      "as": "AS-028",
+      "step": "after-register",
+      "url": "/na-cekanju",
+      "text": "Vaš lokal čeka odobrenje\n\nPrimili smo vaš zahtjev. Panel će biti dostupan nakon što ga administrator odobri.\n\nOdjavi se"
+    },
+    {
+      "as": "AS-028",
+      "step": "user-state",
+      "exists": true,
+      "email_confirmed_at": "2026-12-13T13:26:40.343198Z"
+    },
+    {
+      "as": "AS-029",
+      "step": "panel-attempts-after-register",
+      "/panel": "/na-cekanju",
+      "/panel/proizvodi": "/na-cekanju",
+      "/osoblje": "/na-cekanju",
+      "/admin": "/na-cekanju"
+    },
+    {
+      "as": "AS-029",
+      "step": "after-relogin",
+      "url": "/na-cekanju",
+      "text": "Vaš lokal čeka odobrenje\n\nPrimili smo vaš zahtjev. Panel će biti dostupan nakon što ga administrator odobri.\n\nOdjavi se",
+      "tries2": {
+        "/panel": "/na-cekanju",
+        "/panel/stolovi": "/na-cekanju"
+      }
+    },
+    {
+      "as": "AS-032",
+      "step": "messages",
+      "existingWrongPw": "Pogrešno korisničko ime/email ili lozinka|",
+      "unknownUsername": "Pogrešno korisničko ime/email ili lozinka|",
+      "unknownEmail": "Pogrešno korisničko ime/email ili lozinka|",
+      "url": "/prijava"
+    },
+    {
+      "as": "AS-030",
+      "step": "owner-username",
+      "url": "/panel",
+      "lang": "sr-Latn",
+      "text": "Srpski\nEnglish\nPanel lokala\nPromijeni lozinku\nOdjavi se"
+    },
+    {
+      "as": "AS-037",
+      "step": "owner",
+      "/admin": "/panel",
+      "/admin/lokali": "/admin/lokali"
+    },
+    {
+      "as": "AS-035",
+      "step": "after-logout",
+      "/panel": "/prijava",
+      "/nalog": "/prijava"
+    },
+    {
+      "as": "AS-031",
+      "step": "logins",
+      "uOwnEmail": "/panel",
+      "uSupEmail": "/admin",
+      "uSupUser": "/admin"
+    },
+    {
+      "as": "AS-034",
+      "step": "homes",
+      "uOwnUser": "/panel",
+      "uSupEmail": "/admin",
+      "uStf": "/osoblje"
+    },
+    {
+      "as": "AS-037",
+      "step": "staff",
+      "/admin": "/osoblje",
+      "/admin/lokali": "/admin/lokali"
+    },
+    {
+      "as": "AS-038",
+      "step": "staff",
+      "proizvodi": "/osoblje",
+      "kategorije": "/osoblje",
+      "stolovi": "/osoblje",
+      "zaposleni": "/osoblje",
+      "statistika": "/osoblje",
+      "podesavanja": "/osoblje",
+      "(root)/panel": "/osoblje"
+    },
+    {
+      "as": "AS-162",
+      "step": "langs",
+      "langOwn": "sr-Latn",
+      "langSup": "sr-Latn",
+      "langStf": "sr-Latn",
+      "own": "Srpski\nEnglish\nPanel lokala\nPromijeni lozinku\nOdjavi se",
+      "sup": "Srpski\nEnglish\nSuperadmin panel\nPromijeni lozinku\nOdjavi se",
+      "stf": "Srpski\nEnglish\nPanel osoblja\nPromijeni lozinku\nOdjavi se"
+    },
+    {
+      "as": "AS-039",
+      "step": "owner-disabled",
+      "url": "/iskljucen",
+      "text": "Lokal je isključen — kontaktirajte nas\n\nPristup panelu je isključen. Podaci vašeg lokala su sačuvani. Kontaktirajte nas da ponovo uključimo lokal.\n\nEmail: nisavicluka5@gmail.com\nTelefon: +38267885666\nWhatsApp\nViber\nInstagram\nOdjavi se",
+      "tries": {
+        "/panel": "/iskljucen",
+        "/panel/proizvodi": "/iskljucen",
+        "/osoblje": "/iskljucen",
+        "/nalog": "/iskljucen"
+      }
+    },
+    {
+      "as": "AS-039",
+      "step": "staff-disabled",
+      "url": "/iskljucen",
+      "text": "Lokal je isključen — kontaktirajte nas\n\nPristup panelu je isključen. Podaci vašeg lokala su sačuvani. Kontaktirajte nas da ponovo uključimo lokal.\n\nEmail: nisavicluka5@gmail.com\nTelefon: +38267885666\nWhatsApp\nViber\nInstagram\nOdjavi se",
+      "tries": {
+        "/panel": "/iskljucen",
+        "/panel/proizvodi": "/iskljucen",
+        "/osoblje": "/iskljucen",
+        "/nalog": "/iskljucen"
+      }
+    },
+    {
+      "as": "AS-045",
+      "step": "owner-rejected",
+      "url": "/na-cekanju",
+      "text": "Zahtjev nije odobren\n\nVaš zahtjev za lokal nije odobren, pa pristup panelu nije moguć.\n\nOdjavi se",
+      "tries": {
+        "/panel": "/na-cekanju",
+        "/panel/proizvodi": "/na-cekanju",
+        "/osoblje": "/na-cekanju",
+        "/nalog": "/na-cekanju"
+      }
+    },
+    {
+      "error": "locator.fill: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByLabel('Korisničko ime ili email')\u001b[22m\n"
+    }
+  ]
+}

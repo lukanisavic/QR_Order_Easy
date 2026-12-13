@@ -19,3 +19,6 @@ Naslijeđeno od F016 (features/F016-*.md, sekcija „Clarified implementation“
 
 ## Definition of done
 Naslijeđeno od F016, plus: svaka tvrdnja koja je u M2-scrutiny.md (2. prolaz) bila FAIL sada ima test koji bi pao kada bi ponašanje bilo pokvareno, i taj test prolazi. lint, typecheck, test (≥90%), build prolaze. e2e koje dodaš/mijenjaš pokrenuto lokalno. GitHub Actions run na HEAD-u zelen za OBA joba (verify, e2e), provjereno preko API-ja.
+
+## Dodatno — M2 scrutiny 4. prolaz (minor FU, orkestrator)
+Preuzeti „Recommended follow-up“ iz `milestones/M2-scrutiny.md` (4. prolaz) u cjelosti: zaštita u `scripts/ci-rls-mutation.sh` prihvata SAMO host tačno `127.0.0.1` ili `localhost` (parsirati URL, ne tražiti tekst); jedinstvena oznaka za profiles provjeru; politike prije mutacija resetovati iz migracija; kreiranje test korisnika sigurno za ponavljanje; greške čišćenja glasno padaju; trial-lokal test proširiti na čitanje osoblja i sve probe upisa.

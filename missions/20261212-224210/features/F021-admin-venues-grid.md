@@ -53,3 +53,6 @@ src/app/admin/page.tsx, src/components/admin/venue-card.tsx
 - **Manual verification:** Kratak scenario od 3 koraka u handoff-u, izvršen na lokalnom serveru
 - **Side-effect verification:** Test da drugi lokal/uloga nije pogođen i da nijedna druga tabela/stranica nije izmijenjena
 - **Evidence artifact:** Izlaz testova + pokrivenost (+ screenshot za ekrane) u handoff-u
+
+## Napomena orkestratora (M2 UX)
+AS-037: `/admin/lokali` sada vraća 404 za vlasnika/zaposlenog jer stranica još ne postoji. Kad nastane, test mora pokazati preusmjeravanje (ne 404) za vlasnika i zaposlenog.

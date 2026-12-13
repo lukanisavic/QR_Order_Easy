@@ -22,7 +22,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F110 | Pravi testovi za Sentry i objavu na Vercel (FU-4 + FU-5) [CLARIFIED] [COMPLETE] | 45 | F007 | AS-167, AS-168 |
 | F111 | Čišćenje .gitignore i praznog e2e testa (FU-7) [CLARIFIED] [COMPLETE] | 15 | F003 | AS-165 |
 
-## M2 — Baza i autentikacija  — scrutiny FAIL (1. prolaz) → F113–F120; FAIL (2. prolaz) → replan paket F121–F123 (+F124 u M9); FAIL (3. prolaz) → F125 (+F126 u M9)
+## M2 — Baza i autentikacija  — GREEN (scrutiny ✓ 4. prolaz, ux ✓)
 
 | ID | Dio | Min | Zavisi od | Tvrdnje |
 |---|---|---|---|---|
@@ -56,6 +56,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | ID | Dio | Min | Zavisi od | Tvrdnje |
 |---|---|---|---|---|
 | F020 | Nalog superadmina [CLARIFIED] | 15 | F016 | AS-037 |
+| F127 | Next.js upozorenja pri prerenderu (M2 UX) [CLARIFIED] | 30 | F020 | AS-169, AS-030 |
 | F021 | Kartice svih lokala i pretraga [CLARIFIED] | 30 | F020 | AS-041, AS-042, AS-056 |
 | F022 | Odobravanje i odbijanje lokala [CLARIFIED] | 30 | F021 | AS-043, AS-044, AS-045 |
 | F023 | Isključivanje, uključivanje i „Aktivan (plaćen)“ [CLARIFIED] | 30 | F022 | AS-046, AS-048, AS-049 |
