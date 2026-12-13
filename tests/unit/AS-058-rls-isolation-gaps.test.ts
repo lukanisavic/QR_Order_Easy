@@ -119,9 +119,10 @@ describe.skipIf(!have)("F115 rupe u RLS izolaciji (živa baza)", () => {
     for (const id of venueIds) await admin.from("venues").delete().eq("id", id);
   });
 
+  // Bez .select() (RETURNING): inače bi i SELECT politika odbila novi red pa test ne bi dokazivao WITH CHECK.
   // Svaki test ispod pogađa tačno jednu politiku (WITH CHECK): red nema zavisnih redova, pa FK ne smeta.
   it("test_AS_058_owner_A_cannot_move_own_empty_category_into_venue_B", async () => {
-    const mv = await ownerA.from("categories").update({ venue_id: B }).eq("id", a.catEmpty).select();
+    const mv = await ownerA.from("categories").update({ venue_id: B }).eq("id", a.catEmpty);
     expect(mv.error?.code).toBe("42501");
     expect((await admin.from("categories").select("venue_id").eq("id", a.catEmpty).single()).data?.venue_id).toBe(A);
     // pozitivna kontrola: izmjena u svom lokalu radi (test nije prazan)
@@ -129,7 +130,7 @@ describe.skipIf(!have)("F115 rupe u RLS izolaciji (živa baza)", () => {
   });
 
   it("test_AS_058_owner_A_cannot_move_own_empty_table_into_venue_B", async () => {
-    const mv = await ownerA.from("tables").update({ venue_id: B }).eq("id", a.tblEmpty).select();
+    const mv = await ownerA.from("tables").update({ venue_id: B }).eq("id", a.tblEmpty);
     expect(mv.error?.code).toBe("42501");
     expect((await admin.from("tables").select("venue_id").eq("id", a.tblEmpty).single()).data?.venue_id).toBe(A);
     expect((await ownerA.from("tables").update({ name: "Novi sto A" }).eq("id", a.tblEmpty).select()).data).toHaveLength(1);
@@ -137,7 +138,7 @@ describe.skipIf(!have)("F115 rupe u RLS izolaciji (živa baza)", () => {
 
   it("test_AS_058_owner_A_cannot_move_own_product_into_venue_B_with_B_category", async () => {
     // category_id iz lokala B zadovoljava složeni FK (category_id, venue_id), pa samo RLS WITH CHECK preostaje
-    const mv = await ownerA.from("products").update({ venue_id: B, category_id: b.cat }).eq("id", a.prodMove).select();
+    const mv = await ownerA.from("products").update({ venue_id: B, category_id: b.cat }).eq("id", a.prodMove);
     expect(mv.error?.code).toBe("42501");
     const row = (await admin.from("products").select("venue_id,category_id").eq("id", a.prodMove).single()).data!;
     expect(row.venue_id).toBe(A);
