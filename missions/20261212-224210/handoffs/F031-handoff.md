@@ -27,8 +27,9 @@ tests/e2e/AS-068.spec.ts
 
 ## Commands run
 `npx tsx scripts/build-gallery.ts` (0) — downloaded 16 images, wrote IZVORI.md
-`npx vitest run` (see CI result below)
-`npm run lint`, `npx tsc --noEmit` (see below)
+`npx vitest run` (0) - 491 tests; one live registration test flaked once, passed on rerun
+`npm run lint` (0), `npx tsc --noEmit` (0)
+GitHub Actions run on HEAD e8816bb: verify success, e2e success
 `npx playwright test tests/e2e/AS-068.spec.ts` (0) — 2 passed
 Supabase MCP: apply_migration storage_venue_images_live (live), execute_sql on pg_policies (all four venue_images_* policies contain venue_is_live)
 
@@ -38,6 +39,7 @@ Supabase MCP: apply_migration storage_venue_images_live (live), execute_sql on p
 - Storage policies: owner branch of all four venue_images_* policies now also requires private.venue_is_live(); superadmin branch untouched. Policies are in the storage schema, so scripts/ci-rls-mutation.sh needs no change.
 - Script is idempotent (skips existing files) and atomic (temp files renamed only after all downloads succeed; exit 1 on error).
 - /panel/kategorije page already wrapped by the existing section/page guard; no new page.tsx added.
+- CI first run failed on F030 AS-067 (desktop-chromium 720px viewport): the new gallery made the image dialog taller than the viewport; fixed by max-h-[90dvh] overflow-y-auto on that dialog.
 
 ## Out-of-scope work needed
 - Guest menu should render categories.image_url (now either a Supabase URL or a relative /galerija path; both work in an img tag).
