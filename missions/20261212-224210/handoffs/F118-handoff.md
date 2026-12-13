@@ -35,4 +35,4 @@ missions/20261212-224210/handoffs/F118-handoff.md
 AUTONOMOUS_DECISION: revoke-others failure surfaces as generic error rather than silent ok.
 
 ## Notes for the next worker
-- CI status of the pushed HEAD to be checked by orchestrator/worker below.
+- CI status of the pushed HEAD run 49093121854 on 4e1518e: both jobs success.

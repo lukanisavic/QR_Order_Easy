@@ -22,7 +22,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F110 | Pravi testovi za Sentry i objavu na Vercel (FU-4 + FU-5) [CLARIFIED] [COMPLETE] | 45 | F007 | AS-167, AS-168 |
 | F111 | Čišćenje .gitignore i praznog e2e testa (FU-7) [CLARIFIED] [COMPLETE] | 15 | F003 | AS-165 |
 
-## M2 — Baza i autentikacija
+## M2 — Baza i autentikacija  — scrutiny FAIL (1. prolaz) → F113–F120
 
 | ID | Dio | Min | Zavisi od | Tvrdnje |
 |---|---|---|---|---|
@@ -37,7 +37,15 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F016 | Preusmjeravanje po ulozi i zaštita stranica [CLARIFIED] [COMPLETE] | 30 | F015 | AS-034, AS-035, AS-036, AS-037, AS-038 |
 | F017 | Blokada za isključene lokale [CLARIFIED] [COMPLETE] | 15 | F016 | AS-039 |
 | F018 | Promjena sopstvene lozinke [CLARIFIED] [COMPLETE] | 15 | F016 | AS-161 |
-| F019 | Izbor jezika panela (srpski/engleski) [CLARIFIED] | 15 | F016, F005 | AS-162, AS-163 |
+| F019 | Izbor jezika panela (srpski/engleski) [CLARIFIED] [COMPLETE] | 15 | F016, F005 | AS-162, AS-163 |
+| F113 | CI ponovo zelen sa pravom bazom (M2 scrutiny FU-1) [CLARIFIED] [COMPLETE] | 45 | F019 | AS-057, AS-058, AS-059, AS-062, AS-081, AS-024, AS-029, AS-162 |
+| F114 | Status lokala u RLS pravilima (FU-2) [CLARIFIED] [COMPLETE] | 45 | F113 | AS-039, AS-029, AS-045, AS-057, AS-058, AS-059 |
+| F115 | Popunjavanje rupa u testovima izolacije (FU-3) [CLARIFIED] [COMPLETE] | 45 | F114 | AS-058, AS-059, AS-057, AS-062, AS-081 |
+| F116 | Testovi pravog gate-a (FU-4) [CLARIFIED] [COMPLETE] | 30 | F114 | AS-029, AS-039, AS-045 |
+| F117 | Jednak trošak neuspjele prijave (FU-5) [CLARIFIED] [COMPLETE] | 15 | F113 | AS-032 |
+| F118 | Dokaz da promjena lozinke radi (FU-6) [CLARIFIED] | 30 | F113 | AS-161 |
+| F119 | Robusno pamćenje jezika (FU-7) [CLARIFIED] | 30 | F113 | AS-163, AS-162 |
+| F120 | Ojačavanje registracije (FU-8) [CLARIFIED] | 15 | F113 | AS-024, AS-025, AS-026, AS-027 |
 
 ## M3 — Superadmin panel
 

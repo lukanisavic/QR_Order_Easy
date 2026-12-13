@@ -48,3 +48,6 @@ src/app/panel/layout.tsx, src/components/panel/sidebar.tsx
 - **Manual verification:** Kratak scenario od 3 koraka u handoff-u, izvršen na lokalnom serveru
 - **Side-effect verification:** Test da drugi lokal/uloga nije pogođen i da nijedna druga tabela/stranica nije izmijenjena
 - **Evidence artifact:** Izlaz testova + pokrivenost (+ screenshot za ekrane) u handoff-u
+
+## Napomena orkestratora (revizija F018)
+U stvarnu navigaciju panela dodati link „Moj nalog“ ka /nalog (promjena lozinke) i izbor jezika iz F019.

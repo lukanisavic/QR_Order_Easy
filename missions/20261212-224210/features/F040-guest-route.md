@@ -62,3 +62,6 @@ src/app/m/[token]/page.tsx, src/lib/guest/resolve.ts
 - **Manual verification:** Kratak scenario od 3 koraka u handoff-u, izvršen na lokalnom serveru
 - **Side-effect verification:** Test da drugi lokal/uloga nije pogođen i da nijedna druga tabela/stranica nije izmijenjena
 - **Evidence artifact:** Izlaz testova + pokrivenost (+ screenshot za ekrane) u handoff-u
+
+## Napomena orkestratora (M2 scrutiny FU-7)
+Gostov meni MORA ignorisati kolačić `NEXT_LOCALE` (panel ga postavlja po uređaju) i uvijek prikazivati srpski (AS-116/AS-117). Dodati test za to.
