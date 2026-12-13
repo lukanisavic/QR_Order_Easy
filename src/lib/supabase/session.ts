@@ -6,24 +6,40 @@ import { decideRedirect } from "./route-guard";
 /** Osvježava sesiju u kolačićima i preusmjerava neprijavljene sa zaštićenih ruta. */
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
+  const pendingHeaders: Record<string, string> = {};
   const { url, publishableKey } = getPublicSupabaseEnv();
 
   const supabase = createServerClient(url, publishableKey, {
     cookies: {
       getAll: () => request.cookies.getAll(),
-      setAll: (list) => {
+      setAll: (list, headers) => {
         list.forEach(({ name, value }) => request.cookies.set(name, value));
         response = NextResponse.next({ request });
         list.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        Object.entries(headers ?? {}).forEach(([k, v]) => {
+          pendingHeaders[k] = v;
+          response.headers.set(k, v);
+        });
       },
     },
   });
 
-  const { data } = await supabase.auth.getClaims();
-  const target = decideRedirect(request.nextUrl.pathname, request.nextUrl.search, Boolean(data?.claims));
+  let authenticated = false;
+  let failed = false;
+  try {
+    const { data, error } = await supabase.auth.getClaims();
+    authenticated = Boolean(data?.claims);
+    failed = Boolean(error);
+  } catch {
+    failed = true;
+  }
+  // Greška pri provjeri sesije: zaštićene rute se tretiraju kao neprijavljene (fail closed).
+  const target = decideRedirect(request.nextUrl.pathname, request.nextUrl.search, authenticated && !failed);
   if (target) {
     const redirect = NextResponse.redirect(new URL(target, request.url));
     response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
+    Object.entries(pendingHeaders).forEach(([k, v]) => redirect.headers.set(k, v));
+    redirect.headers.set("Cache-Control", "private, no-store");
     return redirect;
   }
   return response;
