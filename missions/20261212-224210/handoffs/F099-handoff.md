@@ -34,3 +34,4 @@ None.
 
 ## Notes for the next worker
 Manual check: 1) open /panel/kategorije with a category having products; 2) click Obriši, dialog shows count; 3) confirm, category and products vanish.
+CI on 8c918e7: verify and e2e both success (run 49169226352).
