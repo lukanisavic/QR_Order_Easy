@@ -29,5 +29,14 @@
       "emailTaken": "An account with this email already exists.",
       "generic": "Something went wrong. Please try again."
     }
+  },
+  "Pending": {
+    "pendingTitle": "Your venue is awaiting approval",
+    "pendingBody": "We received your request. The panel will be available once an administrator approves it.",
+    "rejectedTitle": "Request not approved",
+    "rejectedBody": "Your venue request was not approved, so panel access is not possible.",
+    "disabledTitle": "Venue is deactivated",
+    "disabledBody": "Panel access is currently disabled.",
+    "logout": "Log out"
   }
 }

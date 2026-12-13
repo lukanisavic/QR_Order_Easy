@@ -29,5 +29,14 @@
       "emailTaken": "Nalog sa ovim emailom već postoji.",
       "generic": "Došlo je do greške. Pokušajte ponovo."
     }
+  },
+  "Pending": {
+    "pendingTitle": "Vaš lokal čeka odobrenje",
+    "pendingBody": "Primili smo vaš zahtjev. Panel će biti dostupan nakon što ga administrator odobri.",
+    "rejectedTitle": "Zahtjev nije odobren",
+    "rejectedBody": "Vaš zahtjev za lokal nije odobren, pa pristup panelu nije moguć.",
+    "disabledTitle": "Lokal je deaktiviran",
+    "disabledBody": "Pristup panelu je trenutno onemogućen.",
+    "logout": "Odjavi se"
   }
 }
