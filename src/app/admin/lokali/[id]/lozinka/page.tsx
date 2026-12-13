@@ -1,0 +1,40 @@
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { requireRole } from "@/lib/auth/venue-access.server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { resetOwnerPasswordAction } from "./actions";
+import { ResetPasswordForm } from "./reset-password-form";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  await requireRole("admin");
+  const { id } = await params;
+  if (!UUID.test(id)) notFound();
+  const t = await getTranslations("AdminResetPassword");
+  const db = createAdminClient();
+  const [venue, owner] = await Promise.all([
+    db.from("venues").select("id, name").eq("id", id).maybeSingle(),
+    db.from("profiles").select("username").eq("venue_id", id).eq("role", "owner").limit(1).maybeSingle(),
+  ]);
+  if (venue.error) throw venue.error;
+  if (!venue.data) notFound();
+  return (
+    <main className="flex flex-1 flex-col items-center gap-4 p-4" data-area="admin-reset-password">
+      <h1 className="text-2xl font-semibold">{t("title", { name: venue.data.name })}</h1>
+      {owner.data ? (
+        <>
+          <p className="text-sm text-muted-foreground" data-testid="owner-username">
+            {t("owner", { username: owner.data.username })}
+          </p>
+          <ResetPasswordForm venueId={venue.data.id} venueName={venue.data.name} reset={resetOwnerPasswordAction} />
+        </>
+      ) : (
+        <p data-testid="no-owner">{t("noOwnerEmpty")}</p>
+      )}
+      <a className="underline" href="/admin/lokali">
+        {t("back")}
+      </a>
+    </main>
+  );
+}

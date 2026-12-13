@@ -43,11 +43,16 @@ export async function VenuesSection({ query }: { query: string }) {
       key={v.id}
       venue={v}
       actions={
-        v.status === "pending" ? (
-          <VenueActions venueId={v.id} venueName={v.name} decide={decideVenueAction} />
-        ) : v.status === "trial" || v.status === "active" || v.status === "disabled" ? (
-          <VenuePlanActions venueId={v.id} venueName={v.name} status={v.status} paidUntil={v.paid_until} change={changeVenuePlanAction} />
-        ) : undefined
+        <>
+          {v.status === "pending" ? (
+            <VenueActions venueId={v.id} venueName={v.name} decide={decideVenueAction} />
+          ) : v.status === "trial" || v.status === "active" || v.status === "disabled" ? (
+            <VenuePlanActions venueId={v.id} venueName={v.name} status={v.status} paidUntil={v.paid_until} change={changeVenuePlanAction} />
+          ) : null}
+          <a className="underline" href={`/admin/lokali/${v.id}/lozinka`} data-testid="venue-reset-password-link">
+            {t("resetPassword")}
+          </a>
+        </>
       }
       labels={{
         status: t(`status.${v.status}`),

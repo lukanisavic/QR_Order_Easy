@@ -152,7 +152,8 @@
       "forbidden": "You are not allowed to do this.",
       "notChangeable": "This venue's status cannot be changed.",
       "generic": "Action failed. Try again."
-    }
+    },
+    "resetPassword": "New owner password"
   },
   "AdminCreateVenue": {
     "title": "New venue",
@@ -176,6 +177,31 @@
       "emailTaken": "An account with this email already exists.",
       "tooManyAttempts": "Too many attempts, try again later",
       "forbidden": "You do not have permission for this action.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+  "AdminResetPassword": {
+    "title": "New owner password: {name}",
+    "owner": "Owner: {username}",
+    "submit": "Set password",
+    "back": "Back to venues",
+    "success": "New password set. The owner can sign in with it.",
+    "noOwnerEmpty": "This venue has no owner whose password can be changed.",
+    "confirmTitle": "Set a new password?",
+    "confirmBody": "The old password of the owner of \"{name}\" will stop working.",
+    "confirm": "Yes, set it",
+    "cancel": "Cancel",
+    "fields": {
+      "newPassword": "New password",
+      "confirmPassword": "Repeat new password"
+    },
+    "errors": {
+      "invalidInput": "Invalid request.",
+      "passwordShort": "Password must be at least 8 characters.",
+      "passwordLong": "Password is too long.",
+      "mismatch": "Passwords do not match.",
+      "forbidden": "You do not have permission for this action.",
+      "noOwner": "The venue has no owner.",
       "generic": "Something went wrong. Please try again."
     }
   }

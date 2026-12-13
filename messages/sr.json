@@ -152,7 +152,8 @@
       "forbidden": "Nemate dozvolu za ovu radnju.",
       "notChangeable": "Status ovog lokala se ne može mijenjati.",
       "generic": "Radnja nije uspjela. Pokušajte ponovo."
-    }
+    },
+    "resetPassword": "Nova lozinka vlasnika"
   },
   "AdminCreateVenue": {
     "title": "Novi lokal",
@@ -176,6 +177,31 @@
       "emailTaken": "Nalog sa ovim emailom već postoji.",
       "tooManyAttempts": "Previše pokušaja, pokušajte kasnije",
       "forbidden": "Nemate dozvolu za ovu radnju.",
+      "generic": "Došlo je do greške. Pokušajte ponovo."
+    }
+  },
+  "AdminResetPassword": {
+    "title": "Nova lozinka vlasnika: {name}",
+    "owner": "Vlasnik: {username}",
+    "submit": "Postavi lozinku",
+    "back": "Nazad na lokale",
+    "success": "Nova lozinka je postavljena. Vlasnik se može prijaviti sa njom.",
+    "noOwnerEmpty": "Ovaj lokal nema vlasnika čiju lozinku možete promijeniti.",
+    "confirmTitle": "Postaviti novu lozinku?",
+    "confirmBody": "Stara lozinka vlasnika lokala „{name}“ prestaje da važi.",
+    "confirm": "Da, postavi",
+    "cancel": "Otkaži",
+    "fields": {
+      "newPassword": "Nova lozinka",
+      "confirmPassword": "Ponovite novu lozinku"
+    },
+    "errors": {
+      "invalidInput": "Neispravan zahtjev.",
+      "passwordShort": "Lozinka mora imati najmanje 8 znakova.",
+      "passwordLong": "Lozinka je predugačka.",
+      "mismatch": "Lozinke se ne podudaraju.",
+      "forbidden": "Nemate dozvolu za ovu radnju.",
+      "noOwner": "Lokal nema vlasnika.",
       "generic": "Došlo je do greške. Pokušajte ponovo."
     }
   }
