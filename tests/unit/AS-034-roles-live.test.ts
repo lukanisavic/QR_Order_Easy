@@ -23,7 +23,7 @@ vi.mock("next/navigation", () => ({
 import { requireRole } from "@/lib/auth/venue-access.server";
 
 describe.skipIf(!have)("F016 guard po ulozi (živa baza)", () => {
-  const admin = createClient(url as string, secret as string, opts);
+  const admin = createClient((url ?? "http://localhost:54321"), (secret ?? "missing"), opts);
   const sfx = Date.now().toString(36);
   const userIds: string[] = [];
   let venueId = "";
@@ -42,7 +42,7 @@ describe.skipIf(!have)("F016 guard po ulozi (živa baza)", () => {
       display_name: tag,
     });
     if (p.error) throw new Error(`profile ${tag}: ${p.error.code}`);
-    const cl = createClient(url as string, anonKey as string, opts);
+    const cl = createClient((url ?? "http://localhost:54321"), (anonKey ?? "missing"), opts);
     const s = await cl.auth.signInWithPassword({ email, password: "Lozinka-123" });
     expect(s.error).toBeNull();
     clients[tag] = cl;
@@ -84,7 +84,7 @@ describe.skipIf(!have)("F016 guard po ulozi (živa baza)", () => {
     expect(await go("stf", "panel")).toBe("REDIRECT:/osoblje");
   });
   it("test_AS_036_anonymous_is_sent_to_login", async () => {
-    state.client = createClient(url as string, anonKey as string, opts);
+    state.client = createClient((url ?? "http://localhost:54321"), (anonKey ?? "missing"), opts);
     await expect(requireRole("panel")).rejects.toThrow("REDIRECT:/prijava");
   });
   it("test_AS_035_after_sign_out_session_is_gone_and_guard_redirects_to_login", async () => {

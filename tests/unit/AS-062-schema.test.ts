@@ -12,8 +12,8 @@ const have = Boolean(url && anonKey && secret);
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 
 describe.skipIf(!have)("AS-062 neprijavljen korisnik ne čita profile i lokale (živa baza)", () => {
-  const anon = createClient(url as string, anonKey as string, opts);
-  const admin = createClient(url as string, secret as string, opts);
+  const anon = createClient((url ?? "http://localhost:54321"), (anonKey ?? "missing"), opts);
+  const admin = createClient((url ?? "http://localhost:54321"), (secret ?? "missing"), opts);
   const suffix = Date.now().toString(36);
   const venueIds: string[] = [];
   const userIds: string[] = [];

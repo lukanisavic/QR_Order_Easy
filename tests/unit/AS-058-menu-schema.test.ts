@@ -12,8 +12,8 @@ const have = Boolean(url && anonKey && secret);
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 
 describe.skipIf(!have)("AS-058 lokal A ne mijenja meni lokala B (živa baza)", () => {
-  const anon = createClient(url as string, anonKey as string, opts);
-  const admin = createClient(url as string, secret as string, opts);
+  const anon = createClient((url ?? "http://localhost:54321"), (anonKey ?? "missing"), opts);
+  const admin = createClient((url ?? "http://localhost:54321"), (secret ?? "missing"), opts);
   const suffix = Date.now().toString(36);
   const venueIds: string[] = [];
   const userIds: string[] = [];
@@ -44,7 +44,7 @@ describe.skipIf(!have)("AS-058 lokal A ne mijenja meni lokala B (živa baza)", (
       .from("profiles")
       .insert({ id: data.user.id, role: "owner", username: `f9${tag}.${suffix}`, venue_id });
     expect(ins.error).toBeNull();
-    const c = createClient(url as string, anonKey as string, opts);
+    const c = createClient((url ?? "http://localhost:54321"), (anonKey ?? "missing"), opts);
     const si = await c.auth.signInWithPassword({ email, password });
     expect(si.error).toBeNull();
     return c;

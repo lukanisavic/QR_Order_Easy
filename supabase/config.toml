@@ -3,3 +3,9 @@ project_id = "qr-order-easy"
 
 [db]
 major_version = 17
+
+# Lokalni stek (samo CI i razvoj; ne utiče na udaljeni projekat): testovi prave mnogo prijava.
+[auth.rate_limit]
+sign_in_sign_ups = 100000
+token_refresh = 100000
+token_verifications = 100000

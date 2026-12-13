@@ -1,0 +1,122 @@
+import { describe, expect, it, vi } from "vitest";
+import { registerOwner } from "@/lib/auth/register-owner";
+
+type Opts = {
+  existingUsername?: boolean;
+  existingError?: boolean;
+  createError?: { code?: string; message: string } | null;
+  venueError?: boolean;
+  profileError?: { code?: string; message: string } | null;
+  rollbackThrows?: boolean;
+};
+
+function mkAdmin(o: Opts = {}) {
+  const calls = { deleteUser: vi.fn(), venueDelete: vi.fn(), createUser: vi.fn() };
+  const admin = {
+    auth: {
+      admin: {
+        createUser: async (args: unknown) => {
+          calls.createUser(args);
+          return o.createError
+            ? { data: { user: null }, error: o.createError }
+            : { data: { user: { id: "u1" } }, error: null };
+        },
+        deleteUser: async (id: string) => {
+          calls.deleteUser(id);
+          if (o.rollbackThrows) throw new Error("boom");
+          return { error: null };
+        },
+      },
+    },
+    from: (table: string) => {
+      if (table === "profiles") {
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () =>
+                o.existingError
+                  ? { data: null, error: { message: "x" } }
+                  : { data: o.existingUsername ? { id: "p0" } : null, error: null },
+            }),
+          }),
+          insert: async () => ({ error: o.profileError ?? null }),
+        };
+      }
+      return {
+        insert: () => ({
+          select: () => ({
+            single: async () =>
+              o.venueError ? { data: null, error: { message: "x" } } : { data: { id: "v1" }, error: null },
+          }),
+        }),
+        delete: () => ({
+          eq: async (_c: string, id: string) => {
+            calls.venueDelete(id);
+            return { error: null };
+          },
+        }),
+      };
+    },
+  };
+  return { admin: admin as never, calls };
+}
+
+const input = { username: "Neko", email: "n@example.com", password: "Lozinka-123", venueName: "Lokal" };
+
+describe("AS-024 / AS-028 registerOwner (mock admin, bez baze)", () => {
+  it("test_AS_028_happy_path_creates_confirmed_user_venue_and_profile", async () => {
+    const { admin, calls } = mkAdmin();
+    const r = await registerOwner(admin, input);
+    expect(r).toEqual({ ok: true, data: { userId: "u1", venueId: "v1" } });
+    expect(calls.createUser).toHaveBeenCalledWith(expect.objectContaining({ email_confirm: true }));
+    expect(calls.deleteUser).not.toHaveBeenCalled();
+  });
+  it("test_AS_024_invalid_input_is_rejected_before_any_db_call", async () => {
+    const { admin, calls } = mkAdmin();
+    const r = await registerOwner(admin, { ...input, password: "kratko1" });
+    expect(r.ok).toBe(false);
+    expect(calls.createUser).not.toHaveBeenCalled();
+  });
+  it("test_AS_025_existing_username_returns_usernameTaken", async () => {
+    const { admin } = mkAdmin({ existingUsername: true });
+    expect(await registerOwner(admin, input)).toEqual({ ok: false, error: "usernameTaken", field: "username" });
+  });
+  it("test_AS_025_username_lookup_error_returns_generic", async () => {
+    const { admin } = mkAdmin({ existingError: true });
+    expect(await registerOwner(admin, input)).toEqual({ ok: false, error: "generic" });
+  });
+  it("test_AS_026_email_exists_code_returns_emailTaken", async () => {
+    const { admin } = mkAdmin({ createError: { code: "email_exists", message: "x" } });
+    expect(await registerOwner(admin, input)).toEqual({ ok: false, error: "emailTaken", field: "email" });
+  });
+  it("test_AS_026_already_registered_message_returns_emailTaken", async () => {
+    const { admin } = mkAdmin({ createError: { message: "User already been registered" } });
+    expect(await registerOwner(admin, input)).toEqual({ ok: false, error: "emailTaken", field: "email" });
+  });
+  it("test_AS_024_other_create_error_returns_generic", async () => {
+    const { admin } = mkAdmin({ createError: { message: "db down" } });
+    expect(await registerOwner(admin, input)).toEqual({ ok: false, error: "generic" });
+  });
+  it("test_AS_024_venue_insert_failure_rolls_back_user", async () => {
+    const { admin, calls } = mkAdmin({ venueError: true });
+    expect(await registerOwner(admin, input)).toEqual({ ok: false, error: "generic" });
+    expect(calls.deleteUser).toHaveBeenCalledWith("u1");
+    expect(calls.venueDelete).not.toHaveBeenCalled();
+  });
+  it("test_AS_025_23505_race_rolls_back_venue_and_user_and_returns_usernameTaken", async () => {
+    const { admin, calls } = mkAdmin({ profileError: { code: "23505", message: "dup" } });
+    expect(await registerOwner(admin, input)).toEqual({ ok: false, error: "usernameTaken", field: "username" });
+    expect(calls.venueDelete).toHaveBeenCalledWith("v1");
+    expect(calls.deleteUser).toHaveBeenCalledWith("u1");
+  });
+  it("test_AS_024_profile_other_error_rolls_back_and_returns_generic", async () => {
+    const { admin, calls } = mkAdmin({ profileError: { code: "XX", message: "x" } });
+    expect(await registerOwner(admin, input)).toEqual({ ok: false, error: "generic" });
+    expect(calls.venueDelete).toHaveBeenCalledWith("v1");
+    expect(calls.deleteUser).toHaveBeenCalledWith("u1");
+  });
+  it("test_AS_024_rollback_failure_is_swallowed_and_result_still_generic", async () => {
+    const { admin } = mkAdmin({ venueError: true, rollbackThrows: true });
+    expect(await registerOwner(admin, input)).toEqual({ ok: false, error: "generic" });
+  });
+});

@@ -44,7 +44,7 @@ describe("F014 server provjera (mock klijent bez prijave)", () => {
 });
 
 describe.skipIf(!have)("F014 server provjera (živa baza)", () => {
-  const admin = createClient(url as string, secret as string, opts);
+  const admin = createClient((url ?? "http://localhost:54321"), (secret ?? "missing"), opts);
   const sfx = Date.now().toString(36);
   const users: string[] = [];
   const venues: string[] = [];
@@ -63,7 +63,7 @@ describe.skipIf(!have)("F014 server provjera (živa baza)", () => {
     users.push(r.data.userId);
     venues.push(r.data.venueId);
     ids[tag] = r.data.venueId;
-    const c = createClient(url as string, anonKey as string, opts);
+    const c = createClient((url ?? "http://localhost:54321"), (anonKey ?? "missing"), opts);
     const s = await c.auth.signInWithPassword({ email, password: "Lozinka-123" });
     expect(s.error).toBeNull();
     clients[tag] = c;

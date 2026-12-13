@@ -7,6 +7,7 @@ loadEnvConfig(process.cwd());
 test.describe("F016 preusmjeravanje po ulozi", () => {
   test("test_AS_034_035_036_037_038_role_flow", async ({ page }, info) => {
     test.setTimeout(180_000);
+    test.skip(!process.env.SUPABASE_SECRET_KEY && !process.env.CI, "Nema SUPABASE_SECRET_KEY (lokalno preskačem; u CI-ju je obavezan)");
     const sfx = `${Date.now().toString(36)}${info.project.name.length}`;
     const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
       auth: { persistSession: false },

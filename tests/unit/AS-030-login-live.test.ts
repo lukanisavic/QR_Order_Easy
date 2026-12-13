@@ -14,7 +14,7 @@ const have = Boolean(url && anonKey && secret);
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 
 describe.skipIf(!have)("F015 prijava (živa baza)", () => {
-  const admin = createClient(url as string, secret as string, opts);
+  const admin = createClient((url ?? "http://localhost:54321"), (secret ?? "missing"), opts);
   const sfx = Date.now().toString(36);
   const pw = "Lozinka-123";
   const ownerName = `test.f15o.${sfx}`.slice(0, 30);
@@ -27,7 +27,7 @@ describe.skipIf(!have)("F015 prijava (živa baza)", () => {
 
   // Svaki poziv koristi svježeg anon klijenta (bez dijeljene sesije).
   const signInFor = () => {
-    const c = createClient(url as string, anonKey as string, opts);
+    const c = createClient((url ?? "http://localhost:54321"), (anonKey ?? "missing"), opts);
     return (cred: { email: string; password: string }) => c.auth.signInWithPassword(cred);
   };
 

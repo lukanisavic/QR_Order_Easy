@@ -6,6 +6,7 @@ loadEnvConfig(process.cwd());
 
 test("test_AS_162_163_panel_language_default_and_switch_persist", async ({ page }, info) => {
   test.setTimeout(120_000);
+  test.skip(!process.env.SUPABASE_SECRET_KEY && !process.env.CI, "Nema SUPABASE_SECRET_KEY (lokalno preskačem; u CI-ju je obavezan)");
   const sfx = `${Date.now().toString(36)}${info.project.name.length}`;
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
   const v = await admin.from("venues").insert({ name: `test-e2e-f19 ${sfx}`, status: "active" }).select("id").single();

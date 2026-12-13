@@ -6,22 +6,28 @@ on:
   pull_request:
     branches: [main]
 
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+  NEXT_PUBLIC_SITE_URL: http://localhost:3000
+  CI_REAL_DB: "1"
+
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      # Dummy public values only: no secrets are needed for lint, typecheck, tests or build.
-      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: dummy-publishable-key
-      NEXT_PUBLIC_SITE_URL: https://example.com
-      NEXT_TELEMETRY_DISABLED: "1"
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start local Supabase (applies supabase/migrations)
+        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit
+      - name: Export local Supabase URL and keys
+        run: bash scripts/ci-supabase-env.sh
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
@@ -30,18 +36,20 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: dummy-publishable-key
-      NEXT_PUBLIC_SITE_URL: https://example.com
-      NEXT_TELEMETRY_DISABLED: "1"
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start local Supabase (applies supabase/migrations)
+        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit
+      - name: Export local Supabase URL and keys
+        run: bash scripts/ci-supabase-env.sh
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test --project=desktop-chromium

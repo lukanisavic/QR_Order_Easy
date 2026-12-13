@@ -13,7 +13,7 @@ const have = Boolean(url && anonKey && secret);
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 
 describe.skipIf(!have)("F013 registracija vlasnika (živa baza)", () => {
-  const admin = createClient(url as string, secret as string, opts);
+  const admin = createClient((url ?? "http://localhost:54321"), (secret ?? "missing"), opts);
   const sfx = Date.now().toString(36);
   const mk = (tag: string, over: object = {}) => ({
     username: `test.f13${tag}.${sfx}`.slice(0, 30),
@@ -47,7 +47,7 @@ describe.skipIf(!have)("F013 registracija vlasnika (živa baza)", () => {
     const { data: u } = await admin.auth.admin.getUserById(r.data.userId);
     expect(u.user?.email_confirmed_at).toBeTruthy();
 
-    const anon = createClient(url as string, anonKey as string, opts);
+    const anon = createClient((url ?? "http://localhost:54321"), (anonKey ?? "missing"), opts);
     const si = await anon.auth.signInWithPassword({ email: input.email, password: input.password });
     expect(si.error).toBeNull();
 
