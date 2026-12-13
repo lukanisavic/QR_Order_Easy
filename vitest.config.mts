@@ -6,6 +6,8 @@ export default defineConfig({
   test: {
     include: ["tests/unit/**/*.test.ts", "tests/unit/**/*.test.tsx"],
     environment: "jsdom",
+    testTimeout: 30000, // testovi protiv žive baze pod opterećenjem
+    hookTimeout: 30000,
     setupFiles: ["tests/setup.ts"],
     coverage: {
       provider: "v8",

@@ -8,6 +8,7 @@ AS-058: PASS — živi testovi: anon i vlasnik drugog lokala (prijavljen, authen
 
 ## Files changed
 supabase/migrations/20261213100000_menu.sql
+vitest.config.mts
 src/lib/supabase/database.types.ts
 tests/unit/AS-058-menu-schema.test.ts
 missions/20261212-224210/handoffs/F009-handoff.md
@@ -24,6 +25,7 @@ Supabase Management API GET /types/typescript (200) -> database.types.ts
 - MCP alati nedostupni; korišten Management API kao u F008 (token nikad ispisan). Isti SQL u supabase/migrations.
 - categories: id, venue_id (cascade), name (1-80), position >= 0, image_url, created_at; unique (id, venue_id).
 - products: composite FK (category_id, venue_id) -> categories(id, venue_id) on delete cascade; tako proizvod ne može pripadati kategoriji drugog lokala, a brisanje kategorije briše proizvode (funkcionalna odluka #9). price numeric(10,2) CHECK > 0, is_hidden/is_unavailable default false.
+- vitest.config.mts: testTimeout/hookTimeout 30 s jer su živi testovi pod punim paralelnim opterećenjem prekoračivali 5 s (AS-062 je pao u punom pokretanju).
 - Indeksi: venue_id i (venue_id, position) na categories; venue_id i (category_id, position) na products.
 - RLS uključen bez politika; anon revoke; GRANT za service_role i authenticated (kao F008).
 
