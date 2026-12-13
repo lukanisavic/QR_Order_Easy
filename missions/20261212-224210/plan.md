@@ -16,11 +16,11 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F006 | Praćenje grešaka (Sentry) [CLARIFIED] [COMPLETE] | 15 | F001 | AS-167 |
 | F007 | Objava na Vercel sa GitHub-a [CLARIFIED] [COMPLETE] | 15 | F001 | AS-168 |
 | F106 | Čista instalacija paketa i global-error (follow-up F006) [CLARIFIED] [COMPLETE] | 30 | F006 | AS-169, AS-167 |
-| F107 | Popravka proxy filtera i no-cache zaglavlja (M1 scrutiny FU-1) [CLARIFIED] | 30 | F004 | AS-036 |
-| F108 | GitHub Actions provjera + AS-169 test koji pokreće build (FU-2) [CLARIFIED] | 30 | F106 | AS-169 |
-| F109 | Provjera boja u browseru, dark varijanta, tema toasta, sr-Latn (FU-3 + FU-6) [CLARIFIED] | 45 | F002 | AS-020, AS-002 |
-| F110 | Pravi testovi za Sentry i objavu na Vercel (FU-4 + FU-5) [CLARIFIED] | 45 | F007 | AS-167, AS-168 |
-| F111 | Čišćenje .gitignore i praznog e2e testa (FU-7) [CLARIFIED] | 15 | F003 | AS-165 |
+| F107 | Popravka proxy filtera i no-cache zaglavlja (M1 scrutiny FU-1) [CLARIFIED] [COMPLETE] | 30 | F004 | AS-036 |
+| F108 | GitHub Actions provjera + AS-169 test koji pokreće build (FU-2) [CLARIFIED] [COMPLETE] | 30 | F106 | AS-169 |
+| F109 | Provjera boja u browseru, dark varijanta, tema toasta, sr-Latn (FU-3 + FU-6) [CLARIFIED] [COMPLETE] | 45 | F002 | AS-020, AS-002 |
+| F110 | Pravi testovi za Sentry i objavu na Vercel (FU-4 + FU-5) [CLARIFIED] [COMPLETE] | 45 | F007 | AS-167, AS-168 |
+| F111 | Čišćenje .gitignore i praznog e2e testa (FU-7) [CLARIFIED] [COMPLETE] | 15 | F003 | AS-165 |
 
 ## M2 — Baza i autentikacija
 

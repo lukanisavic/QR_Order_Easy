@@ -16,3 +16,8 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 00:04:39Z F106 COMPLETE. ESLint ^9.39 (eslint-plugin-react ne podržava 10); npm ci čist; global-error → Sentry. tech-decisions treba ESLint 9 (napomena).
 - 00:09:32Z F007 COMPLETE. https://qr-order-easy.vercel.app, Git povezan, auto-deploy potvrđen. M1 svi dijelovi COMPLETE → scrutiny validator.
 - 00:16:05Z M1 scrutiny FAIL (5 FAIL, 1 INCONCLUSIVE AS-162 — paneli još ne postoje). Kreirani follow-up F107–F111 iz FU-1..FU-7. .gitignore: dodat !.env.example (Vercel CLI dodao .env*).
+- 00:18:32Z F107 COMPLETE. matcher popravljen, no-cache zaglavlja, fail-closed za zaštićene rute.
+- 00:19:55Z F108 COMPLETE. CI workflow dodat (bez tajni); rezultat na GitHub-u nepotvrđen (privatan repo, nema gh).
+- 00:23:06Z F109 COMPLETE. Playwright provjera boja, sr-Latn, dark varijanta isključena za .theme-guest; CI još ne pokreće e2e (F111 dodaje).
+- 00:29:28Z F110 COMPLETE. Sentry testovi ponašanja, smoke test produkcije (SHA = main), /api/version.
+- 00:31:17Z F111 COMPLETE. .gitignore očišćen, e2e u CI. Svi M1 follow-up gotovi → ponovni scrutiny M1.
