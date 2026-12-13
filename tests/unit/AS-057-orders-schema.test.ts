@@ -2,6 +2,7 @@
 import nextEnv from "@next/env";
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, describe, expect, it } from "vitest";
+import { retryNet } from "../helpers/retry";
 
 nextEnv.loadEnvConfig(process.cwd());
 
@@ -18,21 +19,25 @@ describe.skipIf(!have)("AS-057 / AS-059 porudžbine i stolovi su izolovani po lo
   const venueIds: string[] = [];
   const userIds: string[] = [];
 
-  async function mkVenue() {
+  const mkVenue = (...a: Parameters<typeof mkVenueRaw>) => retryNet(() => mkVenueRaw(...a));
+  async function mkVenueRaw() {
     const { data, error } = await admin.from("venues").insert({ name: `F010 test ${suffix}` }).select().single();
     if (error || !data) throw error;
     venueIds.push(data.id);
     return data.id;
   }
-  async function mkTable(venue_id: string, number = 1) {
+  const mkTable = (...a: Parameters<typeof mkTableRaw>) => retryNet(() => mkTableRaw(...a));
+  async function mkTableRaw(venue_id: string, number = 1) {
     const { data, error } = await admin.from("tables").insert({ venue_id, name: `Sto ${number}`, number }).select().single();
     if (error || !data) throw error;
     return data;
   }
-  async function mkOrder(venue_id: string, table_id: string, extra: Record<string, unknown> = {}) {
+  const mkOrder = (...a: Parameters<typeof mkOrderRaw>) => retryNet(() => mkOrderRaw(...a));
+  async function mkOrderRaw(venue_id: string, table_id: string, extra: Record<string, unknown> = {}) {
     return admin.from("orders").insert({ venue_id, table_id, device_token: "device-token-1", ...extra }).select().single();
   }
-  async function userClient(venue_id: string, role: "owner" | "staff", tag: string) {
+  const userClient = (...a: Parameters<typeof userClientRaw>) => retryNet(() => userClientRaw(...a));
+  async function userClientRaw(venue_id: string, role: "owner" | "staff", tag: string) {
     const email = `f010-${tag}-${suffix}@example.invalid`;
     const password = `Pw-${suffix}-${tag}-Aa1!`;
     // prolazni mrežni prekid ("fetch failed") ne smije rušiti suite: do 3 pokušaja

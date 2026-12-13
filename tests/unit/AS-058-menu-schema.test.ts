@@ -2,6 +2,7 @@
 import nextEnv from "@next/env";
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, describe, expect, it } from "vitest";
+import { retryNet } from "../helpers/retry";
 
 nextEnv.loadEnvConfig(process.cwd());
 
@@ -18,23 +19,27 @@ describe.skipIf(!have)("AS-058 lokal A ne mijenja meni lokala B (živa baza)", (
   const venueIds: string[] = [];
   const userIds: string[] = [];
 
-  async function mkVenue() {
+  const mkVenue = (...a: Parameters<typeof mkVenueRaw>) => retryNet(() => mkVenueRaw(...a));
+  async function mkVenueRaw() {
     const { data, error } = await admin.from("venues").insert({ name: `F009 test ${suffix}` }).select().single();
     if (error || !data) throw error;
     venueIds.push(data.id);
     return data.id;
   }
-  async function mkCat(venue_id: string, name = "Pića", position = 0) {
+  const mkCat = (...a: Parameters<typeof mkCatRaw>) => retryNet(() => mkCatRaw(...a));
+  async function mkCatRaw(venue_id: string, name = "Pića", position = 0) {
     return admin.from("categories").insert({ venue_id, name, position }).select().single();
   }
-  async function mkProd(venue_id: string, category_id: string, extra: Record<string, unknown> = {}) {
+  const mkProd = (...a: Parameters<typeof mkProdRaw>) => retryNet(() => mkProdRaw(...a));
+  async function mkProdRaw(venue_id: string, category_id: string, extra: Record<string, unknown> = {}) {
     return admin
       .from("products")
       .insert({ venue_id, category_id, name: "Kafa", price: 2.5, ...extra })
       .select()
       .single();
   }
-  async function ownerClient(venue_id: string, tag: string) {
+  const ownerClient = (...a: Parameters<typeof ownerClientRaw>) => retryNet(() => ownerClientRaw(...a));
+  async function ownerClientRaw(venue_id: string, tag: string) {
     const email = `f009-${tag}-${suffix}@example.invalid`;
     const password = `Pw-${suffix}-${tag}-Aa1!`;
     const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });

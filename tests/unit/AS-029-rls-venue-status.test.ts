@@ -3,6 +3,7 @@
 import nextEnv from "@next/env";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { retryNet } from "../helpers/retry";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -26,7 +27,8 @@ describe.skipIf(!have)("F114 status lokala u RLS-u (živa baza, prefiks test-)",
   let staff: Client;
   let ids: { cat: string; tbl: string; ord: string };
 
-  async function mkUser(role: "owner" | "staff", tag: string) {
+  const mkUser = (...a: Parameters<typeof mkUserRaw>) => retryNet(() => mkUserRaw(...a));
+  async function mkUserRaw(role: "owner" | "staff", tag: string) {
     const email = `test-f114-${tag}-${suffix}@example.invalid`;
     const password = `Pw-${suffix}-${tag}-Aa1!`;
     const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });

@@ -55,6 +55,7 @@
     "submit": "Prijavi se",
     "errors": {
       "invalidCredentials": "Pogrešno korisničko ime/email ili lozinka",
+      "tooManyAttempts": "Previše pokušaja, pokušajte kasnije",
       "generic": "Došlo je do greške. Pokušajte ponovo."
     }
   },

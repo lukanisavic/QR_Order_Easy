@@ -9,7 +9,7 @@ export const loginSchema = z.object({
   password: z.string().min(1).max(72),
 });
 
-export type LoginResult = { ok: true; data: { next: string } } | { ok: false; error: "invalidCredentials" | "generic" };
+export type LoginResult = { ok: true; data: { next: string } } | { ok: false; error: "invalidCredentials" | "tooManyAttempts" | "generic" };
 
 export const DEFAULT_AFTER_LOGIN = "/panel";
 
@@ -35,15 +35,23 @@ export async function resolveLoginEmail(admin: AdminClient, identifier: string):
 
 type SignIn = (c: { email: string; password: string }) => Promise<{ error: { status?: number; code?: string } | null }>;
 
+/** Fiksna adresa koja ne postoji: nepoznato korisničko ime obavlja isti posao (bcrypt) kao pogrešna lozinka. */
+export const DUMMY_LOGIN_EMAIL = "no-such-user@login.qr-order-easy.invalid";
+
 /** Ista opšta greška za svaki neuspjeh prijave (nepoznat korisnik, pogrešna lozinka, neispravan unos). */
 export async function login(admin: AdminClient, signIn: SignIn, raw: unknown, next?: unknown): Promise<LoginResult> {
   const p = loginSchema.safeParse(raw);
   if (!p.success) return { ok: false, error: "invalidCredentials" };
-  const email = await resolveLoginEmail(admin, p.data.identifier);
-  if (!email) return { ok: false, error: "invalidCredentials" };
-  const { error } = await signIn({ email, password: p.data.password });
+  const email = (await resolveLoginEmail(admin, p.data.identifier)) ?? DUMMY_LOGIN_EMAIL;
+  let error: { status?: number; code?: string } | null;
+  try {
+    ({ error } = await signIn({ email, password: p.data.password }));
+  } catch {
+    return { ok: false, error: "generic" };
+  }
   if (error) {
-    if (error.status && error.status >= 500) return { ok: false, error: "generic" };
+    if (error.status === 429 || error.code === "over_request_rate_limit") return { ok: false, error: "tooManyAttempts" };
+    if (!error.status || error.status >= 500) return { ok: false, error: "generic" };
     return { ok: false, error: "invalidCredentials" };
   }
   return { ok: true, data: { next: safeNext(next) } };

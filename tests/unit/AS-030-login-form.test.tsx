@@ -42,4 +42,9 @@ describe("prijava: forma", () => {
     r(en);
     expect(screen.getByRole("alert").textContent).toBe("Wrong username/email or password");
   });
+  it("test_AS_032_shows_too_many_attempts_message", () => {
+    state.value = { ok: false, error: "tooManyAttempts" };
+    r(sr);
+    expect(screen.getByRole("alert").textContent).toBe("Previše pokušaja, pokušajte kasnije");
+  });
 });

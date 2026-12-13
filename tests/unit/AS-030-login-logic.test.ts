@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
-import { login, resolveLoginEmail, safeNext } from "@/lib/auth/login";
+import { DUMMY_LOGIN_EMAIL, login, resolveLoginEmail, safeNext } from "@/lib/auth/login";
 
 function fakeAdmin(profile: { id: string } | null, email: string | null, opts: { profErr?: boolean } = {}) {
   return {
@@ -35,12 +35,36 @@ describe("login logika", () => {
     const empty = await login(fakeAdmin(null, null), bad, { identifier: "", password: "" });
     const noEmail = await login(fakeAdmin({ id: "u" }, null), bad, { identifier: "ima", password: "pw" });
     for (const r of [unknown, wrongPw, emailWrong, empty, noEmail]) expect(r).toEqual({ ok: false, error: "invalidCredentials" });
-    expect(bad).toHaveBeenCalledTimes(2);
+    expect(bad).toHaveBeenCalledTimes(4);
   });
   it("test_AS_032_server_failure_gives_generic_and_lookup_error_throws", async () => {
     const down = vi.fn().mockResolvedValue({ error: { status: 503 } });
     expect(await login(fakeAdmin({ id: "u" }, "a@b.c"), down, { identifier: "ima", password: "pw" })).toEqual({ ok: false, error: "generic" });
     await expect(resolveLoginEmail(fakeAdmin(null, null, { profErr: true }), "ima")).rejects.toBeTruthy();
+  });
+  it("test_AS_032_signIn_called_exactly_once_for_unknown_user_wrong_password_and_good_login", async () => {
+    const fail = () => vi.fn().mockResolvedValue({ error: { status: 400, code: "invalid_credentials" } });
+    const s1 = fail();
+    const s2 = fail();
+    const s3 = vi.fn().mockResolvedValue({ error: null });
+    const unknown = await login(fakeAdmin(null, null), s1, { identifier: "nema", password: "pw" });
+    const wrong = await login(fakeAdmin({ id: "u" }, "a@b.c"), s2, { identifier: "ima", password: "pw" });
+    const good = await login(fakeAdmin({ id: "u" }, "a@b.c"), s3, { identifier: "ima", password: "pw" });
+    expect(s1).toHaveBeenCalledTimes(1);
+    expect(s2).toHaveBeenCalledTimes(1);
+    expect(s3).toHaveBeenCalledTimes(1);
+    expect(s1).toHaveBeenCalledWith({ email: DUMMY_LOGIN_EMAIL, password: "pw" });
+    expect(unknown).toStrictEqual(wrong);
+    expect(unknown).toStrictEqual({ ok: false, error: "invalidCredentials" });
+    expect(good.ok).toBe(true);
+  });
+  it("test_AS_032_rate_limit_and_network_errors_are_not_reported_as_wrong_credentials", async () => {
+    const rate = vi.fn().mockResolvedValue({ error: { status: 429, code: "over_request_rate_limit" } });
+    expect(await login(fakeAdmin(null, null), rate, { identifier: "nema", password: "pw" })).toEqual({ ok: false, error: "tooManyAttempts" });
+    const net = vi.fn().mockResolvedValue({ error: { status: 0, code: undefined } });
+    expect(await login(fakeAdmin({ id: "u" }, "a@b.c"), net, { identifier: "ima", password: "pw" })).toEqual({ ok: false, error: "generic" });
+    const thrown = vi.fn().mockRejectedValue(new Error("fetch failed"));
+    expect(await login(fakeAdmin({ id: "u" }, "a@b.c"), thrown, { identifier: "ima", password: "pw" })).toEqual({ ok: false, error: "generic" });
   });
   it("test_AS_030_safe_next_accepts_only_same_origin_relative_paths", () => {
     expect(safeNext("/panel/menu?x=1")).toBe("/panel/menu?x=1");

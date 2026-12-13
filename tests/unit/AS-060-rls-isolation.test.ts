@@ -3,6 +3,7 @@
 import nextEnv from "@next/env";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { retryNet } from "../helpers/retry";
 
 nextEnv.loadEnvConfig(process.cwd());
 
@@ -31,13 +32,15 @@ describe.skipIf(!have)("F012 izolacija podataka (živa baza, prefiks test-)", ()
   let staffAId = "";
   let ownerBId = "";
 
-  async function mkVenue(tag: string) {
+  const mkVenue = (...a: Parameters<typeof mkVenueRaw>) => retryNet(() => mkVenueRaw(...a));
+  async function mkVenueRaw(tag: string) {
     const { data, error } = await admin.from("venues").insert({ name: `test-f012 ${tag} ${suffix}`, status: "active" }).select().single();
     if (error || !data) throw error;
     venueIds.push(data.id);
     return data.id as string;
   }
-  async function mkUser(venue_id: string | null, role: "owner" | "staff" | "superadmin", tag: string) {
+  const mkUser = (...a: Parameters<typeof mkUserRaw>) => retryNet(() => mkUserRaw(...a));
+  async function mkUserRaw(venue_id: string | null, role: "owner" | "staff" | "superadmin", tag: string) {
     const email = `test-f012-${tag}-${suffix}@example.invalid`;
     const password = `Pw-${suffix}-${tag}-Aa1!`;
     const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
@@ -52,7 +55,8 @@ describe.skipIf(!have)("F012 izolacija podataka (živa baza, prefiks test-)", ()
     expect(si.error).toBeNull();
     return { client: c as Client, id: data.user.id };
   }
-  async function seed(venue: string, tag: string) {
+  const seed = (...a: Parameters<typeof seedRaw>) => retryNet(() => seedRaw(...a));
+  async function seedRaw(venue: string, tag: string) {
     const cat = (await admin.from("categories").insert({ venue_id: venue, name: `Kat ${tag}` }).select().single()).data!;
     const prod = (
       await admin.from("products").insert({ venue_id: venue, category_id: cat.id, name: `Pr ${tag}`, price: 3 }).select().single()

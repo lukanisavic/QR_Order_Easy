@@ -2,6 +2,7 @@
 import nextEnv from "@next/env";
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, describe, expect, it } from "vitest";
+import { retryNet } from "../helpers/retry";
 
 nextEnv.loadEnvConfig(process.cwd());
 
@@ -18,7 +19,8 @@ describe.skipIf(!have)("AS-062 neprijavljen korisnik ne čita profile i lokale (
   const venueIds: string[] = [];
   const userIds: string[] = [];
 
-  async function mkVenue(extra: Record<string, unknown> = {}) {
+  const mkVenue = (...a: Parameters<typeof mkVenueRaw>) => retryNet(() => mkVenueRaw(...a));
+  async function mkVenueRaw(extra: Record<string, unknown> = {}) {
     const { data, error } = await admin
       .from("venues")
       .insert({ name: `F008 test ${suffix}`, ...extra })
@@ -27,7 +29,8 @@ describe.skipIf(!have)("AS-062 neprijavljen korisnik ne čita profile i lokale (
     if (data) venueIds.push(data.id);
     return { data, error };
   }
-  async function mkUser(tag: string) {
+  const mkUser = (...a: Parameters<typeof mkUserRaw>) => retryNet(() => mkUserRaw(...a));
+  async function mkUserRaw(tag: string) {
     const { data, error } = await admin.auth.admin.createUser({
       email: `f008-${tag}-${suffix}@example.invalid`,
       password: `Pw-${suffix}-${tag}-Aa1!`,

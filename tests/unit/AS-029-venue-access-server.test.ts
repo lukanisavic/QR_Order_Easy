@@ -23,6 +23,7 @@ vi.mock("next/navigation", () => ({
 import { registerOwner } from "@/lib/auth/register-owner";
 import { getVenueAccess, requireRole } from "@/lib/auth/venue-access.server";
 import { logout as logoutAction } from "@/lib/auth/logout";
+import { retryNet } from "../helpers/retry";
 
 describe("F014 server provjera (mock klijent bez prijave)", () => {
   it("test_AS_029_anonymous_user_gets_anonymous_access", async () => {
@@ -51,7 +52,8 @@ describe.skipIf(!have)("F014 server provjera (živa baza)", () => {
   const clients: Record<string, SupabaseClient> = {};
   const ids: Record<string, string> = {};
 
-  async function mkStaff(tag: string, venueId: string) {
+  const mkStaff = (...a: Parameters<typeof mkStaffRaw>) => retryNet(() => mkStaffRaw(...a));
+  async function mkStaffRaw(tag: string, venueId: string) {
     const email = `test-f14-${tag}-${sfx}@example.invalid`;
     const c = await admin.auth.admin.createUser({ email, password: "Lozinka-123", email_confirm: true });
     if (c.error || !c.data.user) throw new Error(`staff ${tag}`);

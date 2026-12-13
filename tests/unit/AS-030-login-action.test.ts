@@ -66,4 +66,13 @@ describe("prijava: server action", () => {
     await expect(loginAction(null, fd({ identifier: "a", password: "b" }))).rejects.toThrow("NEXT_REDIRECT");
     expect(m.redirect).toHaveBeenLastCalledWith("/na-cekanju");
   });
+  it("test_AS_032_action_blocks_with_too_many_attempts_after_repeated_failures_and_429_is_not_counted", async () => {
+    m.login.mockResolvedValue({ ok: false, error: "invalidCredentials" });
+    for (let i = 0; i < 10; i++) await loginAction(null, fd({ identifier: "Brute", password: "x" }));
+    m.login.mockClear();
+    expect(await loginAction(null, fd({ identifier: "brute", password: "x" }))).toEqual({ ok: false, error: "tooManyAttempts" });
+    expect(m.login).not.toHaveBeenCalled();
+    m.login.mockResolvedValue({ ok: false, error: "tooManyAttempts" });
+    expect(await loginAction(null, fd({ identifier: "other", password: "x" }))).toEqual({ ok: false, error: "tooManyAttempts" });
+  });
 });

@@ -5,6 +5,7 @@ import { createClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { login } from "@/lib/auth/login";
 import { registerOwner } from "@/lib/auth/register-owner";
+import { retryNet } from "../helpers/retry";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -32,15 +33,15 @@ describe.skipIf(!have)("F015 prijava (živa baza)", () => {
   };
 
   beforeAll(async () => {
-    const o = await registerOwner(admin, { username: ownerName, email: ownerEmail, password: pw, venueName: `test-f15 ${sfx}` });
+    const o = await retryNet(() => registerOwner(admin, { username: ownerName, email: ownerEmail, password: pw, venueName: `test-f15 ${sfx}` }));
     if (!o.ok) throw new Error("setup owner");
     userIds.push(o.data.userId);
     venueId = o.data.venueId;
-    const su = await admin.auth.admin.createUser({ email: `${staffName}@staff.qr-order-easy.invalid`, password: pw, email_confirm: true });
+    const su = await retryNet(() => admin.auth.admin.createUser({ email: `${staffName}@staff.qr-order-easy.invalid`, password: pw, email_confirm: true }));
     userIds.push(su.data.user!.id);
     const sp = await admin.from("profiles").insert({ id: su.data.user!.id, role: "staff", username: staffName, venue_id: venueId });
     if (sp.error) throw new Error("setup staff");
-    const au = await admin.auth.admin.createUser({ email: adminEmail, password: pw, email_confirm: true });
+    const au = await retryNet(() => admin.auth.admin.createUser({ email: adminEmail, password: pw, email_confirm: true }));
     userIds.push(au.data.user!.id);
     const ap = await admin.from("profiles").insert({ id: au.data.user!.id, role: "superadmin", username: adminName });
     if (ap.error) throw new Error("setup superadmin");

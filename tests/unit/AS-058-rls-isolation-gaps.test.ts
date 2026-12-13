@@ -4,6 +4,7 @@
 import nextEnv from "@next/env";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { retryNet } from "../helpers/retry";
 
 nextEnv.loadEnvConfig(process.cwd());
 
@@ -35,7 +36,8 @@ describe.skipIf(!have)("F115 rupe u RLS izolaciji (živa baza)", () => {
   const a = { cat: "", tbl: "", prod: "", ord: "" };
   const b = { cat: "", tbl: "", ord: "", item: "", sr: "" };
 
-  async function mkVenue(tag: string) {
+  const mkVenue = (...a: Parameters<typeof mkVenueRaw>) => retryNet(() => mkVenueRaw(...a));
+  async function mkVenueRaw(tag: string) {
     const { data, error } = await admin
       .from("venues")
       .insert({ name: `F115 ${tag} ${suffix}`, status: "active" })
@@ -45,7 +47,8 @@ describe.skipIf(!have)("F115 rupe u RLS izolaciji (živa baza)", () => {
     venueIds.push(data.id);
     return data.id as string;
   }
-  async function mkUser(venue_id: string, role: "owner" | "staff", tag: string) {
+  const mkUser = (...a: Parameters<typeof mkUserRaw>) => retryNet(() => mkUserRaw(...a));
+  async function mkUserRaw(venue_id: string, role: "owner" | "staff", tag: string) {
     const email = `f115-${tag}-${suffix}@example.invalid`;
     const password = `Pw-${suffix}-${tag}-Aa1!`;
     const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });

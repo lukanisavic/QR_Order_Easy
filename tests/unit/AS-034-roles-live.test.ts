@@ -21,6 +21,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { requireRole } from "@/lib/auth/venue-access.server";
+import { retryNet } from "../helpers/retry";
 
 describe.skipIf(!have)("F016 guard po ulozi (živa baza)", () => {
   const admin = createClient((url ?? "http://localhost:54321"), (secret ?? "missing"), opts);
@@ -29,7 +30,8 @@ describe.skipIf(!have)("F016 guard po ulozi (živa baza)", () => {
   let venueId = "";
   const clients: Record<string, SupabaseClient> = {};
 
-  async function mkUser(tag: string, role: "owner" | "staff" | "superadmin") {
+  const mkUser = (...a: Parameters<typeof mkUserRaw>) => retryNet(() => mkUserRaw(...a));
+  async function mkUserRaw(tag: string, role: "owner" | "staff" | "superadmin") {
     const email = `test-f16-${tag}-${sfx}@example.invalid`;
     const c = await admin.auth.admin.createUser({ email, password: "Lozinka-123", email_confirm: true });
     if (c.error || !c.data.user) throw new Error(`user ${tag}`);

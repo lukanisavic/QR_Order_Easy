@@ -55,6 +55,7 @@
     "submit": "Log in",
     "errors": {
       "invalidCredentials": "Wrong username/email or password",
+      "tooManyAttempts": "Too many attempts, please try again later",
       "generic": "Something went wrong. Please try again."
     }
   },
