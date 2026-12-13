@@ -5,6 +5,7 @@ import sr from "../../messages/sr.json";
 vi.mock("next-intl/server", () => ({
   getTranslations: async () => (key: string) => (sr.Areas as unknown as Record<string, string>)[key],
 }));
+vi.mock("@/components/auth/page-guard", () => ({ PageGuard: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock("@/lib/auth/logout", () => ({ logout: vi.fn() }));
 vi.mock("@/components/admin/venues-section", () => ({ VenuesSection: () => null, VenuesSkeleton: () => null }));
 vi.mock("@/components/admin/trial-expiring", () => ({ TrialExpiring: () => null, TrialExpiringSkeleton: () => null }));
@@ -31,9 +32,9 @@ describe("početne stranice po ulozi", () => {
     expect(screen.getByRole("heading")).toHaveTextContent(title);
     expect(screen.getByRole("button", { name: "Odjavi se" })).toBeInTheDocument();
   });
-  it("test_AS_038_owner_subpages_render", () => {
+  it("test_AS_038_owner_subpages_render", async () => {
     for (const P of [Proizvodi, Kategorije, Stolovi, Zaposleni, Statistika, Podesavanja]) {
-      const { container } = render(<P />);
+      const { container } = render(await P());
       expect(container.querySelector("[data-page]")).not.toBeNull();
     }
   });

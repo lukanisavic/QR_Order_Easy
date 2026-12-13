@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({ signOut: vi.fn(async () => ({})), access: { kind: "anonymous" } as unknown }));
 vi.mock("server-only", () => ({}));
+vi.mock("next/server", () => ({ connection: async () => undefined }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     auth: {

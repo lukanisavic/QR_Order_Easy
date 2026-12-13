@@ -7,6 +7,7 @@ import type { VenueAccess } from "@/lib/auth/venue-access";
 
 const m = vi.hoisted(() => ({ profile: null as unknown }));
 vi.mock("server-only", () => ({}));
+vi.mock("next/server", () => ({ connection: async () => undefined }));
 vi.mock("next-intl/server", () => ({
   getTranslations: async () => (k: string) => (sr.Areas as unknown as Record<string, string>)[k],
 }));

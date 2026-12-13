@@ -13,6 +13,7 @@ const { toastErr } = vi.hoisted(() => ({ toastErr: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { error: toastErr } }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("next-intl/server", () => ({ getRequestConfig: (fn: unknown) => fn, getTranslations: async () => (k: string) => (sr.Areas as Record<string, string>)[k] }));
+vi.mock("next/server", () => ({ connection: async () => undefined }));
 vi.mock("@/lib/auth/venue-access.server", () => ({ requireRole: vi.fn(async () => undefined) }));
 
 import requestConfig from "@/i18n/request";

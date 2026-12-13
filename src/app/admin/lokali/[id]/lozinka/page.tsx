@@ -1,14 +1,21 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { requireRole } from "@/lib/auth/venue-access.server";
+import { PageGuard } from "@/components/auth/page-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { resetOwnerPasswordAction } from "./actions";
 import { ResetPasswordForm } from "./reset-password-form";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default async function Page({ params }: { params: Promise<{ id: string }> }) {
-  await requireRole("admin");
+export default function Page({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <PageGuard area="admin">
+      <Content params={params} />
+    </PageGuard>
+  );
+}
+
+async function Content({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const t = await getTranslations("AdminResetPassword");
