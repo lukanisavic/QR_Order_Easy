@@ -1,6 +1,5 @@
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
-import { Toaster } from "@/components/ui/sonner";
 import { homeFor } from "@/lib/auth/roles";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
 import { PasswordForm } from "./password-form";
@@ -25,7 +24,6 @@ export default async function NalogPage() {
           {t("back")}
         </a>
       </section>
-      <Toaster />
     </main>
   );
 }

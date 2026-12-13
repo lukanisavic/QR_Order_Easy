@@ -1,4 +1,5 @@
 // AS-162 / AS-163: panel language default (sr) and switch (en) persisted via cookie.
+import { LOCALE_COOKIE_MAX_AGE } from "@/i18n/config";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
@@ -8,6 +9,8 @@ import en from "../../messages/en.json";
 const cookieStore = { get: vi.fn(), set: vi.fn() };
 vi.mock("next/headers", () => ({ cookies: async () => cookieStore }));
 const refresh = vi.fn();
+const { toastErr } = vi.hoisted(() => ({ toastErr: vi.fn() }));
+vi.mock("sonner", () => ({ toast: { error: toastErr } }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("next-intl/server", () => ({ getRequestConfig: (fn: unknown) => fn }));
 vi.mock("@/lib/auth/venue-access.server", () => ({ requireRole: vi.fn(async () => undefined) }));
@@ -54,7 +57,8 @@ describe("AS-163 prebacivanje na engleski i pamćenje", () => {
     render(wrap(<PanelLanguageSwitch />));
     fireEvent.click(screen.getByRole("button", { name: "English" }));
     await waitFor(() => expect(refresh).toHaveBeenCalled());
-    expect(cookieStore.set).toHaveBeenCalledWith("NEXT_LOCALE", "en", expect.objectContaining({ maxAge: expect.any(Number) }));
+    expect(cookieStore.set).toHaveBeenCalledWith("NEXT_LOCALE", "en", expect.objectContaining({ path: "/", maxAge: 31536000, sameSite: "lax" }));
+    expect(LOCALE_COOKIE_MAX_AGE).toBeGreaterThanOrEqual(31536000);
   });
   it("test_AS_163_en_cookie_gives_english_on_next_request_and_panel_shows_english", async () => {
     cookieStore.get.mockReturnValue({ value: "en" });
@@ -76,7 +80,12 @@ describe("AS-163 prebacivanje na engleski i pamćenje", () => {
     fireEvent.click(screen.getByRole("button", { name: "English" }));
     await waitFor(() => expect(cookieStore.set).toHaveBeenCalled());
     expect(refresh).not.toHaveBeenCalled();
+    await waitFor(() => expect(toastErr).toHaveBeenCalledWith(sr.LocaleSwitcher.error));
     expect(screen.getByRole("button", { name: "Srpski" })).toHaveAttribute("aria-pressed", "true");
+  });
+  it("test_AS_163_root_layout_mounts_toaster_once", async () => {
+    const src = (await import("node:fs")).readFileSync("src/app/layout.tsx", "utf8");
+    expect(src.match(/<Toaster \/>/g)?.length).toBe(1);
   });
   it("test_AS_163_cookie_is_per_browser_not_global_side_effect", async () => {
     cookieStore.get.mockReturnValue(undefined);

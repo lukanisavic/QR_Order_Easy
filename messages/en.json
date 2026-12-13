@@ -5,6 +5,7 @@
   },
   "LocaleSwitcher": {
     "label": "Language",
+    "error": "Language was not saved. Please try again.",
     "sr": "Srpski",
     "en": "English"
   },

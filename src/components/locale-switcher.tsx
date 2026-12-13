@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useTransition } from "react";
+import { toast } from "sonner";
 import { setLocale } from "@/i18n/actions";
 import { fromIntlLocale, locales } from "@/i18n/config";
 import { Button } from "@/components/ui/button";
@@ -27,8 +28,10 @@ export function LocaleSwitcher() {
               try {
                 const res = await setLocale(loc);
                 if (res.ok) router.refresh();
+                else toast.error(t("error"));
               } catch {
                 // Neuspjelo spremanje jezika: ostaje trenutni jezik.
+                toast.error(t("error"));
               }
             })
           }

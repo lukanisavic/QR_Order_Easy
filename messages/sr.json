@@ -5,6 +5,7 @@
   },
   "LocaleSwitcher": {
     "label": "Jezik",
+    "error": "Jezik nije sačuvan. Pokušajte ponovo.",
     "sr": "Srpski",
     "en": "English"
   },
