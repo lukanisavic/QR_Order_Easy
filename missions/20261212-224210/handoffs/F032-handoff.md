@@ -32,7 +32,7 @@ missions/20261212-224210/handoffs/F032-handoff.md
 `npm run typecheck` (0)
 `npm test` (0) — 531 tests, branches 90.78%
 `npx playwright test tests/e2e/AS-070.spec.ts` (0) — pixel-7 and desktop-chromium passed
-CI result: see Notes (filled after push)
+GitHub Actions run on HEAD cfdd450: verify success, e2e success
 
 ## Decisions made
 - Same pattern as categories (F028): pure logic in src/lib/menu/products.ts with injected deps, thin Server Actions, server component for reading.
