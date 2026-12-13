@@ -1,0 +1,18 @@
+HTTP/1.1 200 OK
+Accept-Ranges: bytes
+Access-Control-Allow-Origin: *
+Age: 225
+Cache-Control: no-store
+Content-Disposition: inline
+Content-Length: 50
+Content-Type: application/json
+Date: Sun, 13 Dec 2026 00:36:21 GMT
+Etag: "694b473b10e68cea7e1a0389849eb51b"
+Server: Vercel
+Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+Vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+X-Matched-Path: /api/version
+X-Vercel-Cache: HIT
+X-Vercel-Id: fra1::fdnvb-1797122181317-d73429e88988
+
+{"sha":"f10a5707e175459d17b38dc2ab56cad8cf30950c"}

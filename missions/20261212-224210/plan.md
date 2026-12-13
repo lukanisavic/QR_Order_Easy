@@ -4,7 +4,7 @@ _Nacrt. Svaki dio (feature) se detaljno razjašnjava u fazi `/mission-tasks`. De
 
 Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nakon odobrenja, iz funkcionalnih odluka).
 
-## M1 — Temelj
+## M1 — Temelj  — GREEN (scrutiny ✓ 2. prolaz, ux ✓)
 
 | ID | Dio | Min | Zavisi od | Tvrdnje |
 |---|---|---|---|---|
@@ -158,6 +158,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F088 | E2E: registracija, odobrenje, isključivanje [CLARIFIED] | 45 | F023, F013 | AS-043, AS-047, AS-092 |
 | F089 | Brzina menija za gosta [CLARIFIED] | 30 | F045 | AS-119 |
 | F090 | Dopuna testova do 90% pokrivenosti [CLARIFIED] | 45 | F087 | AS-165 |
+| F112 | Učvršćivanje Sentry/objave i čišćenje testova (M1 FU-A..FU-E) [CLARIFIED] | 45 | F110 | AS-167, AS-168, AS-036 |
 | F091 | Završna provjera objave [CLARIFIED] | 15 | F090, F007, F006 | AS-168, AS-169, AS-167 |
 
 ## Pokrivenost

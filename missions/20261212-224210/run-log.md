@@ -21,3 +21,5 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 00:23:06Z F109 COMPLETE. Playwright provjera boja, sr-Latn, dark varijanta isključena za .theme-guest; CI još ne pokreće e2e (F111 dodaje).
 - 00:29:28Z F110 COMPLETE. Sentry testovi ponašanja, smoke test produkcije (SHA = main), /api/version.
 - 00:31:17Z F111 COMPLETE. .gitignore očišćen, e2e u CI. Svi M1 follow-up gotovi → ponovni scrutiny M1.
+- 00:35:22Z M1 scrutiny PASS (2. prolaz, 8/8). Neblokirajuće FU-A..E → F112 u M9 (prije F091). Slijedi UX validator M1.
+- 00:37:09Z M1 UX PASS (4/4). M1 GREEN. not-found stranica + keš /api/version dodati u F112. Počinje M2 (F008).

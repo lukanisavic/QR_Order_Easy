@@ -1,0 +1,107 @@
+[
+  {
+    "step": "landing locale=en-US",
+    "status": 200,
+    "url": "http://localhost:3000/",
+    "lang": "sr-Latn",
+    "htmlClass": "inter_1240aec7-module__d87yUW__variable geist_mono_8d43a2aa-module__8Li5zG__variable h-full antialiased",
+    "bodyBg": "rgb(11, 11, 15)",
+    "bodyColor": "rgb(245, 245, 244)",
+    "primary": "#f97316",
+    "background": "#0b0b0f",
+    "title": "QR Order Easy",
+    "text": "QR Order Easy — uskoro\nSaznaj više\nSrpski\nEnglish",
+    "btns": [
+      {
+        "t": "Saznaj više",
+        "bg": "rgb(249, 115, 22)",
+        "c": "rgb(26, 15, 5)"
+      },
+      {
+        "t": "Srpski",
+        "bg": "rgb(249, 115, 22)",
+        "c": "rgb(26, 15, 5)"
+      },
+      {
+        "t": "English",
+        "bg": "oklab(0.999994 0.0000455678 0.0000200868 / 0.0447059)",
+        "c": "rgb(245, 245, 244)"
+      }
+    ]
+  },
+  {
+    "step": "landing locale=sr-Latn-ME",
+    "status": 200,
+    "url": "http://localhost:3000/",
+    "lang": "sr-Latn",
+    "htmlClass": "inter_1240aec7-module__d87yUW__variable geist_mono_8d43a2aa-module__8Li5zG__variable h-full antialiased",
+    "bodyBg": "rgb(11, 11, 15)",
+    "bodyColor": "rgb(245, 245, 244)",
+    "primary": "#f97316",
+    "background": "#0b0b0f",
+    "title": "QR Order Easy",
+    "text": "QR Order Easy — uskoro\nSaznaj više\nSrpski\nEnglish",
+    "btns": [
+      {
+        "t": "Saznaj više",
+        "bg": "rgb(249, 115, 22)",
+        "c": "rgb(26, 15, 5)"
+      },
+      {
+        "t": "Srpski",
+        "bg": "rgb(249, 115, 22)",
+        "c": "rgb(26, 15, 5)"
+      },
+      {
+        "t": "English",
+        "bg": "oklab(0.999994 0.0000455678 0.0000200868 / 0.0447059)",
+        "c": "rgb(245, 245, 244)"
+      }
+    ]
+  },
+  {
+    "step": "logged-out GET /admin",
+    "finalUrl": "http://localhost:3000/prijava?next=%2Fadmin",
+    "finalStatus": 404,
+    "chain": [
+      "307 http://localhost:3000/admin -> /prijava?next=%2Fadmin",
+      "404 http://localhost:3000/prijava?next=%2Fadmin"
+    ]
+  },
+  {
+    "step": "logged-out GET /panel",
+    "finalUrl": "http://localhost:3000/prijava?next=%2Fpanel",
+    "finalStatus": 404,
+    "chain": [
+      "307 http://localhost:3000/panel -> /prijava?next=%2Fpanel",
+      "404 http://localhost:3000/prijava?next=%2Fpanel"
+    ]
+  },
+  {
+    "step": "logged-out GET /osoblje",
+    "finalUrl": "http://localhost:3000/prijava?next=%2Fosoblje",
+    "finalStatus": 404,
+    "chain": [
+      "307 http://localhost:3000/osoblje -> /prijava?next=%2Fosoblje",
+      "404 http://localhost:3000/prijava?next=%2Fosoblje"
+    ]
+  },
+  {
+    "step": "logged-out GET /panel/stolovi",
+    "finalUrl": "http://localhost:3000/prijava?next=%2Fpanel%2Fstolovi",
+    "finalStatus": 404,
+    "chain": [
+      "307 http://localhost:3000/panel/stolovi -> /prijava?next=%2Fpanel%2Fstolovi",
+      "404 http://localhost:3000/prijava?next=%2Fpanel%2Fstolovi"
+    ]
+  },
+  {
+    "step": "logged-out GET /admin/lokali",
+    "finalUrl": "http://localhost:3000/prijava?next=%2Fadmin%2Flokali",
+    "finalStatus": 404,
+    "chain": [
+      "307 http://localhost:3000/admin/lokali -> /prijava?next=%2Fadmin%2Flokali",
+      "404 http://localhost:3000/prijava?next=%2Fadmin%2Flokali"
+    ]
+  }
+]

@@ -1,97 +1,83 @@
-# M1 — Scrutiny report (Temelj)
+# M1 — Scrutiny report (Temelj), second pass
 
-_Validator: scrutiny (adversarial, read-only). Date: 2026-12-13. HEAD: 695bafc (F007)._
-_Features: F001, F002, F003, F004, F005, F006, F007, F106. Assertions: AS-169, AS-020, AS-165, AS-036, AS-162, AS-002, AS-167, AS-168._
+_Validator: scrutiny (adversarial, read-only). Date: 2026-12-13. HEAD: f10a570 (after F107–F111)._
+_Features: F001–F007, F106, F107, F108, F109, F110, F111. Assertions: AS-169, AS-020, AS-165, AS-036, AS-162, AS-002, AS-167, AS-168._
 
-## Verdict: FAIL (0 blockers, 5 major failures, 1 inconclusive)
+## First pass summary (HEAD 695bafc)
 
-Build, lint, typecheck and the test suite all pass. No assertion's behaviour is broken today. Most assertions still FAIL because the tests linked to them check config text or setup, or skip themselves. They would not catch a regression in the behaviour. There is also one real latent defect: an unescaped regex in the proxy matcher (AS-036).
+FAIL: 0 blockers, 5 major, 1 inconclusive. Behaviour worked, but most tests only checked config text or skipped themselves. One real defect: the unescaped dot in the proxy matcher (AS-036), which let any panel path ending in svg/png/jpg/etc. skip the proxy. Follow-ups FU-1..FU-7 became F107–F111.
+
+## Verdict: PASS (0 blockers, 0 failed assertions, 2 major fragility notes, minors only)
+
+Lint, typecheck, unit tests (69/69, 98.23% lines) and build all exit 0 locally. GitHub Actions CI on HEAD (`verify` + `e2e` jobs) is green; I checked this through the public GitHub API. Each assertion now has at least one test that runs the real code and would fail if the behaviour broke. Mutations checked by the reviewers: always-redirect or never-redirect, unescaped matcher dot, removing init, changing the DSN variable, light body background, non-orange primary, default locale changed to en.
 
 ## Per-assertion results
 
 | AS | Result | Severity | Reason |
 |---|---|---|---|
-| AS-169 | FAIL | major | lint, typecheck and build all exit 0 (verified). But `tests/unit/AS-169.test.ts` never runs `next build`; it only checks that a `"build"` script exists. There is no CI or pre-push hook, and Next 16 build no longer runs ESLint, so lint and type regressions reach main unchecked. |
-| AS-020 | FAIL | major | The page does render dark (`--background:#0b0b0f`) with orange `--primary:#f97316` through `:root, .theme-dark`. But `tests/unit/AS-020.test.tsx` regex-matches globals.css and layout.tsx source text and never checks computed colours. A body/page class override such as `bg-white` would pass. Also, the custom `dark` variant (`globals.css:5`) matches everything under `body.theme-dark`, so `.theme-guest` areas will get dark-mode shadcn styles (a latent guest-menu bug). |
-| AS-165 | PASS | — | The vitest v8 threshold (lines 90) really gates `npm test`. The reviewer confirmed a non-zero exit when the threshold is raised above actual. Actual: 94.04% lines (79/84). Excluding `src/components/ui/**` matches the approved F003 spec. Caveat: the tests named AS-165 (`tests/unit/AS-165.test.tsx:50-60`) only regex the config. The real gate is the threshold. The denominator is only 84 lines. |
-| AS-036 | FAIL | major | The redirect works for `/admin`, `/panel` and `/osoblje`, and the test runs the real `proxy` with a real `NextRequest`. But the matcher in `src/proxy.ts:9` writes `.*\.(?:svg\|png\|...)` with a single backslash in a normal JS string. That yields `.` (any char), so any path *ending in* `svg/png/jpg/jpeg/gif/webp/ico` skips the proxy entirely, e.g. `/admin/lokali/mexico` or `/osoblje/svg`. The matcher is untested. `session.ts` `setAll` also drops the `headers` argument (Cache-Control no-store) from @supabase/ssr 0.12. |
-| AS-162 | INCONCLUSIVE | — | No panel routes exist yet. The default `sr` applies app-wide, but the AS-162-named test only checks the `defaultLocale` constant. Re-verify in M2/M3/M4/M6 when panels exist. |
-| AS-002 | PASS | — | `src/i18n/request.ts` reads only the `NEXT_LOCALE` cookie and has a whitelist fallback to `sr`. No middleware reads Accept-Language. `test_AS_002_no_cookie_resolves_to_serbian_messages` runs the real request config and would fail if the default became `en`. Latent: the locale code is plain `sr`, which is Cyrillic in CLDR (see follow-up FU-6). |
-| AS-167 | FAIL | major | The wiring is correct: `instrumentation.ts` has `register` per runtime and `onRequestError = Sentry.captureRequestError`; the client init uses `NEXT_PUBLIC_SENTRY_DSN`; `withSentryConfig` is applied; `global-error.tsx` calls `captureException`, which `AS-167-global-error.test.tsx` verifies. But the server tests (`tests/unit/AS-167.test.ts`) mock `init` without asserting it is called, and only check `typeof onRequestError === "function"`. `src/instrumentation-client.ts` has 0% coverage. A missing or blank DSN silently disables Sentry (`src/lib/sentry.ts:11`) with no warning. |
-| AS-168 | FAIL | major | Live behaviour verified by the reviewer: https://qr-order-easy.vercel.app returns 200 with `<title>QR Order Easy`, and GitHub shows a Vercel `success` status on HEAD 695bafc. But `tests/unit/AS-168-deploy.test.ts` uses `describe.skipIf(!NEXT_PUBLIC_SITE_URL)`. Vitest does not load `.env`, so it **always skips** in `npm test` (2 skipped). Even when it runs it checks only "200 + `<html`" and never checks auto-redeploy (deployed SHA == HEAD). |
+| AS-169 | PASS | — | `tests/unit/AS-169.test.ts` really runs `npm run typecheck`, `lint` and `build` through `execSync` and fails on non-zero exit. `.github/workflows/ci.yml` runs lint, typecheck, test and build on push and PR to main with dummy public env. The CI run on f10a570 is green (verified through the GitHub API). |
+| AS-020 | PASS | — | `tests/e2e/AS-020.spec.ts` reads computed colours in Chromium: body luminance below 0.1, primary CTA hue 20–40° with saturation above 0.6. It passes locally (6/6) and in the CI `e2e` job. The dark variant now excludes `.theme-guest`, and the Toaster is forced dark. |
+| AS-165 | PASS | — | The v8 threshold (lines/functions/branches 90) gates `npm test`, and `include: src/**` counts unimported files at 0%. Actual: 98.23% lines (111/113). Minor: `src/app/dev/**` is also excluded (beyond the approved `src/components/ui/**`); those pages 404 in production. |
+| AS-036 | PASS | — | The matcher dots are escaped. The reviewer ran the real `config.matcher` through Next's `unstable_doesMiddlewareMatch` on about 35 URLs: `/panel/x.png` and `/osoblje/x.ICO` now hit the proxy; `/logo.png` and `/_next/static` are skipped. If `getClaims` throws or errors, the user is redirected. The redirect carries `Cache-Control: private, no-store`, and `next` is always a same-site panel path. M1 scope only: `/prijava` does not exist yet, so the redirect lands on a 404 until M2. |
+| AS-162 | PASS (M1 scope only) | — | M1 owns only the app-wide Serbian default and message parity. Both hold: `resolveLocale` falls back to `sr`, and `messages/sr.json` and `messages/en.json` have identical key sets, enforced by `AS-002-i18n.test.tsx:128-134`. **The panel part of AS-162 is not verified.** No superadmin, owner or staff panels exist. It must be re-checked at M2/M3/M4/M6 scrutiny and by the UX validator. |
+| AS-002 | PASS | — | `src/i18n/request.ts` reads only the `NEXT_LOCALE` cookie. Unknown or empty cookies fall back to `sr`. `<html lang>` and Intl formatting use `sr-Latn` (a test asserts Latin month names). A live check by the reviewer: no cookie, `Accept-Language: en-US` and cookie `../en` all render Serbian. The e2e test also asserts Serbian. |
+| AS-167 | PASS | major (fragile) | Unit tests assert that `Sentry.init` is called with the DSN for nodejs, edge and client; that it is not called without a DSN; and that `onRequestError === Sentry.captureRequestError` by identity. `global-error` calls `captureException` and `reset`. A one-time warning fires when the DSN is missing in production. Fragile: every test mocks `@sentry/nextjs`. No test shows that a real error thrown by the deployed app arrives in Sentry. F110 only POSTed a hand-made envelope to the DSN host, which proves the DSN works, not the app's capture path. |
+| AS-168 | PASS | major (fragile) | `npm run test:smoke` (`tests/smoke/deploy.test.ts`) passed 4/4 against production. It checks: home page 200 with "QR Order Easy", unknown path 404, and `/api/version` SHA == `origin/main` (retries up to 120 s). It fails instead of skipping under `CI`/`SMOKE=1`. Live `/api/version` = f10a570 = HEAD. Fragile: CI never runs `test:smoke` (and CI sets `NEXT_PUBLIC_SITE_URL=https://example.com`), so the redeploy check is manual only. |
 
-## Other findings (not tied to a single assertion)
+## Other findings (minor unless noted)
 
-- **minor**: `src/components/ui/sonner.tsx` uses `useTheme()` with no ThemeProvider, so toasts follow the OS theme (light toasts on dark pages).
-- **minor**: `global-error.tsx` ignores the `reset` prop and has no retry button. There is no segment-level `error.tsx`.
-- **minor**: ESLint was pinned to `^9.39.0` (9.39.5 is marked deprecated by npm). `eslint-config-next` peer requires `typescript <6.1.0`, so it will conflict on a TS 6.1 bump.
-- **minor**: uncommitted `.gitignore` change adds `.env*`, which also matches `.env.example`, contradicting the header comment. `.vercel` and `coverage/` are listed twice.
-- **minor**: `tests/e2e/smoke.spec.ts` is a `test.skip` placeholder and `test:e2e` uses `--pass-with-no-tests`, so the e2e suite can never fail. Playwright browsers are not installed.
-- **minor**: `locale-switcher.tsx:27-28` ignores `{ok:false}` from `setLocale`.
-- **minor**: `AS-167.test.ts` cleans up env and mocks at the end of each test instead of in `afterEach`, so leftovers leak on failure.
-- **minor**: `/prijava` (future) must validate `next` as a same-origin relative path (`/` but not `//` or `/\`) to avoid an open redirect.
+- **major (AS-168):** the smoke test is not continuous. See FU-B.
+- **major (AS-167):** there is no end-to-end Sentry delivery proof. See FU-A.
+- `src/app/api/version/route.ts` is prerendered as static (`○ /api/version` in the build output; production shows `X-Vercel-Cache: PRERENDER`) because Cache Components are on. The `no-store` header does not make it dynamic. It still reports the correct SHA, because each deploy rebuilds. But it is a frozen build-time value, and `AS-168-version.test.ts` mirrors the implementation and would not catch this.
+- `tests/unit/AS-036-proxy.test.ts:82`: `"/\admin"` in a JS string is `"/admin"`, so the backslash case is never tested. It should be `"/\\admin"` or `String.raw`.
+- `session.ts:77`: removing `&& !failed` breaks no test. No test has `getClaims` return claims and an error together.
+- `session.ts:50` / `env.ts`: missing Supabase env throws before the `try`, so the proxy returns 500 on every route (fail-closed, but not a redirect).
+- `tests/unit/AS-036.test.ts:87-111`: the env/client tests are labelled AS-036 but test something else.
+- `tests/unit/AS-020.test.tsx` and `AS-165.test.tsx` still include regex-on-source tests. These are redundant: the real gates are the e2e test and the coverage threshold.
+- `tests/unit/AS-165-app.test.tsx:12` mocks `getLocale`, so the layout test proves nothing about locale.
+- `playwright.config.ts`: `webServer` uses `npm run dev`, not the production build. CI runs only `desktop-chromium`, so `pixel-7` never runs in CI.
+- CI builds twice: once inside `npm test` through AS-169, and once as a step. This is slow but correct.
+- `src/components/locale-switcher.tsx:27-32` swallows `setLocale` errors: no user message and no Sentry capture.
+- `/dev/sentry-test` in production returns HTTP 200 with the not-found body, not a real 404.
+- `.gitignore`: `.env` is listed twice (line 3 and `.env*` at line 44). `.env.example` is correctly not ignored.
+- `vitest.config.mts`: there is no `json-summary` reporter, so CI keeps no coverage artefact.
 
 ## Recommended follow-up features
 
-**FU-1 (AS-036): Fix the proxy matcher and test it.**
-- In `src/proxy.ts`, escape the dots in the matcher (`\\.` in the string literal, including `favicon\\.ico`).
-- Copy the `headers` argument from `setAll` onto both the pass-through and the redirect response.
-- Normalise the pathname before `isProtectedPath`: decode percent-encoding and collapse duplicate slashes.
-- Add unit tests that compile `config.matcher` with `path-to-regexp` (or Next's `unstable_doesMiddlewareMatch` from `next/experimental/testing/server`) and assert that it matches:
-  - `/admin/lokali/mexico`, `/osoblje/svg`, `/panel/x.png`, `/admin`, `/admin/`;
-  - but not `/_next/static/a.js` or `/logo.png`.
-- Add tests where `getClaims` throws or returns an error: the response must be 500 or a redirect, never a pass-through.
-- Assert the anonymous redirect carries `Cache-Control: private, no-store`.
+None of these block M1. They should be scheduled before or with F091 (Završna provjera objave).
 
-**FU-2 (AS-169): Behavioural build gate and CI.**
-- Add a GitHub Actions workflow (`.github/workflows/ci.yml`) that runs on push and pull request to main: Node from `.nvmrc`, `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`. Use dummy public env values so the build does not need secrets.
-- Change `tests/unit/AS-169.test.ts` to also run `npm run build`, with `cwd` set to the repo root and stdout/stderr surfaced on failure, or document that CI is the gate.
-- Remove the regex-based "strict" check, or replace it with parsing via `typescript`'s `readConfigFile`.
+**FU-A (AS-167, major): Real Sentry delivery check.**
+Add a production-safe way to prove that the deployed app's capture path reaches Sentry. One option is a guarded route that throws a tagged error, e.g. `/api/dev/sentry-probe`. It should be enabled only when a header matches a `SENTRY_PROBE_TOKEN` env value, and otherwise return 404. Then add a smoke test in `tests/smoke/` that:
+- triggers it with a unique tag;
+- polls the Sentry API (read-only `SENTRY_AUTH_TOKEN` from `.env`, never printed) until an event with that tag exists, with a timeout;
+- fails otherwise.
+Add a matching browser-side check: a Playwright test that throws a tagged client error on a guarded dev page and confirms the event the same way. Alternatively, the UX validator can confirm both events manually in the Sentry UI and record the event IDs in the milestone file.
 
-**FU-3 (AS-020): Rendered-colour test.**
-- Add a Playwright e2e test (install chromium, `webServer` = `next start`) that opens `/` and asserts:
-  - `getComputedStyle(document.body).backgroundColor` has luminance below 0.1;
-  - the primary CTA button background has hue within orange (about 20-40°) and saturation above 0.6.
-- The test must fail if `--primary` changes hue or if the body background becomes light.
-- Separately, fix the Tailwind `dark` custom variant so it does not match descendants of `.theme-guest`, e.g. `&:where(.theme-dark, .theme-dark *):not(:where(.theme-guest, .theme-guest *))`.
-- Pass `theme="dark"` to the Sonner `<Toaster>` (or add a forced-dark ThemeProvider for non-guest areas).
+**FU-B (AS-168, major): Run the deploy smoke check continuously.**
+Add a GitHub Actions workflow (or a job in `ci.yml`) triggered by `deployment_status` (state `success`, environment Production), or a `push` to main followed by polling. It runs `npm run test:smoke` with `SMOKE=1` and `NEXT_PUBLIC_SITE_URL` set to the real production URL as a repository variable, not the dummy `example.com`. The SHA assertion must compare against `github.sha`, not a local `git fetch`.
 
-**FU-4 (AS-167): Behavioural Sentry tests and missing-DSN warning.**
-- Extend `tests/unit/AS-167.test.ts` to:
-  - assert that `register()` under `NEXT_RUNTIME=nodejs` imports the server config, and that `Sentry.init` is called with the env DSN;
-  - assert the same for `edge`;
-  - assert `onRequestError === Sentry.captureRequestError` (identity, not typeof).
-- Add a test that imports `src/instrumentation-client.ts` with a mocked `@sentry/nextjs` and asserts `init` was called with `NEXT_PUBLIC_SENTRY_DSN`.
-- In `src/lib/sentry.ts`, emit a single `console.warn` when `NODE_ENV==="production"` and the DSN is blank, and add `environment: process.env.VERCEL_ENV ?? process.env.NODE_ENV`.
-- Move env and mock cleanup to `afterEach`.
-- Add a `reset` button to `global-error.tsx` with a test.
-- The orchestrator should confirm `NEXT_PUBLIC_SENTRY_DSN` is set on Vercel Production and Preview, then trigger one real event to confirm it arrives.
+**FU-C (minor): Make `/api/version` truly dynamic and test the right thing.**
+Call `await connection()` (from `next/server`) in the route so it is not prerendered under Cache Components. Add a check that the build output marks the route `ƒ` (dynamic), or a smoke assertion that the `x-vercel-cache` header is not `PRERENDER`.
 
-**FU-5 (AS-168): A deploy check that actually runs and checks redeploy.**
-- Move the deploy check out of `tests/unit` into `tests/smoke/deploy.test.ts`, with its own `npm run test:smoke` script that loads `.env` (`node --env-file=.env` or dotenv in setup).
-- Fail instead of skipping when `CI` or `SMOKE=1` is set.
-- Assert the body contains "QR Order Easy".
-- Add the auto-redeploy check: expose the build SHA, e.g. a tiny `/api/version` route returning `process.env.VERCEL_GIT_COMMIT_SHA`. Then assert that, within a polling window, the production SHA equals `git rev-parse origin/main`.
-- Use a timeout on fetch.
+**FU-D (minor): Proxy test tightening.**
+- Fix the backslash test string at `AS-036-proxy.test.ts:82`.
+- Add a test where `getClaims` returns claims plus an error and must redirect.
+- Add matcher cases `/admin.png` and `/paneli/x.png`.
+- Move the env/client tests out of the AS-036 files.
+- Decide whether missing Supabase env in the proxy should redirect to `/prijava` or stay a 500, and test whichever is chosen.
 
-**FU-6 (AS-002/AS-162, latent): Latin-script locale for formatting.**
-- Use `sr-Latn` for Intl formatting and for `<html lang>`, keeping the cookie and message key `sr` if desired, so that dates and months render in Latin, not Cyrillic, once panels format them.
-- Add tests:
-  - Accept-Language `en` with no cookie still resolves Serbian;
-  - cookies `""` and `"../"` fall back to `sr`;
-  - the root layout uses the real request config (no `getLocale` mock).
-
-**FU-7 (hygiene, minor):**
-- Fix `.gitignore`: use `.env*` with `!.env.example`, and remove the duplicate `.vercel` and `coverage/` entries.
-- Handle `{ok:false}` in `locale-switcher`.
-- Replace the e2e placeholder with a real smoke test once FU-3 installs Playwright browsers.
-- Drop `--pass-with-no-tests` from `test:e2e`.
+**FU-E (minor): Test hygiene.**
+- Remove the regex-on-source tests in `AS-020.test.tsx` and `AS-165.test.tsx` (or relabel them as config sanity checks).
+- Stop mocking `getLocale` in `AS-165-app.test.tsx`.
+- Point Playwright `webServer` at `npm run build && npm run start` in CI, and run the `pixel-7` project there.
+- Add a `json-summary` coverage reporter and upload it as a CI artefact.
+- Remove the duplicate `.env` line in `.gitignore`.
+- Report `setLocale` failures to the user (toast) and to Sentry.
 
 ## Assertion coverage note for the orchestrator
 
-- AS-162 stays open until the panels exist. Re-check it at the M2/M3/M4/M6 scrutiny.
-- AS-020 and AS-168 can also be confirmed behaviourally by the UX validator.
-- These scrutiny FAILs are about whether the tests would catch a regression. Except for the AS-036 matcher bug, the behaviour itself works today.
+- **AS-162:** only the M1 part (Serbian default + message parity) is verified. The panel part stays OPEN until panels exist. Re-check it at the M2/M3/M4/M6 scrutiny and with the UX validator.
+- **AS-036:** the redirect itself is verified. The target `/prijava` page arrives in M2, and the UX validator should then confirm the full redirect → login flow.
 
 ---
 
@@ -127,28 +113,29 @@ EXIT 0
       Coverage enabled with v8
 
 
- Test Files  8 passed | 1 skipped (9)
-      Tests  37 passed | 2 skipped (39)
-   Start at  01:11:44
-   Duration  40.15s (environment 38%, tests 36%, setup 13%, import 8%, transform 4%, worker 1%)
+ Test Files  10 passed (10)
+      Tests  69 passed (69)
+   Start at  01:32:45
+   Duration  39.12s (environment 42%, tests 41%, setup 10%, import 5%, transform 1%, worker 1%)
 
  % Coverage report from v8
 -------------------|---------|----------|---------|---------|-------------------
 File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
 -------------------|---------|----------|---------|---------|-------------------
-All files          |   93.61 |    93.54 |   94.44 |   94.04 |                   
- src               |   63.63 |    66.66 |     100 |      70 |                   
-  ...ion-client.ts |       0 |        0 |     100 |       0 | 5-8               
- src/lib/supabase  |   95.12 |      100 |   89.47 |   94.28 |                   
+All files          |   98.38 |    96.22 |   95.45 |   98.23 |                   
+ src/components    |     100 |       75 |     100 |     100 |                   
+  ...-switcher.tsx |     100 |       75 |     100 |     100 | 29                
+ src/lib/supabase  |   96.66 |    95.23 |    90.9 |   96.22 |                   
+  route-guard.ts   |     100 |     90.9 |     100 |     100 | 13                
   server.ts        |   85.71 |      100 |      75 |   83.33 | 11                
-  session.ts       |   94.11 |      100 |   83.33 |   92.85 | 13                
+  session.ts       |   96.66 |      100 |    87.5 |   96.15 | 14                
 -------------------|---------|----------|---------|---------|-------------------
 
 =============================== Coverage summary ===============================
-Statements   : 93.61% ( 88/94 )
-Branches     : 93.54% ( 29/31 )
-Functions    : 94.44% ( 34/36 )
-Lines        : 94.04% ( 79/84 )
+Statements   : 98.38% ( 122/124 )
+Branches     : 96.22% ( 51/53 )
+Functions    : 95.45% ( 42/44 )
+Lines        : 98.23% ( 111/113 )
 ================================================================================
 EXIT 0
 ```
@@ -162,36 +149,46 @@ EXIT 0
 
 ▲ Next.js 16.5.1 (Turbopack)
 - Environments: .env.local, .env
-✓ Running next.config.ts took 497ms
+✓ Running next.config.ts took 506ms
 - Cache Components enabled
 - Partial Prefetching enabled
 - Experiments (use with caution):
   · clientTraceMetadata
 
   Creating an optimized production build ...
-✓ Compiled successfully in 593ms
+✓ Compiled successfully in 971ms
   Running next.config.js provided runAfterProductionCompile ...
-✓ Completed runAfterProductionCompile in 20ms
+✓ Completed runAfterProductionCompile in 25ms
   Running TypeScript ...
-  Finished TypeScript in 4.6s ...
+  Finished TypeScript in 7.4s ...
   Collecting page data using 7 workers ...
-  Generating static pages using 7 workers (0/6) ...
-  Generating static pages using 7 workers (1/6) 
-  Generating static pages using 7 workers (2/6) 
-  Generating static pages using 7 workers (4/6) 
-✓ Generating static pages using 7 workers (6/6) in 407ms
+  Generating static pages using 7 workers (0/7) ...
+  Generating static pages using 7 workers (1/7) 
+  Generating static pages using 7 workers (3/7) 
+  Generating static pages using 7 workers (5/7) 
+✓ Generating static pages using 7 workers (7/7) in 446ms
   Finalizing page optimization ...
 
 Route (app)
 ┌ ƒ /
 ├ ƒ /_not-found
+├ ○ /api/version
 ├ ƒ /dev/sentry-test
 └ ƒ /dev/tema
 
 
 ƒ Proxy (Middleware)
 
+○  (Static)   prerendered as static content
 ƒ  (Dynamic)  server-rendered on demand
 
 EXIT 0
+```
+
+## Appendix E — GitHub Actions on f10a570 (via public API)
+
+```
+workflow CI, event push, head_sha f10a5707e175459d17b38dc2ab56cad8cf30950c: conclusion success
+  job verify: npm ci, lint, typecheck, npm test, build: all success
+  job e2e: playwright install chromium, playwright test --project=desktop-chromium: success
 ```
