@@ -93,10 +93,10 @@ for t in categories tables products orders service_requests; do
     "alter policy ${t}_insert on public.$t with check ((select private.is_superadmin()) or $OWN)"
 done
 # order_items_insert: exists() cita orders pod RLS-om, a orders_select trazi venue_is_live, pa bi sama mutacija
-# ove politike bila bez efekta (odbrana u dubini). Zato se mutiraju oba pravila zajedno.
-statusmut "order_items_insert+orders_select" "order_items.insert" \
-  "alter policy order_items_insert on public.order_items with check ((select private.is_superadmin()) or ((select private.app_role()) = 'owner' and exists (select 1 from public.orders o where o.id = order_items.order_id and o.venue_id = (select private.app_venue_id()))))" \
-  "alter policy orders_select on public.orders using ((select private.is_superadmin()) or venue_id = (select private.app_venue_id()))"
+# uklanjanja venue_is_live bila bez efekta (odbrana u dubini; mutacija orders_select bi pak pala ranije, na provjeri
+# citanja). Zato se mutira cijelo pravilo: bez venue_is_live i bez exists() uslova (ostaje samo uloga vlasnika).
+statusmut "order_items_insert" "order_items.insert" \
+  "alter policy order_items_insert on public.order_items with check ((select private.is_superadmin()) or (select private.app_role()) = 'owner')"
 statusmut "venues_update" "venues.update" \
   "alter policy venues_update on public.venues using ((select private.is_superadmin()) or (id = (select private.app_venue_id()) and (select private.app_role()) = 'owner')) with check ((select private.is_superadmin()) or (id = (select private.app_venue_id()) and (select private.app_role()) = 'owner'))"
 # F122 (AS-039): profiles_select USING bez venue_is_live -> probe 'profiles' mora pasti.
