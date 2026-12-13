@@ -1,0 +1,42 @@
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import type { VenueRow } from "@/lib/admin/venues";
+
+export type VenueCardLabels = {
+  status: string;
+  trialEnds: string;
+  trialEndsValue: string | null;
+  noTrial: string;
+  pendingFlag: string | null;
+};
+
+export function VenueCard({ venue, labels }: { venue: VenueRow; labels: VenueCardLabels }) {
+  const pending = venue.status === "pending";
+  return (
+    <Card
+      data-testid="venue-card"
+      data-status={venue.status}
+      data-pending={pending ? "true" : undefined}
+      className={pending ? "ring-2 ring-amber-500" : undefined}
+    >
+      <CardHeader>
+        <CardTitle>{venue.name}</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-2 text-sm">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant={pending ? "destructive" : "secondary"} data-testid="venue-status">
+            {labels.status}
+          </Badge>
+          {labels.pendingFlag ? (
+            <span className="font-medium text-amber-700" data-testid="venue-pending-flag">
+              {labels.pendingFlag}
+            </span>
+          ) : null}
+        </div>
+        <p data-testid="venue-trial">
+          {labels.trialEnds}: {labels.trialEndsValue ?? labels.noTrial}
+        </p>
+      </CardContent>
+    </Card>
+  );
+}

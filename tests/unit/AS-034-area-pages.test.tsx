@@ -6,6 +6,7 @@ vi.mock("next-intl/server", () => ({
   getTranslations: async () => (key: string) => (sr.Areas as unknown as Record<string, string>)[key],
 }));
 vi.mock("@/lib/auth/logout", () => ({ logout: vi.fn() }));
+vi.mock("@/components/admin/venues-section", () => ({ VenuesSection: () => null, VenuesSkeleton: () => null }));
 
 import AdminPage from "@/app/admin/page";
 import PanelPage from "@/app/panel/page";

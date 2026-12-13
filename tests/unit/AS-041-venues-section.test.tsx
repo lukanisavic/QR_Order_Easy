@@ -1,0 +1,85 @@
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import sr from "../../messages/sr.json";
+
+const state = vi.hoisted(() => ({ result: { data: [] as unknown[], error: null as unknown }, role: vi.fn(), sentry: vi.fn() }));
+
+vi.mock("next-intl/server", () => ({
+  getLocale: async () => "sr",
+  getTranslations: async () => (key: string) =>
+    key.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown>)[k], sr.AdminVenues) as string,
+}));
+vi.mock("@/lib/auth/venue-access.server", () => ({ requireRole: state.role }));
+vi.mock("@sentry/nextjs", () => ({ captureException: state.sentry }));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({ from: () => ({ select: async () => state.result }) }),
+}));
+
+import { VenuesSection, VenuesSkeleton } from "@/components/admin/venues-section";
+
+const row = (name: string, status: string, trial: string | null = null) => ({
+  id: name, name, status, trial_ends_at: trial, paid_until: null, created_at: "2026-12-01T10:00:00Z",
+});
+
+beforeEach(() => {
+  state.result = { data: [], error: null };
+  state.role.mockReset().mockResolvedValue({ kind: "superadmin" });
+  state.sentry.mockReset();
+});
+afterEach(cleanup);
+
+describe("VenuesSection", () => {
+  it("test_AS_041_shows_card_with_name_status_and_trial_end", async () => {
+    state.result = { data: [row("Caffe Uno", "trial", "2026-12-20T12:00:00Z")], error: null };
+    render(await VenuesSection({ query: "" }));
+    const card = screen.getByTestId("venue-card");
+    expect(card).toHaveTextContent("Caffe Uno");
+    expect(within(card).getByTestId("venue-status")).toHaveTextContent("Proba");
+    expect(within(card).getByTestId("venue-trial")).toHaveTextContent(/20\.\s?12\.\s?2026/);
+  });
+  it("test_AS_041_venue_without_trial_shows_placeholder", async () => {
+    state.result = { data: [row("Bez probe", "active")], error: null };
+    render(await VenuesSection({ query: "" }));
+    expect(screen.getByTestId("venue-trial")).toHaveTextContent("nema probe");
+  });
+  it("test_AS_042_pending_in_separate_flagged_section", async () => {
+    state.result = { data: [row("Aktivni", "active"), row("Novi", "pending")], error: null };
+    render(await VenuesSection({ query: "" }));
+    const pending = screen.getByTestId("venues-pending");
+    expect(within(pending).getByText("Novi")).toBeInTheDocument();
+    expect(within(pending).queryByText("Aktivni")).toBeNull();
+    expect(within(pending).getByTestId("venue-pending-flag")).toHaveTextContent("Čeka odobrenje");
+    expect(within(screen.getByTestId("venues-all")).getByText("Aktivni")).toBeInTheDocument();
+  });
+  it("test_AS_056_query_filters_by_name", async () => {
+    state.result = { data: [row("Roma", "active"), row("Napoli", "pending")], error: null };
+    render(await VenuesSection({ query: "rom" }));
+    expect(screen.getByText("Roma")).toBeInTheDocument();
+    expect(screen.queryByText("Napoli")).toBeNull();
+    expect(screen.queryByTestId("venues-pending")).toBeNull();
+    expect(screen.getByLabelText(sr.AdminVenues.searchLabel)).toHaveValue("rom");
+  });
+  it("test_AS_056_no_match_shows_no_results_message", async () => {
+    state.result = { data: [row("Roma", "active")], error: null };
+    render(await VenuesSection({ query: "zzz" }));
+    expect(screen.getByTestId("venues-no-results")).toBeInTheDocument();
+  });
+  it("test_AS_041_empty_state", async () => {
+    render(await VenuesSection({ query: "" }));
+    expect(screen.getByTestId("venues-empty")).toHaveTextContent("Još nema");
+  });
+  it("test_AS_041_error_state_reports_to_sentry", async () => {
+    state.result = { data: [], error: new Error("net") };
+    render(await VenuesSection({ query: "" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("ne mogu učitati");
+    expect(state.sentry).toHaveBeenCalledOnce();
+  });
+  it("test_AS_041_forbidden_role_throws_before_any_query", async () => {
+    state.role.mockRejectedValue(new Error("NEXT_REDIRECT"));
+    await expect(VenuesSection({ query: "" })).rejects.toThrow("NEXT_REDIRECT");
+  });
+  it("test_AS_041_skeleton_renders", () => {
+    render(<VenuesSkeleton />);
+    expect(screen.getByTestId("venues-skeleton")).toBeInTheDocument();
+  });
+});

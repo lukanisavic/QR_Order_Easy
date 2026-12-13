@@ -95,5 +95,25 @@
       "forbidden": "Morate biti prijavljeni da biste promijenili lozinku.",
       "generic": "Došlo je do greške. Pokušajte ponovo."
     }
+  },
+  "AdminVenues": {
+    "error": "Lokali se trenutno ne mogu učitati. Pokušajte ponovo.",
+    "searchLabel": "Pretraga lokala po nazivu",
+    "searchPlaceholder": "Pretraži po nazivu",
+    "searchButton": "Traži",
+    "empty": "Još nema registrovanih lokala.",
+    "noResults": "Nema lokala koji odgovaraju pretrazi.",
+    "pendingHeading": "Na čekanju",
+    "pendingFlag": "Čeka odobrenje",
+    "allHeading": "Svi lokali",
+    "trialEnds": "Proba ističe",
+    "noTrial": "nema probe",
+    "status": {
+      "pending": "Na čekanju",
+      "trial": "Proba",
+      "active": "Aktivan",
+      "disabled": "Isključen",
+      "rejected": "Odbijen"
+    }
   }
 }

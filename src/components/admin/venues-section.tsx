@@ -1,0 +1,86 @@
+import * as Sentry from "@sentry/nextjs";
+import { getLocale, getTranslations } from "next-intl/server";
+import { VenueCard } from "@/components/admin/venue-card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { filterVenuesByName, splitVenues, VENUE_COLUMNS, type VenueRow } from "@/lib/admin/venues";
+import { requireRole } from "@/lib/auth/venue-access.server";
+import { createClient } from "@/lib/supabase/server";
+
+export function VenuesSkeleton() {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="venues-skeleton">
+      {[0, 1, 2].map((i) => (
+        <Skeleton key={i} className="h-28 w-full" />
+      ))}
+    </div>
+  );
+}
+
+export async function VenuesSection({ query }: { query: string }) {
+  // Dodatna provjera uloge na serveru (RLS ionako vraća sve samo superadminu).
+  await requireRole("admin");
+  const [t, locale, supabase] = await Promise.all([getTranslations("AdminVenues"), getLocale(), createClient()]);
+  const { data, error } = await supabase.from("venues").select(VENUE_COLUMNS);
+  if (error) {
+    Sentry.captureException(error);
+    return (
+      <p role="alert" data-testid="venues-error">
+        {t("error")}
+      </p>
+    );
+  }
+  const all = (data ?? []) as VenueRow[];
+  const fmt = (iso: string | null) =>
+    iso ? new Date(iso).toLocaleDateString(locale, { timeZone: "Europe/Podgorica" }) : null;
+  const { pending, others } = splitVenues(filterVenuesByName(all, query));
+  const card = (v: VenueRow) => (
+    <VenueCard
+      key={v.id}
+      venue={v}
+      labels={{
+        status: t(`status.${v.status}`),
+        trialEnds: t("trialEnds"),
+        trialEndsValue: fmt(v.trial_ends_at),
+        noTrial: t("noTrial"),
+        pendingFlag: v.status === "pending" ? t("pendingFlag") : null,
+      }}
+    />
+  );
+  return (
+    <div className="flex w-full flex-col gap-6">
+      <form method="get" role="search" className="flex gap-2" data-testid="venues-search">
+        <label htmlFor="venue-search" className="sr-only">
+          {t("searchLabel")}
+        </label>
+        <Input id="venue-search" name="q" defaultValue={query} placeholder={t("searchPlaceholder")} maxLength={100} />
+        <Button type="submit">{t("searchButton")}</Button>
+      </form>
+      {all.length === 0 ? (
+        <p data-testid="venues-empty">{t("empty")}</p>
+      ) : pending.length + others.length === 0 ? (
+        <p data-testid="venues-no-results">{t("noResults")}</p>
+      ) : (
+        <>
+          {pending.length > 0 ? (
+            <section aria-labelledby="pending-heading" data-testid="venues-pending">
+              <h2 id="pending-heading" className="mb-2 text-lg font-semibold">
+                {t("pendingHeading")} ({pending.length})
+              </h2>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{pending.map(card)}</div>
+            </section>
+          ) : null}
+          {others.length > 0 ? (
+            <section aria-labelledby="all-heading" data-testid="venues-all">
+              <h2 id="all-heading" className="mb-2 text-lg font-semibold">
+                {t("allHeading")}
+              </h2>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{others.map(card)}</div>
+            </section>
+          ) : null}
+        </>
+      )}
+    </div>
+  );
+}

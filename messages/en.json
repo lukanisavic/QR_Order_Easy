@@ -95,5 +95,25 @@
       "forbidden": "You must be logged in to change your password.",
       "generic": "Something went wrong. Please try again."
     }
+  },
+  "AdminVenues": {
+    "error": "Venues cannot be loaded right now. Please try again.",
+    "searchLabel": "Search venues by name",
+    "searchPlaceholder": "Search by name",
+    "searchButton": "Search",
+    "empty": "No venues registered yet.",
+    "noResults": "No venues match your search.",
+    "pendingHeading": "Pending",
+    "pendingFlag": "Awaiting approval",
+    "allHeading": "All venues",
+    "trialEnds": "Trial ends",
+    "noTrial": "no trial",
+    "status": {
+      "pending": "Pending",
+      "trial": "Trial",
+      "active": "Active",
+      "disabled": "Disabled",
+      "rejected": "Rejected"
+    }
   }
 }
