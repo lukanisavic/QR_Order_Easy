@@ -8,6 +8,11 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // Upload slike kategorije do 5 MB (IMAGE_MAX_BYTES); zadano je 1 MB. Malo iznad 5 MB zbog multipart zaglavlja.
+  // Server i dalje odbija >5 MB srpskom porukom (imageTooLarge).
+  experimental: {
+    serverActions: { bodySizeLimit: "6mb" },
+  },
   turbopack: {
     rules: {
       "*.css": {

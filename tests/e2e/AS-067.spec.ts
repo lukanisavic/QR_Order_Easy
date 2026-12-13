@@ -46,11 +46,20 @@ test.describe("F030 upload slike kategorije", () => {
       await input.setInputFiles({ name: "a.gif", mimeType: "image/gif", buffer: Buffer.from("GIF89a") });
       await expect(page.getByTestId("category-image-error")).toContainText("Dozvoljeni formati su JPG, PNG i WebP.");
       // AS-069: veća od 5 MB
-      await input.setInputFiles({ name: "big.png", mimeType: "image/png", buffer: Buffer.alloc(5 * 1024 * 1024 + 1) });
+      await input.setInputFiles({ name: "big.png", mimeType: "image/png", buffer: Buffer.alloc(Math.floor(5.1 * 1024 * 1024)) });
       await expect(page.getByTestId("category-image-error")).toContainText("Slika je veća od 5 MB.");
       expect((await admin.from("categories").select("image_url").eq("id", cat).single()).data!.image_url).toBeNull();
 
+      // AS-067: ~4,9 MB (preko zadanog Server Action limita od 1 MB) uspijeva
+      const bigOk = Buffer.concat([PNG, Buffer.alloc(Math.floor(4.9 * 1024 * 1024) - PNG.length)]);
+      await input.setInputFiles({ name: "ok-big.png", mimeType: "image/png", buffer: bigOk });
+      await expect(page.getByTestId("category-image-preview")).toBeVisible();
+      await page.getByRole("button", { name: "Sačuvaj sliku" }).click();
+      await expect(page.getByTestId("category-image")).toBeVisible({ timeout: 60_000 });
+      const bigUrl = (await admin.from("categories").select("image_url").eq("id", cat).single()).data!.image_url as string;
+      expect(bigUrl).toContain(`/venue-images/${vid}/categories/${cat}-`);
       // AS-067: validan PNG, pregled, snimanje
+      await page.getByRole("button", { name: "Slika kategorije Pića" }).click();
       await input.setInputFiles({ name: "ok.png", mimeType: "image/png", buffer: PNG });
       await expect(page.getByTestId("category-image-preview")).toBeVisible();
       await page.getByRole("button", { name: "Sačuvaj sliku" }).click();
