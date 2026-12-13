@@ -7,13 +7,15 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { categoryNameSchema, moveId, type CategoryResult } from "@/lib/menu/categories";
+import { validateImageMeta, type ImageResult } from "@/lib/menu/category-image";
 
-export type CategoryRow = { id: string; name: string; productCount: number };
+export type CategoryRow = { id: string; name: string; productCount: number; imageUrl?: string | null };
 export type CategoryActions = {
   create: (input: { name: string }) => Promise<CategoryResult>;
   rename: (input: { id: string; name: string }) => Promise<CategoryResult>;
   remove: (input: { id: string }) => Promise<CategoryResult>;
   reorder: (input: { ids: string[] }) => Promise<CategoryResult>;
+  uploadImage?: (formData: FormData) => Promise<ImageResult>;
 };
 
 type Editing = { mode: "create" } | { mode: "rename"; row: CategoryRow };
@@ -25,6 +27,62 @@ export function CategoriesManager({ categories, actions }: { categories: Categor
   const [name, setName] = useState("");
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<CategoryRow | null>(null);
+  const [imageFor, setImageFor] = useState<CategoryRow | null>(null);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [imageError, setImageError] = useState<string | null>(null);
+
+  const closeImage = () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setPreviewUrl(null);
+    setImageFile(null);
+    setImageError(null);
+    setImageFor(null);
+  };
+  const pickImage = (file: File | null) => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setPreviewUrl(null);
+    setImageFile(null);
+    if (!file) {
+      setImageError(null);
+      return;
+    }
+    const err = validateImageMeta(file);
+    if (err) {
+      setImageError(t(`errors.${err}`));
+      return;
+    }
+    setImageError(null);
+    setImageFile(file);
+    setPreviewUrl(URL.createObjectURL(file));
+  };
+  const submitImage = () => {
+    if (!imageFor || !actions.uploadImage) return;
+    if (!imageFile) {
+      setImageError(t("errors.imageRequired"));
+      return;
+    }
+    const fd = new FormData();
+    fd.set("categoryId", imageFor.id);
+    fd.set("file", imageFile);
+    const upload = actions.uploadImage;
+    start(async () => {
+      let r: ImageResult;
+      try {
+        r = await upload(fd);
+      } catch {
+        r = { ok: false, error: "generic" };
+      }
+      if (r.ok) {
+        toast.success(t("imageSaved"));
+        closeImage();
+      } else if (r.error === "imageTooLarge" || r.error === "imageBadType" || r.error === "imageRequired") {
+        setImageError(t(`errors.${r.error}`));
+      } else {
+        toast.error(t(`errors.${r.error}`));
+      }
+    });
+  };
 
   const openCreate = () => {
     setName("");
@@ -116,7 +174,11 @@ export function CategoriesManager({ categories, actions }: { categories: Categor
         <ul className="flex flex-col gap-2">
           {categories.map((c, idx) => (
             <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3" data-testid="category-row">
-              <div>
+              <div className="flex items-center gap-3">
+                {c.imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={c.imageUrl} alt={t("imageAria", { name: c.name })} className="size-12 rounded object-cover" data-testid="category-image" />
+                ) : null}
                 <span className="font-medium" data-testid="category-name">
                   {c.name}
                 </span>{" "}
@@ -129,6 +191,11 @@ export function CategoriesManager({ categories, actions }: { categories: Categor
                 <Button type="button" variant="outline" size="sm" disabled={pending || idx === categories.length - 1} aria-label={t("moveDownAria", { name: c.name })} onClick={() => move(c.id, "down")}>
                   ↓
                 </Button>
+                {actions.uploadImage ? (
+                  <Button type="button" variant="outline" size="sm" aria-label={t("imageAria", { name: c.name })} onClick={() => setImageFor(c)}>
+                    {c.imageUrl ? t("imageChange") : t("imageAdd")}
+                  </Button>
+                ) : null}
                 <Button type="button" variant="outline" size="sm" aria-label={t("renameAria", { name: c.name })} onClick={() => openRename(c)}>
                   {t("rename")}
                 </Button>
@@ -168,6 +235,49 @@ export function CategoriesManager({ categories, actions }: { categories: Categor
               <DialogClose render={<Button type="button" variant="outline" />}>{t("cancel")}</DialogClose>
               <Button type="submit" disabled={pending}>
                 {t("save")}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={imageFor !== null} onOpenChange={(o) => (o ? null : closeImage())}>
+        <DialogContent data-testid="category-image-dialog">
+          <DialogHeader>
+            <DialogTitle>{t("imageTitle")}</DialogTitle>
+            <DialogDescription>{t("imageHelp")}</DialogDescription>
+          </DialogHeader>
+          <form
+            className="flex flex-col gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              submitImage();
+            }}
+          >
+            <div className="flex flex-col gap-1">
+              <label htmlFor="category-image-file" className="text-sm font-medium">
+                {t("imageFile")}
+              </label>
+              <input
+                id="category-image-file"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                data-testid="category-image-input"
+                onChange={(e) => pickImage(e.target.files?.[0] ?? null)}
+              />
+              {imageError ? (
+                <p role="alert" className="text-sm text-destructive" data-testid="category-image-error">
+                  {imageError}
+                </p>
+              ) : null}
+            </div>
+            {previewUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={previewUrl} alt={t("imagePreview")} className="max-h-48 rounded object-contain" data-testid="category-image-preview" />
+            ) : null}
+            <DialogFooter>
+              <DialogClose render={<Button type="button" variant="outline" />}>{t("cancel")}</DialogClose>
+              <Button type="submit" disabled={pending}>
+                {t("imageUpload")}
               </Button>
             </DialogFooter>
           </form>

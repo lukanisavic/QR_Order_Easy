@@ -259,7 +259,20 @@
       "invalidInput": "Invalid request.",
       "forbidden": "You do not have permission for this action.",
       "notFound": "This category no longer exists.",
-      "generic": "Something went wrong. Please try again."
-    }
+      "generic": "Something went wrong. Please try again.",
+      "imageTooLarge": "The image is larger than 5 MB.",
+      "imageBadType": "Allowed formats are JPG, PNG and WebP.",
+      "imageRequired": "Choose an image."
+    },
+    "image": "Image",
+    "imageAdd": "Upload image",
+    "imageChange": "Change image",
+    "imageAria": "Image of category {name}",
+    "imageTitle": "Category image",
+    "imageHelp": "JPG, PNG or WebP, up to 5 MB.",
+    "imageFile": "Image file",
+    "imagePreview": "Image preview",
+    "imageSaved": "Image saved.",
+    "imageUpload": "Save image"
   }
 }

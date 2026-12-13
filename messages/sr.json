@@ -259,7 +259,20 @@
       "invalidInput": "Neispravan zahtjev.",
       "forbidden": "Nemate dozvolu za ovu radnju.",
       "notFound": "Kategorija više ne postoji.",
-      "generic": "Došlo je do greške. Pokušajte ponovo."
-    }
+      "generic": "Došlo je do greške. Pokušajte ponovo.",
+      "imageTooLarge": "Slika je veća od 5 MB.",
+      "imageBadType": "Dozvoljeni formati su JPG, PNG i WebP.",
+      "imageRequired": "Izaberite sliku."
+    },
+    "image": "Slika",
+    "imageAdd": "Postavi sliku",
+    "imageChange": "Promijeni sliku",
+    "imageAria": "Slika kategorije {name}",
+    "imageTitle": "Slika kategorije",
+    "imageHelp": "JPG, PNG ili WebP, najviše 5 MB.",
+    "imageFile": "Datoteka slike",
+    "imagePreview": "Pregled slike",
+    "imageSaved": "Slika je sačuvana.",
+    "imageUpload": "Sačuvaj sliku"
   }
 }

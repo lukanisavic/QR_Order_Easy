@@ -1,0 +1,75 @@
+import { loadEnvConfig } from "@next/env";
+import { createClient } from "@supabase/supabase-js";
+import { expect, test } from "@playwright/test";
+
+loadEnvConfig(process.cwd());
+
+// 1x1 PNG
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+
+test.describe("F030 upload slike kategorije", () => {
+  test("test_AS_067_AS_069_owner_uploads_image_and_bad_files_are_rejected", async ({ page }, info) => {
+    test.setTimeout(240_000);
+    test.skip(!process.env.SUPABASE_SECRET_KEY && !process.env.CI, "Nema SUPABASE_SECRET_KEY");
+    const sfx = `${Date.now().toString(36)}${info.project.name.length}`;
+    const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
+    const userIds: string[] = [];
+    const venueIds: string[] = [];
+    try {
+      const mkV = async (n: string) => {
+        const r = await admin.from("venues").insert({ name: n, status: "trial", trial_ends_at: new Date(Date.now() + 86_400_000 * 20).toISOString() }).select("id").single();
+        venueIds.push(r.data!.id as string);
+        return r.data!.id as string;
+      };
+      const vid = await mkV(`test-e2e-f30 Lokal ${sfx}`);
+      const otherId = await mkV(`test-e2e-f30 Drugi ${sfx}`);
+      const cat = (await admin.from("categories").insert({ venue_id: vid, name: "Pića", position: 1 }).select("id").single()).data!.id as string;
+      const otherCat = (await admin.from("categories").insert({ venue_id: otherId, name: "Tuđa", position: 1 }).select("id").single()).data!.id as string;
+      const email = `test-e2e-f30-own-${sfx}@example.invalid`;
+      const c = await admin.auth.admin.createUser({ email, password: "Lozinka-123", email_confirm: true });
+      userIds.push(c.data.user!.id);
+      await admin.from("profiles").insert({ id: c.data.user!.id, role: "owner", username: `test.e30.${sfx}`.slice(0, 30), venue_id: vid, display_name: "own" });
+
+      await page.goto("/prijava");
+      await page.getByLabel("Korisničko ime ili email").fill(email);
+      await page.getByLabel("Lozinka").fill("Lozinka-123");
+      await page.getByRole("button", { name: "Prijavi se" }).click();
+      await expect(page).toHaveURL(/\/panel$/, { timeout: 30_000 });
+      await page.goto("/panel/kategorije");
+
+      const open = async () => {
+        await page.getByRole("button", { name: "Slika kategorije Pića" }).click();
+        return page.getByTestId("category-image-input");
+      };
+      // AS-069: nepodržan format
+      const input = await open();
+      await input.setInputFiles({ name: "a.gif", mimeType: "image/gif", buffer: Buffer.from("GIF89a") });
+      await expect(page.getByTestId("category-image-error")).toContainText("Dozvoljeni formati su JPG, PNG i WebP.");
+      // AS-069: veća od 5 MB
+      await input.setInputFiles({ name: "big.png", mimeType: "image/png", buffer: Buffer.alloc(5 * 1024 * 1024 + 1) });
+      await expect(page.getByTestId("category-image-error")).toContainText("Slika je veća od 5 MB.");
+      expect((await admin.from("categories").select("image_url").eq("id", cat).single()).data!.image_url).toBeNull();
+
+      // AS-067: validan PNG, pregled, snimanje
+      await input.setInputFiles({ name: "ok.png", mimeType: "image/png", buffer: PNG });
+      await expect(page.getByTestId("category-image-preview")).toBeVisible();
+      await page.getByRole("button", { name: "Sačuvaj sliku" }).click();
+      await expect(page.getByTestId("category-image")).toBeVisible({ timeout: 30_000 });
+      const url = (await admin.from("categories").select("image_url").eq("id", cat).single()).data!.image_url as string;
+      expect(url).toContain(`/venue-images/${vid}/categories/${cat}-`);
+      const res = await page.request.get(url);
+      expect(res.status()).toBe(200);
+      // nuspojava: tuđa kategorija netaknuta
+      expect((await admin.from("categories").select("image_url").eq("id", otherCat).single()).data!.image_url).toBeNull();
+    } finally {
+      for (const v of venueIds) {
+        const l = await admin.storage.from("venue-images").list(`${v}/categories`);
+        if (l.data?.length) await admin.storage.from("venue-images").remove(l.data.map((o) => `${v}/categories/${o.name}`));
+      }
+      for (const id of venueIds) await admin.from("categories").delete().eq("venue_id", id);
+      for (const id of userIds) await admin.from("profiles").delete().eq("id", id);
+      for (const id of userIds) await admin.auth.admin.deleteUser(id);
+      for (const id of venueIds) await admin.from("venues").delete().eq("id", id);
+    }
+  });
+});
