@@ -7,5 +7,27 @@
     "label": "Language",
     "sr": "Srpski",
     "en": "English"
+  },
+  "Register": {
+    "title": "Owner registration",
+    "subtitle": "Create an account for your venue.",
+    "submit": "Register",
+    "pendingTitle": "Your venue is awaiting approval",
+    "fields": {
+      "username": "Username",
+      "email": "Email",
+      "password": "Password",
+      "venueName": "Venue name"
+    },
+    "errors": {
+      "usernameInvalid": "Username: 3–30 characters, lowercase letters, digits, dot and underscore.",
+      "emailInvalid": "Enter a valid email.",
+      "passwordShort": "Password must be at least 8 characters.",
+      "passwordLong": "Password is too long.",
+      "venueNameInvalid": "Venue name must be 2–60 characters.",
+      "usernameTaken": "This username is already taken.",
+      "emailTaken": "An account with this email already exists.",
+      "generic": "Something went wrong. Please try again."
+    }
   }
 }

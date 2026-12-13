@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("next-intl/server", () => ({
   getRequestConfig: (fn: unknown) => fn,
   getTranslations: async (ns: string) => {
-    const msgs = (sr as Record<string, Record<string, string>>)[ns];
+    const msgs = (sr as unknown as Record<string, Record<string, string>>)[ns];
     return (k: string) => msgs[k];
   },
 }));

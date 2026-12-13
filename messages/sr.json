@@ -7,5 +7,27 @@
     "label": "Jezik",
     "sr": "Srpski",
     "en": "English"
+  },
+  "Register": {
+    "title": "Registracija vlasnika",
+    "subtitle": "Napravite nalog za svoj lokal.",
+    "submit": "Registruj se",
+    "pendingTitle": "Vaš lokal čeka odobrenje",
+    "fields": {
+      "username": "Korisničko ime",
+      "email": "Email",
+      "password": "Lozinka",
+      "venueName": "Naziv lokala"
+    },
+    "errors": {
+      "usernameInvalid": "Korisničko ime: 3–30 znakova, mala slova, brojevi, tačka i donja crta.",
+      "emailInvalid": "Unesite ispravan email.",
+      "passwordShort": "Lozinka mora imati najmanje 8 znakova.",
+      "passwordLong": "Lozinka je predugačka.",
+      "venueNameInvalid": "Naziv lokala mora imati 2–60 znakova.",
+      "usernameTaken": "Korisničko ime je već zauzeto.",
+      "emailTaken": "Nalog sa ovim emailom već postoji.",
+      "generic": "Došlo je do greške. Pokušajte ponovo."
+    }
   }
 }
