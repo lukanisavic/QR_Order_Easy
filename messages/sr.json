@@ -370,5 +370,16 @@
       "qrFailed": "QR kod nije moguće prikazati.",
       "downloadFailed": "QR PNG nije moguće preuzeti."
     }
+  },
+  "PanelQrPdf": {
+    "title": "PDF za štampu",
+    "textLabel": "Tekst na kartici",
+    "download": "Preuzmi PDF",
+    "empty": "Nema aktivnih stolova za PDF. Dodajte prvi sto iznad.",
+    "errors": {
+      "textRequired": "Unesite tekst kartice.",
+      "textTooLong": "Tekst je predugačak (najviše 60 znakova).",
+      "generic": "PDF nije moguće napraviti. Pokušajte ponovo."
+    }
   }
 }

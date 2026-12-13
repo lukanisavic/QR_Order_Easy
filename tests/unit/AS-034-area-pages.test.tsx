@@ -12,6 +12,7 @@ vi.mock("@/components/admin/trial-expiring", () => ({ TrialExpiring: () => null,
 vi.mock("@/components/panel/categories-section", () => ({ CategoriesSection: () => null }));
 vi.mock("@/components/panel/products-section", () => ({ ProductsSection: () => null }));
 vi.mock("@/components/panel/tables-section", () => ({ TablesSection: () => null }));
+vi.mock("@/components/panel/qr-pdf-section", () => ({ QrPdfSection: () => null }));
 
 import AdminPage from "@/app/admin/page";
 import PanelPage from "@/app/panel/page";

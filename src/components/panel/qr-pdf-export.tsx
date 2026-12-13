@@ -1,0 +1,83 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { buildQrPdf, DEFAULT_CARD_TEXT, parseCardText, qrPdfFileName, type CardTextError, type PdfTable } from "@/lib/qr/pdf";
+import { tableUrl } from "@/lib/qr/token";
+
+export type PdfTableItem = { name: string; token: string };
+
+async function loadLogo(logoUrl: string | null) {
+  if (!logoUrl) return null;
+  try {
+    const r = await fetch(logoUrl);
+    return r.ok ? { bytes: new Uint8Array(await r.arrayBuffer()) } : null;
+  } catch {
+    return null;
+  }
+}
+
+export function QrPdfExport({ tables, logoUrl }: { tables: PdfTableItem[]; logoUrl: string | null }) {
+  const t = useTranslations("PanelQrPdf");
+  const [text, setText] = useState(DEFAULT_CARD_TEXT);
+  const [error, setError] = useState<CardTextError | "generic" | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  if (tables.length === 0) {
+    return (
+      <p className="mt-6 text-sm text-muted-foreground" data-testid="qr-pdf-empty">
+        {t("empty")}
+      </p>
+    );
+  }
+
+  async function download() {
+    const p = parseCardText(text);
+    if (!p.ok) {
+      setError(p.error);
+      return;
+    }
+    setError(null);
+    setBusy(true);
+    try {
+      const fr = await fetch("/fonts/NotoSans-Regular.ttf");
+      if (!fr.ok) throw new Error("font");
+      const items: PdfTable[] = tables.map((x) => ({ name: x.name, url: tableUrl(x.token), isActive: true }));
+      const bytes = await buildQrPdf({ tables: items, text: p.data, fontBytes: new Uint8Array(await fr.arrayBuffer()), logo: await loadLogo(logoUrl) });
+      const href = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
+      const a = document.createElement("a");
+      a.href = href;
+      a.download = qrPdfFileName();
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(href);
+    } catch {
+      setError("generic");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="mt-6 flex flex-col gap-2" data-testid="qr-pdf-export">
+      <h2 className="text-lg font-medium">{t("title")}</h2>
+      <label htmlFor="qr-pdf-text" className="text-sm">
+        {t("textLabel")}
+      </label>
+      <div className="flex flex-wrap items-start gap-2">
+        <Input id="qr-pdf-text" className="max-w-xs" value={text} onChange={(e) => setText(e.target.value)} data-testid="qr-pdf-text" />
+        <Button type="button" onClick={download} disabled={busy} data-testid="qr-pdf-download">
+          {t("download")}
+        </Button>
+      </div>
+      {error ? (
+        <p className="text-sm text-destructive" role="alert" data-testid="qr-pdf-error">
+          {t(`errors.${error}`)}
+        </p>
+      ) : null}
+    </section>
+  );
+}

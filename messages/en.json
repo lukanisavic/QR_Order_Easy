@@ -370,5 +370,16 @@
       "qrFailed": "The QR code could not be shown.",
       "downloadFailed": "The QR PNG could not be downloaded."
     }
+  },
+  "PanelQrPdf": {
+    "title": "Printable PDF",
+    "textLabel": "Card text",
+    "download": "Download PDF",
+    "empty": "No active tables for the PDF. Add your first table above.",
+    "errors": {
+      "textRequired": "Enter the card text.",
+      "textTooLong": "Text is too long (max 60 characters).",
+      "generic": "Could not create the PDF. Please try again."
+    }
   }
 }
