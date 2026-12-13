@@ -273,6 +273,10 @@
     "imageFile": "Image file",
     "imagePreview": "Image preview",
     "imageSaved": "Image saved.",
-    "imageUpload": "Save image"
+    "imageUpload": "Save image",
+    "galleryTitle": "Or choose from the gallery",
+    "galleryHelp": "Free images for commercial use (Unsplash).",
+    "galleryPick": "Choose image: {label}",
+    "gallerySaved": "Gallery image saved."
   }
 }

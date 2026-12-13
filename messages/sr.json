@@ -273,6 +273,10 @@
     "imageFile": "Datoteka slike",
     "imagePreview": "Pregled slike",
     "imageSaved": "Slika je sačuvana.",
-    "imageUpload": "Sačuvaj sliku"
+    "imageUpload": "Sačuvaj sliku",
+    "galleryTitle": "Ili izaberite iz galerije",
+    "galleryHelp": "Besplatne slike za komercijalnu upotrebu (Unsplash).",
+    "galleryPick": "Izaberi sliku: {label}",
+    "gallerySaved": "Slika iz galerije je sačuvana."
   }
 }

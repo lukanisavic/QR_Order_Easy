@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { categoryNameSchema, moveId, type CategoryResult } from "@/lib/menu/categories";
+import { GALLERY, galleryUrl } from "@/lib/menu/gallery";
 import { validateImageMeta, type ImageResult } from "@/lib/menu/category-image";
 
 export type CategoryRow = { id: string; name: string; productCount: number; imageUrl?: string | null };
@@ -16,6 +17,7 @@ export type CategoryActions = {
   remove: (input: { id: string }) => Promise<CategoryResult>;
   reorder: (input: { ids: string[] }) => Promise<CategoryResult>;
   uploadImage?: (formData: FormData) => Promise<ImageResult>;
+  selectGalleryImage?: (input: { categoryId: string; key: string }) => Promise<ImageResult>;
 };
 
 type Editing = { mode: "create" } | { mode: "rename"; row: CategoryRow };
@@ -78,6 +80,26 @@ export function CategoriesManager({ categories, actions }: { categories: Categor
         closeImage();
       } else if (r.error === "imageTooLarge" || r.error === "imageBadType" || r.error === "imageRequired") {
         setImageError(t(`errors.${r.error}`));
+      } else {
+        toast.error(t(`errors.${r.error}`));
+      }
+    });
+  };
+
+  const chooseGallery = (key: string) => {
+    if (!imageFor || !actions.selectGalleryImage) return;
+    const select = actions.selectGalleryImage;
+    const categoryId = imageFor.id;
+    start(async () => {
+      let r: ImageResult;
+      try {
+        r = await select({ categoryId, key });
+      } catch {
+        r = { ok: false, error: "generic" };
+      }
+      if (r.ok) {
+        toast.success(t("gallerySaved"));
+        closeImage();
       } else {
         toast.error(t(`errors.${r.error}`));
       }
@@ -273,6 +295,31 @@ export function CategoriesManager({ categories, actions }: { categories: Categor
             {previewUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={previewUrl} alt={t("imagePreview")} className="max-h-48 rounded object-contain" data-testid="category-image-preview" />
+            ) : null}
+            {actions.selectGalleryImage ? (
+              <fieldset className="flex flex-col gap-2" data-testid="category-gallery">
+                <legend className="text-sm font-medium">{t("galleryTitle")}</legend>
+                <p className="text-xs text-muted-foreground">{t("galleryHelp")}</p>
+                <ul className="grid grid-cols-4 gap-2">
+                  {GALLERY.map((g) => (
+                    <li key={g.key}>
+                      <button
+                        type="button"
+                        disabled={pending}
+                        aria-label={t("galleryPick", { label: g.label })}
+                        aria-pressed={imageFor?.imageUrl === galleryUrl(g)}
+                        data-testid={`gallery-${g.key}`}
+                        className="block w-full overflow-hidden rounded border focus-visible:outline-2 focus-visible:outline-offset-2 aria-pressed:ring-2 aria-pressed:ring-primary"
+                        onClick={() => chooseGallery(g.key)}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={galleryUrl(g)} alt="" loading="lazy" className="aspect-square w-full object-cover" />
+                        <span className="block truncate px-1 text-xs">{g.label}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </fieldset>
             ) : null}
             <DialogFooter>
               <DialogClose render={<Button type="button" variant="outline" />}>{t("cancel")}</DialogClose>
