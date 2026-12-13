@@ -1,7 +1,7 @@
 # Handoff: F113 — CI ponovo zelen sa pravom bazom (FU-1)
 
 ## Status
-PARTIAL
+COMPLETE
 
 ## Assertions covered
 AS-057: PASS — live suite no longer crashes at collection; passes locally with live DB and skips cleanly without secrets
@@ -28,7 +28,7 @@ tests/e2e/AS-024.spec.ts, AS-029.spec.ts, AS-034.spec.ts, AS-162.spec.ts
 `npm test` (0) — 227/227, 97.9% lines (with .env.local secrets)
 `vitest run --coverage` in clean worktree without secrets (0) — 178 passed, 49 skipped, coverage 97.7% lines
 Supabase MCP: not needed (no live schema change)
-Docker is not running locally, so the local-stack CI steps and e2e could not be run locally; verification is via GitHub Actions only.
+Docker is not running locally; verification via GitHub Actions: run 49086019234 on 54b5462 concluded success for both verify and e2e (checked via API with GITHUB_TOKEN). No GitHub secrets added; local Supabase stack works, so production keys are not used.
 
 ## Decisions made
 - Live suites: clients now built with placeholder fallbacks so the describe body never throws; `skipIf(!have)` then skips cleanly.
@@ -41,10 +41,6 @@ Docker is not running locally, so the local-stack CI steps and e2e could not be 
 FU-2..FU-8 from M2-scrutiny.md (RLS status, isolation gaps, real gate tests, etc.) are covered by F114-F120.
 
 ## Blockers
-BLOCKER: Green GitHub Actions run on the new HEAD not yet confirmed by this worker (see Notes if updated).
-TRIED: Pushed and polled the public GitHub API (see Notes).
-NEEDED: Orchestrator checks the CI run for the HEAD commit; if the workflow fails on `supabase start -x ...` flags or key names, adjust ci.yml / scripts/ci-supabase-env.sh.
-SUGGESTED FOLLOWUP: Inspect the failing job log through the GitHub API, fix the workflow (service exclusion list in `supabase start -x`, setup-cli major tag, key variable names from `supabase status -o env`), push, and repeat until both jobs are green with live suites executing.
 
 ## Autonomous decisions
 AUTONOMOUS_DECISION: Used `supabase/setup-cli@v1` with `version: latest` (latest release seen was v3.2.0 of the action; v1 tag floats to the newest v1.x, chosen as a known-existing tag).
