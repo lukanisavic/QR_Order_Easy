@@ -114,6 +114,20 @@
       "active": "Aktivan",
       "disabled": "Isključen",
       "rejected": "Odbijen"
+    },
+    "approve": "Odobri",
+    "reject": "Odbij",
+    "cancel": "Otkaži",
+    "rejectTitle": "Odbiti zahtjev?",
+    "rejectBody": "Zahtjev lokala „{name}“ biće odbijen, a vlasnik se neće moći prijaviti u panel.",
+    "rejectConfirm": "Da, odbij",
+    "approved": "Lokal „{name}“ je odobren. Probni period od 30 dana je počeo.",
+    "rejected": "Zahtjev lokala „{name}“ je odbijen.",
+    "decisionErrors": {
+      "invalidInput": "Neispravan zahtjev.",
+      "forbidden": "Nemate dozvolu za ovu radnju.",
+      "notPending": "Ovaj zahtjev više nije na čekanju.",
+      "generic": "Radnja nije uspjela. Pokušajte ponovo."
     }
   }
 }

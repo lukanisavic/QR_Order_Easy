@@ -114,6 +114,20 @@
       "active": "Active",
       "disabled": "Disabled",
       "rejected": "Rejected"
+    },
+    "approve": "Approve",
+    "reject": "Reject",
+    "cancel": "Cancel",
+    "rejectTitle": "Reject this request?",
+    "rejectBody": "The request from \"{name}\" will be rejected and the owner will not be able to sign in to the panel.",
+    "rejectConfirm": "Yes, reject",
+    "approved": "\"{name}\" approved. The 30-day trial has started.",
+    "rejected": "The request from \"{name}\" was rejected.",
+    "decisionErrors": {
+      "invalidInput": "Invalid request.",
+      "forbidden": "You are not allowed to do this.",
+      "notPending": "This request is no longer pending.",
+      "generic": "The action failed. Please try again."
     }
   }
 }

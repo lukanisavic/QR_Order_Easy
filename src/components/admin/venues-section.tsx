@@ -1,5 +1,7 @@
 import * as Sentry from "@sentry/nextjs";
 import { getLocale, getTranslations } from "next-intl/server";
+import { decideVenueAction } from "@/app/admin/lokali/[id]/actions";
+import { VenueActions } from "@/components/admin/venue-actions";
 import { VenueCard } from "@/components/admin/venue-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,6 +41,7 @@ export async function VenuesSection({ query }: { query: string }) {
     <VenueCard
       key={v.id}
       venue={v}
+      actions={v.status === "pending" ? <VenueActions venueId={v.id} venueName={v.name} decide={decideVenueAction} /> : undefined}
       labels={{
         status: t(`status.${v.status}`),
         trialEnds: t("trialEnds"),

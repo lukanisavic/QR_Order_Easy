@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { VenueRow } from "@/lib/admin/venues";
@@ -10,7 +11,7 @@ export type VenueCardLabels = {
   pendingFlag: string | null;
 };
 
-export function VenueCard({ venue, labels }: { venue: VenueRow; labels: VenueCardLabels }) {
+export function VenueCard({ venue, labels, actions }: { venue: VenueRow; labels: VenueCardLabels; actions?: ReactNode }) {
   const pending = venue.status === "pending";
   return (
     <Card
@@ -36,6 +37,7 @@ export function VenueCard({ venue, labels }: { venue: VenueRow; labels: VenueCar
         <p data-testid="venue-trial">
           {labels.trialEnds}: {labels.trialEndsValue ?? labels.noTrial}
         </p>
+        {actions}
       </CardContent>
     </Card>
   );
