@@ -111,7 +111,7 @@
     "status": {
       "pending": "Pending",
       "trial": "Trial",
-      "active": "Active",
+      "active": "Active (paid)",
       "disabled": "Disabled",
       "rejected": "Rejected"
     },
@@ -128,6 +128,29 @@
       "forbidden": "You are not allowed to do this.",
       "notPending": "This request is no longer pending.",
       "generic": "The action failed. Please try again."
+    },
+    "disable": "Disable",
+    "enable": "Enable",
+    "markPaid": "Active (paid)",
+    "paidUntil": "Paid until",
+    "paidUntilLabel": "Paid until (date)",
+    "paidTitle": "Mark as paid?",
+    "paidBody": "Venue \"{name}\" will be marked Active (paid) until the chosen date. There is no automatic shut-off.",
+    "paidConfirm": "Save",
+    "disableTitle": "Disable venue?",
+    "disableBody": "Venue \"{name}\" will be taken off the plan. All data (menu, tables, QR codes) is kept.",
+    "disableConfirm": "Yes, disable",
+    "planDone": {
+      "disable": "Venue \"{name}\" disabled. Data kept.",
+      "enable": "Venue \"{name}\" re-enabled.",
+      "markPaid": "Venue \"{name}\" marked Active (paid)."
+    },
+    "planErrors": {
+      "invalidInput": "Invalid request.",
+      "invalidDate": "Enter a valid date.",
+      "forbidden": "You are not allowed to do this.",
+      "notChangeable": "This venue's status cannot be changed.",
+      "generic": "Action failed. Try again."
     }
   }
 }

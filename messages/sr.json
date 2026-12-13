@@ -111,7 +111,7 @@
     "status": {
       "pending": "Na čekanju",
       "trial": "Proba",
-      "active": "Aktivan",
+      "active": "Aktivan (plaćen)",
       "disabled": "Isključen",
       "rejected": "Odbijen"
     },
@@ -127,6 +127,29 @@
       "invalidInput": "Neispravan zahtjev.",
       "forbidden": "Nemate dozvolu za ovu radnju.",
       "notPending": "Ovaj zahtjev više nije na čekanju.",
+      "generic": "Radnja nije uspjela. Pokušajte ponovo."
+    },
+    "disable": "Isključi",
+    "enable": "Uključi",
+    "markPaid": "Aktivan (plaćen)",
+    "paidUntil": "Plaćeno do",
+    "paidUntilLabel": "Plaćeno do (datum)",
+    "paidTitle": "Označiti kao plaćen?",
+    "paidBody": "Lokal „{name}“ će biti označen kao „Aktivan (plaćen)“ do izabranog datuma. Automatskog isključivanja nema.",
+    "paidConfirm": "Sačuvaj",
+    "disableTitle": "Isključiti lokal?",
+    "disableBody": "Lokal „{name}“ će biti isključen sa plana. Svi podaci (meni, stolovi, QR kodovi) ostaju sačuvani.",
+    "disableConfirm": "Da, isključi",
+    "planDone": {
+      "disable": "Lokal „{name}“ je isključen. Podaci su sačuvani.",
+      "enable": "Lokal „{name}“ je ponovo uključen.",
+      "markPaid": "Lokal „{name}“ je označen kao „Aktivan (plaćen)“."
+    },
+    "planErrors": {
+      "invalidInput": "Neispravan zahtjev.",
+      "invalidDate": "Unesite ispravan datum.",
+      "forbidden": "Nemate dozvolu za ovu radnju.",
+      "notChangeable": "Status ovog lokala se ne može mijenjati.",
       "generic": "Radnja nije uspjela. Pokušajte ponovo."
     }
   }

@@ -1,0 +1,119 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useState, useTransition } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import type { VenuePlanResult } from "@/lib/admin/venue-plan";
+
+export type PlanFn = (
+  input: { venueId: string; change: "disable" } | { venueId: string; change: "enable" } | { venueId: string; change: "markPaid"; paidUntil: string },
+) => Promise<VenuePlanResult>;
+
+export function VenuePlanActions({
+  venueId,
+  venueName,
+  status,
+  paidUntil,
+  change,
+}: {
+  venueId: string;
+  venueName: string;
+  status: "trial" | "active" | "disabled";
+  paidUntil: string | null;
+  change: PlanFn;
+}) {
+  const t = useTranslations("AdminVenues");
+  const [pending, start] = useTransition();
+  const [disableOpen, setDisableOpen] = useState(false);
+  const [paidOpen, setPaidOpen] = useState(false);
+  const [date, setDate] = useState(paidUntil ?? "");
+  const [dateError, setDateError] = useState<string | null>(null);
+
+  const run = (input: Parameters<PlanFn>[0]) =>
+    start(async () => {
+      let r: VenuePlanResult;
+      try {
+        r = await change(input);
+      } catch {
+        r = { ok: false, error: "generic" };
+      }
+      if (r.ok) {
+        toast.success(t(`planDone.${r.change}`, { name: venueName }));
+        setDisableOpen(false);
+        setPaidOpen(false);
+      } else if (r.error === "invalidDate") {
+        setDateError(t("planErrors.invalidDate"));
+      } else {
+        toast.error(t(`planErrors.${r.error}`));
+        setDisableOpen(false);
+      }
+    });
+
+  const submitPaid = () => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      setDateError(t("planErrors.invalidDate"));
+      return;
+    }
+    setDateError(null);
+    run({ venueId, change: "markPaid", paidUntil: date });
+  };
+
+  return (
+    <div className="flex flex-wrap gap-2" data-testid="venue-plan-actions">
+      {status === "disabled" ? (
+        <Button type="button" disabled={pending} onClick={() => run({ venueId, change: "enable" })}>
+          {t("enable")}
+        </Button>
+      ) : (
+        <Button type="button" variant="destructive" disabled={pending} onClick={() => setDisableOpen(true)}>
+          {t("disable")}
+        </Button>
+      )}
+      <Button type="button" variant="outline" disabled={pending} onClick={() => setPaidOpen(true)}>
+        {t("markPaid")}
+      </Button>
+      <Dialog open={disableOpen} onOpenChange={setDisableOpen}>
+        <DialogContent data-testid="disable-dialog">
+          <DialogHeader>
+            <DialogTitle>{t("disableTitle")}</DialogTitle>
+            <DialogDescription>{t("disableBody", { name: venueName })}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose render={<Button type="button" variant="outline" />}>{t("cancel")}</DialogClose>
+            <Button type="button" variant="destructive" disabled={pending} onClick={() => run({ venueId, change: "disable" })}>
+              {t("disableConfirm")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={paidOpen} onOpenChange={setPaidOpen}>
+        <DialogContent data-testid="paid-dialog">
+          <DialogHeader>
+            <DialogTitle>{t("paidTitle")}</DialogTitle>
+            <DialogDescription>{t("paidBody", { name: venueName })}</DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-1">
+            <label htmlFor={`paid-until-${venueId}`} className="text-sm font-medium">
+              {t("paidUntilLabel")}
+            </label>
+            <Input id={`paid-until-${venueId}`} type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-invalid={dateError ? true : undefined} />
+            {dateError ? (
+              <p role="alert" className="text-sm text-destructive" data-testid="paid-date-error">
+                {dateError}
+              </p>
+            ) : null}
+          </div>
+          <DialogFooter>
+            <DialogClose render={<Button type="button" variant="outline" />}>{t("cancel")}</DialogClose>
+            <Button type="button" disabled={pending} onClick={submitPaid}>
+              {t("paidConfirm")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

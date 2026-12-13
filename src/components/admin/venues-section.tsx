@@ -1,7 +1,8 @@
 import * as Sentry from "@sentry/nextjs";
 import { getLocale, getTranslations } from "next-intl/server";
-import { decideVenueAction } from "@/app/admin/lokali/[id]/actions";
+import { changeVenuePlanAction, decideVenueAction } from "@/app/admin/lokali/[id]/actions";
 import { VenueActions } from "@/components/admin/venue-actions";
+import { VenuePlanActions } from "@/components/admin/venue-plan-actions";
 import { VenueCard } from "@/components/admin/venue-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,12 +42,20 @@ export async function VenuesSection({ query }: { query: string }) {
     <VenueCard
       key={v.id}
       venue={v}
-      actions={v.status === "pending" ? <VenueActions venueId={v.id} venueName={v.name} decide={decideVenueAction} /> : undefined}
+      actions={
+        v.status === "pending" ? (
+          <VenueActions venueId={v.id} venueName={v.name} decide={decideVenueAction} />
+        ) : v.status === "trial" || v.status === "active" || v.status === "disabled" ? (
+          <VenuePlanActions venueId={v.id} venueName={v.name} status={v.status} paidUntil={v.paid_until} change={changeVenuePlanAction} />
+        ) : undefined
+      }
       labels={{
         status: t(`status.${v.status}`),
         trialEnds: t("trialEnds"),
         trialEndsValue: fmt(v.trial_ends_at),
         noTrial: t("noTrial"),
+        paidUntil: t("paidUntil"),
+        paidUntilValue: v.paid_until ? new Date(`${v.paid_until}T00:00:00Z`).toLocaleDateString(locale, { timeZone: "UTC" }) : null,
         pendingFlag: v.status === "pending" ? t("pendingFlag") : null,
       }}
     />

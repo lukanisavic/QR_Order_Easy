@@ -15,8 +15,9 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ from: () => ({ select: async () => state.result }) }),
 }));
 
-vi.mock("@/app/admin/lokali/[id]/actions", () => ({ decideVenueAction: vi.fn() }));
+vi.mock("@/app/admin/lokali/[id]/actions", () => ({ decideVenueAction: vi.fn(), changeVenuePlanAction: vi.fn() }));
 vi.mock("@/components/admin/venue-actions", () => ({ VenueActions: () => null }));
+vi.mock("@/components/admin/venue-plan-actions", () => ({ VenuePlanActions: () => null }));
 
 import { VenuesSection, VenuesSkeleton } from "@/components/admin/venues-section";
 
