@@ -9,7 +9,7 @@ vi.mock("next/font/google", () => ({
 }));
 vi.mock("@/app/globals.css", () => ({}));
 vi.mock("next-intl/server", () => ({
-  getLocale: async () => "sr",
+  getLocale: async () => "sr-Latn",
   getTranslations: async () => (key: string) => sr.Landing[key as keyof typeof sr.Landing],
 }));
 vi.mock("next-intl", () => ({
@@ -27,13 +27,13 @@ describe("AS-165 app shell is covered by tests", () => {
     expect(screen.getByRole("button", { name: "Saznaj više" })).toBeInTheDocument();
   });
 
-  it("test_AS_165_layout_sets_serbian_lang_dark_theme_and_children", async () => {
+  it("test_AS_165_layout_sets_serbian_latin_lang_dark_theme_and_children", async () => {
     const html = renderToStaticMarkup(
       await RootLayout({
         children: <p>dijete</p>,
       }),
     );
-    expect(html).toContain('lang="sr"');
+    expect(html).toContain('lang="sr-Latn"');
     expect(html).toContain("theme-dark");
     expect(html).toContain("inter-var");
     expect(html).toContain("<p>dijete</p>");

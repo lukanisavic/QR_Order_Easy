@@ -1,10 +1,6 @@
 # --- CREDENTIALS ---
 # Never commit any .env variant. .env.example is the only env file in git.
 .env
-.env.local
-.env.*.local
-.env.development
-.env.production
 
 # --- VERIFICATION SCRIPTS ---
 # Connection verification scripts are temporary; they're deleted on PASS.
@@ -43,8 +39,7 @@ coverage/
 playwright-report/
 test-results/
 *.tsbuildinfo
-coverage/
 
-.vercel
+# Vercel CLI appends .env*; the template stays tracked.
 .env*
 !.env.example
