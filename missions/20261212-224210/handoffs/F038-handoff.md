@@ -46,3 +46,6 @@ AUTONOMOUS_DECISION: Did not create the /m/<token> guest route (belongs to F040,
 
 ## Notes for the next worker
 Manual scenario: 1) log in as owner, open /panel/stolovi; 2) click "Deaktiviraj QR kod za Sto 1" -> status "Neaktivan"; 3) click "Aktiviraj ..." -> "Aktivan", same QR URL. Covered by the Playwright test.
+
+## CI
+GitHub Actions run 49165789410 on 94dd239: verify success, e2e success. npm test: 94 files, 620 tests passed.
