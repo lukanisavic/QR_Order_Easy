@@ -22,8 +22,8 @@ trap restore EXIT
 # Vraca: 0 = test prosao, 1 = test pao, 2 = nejasno (preskocen / infra greska).
 run() {
   local out rc
-  out=$(npx vitest run --coverage.enabled=false "$1" -t "$2" 2>&1); rc=$?
-  echo "$out" | tail -8 | sed 's/^/    | /'
+  out=$(NO_COLOR=1 FORCE_COLOR=0 npx vitest run --coverage.enabled=false "$1" -t "$2" 2>&1); rc=$?
+  echo "rc=$rc"; echo "$out" | tail -8 | sed 's/^/    | /'
   if echo "$out" | grep -qE "Tests +.*[1-9][0-9]* failed"; then return 1; fi
   if [ $rc -eq 0 ] && echo "$out" | grep -qE "Tests +[1-9][0-9]* passed"; then return 0; fi
   return 2
