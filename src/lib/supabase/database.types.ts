@@ -14,6 +14,97 @@ export type Database = {
   }
   public: {
     Tables: {
+      categories: {
+        Row: {
+          created_at: string
+          id: string
+          image_url: string | null
+          name: string
+          position: number
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          name: string
+          position?: number
+          venue_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          name?: string
+          position?: number
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "categories_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      products: {
+        Row: {
+          category_id: string
+          created_at: string
+          description: string | null
+          id: string
+          is_hidden: boolean
+          is_unavailable: boolean
+          name: string
+          position: number
+          price: number
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          category_id: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_hidden?: boolean
+          is_unavailable?: boolean
+          name: string
+          position?: number
+          price: number
+          venue_id: string
+        }
+        Update: {
+          category_id?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_hidden?: boolean
+          is_unavailable?: boolean
+          name?: string
+          position?: number
+          price?: number
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "products_category_fk"
+            columns: ["category_id", "venue_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id", "venue_id"]
+          },
+          {
+            foreignKeyName: "products_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
