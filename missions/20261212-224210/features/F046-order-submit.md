@@ -65,3 +65,9 @@ src/app/m/[token]/actions.ts, supabase/migrations/*_submit_order.sql
 - **Manual verification:** Kratak scenario od 3 koraka u handoff-u, izvršen na lokalnom serveru
 - **Side-effect verification:** Test da drugi lokal/uloga nije pogođen i da nijedna druga tabela/stranica nije izmijenjena
 - **Evidence artifact:** Izlaz testova + pokrivenost (+ screenshot za ekrane) u handoff-u
+
+## Napomena orkestratora (F032, AS-076)
+Sve cijene prikazivati isključivo preko `formatPrice` iz `src/lib/format/price.ts` (format „3,50 €“).
+
+## Napomena orkestratora (F100)
+Pri kreiranju porudžbine popuniti `orders.table_name` trenutnim nazivom stola (u istoj DB funkciji/triggeru koja kreira porudžbinu), da istorija ostane čitljiva i poslije brisanja stola. Test.

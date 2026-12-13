@@ -50,3 +50,9 @@ src/components/guest/category-grid.tsx
 - **Manual verification:** Kratak scenario od 3 koraka u handoff-u, izvršen na lokalnom serveru
 - **Side-effect verification:** Test da drugi lokal/uloga nije pogođen i da nijedna druga tabela/stranica nije izmijenjena
 - **Evidence artifact:** Izlaz testova + pokrivenost (+ screenshot za ekrane) u handoff-u
+
+## Napomena orkestratora (F029)
+AS-066: dodati test da gost vidi kategorije u redosljedu koji je vlasnik postavio (F029 je provjerio samo upit po position).
+
+## Napomena orkestratora (F031)
+`categories.image_url` je ili Supabase Storage URL ili relativna putanja `/galerija/...` (ugrađena galerija). Prikaz gosta mora podržati oba oblika.

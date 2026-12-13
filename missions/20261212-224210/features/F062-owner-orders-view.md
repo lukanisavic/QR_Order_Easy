@@ -53,3 +53,9 @@ src/app/panel/porudzbine/*
 
 ## Pravilo (M3 scrutiny #5)
 Svaka stranica pod /panel, /osoblje ili /admin koja učitava podatke MORA sama pozvati requireRole ili biti omotana u `PageGuard` (src/components/auth/page-guard.tsx, F131); test `tests/unit/AS-037-page-guards.test.ts` to provjerava za svaki page.tsx.
+
+## Napomena orkestratora (F027)
+Link „Porudžbine“ u bočnoj navigaciji vodi na `/panel/porudzbine` koja još ne postoji. Ovaj feature mora napraviti tu stranicu (sa PageGuard) na toj putanji.
+
+## Napomena orkestratora (F100)
+`orders.table_id` može biti NULL (sto obrisan); naziv stola je u `orders.table_name`. Prikazi istorije/statistike koriste `table_name` kada je `table_id` NULL.

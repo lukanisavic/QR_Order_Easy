@@ -53,3 +53,6 @@ src/components/panel/table-qr.tsx, tests/unit/qr.test.ts
 
 ## Pravilo (M3 scrutiny #5)
 Svaka stranica pod /panel, /osoblje ili /admin koja učitava podatke MORA sama pozvati requireRole ili biti omotana u `PageGuard` (src/components/auth/page-guard.tsx, F131); test `tests/unit/AS-037-page-guards.test.ts` to provjerava za svaki page.tsx.
+
+## Dodatno (orkestrator, nakon F035)
+Lokalni `npm test` (protiv žive baze) pada u AS-067 i AS-072 testovima, dok u CI-ju (lokalni stek) prolaze. Prije svega ostalog istražiti uzrok (npr. zaostali podaci na živoj bazi, redosljed, vrijeme) i popraviti tako da pun `npm test` prolazi i lokalno. Zapisati uzrok u handoff.

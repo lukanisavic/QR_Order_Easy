@@ -54,3 +54,6 @@ src/components/guest/cart/*, src/lib/guest/cart.ts
 - **Manual verification:** Kratak scenario od 3 koraka u handoff-u, izvršen na lokalnom serveru
 - **Side-effect verification:** Test da drugi lokal/uloga nije pogođen i da nijedna druga tabela/stranica nije izmijenjena
 - **Evidence artifact:** Izlaz testova + pokrivenost (+ screenshot za ekrane) u handoff-u
+
+## Napomena orkestratora (F032, AS-076)
+Sve cijene prikazivati isključivo preko `formatPrice` iz `src/lib/format/price.ts` (format „3,50 €“).

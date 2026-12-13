@@ -72,22 +72,22 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 
 | ID | Dio | Min | Zavisi od | Tvrdnje |
 |---|---|---|---|---|
-| F027 | Okvir panela vlasnika i navigacija [CLARIFIED] | 30 | F016, F002 | AS-038 |
-| F028 | Kategorije: dodaj, izmijeni, obriši [CLARIFIED] | 30 | F027, F009 | AS-063, AS-064, AS-065 |
-| F029 | Redosljed kategorija [CLARIFIED] | 15 | F028 | AS-066 |
-| F030 | Upload slike kategorije [CLARIFIED] | 30 | F028 | AS-067, AS-069 |
-| F031 | Ugrađena galerija slika kategorija [CLARIFIED] | 45 | F028 | AS-068, AS-170 |
-| F032 | Proizvodi: dodaj, izmijeni, obriši [CLARIFIED] | 45 | F028 | AS-070, AS-071, AS-073, AS-076 |
-| F033 | Promjena cijene i sakrivanje proizvoda [CLARIFIED] | 30 | F032 | AS-072, AS-074, AS-075 |
-| F034 | Stolovi: dodaj jedan ili više, preimenuj, obriši [CLARIFIED] | 30 | F027, F010 | AS-082, AS-083, AS-084, AS-095 |
-| F035 | Stabilan token i QR adresa stola [CLARIFIED] | 30 | F034 | AS-085, AS-086, AS-096 |
-| F036 | Preuzimanje QR koda kao PNG [CLARIFIED] | 15 | F035 | AS-088, AS-089 |
-| F037 | PDF svih QR kodova za štampu [CLARIFIED] | 45 | F035 | AS-090, AS-091 |
-| F038 | Deaktivacija i aktivacija QR koda [CLARIFIED] | 15 | F035 | AS-092, AS-093 |
-| F039 | Superadmin uređuje meni bilo kog lokala [CLARIFIED] | 30 | F032, F021 | AS-054 |
-| F099 | Potvrda brisanja kategorije sa brojem proizvoda [CLARIFIED] | 15 | F028, F032 | AS-181 |
-| F100 | Zabrana brisanja stola sa aktivnom porudžbinom [CLARIFIED] | 15 | F034, F010 | AS-182 |
-| F101 | Najviše 50 stolova odjednom [CLARIFIED] | 15 | F034 | AS-183 |
+| F027 | Okvir panela vlasnika i navigacija [CLARIFIED] [COMPLETE] | 30 | F016, F002 | AS-038 |
+| F028 | Kategorije: dodaj, izmijeni, obriši [CLARIFIED] [COMPLETE] | 30 | F027, F009 | AS-063, AS-064, AS-065 |
+| F029 | Redosljed kategorija [CLARIFIED] [COMPLETE] | 15 | F028 | AS-066 |
+| F030 | Upload slike kategorije [CLARIFIED] [COMPLETE] | 30 | F028 | AS-067, AS-069 |
+| F031 | Ugrađena galerija slika kategorija [CLARIFIED] [COMPLETE] | 45 | F028 | AS-068, AS-170 |
+| F032 | Proizvodi: dodaj, izmijeni, obriši [CLARIFIED] [COMPLETE] | 45 | F028 | AS-070, AS-071, AS-073, AS-076 |
+| F033 | Promjena cijene i sakrivanje proizvoda [CLARIFIED] [COMPLETE] | 30 | F032 | AS-072, AS-074, AS-075 |
+| F034 | Stolovi: dodaj jedan ili više, preimenuj, obriši [CLARIFIED] [COMPLETE] | 30 | F027, F010 | AS-082, AS-083, AS-084, AS-095 |
+| F035 | Stabilan token i QR adresa stola [CLARIFIED] [COMPLETE] | 30 | F034 | AS-085, AS-086, AS-096 |
+| F036 | Preuzimanje QR koda kao PNG [CLARIFIED] [COMPLETE] | 15 | F035 | AS-088, AS-089 |
+| F037 | PDF svih QR kodova za štampu [CLARIFIED] [COMPLETE] | 45 | F035 | AS-090, AS-091 |
+| F038 | Deaktivacija i aktivacija QR koda [CLARIFIED] [COMPLETE] | 15 | F035 | AS-092, AS-093 |
+| F039 | Superadmin uređuje meni bilo kog lokala [CLARIFIED] [COMPLETE] | 30 | F032, F021 | AS-054 |
+| F099 | Potvrda brisanja kategorije sa brojem proizvoda [CLARIFIED] [COMPLETE] | 15 | F028, F032 | AS-181 |
+| F100 | Zabrana brisanja stola sa aktivnom porudžbinom [CLARIFIED] [COMPLETE] | 15 | F034, F010 | AS-182 |
+| F101 | Najviše 50 stolova odjednom [CLARIFIED] [COMPLETE] | 15 | F034 | AS-183 |
 
 ## M5 — Meni za gosta i slanje porudžbina
 

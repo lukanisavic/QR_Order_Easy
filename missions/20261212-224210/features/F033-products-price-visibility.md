@@ -56,3 +56,6 @@ src/app/panel/proizvodi/*
 
 ## Pravilo (M3 scrutiny #5)
 Svaka stranica pod /panel, /osoblje ili /admin koja učitava podatke MORA sama pozvati requireRole ili biti omotana u `PageGuard` (src/components/auth/page-guard.tsx, F131); test `tests/unit/AS-037-page-guards.test.ts` to provjerava za svaki page.tsx.
+
+## Dodatno (orkestrator, nakon F032)
+Grana pokrivenosti je tek 90,78% (prag 90%). U ovom feature-u podići pokrivenost za `src/components/panel/categories-section.tsx` i `src/app/panel/kategorije/image-action.ts` (testovi ponašanja, ne samo linije), da ostane rezerva.

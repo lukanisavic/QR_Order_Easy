@@ -73,3 +73,21 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 16:37:08Z F131 COMPLETE (a6dc6a2), CI 49134663102 zeleni. AS-037 leak e2e (dokazano da pada bez guarda), PageGuard + test za svaki page.tsx, ojačan prerender skript. /nalog,/iskljucen,/na-cekanju upozorenja → F124. M4/M6/M7 pravilo ažurirano na PageGuard. → M3 scrutiny 2. prolaz.
 - 16:42:54Z M3 scrutiny 2. prolaz: USLOVNI PASS, 0 FAIL, AS-048 INCONCLUSIVE (QR dio čeka M5 F040/F088). Major FU 1–4 → F133 (M9). Minor: paid ističe/stari trial → F104; /dev rute u prod → F112. Slijedi M3 UX.
 - 16:54:26Z M3 UX PASS (15/15, AS-048 QR dio INCONCLUSIVE do M5). M3 GREEN. Opservacije → F104 (prikaz probe), F132 (đ→d), F124 (prevodi po oblasti, NEXT_REDIRECT log). AS-038 /panel/qr ponovo u M4. UOČENO: 10 pending lokala u živoj bazi koji nisu iz testova (1 izgleda kao ostatak test-f15) — NE brišem bez korisnika; javljeno korisniku. Počinje M4 (F027).
+- 16:54:43Z Provjereno: 10 pending lokala su zaostali testovi (F008/F010/test-f15). Čišćenje + popravka cleanup-a → F124.
+- 17:05:36Z F027 COMPLETE (1d2f63d), CI zeleni. Sidebar + mobilni meni, /nalog link, jezik. /panel/porudzbine → napomena F062. Počinje F028.
+- 17:18:18Z F028 COMPLETE (cfbe9fb), CI zeleni. Kategorije CRUD. AS-024 live flake lokalno (poznato). Počinje F029.
+- 17:30:34Z F029 COMPLETE (aa7067b), CI zeleni. Gore/dolje redosljed. Gostov redosljed → napomena F042. Počinje F030.
+- 17:50:07Z F030 COMPLETE (c6e06ba), CI 49142511773 zeleni. Bucket venue-images (5MB, jpg/png/webp), pisanje samo vlasnik svog foldera + superadmin; provjera bajtova. Siročad slika pri brisanju → F099. Počinje F031.
+- 17:50:20Z Orkestrator provjerio storage politike (živa baza): folder+owner ispravno, ali bez venue_is_live → dodato u F031.
+- 18:28:22Z F031 COMPLETE (e8816bb), CI zeleni. 16 Unsplash slika sa izvorima, storage politike + venue_is_live (live). Popravljena regresija AS-067 (dijalog visina). image_url format → napomena F042. Počinje F032.
+- 19:02:35Z F032 COMPLETE (cfdd450), CI zeleni. Proizvodi CRUD, formatPrice. Branch coverage 90,78%% (tijesno) → F033 podiže pokrivenost. formatPrice napomena u F043/44/45/46/98. Počinje F033.
+- 19:24:23Z F033 COMPLETE (4b22068), CI 49151973262 zeleni. Brza cijena + sakrij/prikaži; pokrivenost podignuta za categories-section/image-action. Gostova strana → napomena F043. Počinje F034.
+- 19:40:42Z F034 COMPLETE (afa040b), CI 49154286894 zeleni. Stolovi CRUD, 1–50 odjednom (cap već sad). Kaskadno brisanje porudžbina → napomena F100. Počinje F035.
+- 20:00:28Z F035 COMPLETE (51c53a4), CI zeleni (oba joba). 22-znakovni base62 token, QR u browseru bez eksternih servisa. Lokalni padovi AS-067/AS-072 (prije F035) → istraga u F036. Počinje F036.
+- 20:34:09Z F036 COMPLETE (3762843), CI zeleni. PNG 1024px u browseru (odstupanje od Server Action — prihvaćeno, QR je javna adresa). Uzrok lokalnih AS-067/072 padova: trka u testu (dugme disabled) — popravljeno. Počinje F037.
+- 21:14:38Z F037 COMPLETE (5c9f017), CI zeleni (prvi run pao na Docker rate limit, ponovljen praznim commitom). PDF 2x2 A4 u browseru (pdf-lib, Noto Sans), tekst kartice. Počinje F038.
+- 21:29:39Z F038 COMPLETE (94dd239), CI 49165789410 zeleni. Aktivan/Neaktivan prekidač, token se ne mijenja. Gostova poruka → F040. Počinje F039.
+- 21:48:55Z F039 COMPLETE, CI 49167917025 zeleni. /admin/lokali/[id]/meni. Slike u admin editoru → F124. CI retry za Start local Supabase → F099. Počinje F099.
+- 22:01:38Z F099 COMPLETE (8c918e7), CI zeleni. Brisanje slike iz vlastitog foldera pri brisanju kategorije; CI retry Start local Supabase x3. Počinje F100.
+- 22:23:44Z F100 COMPLETE (60fec9e), CI zeleni. Zabrana brisanja stola sa aktivnom porudžbinom (server + DB trigger); orders.table_id ON DELETE SET NULL + table_name snimak (live). Napomene F046/F060/F062/F067. Počinje F101.
+- 22:33:56Z F101 COMPLETE (8730ef8), CI zeleni. Samo testovi (cap postojao). Sve M4 gotovo → M4 scrutiny.

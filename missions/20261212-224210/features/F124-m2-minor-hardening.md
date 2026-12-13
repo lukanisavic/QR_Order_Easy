@@ -31,3 +31,7 @@ Preuzeti „Recommended follow-up“ iz `milestones/M2-scrutiny.md` (4. prolaz) 
 
 - (M3 UX) Svaka stranica, i javna /prijava, šalje cijeli paket prevoda sa admin tekstovima. Slati svakoj oblasti samo njene prevode (next-intl: ograničiti poruke po layoutu).
 - (M3 UX) ~196 NEXT_REDIRECT „validate instant“ grešaka u dev logu pri preusmjeravanju pogrešne uloge — ukloniti po aktuelnoj Next.js preporuci.
+
+- (M3 UX) Živa baza ima 10 zaostalih test lokala u statusu pending (nazivi „F008 test …“, „F010 test …“, „test-f15 …“, kreirani 2026-12-13 od ranijih testova). Obrisati ih (i njihove vlasnike u auth) preko admin klijenta, SAMO redove sa tim prefiksima, i popraviti testove F008/F010/F015 da uvijek čiste za sobom (cleanup u finally/afterAll).
+
+- (F039) Superadmin editor menija (`/admin/lokali/[id]/meni`) nema upload slike kategorije ni galeriju. Dodati ih (superadmin već ima storage pravo), sa testom.

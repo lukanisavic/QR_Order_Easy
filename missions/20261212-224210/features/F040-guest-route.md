@@ -68,3 +68,6 @@ Gostov meni MORA ignorisati kolačić `NEXT_LOCALE` (panel ga postavlja po uređ
 
 ## Napomena orkestratora (M3 scrutiny #1, AS-048)
 Razriješiti originalni token stola kroz rutu za goste prije isključivanja, tokom isključenja (poruka, bez menija) i poslije ponovnog uključivanja (isti meni). AS-048 se tek tada smatra potpuno dokazanim.
+
+## Napomena orkestratora (F038)
+`/m/<token>` mora čitati `tables.is_active` i za neaktivan kod prikazati poruku „kod nije aktivan“ bez menija i bez mogućnosti porudžbine (AS-092). Gost (anon) nema pristup tabelama — čitanje ide kroz SECURITY DEFINER RPC sa `search_path = `, koji vraća samo ono što gost smije vidjeti.

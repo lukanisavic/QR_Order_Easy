@@ -52,3 +52,9 @@ src/components/guest/product-list.tsx
 - **Manual verification:** Kratak scenario od 3 koraka u handoff-u, izvršen na lokalnom serveru
 - **Side-effect verification:** Test da drugi lokal/uloga nije pogođen i da nijedna druga tabela/stranica nije izmijenjena
 - **Evidence artifact:** Izlaz testova + pokrivenost (+ screenshot za ekrane) u handoff-u
+
+## Napomena orkestratora (F032, AS-076)
+Sve cijene prikazivati isključivo preko `formatPrice` iz `src/lib/format/price.ts` (format „3,50 €“).
+
+## Napomena orkestratora (F033, AS-072/074/075)
+Gostov meni mora filtrirati `is_hidden = false` i čitati svježe (bez keširanja), tako da promjena cijene/sakrivanja odmah važi. Dodati e2e: vlasnik promijeni cijenu i sakrije proizvod → gost odmah vidi novu cijenu i ne vidi sakriveni proizvod.

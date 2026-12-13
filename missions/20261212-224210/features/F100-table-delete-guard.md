@@ -46,3 +46,6 @@
 - **Manual verification:** kratak scenario od 3 koraka u handoff-u
 - **Side-effect verification:** postojeći testovi roditeljskog dijela i dalje prolaze
 - **Evidence artifact:** izlaz testova + pokrivenost (+ screenshot za ekrane) u handoff-u
+
+## Napomena orkestratora (F034)
+Trenutno brisanje stola kaskadno briše i njegove porudžbine. Osim zabrane brisanja stola sa aktivnom porudžbinom (AS-182), provjeriti da brisanje stola NE briše završene porudžbine koje služe za istoriju/statistiku (F060/F067) — npr. `on delete set null` za `orders.table_id` uz snimak naziva stola, ili soft delete. Odluku zapisati u handoff i dodati test.

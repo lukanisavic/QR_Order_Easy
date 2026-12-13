@@ -49,3 +49,9 @@
 
 ## Pravilo (M3 scrutiny #5)
 Svaka stranica pod /panel, /osoblje ili /admin koja učitava podatke MORA sama pozvati requireRole ili biti omotana u `PageGuard` (src/components/auth/page-guard.tsx, F131); test `tests/unit/AS-037-page-guards.test.ts` to provjerava za svaki page.tsx.
+
+## Napomena orkestratora (F030)
+Brisanje kategorije trenutno ostavlja njenu sliku u storage bucketu `venue-images`. Pri brisanju kategorije obrisati i njen fajl (samo ako je iz našeg bucketa, ne iz ugrađene galerije), sa testom.
+
+## Dodatno (orkestrator, CI stabilnost)
+Korak „Start local Supabase“ u `.github/workflows/ci.yml` povremeno pada (Docker registry rate limit / zauzet port) — već dva puta je trebao prazan commit. Dodati ponovni pokušaj tog koraka (npr. do 3 pokušaja sa `supabase stop --no-backup` između i pauzom), u oba joba.

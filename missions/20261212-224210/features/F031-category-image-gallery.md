@@ -57,3 +57,6 @@ public/galerija/*, public/galerija/IZVORI.md, src/components/panel/gallery-picke
 
 ## Pravilo (M3 scrutiny #5)
 Svaka stranica pod /panel, /osoblje ili /admin koja učitava podatke MORA sama pozvati requireRole ili biti omotana u `PageGuard` (src/components/auth/page-guard.tsx, F131); test `tests/unit/AS-037-page-guards.test.ts` to provjerava za svaki page.tsx.
+
+## Napomena orkestratora (provjera nakon F030)
+Storage politike `venue_images_*` na `storage.objects` provjeravaju vlasnika i folder, ali NE `private.venue_is_live()`. Dosljedno F114/F122: dodati `venue_is_live()` u owner granu svih četiri politike (nova migracija, primijeniti i na živu bazu), sa živim testom da vlasnik isključenog/odbijenog/pending lokala ne može upload/update/delete, a aktivni može. Superadmin grana ostaje.
