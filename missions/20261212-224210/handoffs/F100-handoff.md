@@ -45,4 +45,4 @@ AUTONOMOUS_DECISION: soft/null pristup (set null + snimak naziva) umjesto soft d
 
 ## Notes for the next worker
 Manual scenario: 1) kao vlasnik napravi sto i porudžbinu (pending), 2) pokušaj „Obriši“ -> toast sa porukom, sto ostaje, 3) posluži porudžbinu pa obriši sto -> sto nestaje, porudžbina ostaje sa table_name.
-Supabase MCP korišten za primjenu migracije na živi projekat. CI rezultat: vidi niže.
+Supabase MCP korišten za primjenu migracije na živi projekat. CI (run 49170712440 na 60fec9e): verify i e2e success.
