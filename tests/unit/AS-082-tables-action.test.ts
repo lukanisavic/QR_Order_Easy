@@ -8,6 +8,7 @@ const m = vi.hoisted(() => ({
   existing: [{ number: 1 }, { number: 2 }] as { number: number }[] | null,
   err: null as unknown,
   throwOnCreate: false,
+  active: 0,
 }));
 vi.mock("next/cache", () => ({ revalidatePath: m.revalidate }));
 vi.mock("@sentry/nextjs", () => ({ captureMessage: m.sentry, captureException: m.sentry }));
@@ -22,15 +23,20 @@ vi.mock("@/lib/supabase/server", () => ({
           return q;
         },
         select: async () => final(),
+        not: (c: string, op: string, v: unknown) => {
+          rec.eq.push([`not ${c} ${op}`, v]);
+          return q;
+        },
         then: (res: (v: unknown) => unknown) => res(final()),
       };
       return q;
     };
     return {
       from: (table: string) => ({
-        select: () => {
+        select: (_cols?: string, opts?: { head?: boolean }) => {
           const rec = { op: "select", table, eq: [] as [string, unknown][] };
           m.calls.push(rec);
+          if (opts?.head) return chain(rec, () => ({ data: null, count: m.active, error: m.err }));
           return chain(rec, () => ({ data: m.err ? null : m.existing, error: m.err }));
         },
         insert: async (arg: unknown) => {
@@ -61,6 +67,7 @@ beforeEach(() => {
   m.err = null;
   m.existing = [{ number: 1 }, { number: 2 }];
   m.throwOnCreate = false;
+  m.active = 0;
   m.access = { kind: "allowed", role: "owner", venueId: "v1" };
 });
 
@@ -81,8 +88,16 @@ describe("tables actions", () => {
   });
   it("test_AS_095_delete_scoped_by_id_and_venue", async () => {
     expect(await deleteTableAction({ id: ID })).toEqual({ ok: true });
-    expect(m.calls[0]).toMatchObject({ op: "delete", table: "tables", eq: [["id", ID], ["venue_id", "v1"]] });
+    expect(m.calls[0]).toMatchObject({ op: "select", table: "orders", eq: [["venue_id", "v1"], ["table_id", ID], ["not status in", "(served,rejected)"]] });
+    expect(m.calls[1]).toMatchObject({ op: "delete", table: "tables", eq: [["id", ID], ["venue_id", "v1"]] });
     expect(m.revalidate).toHaveBeenCalledTimes(1);
+  });
+  it("test_AS_182_failure_table_with_active_order_not_deleted_and_not_revalidated", async () => {
+    m.active = 1;
+    expect(await deleteTableAction({ id: ID })).toEqual({ ok: false, error: "hasActiveOrders" });
+    expect(m.calls.filter((c) => c.op === "delete")).toEqual([]);
+    expect(m.revalidate).not.toHaveBeenCalled();
+    expect(m.sentry).not.toHaveBeenCalled();
   });
   it("test_AS_095_failure_staff_anonymous_forbidden_no_write", async () => {
     for (const a of [{ kind: "allowed", role: "staff", venueId: "v1" }, { kind: "anonymous" }]) {

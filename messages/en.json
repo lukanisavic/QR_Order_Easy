@@ -382,6 +382,7 @@
       "invalidInput": "Invalid request.",
       "forbidden": "You are not allowed to do this.",
       "notFound": "The table no longer exists.",
+      "hasActiveOrders": "The table has active orders — finish them first.",
       "generic": "Something went wrong. Please try again.",
       "qrFailed": "The QR code could not be shown.",
       "downloadFailed": "The QR PNG could not be downloaded."

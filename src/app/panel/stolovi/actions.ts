@@ -25,6 +25,10 @@ async function run(fn: (deps: TableDeps) => Promise<TableResult>): Promise<Table
         const r = await supabase.from("tables").update({ is_active: active }).eq("id", id).eq("venue_id", venueId).select("id");
         return { data: r.data, error: r.error };
       },
+      activeOrderCount: async (venueId, id) => {
+        const r = await supabase.from("orders").select("id", { count: "exact", head: true }).eq("venue_id", venueId).eq("table_id", id).not("status", "in", "(served,rejected)");
+        return r.error ? null : (r.count ?? 0);
+      },
       remove: async (venueId, id) => {
         const r = await supabase.from("tables").delete().eq("id", id).eq("venue_id", venueId).select("id");
         return { data: r.data, error: r.error };

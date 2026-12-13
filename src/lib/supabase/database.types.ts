@@ -118,7 +118,8 @@ export type Database = {
           served_by: string | null
           served_by_name: string | null
           status: Database["public"]["Enums"]["order_status"]
-          table_id: string
+          table_id: string | null
+          table_name: string | null
           venue_id: string
         }
         ComputedFields: never
@@ -140,7 +141,8 @@ export type Database = {
           served_by?: string | null
           served_by_name?: string | null
           status?: Database["public"]["Enums"]["order_status"]
-          table_id: string
+          table_id?: string | null
+          table_name?: string | null
           venue_id: string
         }
         Update: {
@@ -161,7 +163,8 @@ export type Database = {
           served_by?: string | null
           served_by_name?: string | null
           status?: Database["public"]["Enums"]["order_status"]
-          table_id?: string
+          table_id?: string | null
+          table_name?: string | null
           venue_id?: string
         }
         Relationships: [

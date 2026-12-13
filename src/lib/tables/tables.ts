@@ -30,7 +30,7 @@ export const renameTableSchema = z.object({ id: idSchema, name: tableNameSchema 
 export const deleteTableSchema = z.object({ id: idSchema });
 export const setTableActiveSchema = z.object({ id: idSchema, active: z.boolean() });
 
-export type TableErrorKey = "nameRequired" | "nameTooLong" | "countInvalid" | "countTooMany" | "invalidInput" | "forbidden" | "notFound" | "generic";
+export type TableErrorKey = "nameRequired" | "nameTooLong" | "countInvalid" | "countTooMany" | "invalidInput" | "forbidden" | "notFound" | "hasActiveOrders" | "generic";
 export type TableResult = { ok: true } | { ok: false; error: TableErrorKey };
 
 const KEYS: TableErrorKey[] = ["nameRequired", "nameTooLong", "countInvalid", "countTooMany"];
@@ -57,6 +57,8 @@ export type TableDeps = {
   insert: (rows: TableRow[]) => Promise<{ error: unknown }>;
   rename: (venueId: string, id: string, name: string) => Promise<{ data: { id: string }[] | null; error: unknown }>;
   setActive: (venueId: string, id: string, active: boolean) => Promise<{ data: { id: string }[] | null; error: unknown }>;
+  /** Broj neposluženih i neodbijenih porudžbina stola; null = greška čitanja. */
+  activeOrderCount: (venueId: string, id: string) => Promise<number | null>;
   remove: (venueId: string, id: string) => Promise<{ data: { id: string }[] | null; error: unknown }>;
 };
 
@@ -88,6 +90,9 @@ export async function deleteTable(deps: TableDeps, raw: unknown): Promise<TableR
   if (!p.success) return { ok: false, error: "invalidInput" };
   const actor = await deps.actor();
   if (!actor) return { ok: false, error: "forbidden" };
+  const active = await deps.activeOrderCount(actor.venueId, p.data.id);
+  if (active === null) return { ok: false, error: "generic" };
+  if (active > 0) return { ok: false, error: "hasActiveOrders" };
   const r = await deps.remove(actor.venueId, p.data.id);
   if (r.error) return { ok: false, error: "generic" };
   if (!r.data || r.data.length === 0) return { ok: false, error: "notFound" };

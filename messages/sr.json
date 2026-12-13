@@ -382,6 +382,7 @@
       "invalidInput": "Neispravan zahtjev.",
       "forbidden": "Nemate dozvolu za ovu radnju.",
       "notFound": "Sto više ne postoji.",
+      "hasActiveOrders": "Sto ima aktivne porudžbine — prvo ih završite.",
       "generic": "Došlo je do greške. Pokušajte ponovo.",
       "qrFailed": "QR kod nije moguće prikazati.",
       "downloadFailed": "QR PNG nije moguće preuzeti."

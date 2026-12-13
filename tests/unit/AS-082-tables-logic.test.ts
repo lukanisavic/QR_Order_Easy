@@ -7,6 +7,7 @@ const deps = (over: Partial<TableDeps> = {}): TableDeps => ({
   existingNumbers: async () => [1, 2, 4],
   insert: vi.fn().mockResolvedValue({ error: null }),
   rename: vi.fn().mockResolvedValue({ data: [{ id: ID }], error: null }),
+  activeOrderCount: async () => 0,
   remove: vi.fn().mockResolvedValue({ data: [{ id: ID }], error: null }),
   setActive: vi.fn().mockResolvedValue({ data: [{ id: ID }], error: null }),
   ...over,
@@ -58,6 +59,13 @@ describe("tables logic", () => {
     expect(await renameTable(deps({ rename: async () => ({ data: [], error: null }) }), { id: ID, name: "A" })).toEqual({ ok: false, error: "notFound" });
     expect(await renameTable(deps({ rename: async () => ({ data: null, error: null }) }), { id: ID, name: "A" })).toEqual({ ok: false, error: "notFound" });
     expect(await renameTable(deps({ rename: async () => ({ data: null, error: new Error("x") }) }), { id: ID, name: "A" })).toEqual({ ok: false, error: "generic" });
+  });
+  it("test_AS_182_delete_refused_with_message_key_when_active_orders_and_no_write", async () => {
+    const d = deps({ activeOrderCount: async () => 2 });
+    expect(await deleteTable(d, { id: ID })).toEqual({ ok: false, error: "hasActiveOrders" });
+    expect(d.remove).not.toHaveBeenCalled();
+    expect(await deleteTable(deps({ activeOrderCount: async () => null }), { id: ID })).toEqual({ ok: false, error: "generic" });
+    expect(await deleteTable(deps({ activeOrderCount: async () => 0 }), { id: ID })).toEqual({ ok: true });
   });
   it("test_AS_095_delete_scoped_and_failures", async () => {
     const d = deps();
