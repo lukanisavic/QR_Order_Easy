@@ -1,7 +1,7 @@
 # Handoff: F037 — PDF svih QR kodova za štampu
 
 ## Status
-PARTIAL
+COMPLETE
 
 ## Assertions covered
 AS-090: PASS — layout/PDF/UI testovi: samo aktivni stolovi, 4 kartice po A4, naziv + tekst + QR (vektor iz URL-a stola), font sa č ć š ž đ.
@@ -26,7 +26,7 @@ missions/20261212-224210/handoffs/F037-handoff.md
 `npm i pdf-lib @pdf-lib/fontkit` (0; pdf-lib 1.17.1, fontkit 1.1.1 per npm view)
 `npx tsc --noEmit` (0)
 `npx eslint src tests` (0)
-`npm test` (see Notes; final result recorded below)
+`npm test` (0, 93 files, 611 tests, lines 96.67%)
 
 ## Decisions made
 - PDF se pravi potpuno klijentski (pdf-lib u pregledaču), isto kao PNG u F036; nema nove tabele/RLS promjene, Supabase MCP nije korišten. Podaci (aktivni stolovi + logo_url) čitaju se server komponentom QrPdfSection samo za trenutni lokal (eq venue_id, eq is_active=true); stranica je već u PageGuard.
@@ -40,11 +40,10 @@ missions/20261212-224210/handoffs/F037-handoff.md
 Nema. Ručna provjera: /panel/stolovi, ispod liste polje „Tekst na kartici“, „Preuzmi PDF“ skida qr-kodovi-stolova.pdf.
 
 ## Blockers
-Čeka potvrdu CI-ja (verify i e2e) na pushed HEAD; ažurirati status u COMPLETE nakon zelenog CI-ja.
-SUGGESTED FOLLOWUP: Provjeriti GitHub Actions run za F037 commit; ako su verify i e2e zeleni, nema daljeg posla.
 
 ## Autonomous decisions
 AUTONOMOUS_DECISION: Klijentsko generisanje umjesto Server Action/RPC jer nema podataka za upis; zod šema se dijeli između forme i generatora.
 
 ## Notes for the next worker
 Lokalni AS-034-roles-live je jednom istekao (hook 60s) pri opterećenoj mašini, pri ponovnom pokretanju prošao.
+CI: run na 8a03a1b imao e2e pad zbog infra problema (docker registry rate limit / port zauzet); run 5c9f017 (prazan retrigger commit): verify i e2e success.
