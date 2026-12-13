@@ -19,15 +19,26 @@ SQL
 }
 trap restore EXIT
 
-run() { npx vitest run --coverage.enabled=false "$1" -t "$2" >/dev/null 2>&1; }
+# Vraca: 0 = test prosao, 1 = test pao, 2 = nejasno (preskocen / infra greska).
+run() {
+  local out rc
+  out=$(npx vitest run --coverage.enabled=false "$1" -t "$2" 2>&1); rc=$?
+  echo "$out" | tail -8 | sed 's/^/    | /'
+  if echo "$out" | grep -qE "Tests +.*[1-9][0-9]* failed"; then return 1; fi
+  if [ $rc -eq 0 ] && echo "$out" | grep -qE "Tests +[1-9][0-9]* passed"; then return 0; fi
+  return 2
+}
 
 fail=0
-check() { # politika  tabela  fajl  test
+check() { # politika tabela fajl test
+  local m o
   echo "== mutacija: $1 WITH CHECK (true)"
   psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c "alter policy $1 on public.$2 with check (true)" || exit 1
-  if run "$3" "$4"; then echo "FAIL: test '$4' je PROŠAO uz oslabljenu politiku $1"; fail=1; else echo "OK: test pada -> $4"; fi
+  run "$3" "$4"; m=$?
+  if [ $m -eq 1 ]; then echo "OK: test pada -> $4"; else echo "FAIL: test $4 nije pao uz oslabljenu politiku $1 (kod $m)"; fail=1; fi
   restore || exit 1
-  if run "$3" "$4"; then echo "OK: test prolazi uz originalnu politiku"; else echo "FAIL: test '$4' pada uz originalnu politiku"; fail=1; fi
+  run "$3" "$4"; o=$?
+  if [ $o -eq 0 ]; then echo "OK: test prolazi uz originalnu politiku"; else echo "FAIL: test $4 ne prolazi uz originalnu politiku (kod $o)"; fail=1; fi
 }
 
 G=tests/unit/AS-058-rls-isolation-gaps.test.ts
