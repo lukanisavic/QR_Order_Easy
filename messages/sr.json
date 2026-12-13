@@ -29,7 +29,9 @@
       "usernameTaken": "Korisničko ime je već zauzeto.",
       "emailTaken": "Nalog sa ovim emailom već postoji.",
       "generic": "Došlo je do greške. Pokušajte ponovo."
-    }
+    },
+    "haveAccount": "Već imate nalog?",
+    "loginLink": "Prijavite se"
   },
   "Pending": {
     "pendingTitle": "Vaš lokal čeka odobrenje",
@@ -57,8 +59,12 @@
     "errors": {
       "invalidCredentials": "Pogrešno korisničko ime/email ili lozinka",
       "tooManyAttempts": "Previše pokušaja, pokušajte kasnije",
-      "generic": "Došlo je do greške. Pokušajte ponovo."
-    }
+      "generic": "Došlo je do greške. Pokušajte ponovo.",
+      "passwordLong": "Lozinka je predugačka."
+    },
+    "registeredNotice": "Nalog je napravljen, ali automatska prijava nije uspjela. Prijavite se ručno.",
+    "noAccount": "Nemate nalog?",
+    "registerLink": "Registrujte se"
   },
   "Areas": {
     "admin": "Superadmin panel",

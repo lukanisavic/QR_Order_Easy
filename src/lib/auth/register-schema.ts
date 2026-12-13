@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isPasswordTooLong } from "./password";
 
 /** Zajednička šema za formu i server. Poruke su ključevi prevoda (Register.errors.*). */
 export const registerSchema = z.object({
@@ -8,7 +9,10 @@ export const registerSchema = z.object({
     .toLowerCase()
     .regex(/^[a-z0-9._]{3,30}$/, "usernameInvalid"),
   email: z.string().trim().toLowerCase().pipe(z.email("emailInvalid")),
-  password: z.string().min(8, "passwordShort").max(72, "passwordLong"),
+  password: z
+    .string()
+    .min(8, "passwordShort")
+    .refine((p) => !isPasswordTooLong(p), "passwordLong"),
   venueName: z.string().trim().min(2, "venueNameInvalid").max(60, "venueNameInvalid"),
 });
 

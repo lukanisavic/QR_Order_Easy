@@ -19,6 +19,14 @@ describe("prijava: stranica", () => {
     expect(screen.getByTestId("form").dataset.next).toBe("/panel/menu");
     expect(await generateMetadata()).toEqual({ title: "Prijava" });
   });
+  it("test_AS_030_page_links_to_registracija_and_shows_notice_only_after_failed_auto_sign_in", async () => {
+    const a = render(await PrijavaPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByRole("link", { name: sr.Login.registerLink })).toHaveAttribute("href", "/registracija");
+    expect(screen.queryByRole("status")).toBeNull();
+    a.unmount();
+    render(await PrijavaPage({ searchParams: Promise.resolve({ registered: "1" }) }));
+    expect(screen.getByRole("status")).toHaveTextContent(sr.Login.registeredNotice);
+  });
   it("test_AS_030_page_drops_unsafe_next_and_handles_array_or_missing", async () => {
     const { unmount } = render(await PrijavaPage({ searchParams: Promise.resolve({ next: "//evil.com" }) }));
     expect(screen.getByTestId("form").dataset.next).toBe("/panel");

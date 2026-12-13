@@ -29,7 +29,9 @@
       "usernameTaken": "This username is already taken.",
       "emailTaken": "An account with this email already exists.",
       "generic": "Something went wrong. Please try again."
-    }
+    },
+    "haveAccount": "Already have an account?",
+    "loginLink": "Log in"
   },
   "Pending": {
     "pendingTitle": "Your venue is awaiting approval",
@@ -57,8 +59,12 @@
     "errors": {
       "invalidCredentials": "Wrong username/email or password",
       "tooManyAttempts": "Too many attempts, please try again later",
-      "generic": "Something went wrong. Please try again."
-    }
+      "generic": "Something went wrong. Please try again.",
+      "passwordLong": "Password is too long."
+    },
+    "registeredNotice": "Your account was created, but automatic sign-in failed. Please log in manually.",
+    "noAccount": "No account yet?",
+    "registerLink": "Register"
   },
   "Areas": {
     "admin": "Superadmin panel",

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RegisterForm } from "./register-form";
@@ -18,6 +19,12 @@ export default async function RegistracijaPage() {
         </CardHeader>
         <CardContent>
           <RegisterForm />
+          <p className="mt-4 text-center text-sm text-muted-foreground">
+            {t("haveAccount")}{" "}
+            <Link href="/prijava" className="underline underline-offset-4">
+              {t("loginLink")}
+            </Link>
+          </p>
         </CardContent>
       </Card>
     </main>

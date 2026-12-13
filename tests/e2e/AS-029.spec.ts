@@ -32,10 +32,12 @@ test.describe("F014 ekran na čekanju", () => {
       await page.getByRole("button", { name: "Odjavi se" }).click();
       await expect(page).toHaveURL(/\/prijava/);
     } finally {
-      await admin.from("venues").delete().eq("name", venueName);
-      const { data } = await admin.auth.admin.listUsers({ perPage: 1000 });
-      const u = data?.users.find((x) => x.email === email);
-      if (u) await admin.auth.admin.deleteUser(u.id);
+      const { data: venue } = await admin.from("venues").select("id").eq("name", venueName).maybeSingle();
+      if (venue) {
+        const { data: owners } = await admin.from("profiles").select("id").eq("venue_id", venue.id);
+        await admin.from("venues").delete().eq("id", venue.id);
+        for (const o of owners ?? []) await admin.auth.admin.deleteUser(o.id);
+      }
     }
   });
 });

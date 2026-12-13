@@ -20,6 +20,12 @@ describe("login logika", () => {
     expect(r).toEqual({ ok: true, data: { next: "/panel" } });
     expect(signIn).toHaveBeenCalledWith({ email: "pera@staff.qr-order-easy.invalid", password: "pw" });
   });
+  it("test_AS_030_password_over_72_bytes_gives_passwordLong_without_calling_sign_in", async () => {
+    const signIn = vi.fn();
+    const r = await login(fakeAdmin(null, null), signIn, { identifier: "a@b.c", password: "č".repeat(37) });
+    expect(r).toEqual({ ok: false, error: "passwordLong" });
+    expect(signIn).not.toHaveBeenCalled();
+  });
   it("test_AS_031_identifier_with_at_is_used_as_email_without_lookup", async () => {
     const signIn = vi.fn().mockResolvedValue({ error: null });
     const admin = fakeAdmin(null, null, { profErr: true });

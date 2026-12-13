@@ -17,18 +17,23 @@ export async function registerOwnerAction(_prev: RegisterResult | null, formData
   let result: RegisterResult;
   try {
     result = await registerOwner(createAdminClient(), raw);
-    if (result.ok) {
-      const supabase = await createClient();
-      const { error } = await supabase.auth.signInWithPassword({
-        email: raw.email.trim().toLowerCase(),
-        password: raw.password,
-      });
-      if (error) throw error;
-    }
   } catch (e) {
     Sentry.captureException(e);
     return { ok: false, error: "generic" };
   }
-  if (result.ok) redirect("/na-cekanju");
-  return result;
+  if (!result.ok) return result;
+  // Nalog je napravljen; ako automatska prijava ne uspije, šaljemo na /prijava sa obavještenjem (ne "generic").
+  let signedIn = false;
+  try {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.signInWithPassword({
+      email: raw.email.trim().toLowerCase(),
+      password: raw.password,
+    });
+    if (error) Sentry.captureException(error);
+    else signedIn = true;
+  } catch (e) {
+    Sentry.captureException(e);
+  }
+  redirect(signedIn ? "/na-cekanju" : "/prijava?registered=1");
 }

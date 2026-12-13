@@ -16,6 +16,14 @@ test.describe("F013 registracija vlasnika", () => {
     await expect(page.locator("#password-error")).toContainText("najmanje 8 znakova");
   });
 
+  test("test_AS_024_register_and_login_pages_link_to_each_other", async ({ page }) => {
+    await page.goto("/registracija");
+    await page.getByRole("link", { name: "Prijavite se" }).click();
+    await expect(page).toHaveURL(/\/prijava$/);
+    await page.getByRole("link", { name: "Registrujte se" }).click();
+    await expect(page).toHaveURL(/\/registracija$/);
+  });
+
   test("test_AS_028_successful_registration_redirects_to_na_cekanju", async ({ page }, info) => {
     const sfx = `${Date.now().toString(36)}${info.project.name.length}`;
     const email = `test-e2e-${sfx}@example.invalid`;
@@ -33,10 +41,12 @@ test.describe("F013 registracija vlasnika", () => {
       await expect(page).toHaveURL(/\/na-cekanju$/, { timeout: 30_000 });
       await expect(page.getByRole("heading")).toContainText("čeka odobrenje");
     } finally {
-      await admin.from("venues").delete().eq("name", `test-e2e ${sfx}`);
-      const { data } = await admin.auth.admin.listUsers({ perPage: 1000 });
-      const u = data?.users.find((x) => x.email === email);
-      if (u) await admin.auth.admin.deleteUser(u.id);
+      const { data: venue } = await admin.from("venues").select("id").eq("name", `test-e2e ${sfx}`).maybeSingle();
+      if (venue) {
+        const { data: owners } = await admin.from("profiles").select("id").eq("venue_id", venue.id);
+        await admin.from("venues").delete().eq("id", venue.id);
+        for (const o of owners ?? []) await admin.auth.admin.deleteUser(o.id);
+      }
     }
   });
 });

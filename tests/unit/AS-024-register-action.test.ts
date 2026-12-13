@@ -46,9 +46,17 @@ describe("registracija: server action", () => {
     expect(m.registerOwner).toHaveBeenCalledWith({}, { username: "", email: "", password: "", venueName: "" });
     expect(m.capture).toHaveBeenCalled();
   });
-  it("test_AS_028_sign_in_failure_returns_generic_error", async () => {
+  it("test_AS_028_sign_in_failure_after_registration_redirects_to_prijava_with_notice", async () => {
     m.registerOwner.mockResolvedValue({ ok: true, data: { userId: "u", venueId: "v" } });
     m.signIn.mockResolvedValue({ error: new Error("x") });
-    expect(await registerOwnerAction(null, fd(input))).toEqual({ ok: false, error: "generic" });
+    await expect(registerOwnerAction(null, fd(input))).rejects.toThrow("NEXT_REDIRECT");
+    expect(m.redirect).toHaveBeenCalledWith("/prijava?registered=1");
+    expect(m.capture).toHaveBeenCalled();
+  });
+  it("test_AS_028_sign_in_throwing_after_registration_also_redirects_to_prijava", async () => {
+    m.registerOwner.mockResolvedValue({ ok: true, data: { userId: "u", venueId: "v" } });
+    m.signIn.mockRejectedValue(new Error("mreža"));
+    await expect(registerOwnerAction(null, fd(input))).rejects.toThrow("NEXT_REDIRECT");
+    expect(m.redirect).toHaveBeenCalledWith("/prijava?registered=1");
   });
 });

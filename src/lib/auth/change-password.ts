@@ -1,10 +1,17 @@
 import { z } from "zod";
+import { isPasswordTooLong } from "./password";
 
 /** Ista dužina kao pri registraciji (register-schema.ts). Poruke su ključevi prevoda (Account.errors.*). */
 export const changePasswordSchema = z
   .object({
-    currentPassword: z.string().min(1, "currentRequired").max(72, "wrongCurrent"),
-    newPassword: z.string().min(8, "passwordShort").max(72, "passwordLong"),
+    currentPassword: z
+      .string()
+      .min(1, "currentRequired")
+      .refine((p) => !isPasswordTooLong(p), "wrongCurrent"),
+    newPassword: z
+      .string()
+      .min(8, "passwordShort")
+      .refine((p) => !isPasswordTooLong(p), "passwordLong"),
     confirmPassword: z.string(),
   })
   .superRefine((v, ctx) => {

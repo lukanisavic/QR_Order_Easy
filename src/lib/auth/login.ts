@@ -1,15 +1,16 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { isPasswordTooLong } from "./password";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AdminClient = SupabaseClient<any, "public", any>;
 
 export const loginSchema = z.object({
   identifier: z.string().trim().min(1).max(254),
-  password: z.string().min(1).max(72),
+  password: z.string().min(1),
 });
 
-export type LoginResult = { ok: true; data: { next: string } } | { ok: false; error: "invalidCredentials" | "tooManyAttempts" | "generic" };
+export type LoginResult = { ok: true; data: { next: string } } | { ok: false; error: "invalidCredentials" | "passwordLong" | "tooManyAttempts" | "generic" };
 
 export const DEFAULT_AFTER_LOGIN = "/panel";
 
@@ -42,6 +43,7 @@ export const DUMMY_LOGIN_EMAIL = "no-such-user@login.qr-order-easy.invalid";
 export async function login(admin: AdminClient, signIn: SignIn, raw: unknown, next?: unknown): Promise<LoginResult> {
   const p = loginSchema.safeParse(raw);
   if (!p.success) return { ok: false, error: "invalidCredentials" };
+  if (isPasswordTooLong(p.data.password)) return { ok: false, error: "passwordLong" };
   const email = (await resolveLoginEmail(admin, p.data.identifier)) ?? DUMMY_LOGIN_EMAIL;
   let error: { status?: number; code?: string } | null;
   try {

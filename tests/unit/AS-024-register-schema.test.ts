@@ -31,3 +31,13 @@ describe("registracija: zod šema", () => {
     expect(validateRegister({ username: 5 })).toMatchObject({ ok: false });
   });
 });
+
+describe("lozinka se mjeri u bajtovima (FU-8)", () => {
+  it("test_AS_027_72_bytes_ok_73_bytes_rejected_with_passwordLong_even_if_fewer_than_72_chars", () => {
+    const base = { username: "pera", email: "p@x.com", venueName: "Kafe" };
+    const ok = "č".repeat(36); // 72 bajta, 36 znakova
+    const tooLong = "č".repeat(37); // 74 bajta, 37 znakova
+    expect(validateRegister({ ...base, password: ok }).ok).toBe(true);
+    expect(validateRegister({ ...base, password: tooLong })).toEqual({ ok: false, error: "passwordLong", field: "password" });
+  });
+});

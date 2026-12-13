@@ -1,4 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
+
+const capture = vi.hoisted(() => vi.fn());
+vi.mock("@sentry/nextjs", () => ({ captureException: capture }));
 import { registerOwner } from "@/lib/auth/register-owner";
 
 type Opts = {
@@ -89,9 +92,21 @@ describe("AS-024 / AS-028 registerOwner (mock admin, bez baze)", () => {
     const { admin } = mkAdmin({ createError: { code: "email_exists", message: "x" } });
     expect(await registerOwner(admin, input)).toEqual({ ok: false, error: "emailTaken", field: "email" });
   });
-  it("test_AS_026_already_registered_message_returns_emailTaken", async () => {
-    const { admin } = mkAdmin({ createError: { message: "User already been registered" } });
+  it("test_AS_026_user_already_exists_code_returns_emailTaken", async () => {
+    const { admin } = mkAdmin({ createError: { code: "user_already_exists", message: "x" } });
     expect(await registerOwner(admin, input)).toEqual({ ok: false, error: "emailTaken", field: "email" });
+  });
+  it("test_AS_026_message_text_alone_is_not_treated_as_duplicate_email_and_goes_to_sentry", async () => {
+    capture.mockClear();
+    const { admin } = mkAdmin({ createError: { message: "relation foo exists; User already been registered" } });
+    expect(await registerOwner(admin, input)).toEqual({ ok: false, error: "generic" });
+    expect(capture).toHaveBeenCalled();
+  });
+  it("test_AS_025_generic_and_rollback_failures_are_reported_to_sentry", async () => {
+    capture.mockClear();
+    const { admin } = mkAdmin({ venueError: true, rollbackThrows: true });
+    expect(await registerOwner(admin, input)).toEqual({ ok: false, error: "generic" });
+    expect(capture.mock.calls.length).toBeGreaterThanOrEqual(2);
   });
   it("test_AS_024_other_create_error_returns_generic", async () => {
     const { admin } = mkAdmin({ createError: { message: "db down" } });

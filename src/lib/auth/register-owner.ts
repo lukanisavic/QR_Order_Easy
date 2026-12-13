@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/nextjs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { validateRegister, type RegisterResult } from "./register-schema";
 
@@ -14,15 +15,19 @@ export async function registerOwner(admin: AdminClient, raw: unknown): Promise<R
   const { username, email, password, venueName } = v.data;
 
   const existing = await admin.from("profiles").select("id").eq("username", username).maybeSingle();
-  if (existing.error) return { ok: false, error: "generic" };
+  if (existing.error) {
+    Sentry.captureException(existing.error);
+    return { ok: false, error: "generic" };
+  }
   if (existing.data) return { ok: false, error: "usernameTaken", field: "username" };
 
   const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
   if (created.error || !created.data.user) {
     const e = created.error;
-    if (e && (e.code === "email_exists" || /already (been )?registered|exists/i.test(e.message))) {
+    if (e && (e.code === "email_exists" || e.code === "user_already_exists")) {
       return { ok: false, error: "emailTaken", field: "email" };
     }
+    Sentry.captureException(e ?? new Error("registerOwner: createUser returned no user"));
     return { ok: false, error: "generic" };
   }
   const userId = created.data.user.id;
@@ -31,13 +36,15 @@ export async function registerOwner(admin: AdminClient, raw: unknown): Promise<R
     try {
       if (venueId) await admin.from("venues").delete().eq("id", venueId);
       await admin.auth.admin.deleteUser(userId);
-    } catch {
-      // najbolji pokušaj čišćenja
+    } catch (e) {
+      // najbolji pokušaj čišćenja; neuspjeh se prijavljuje jer ostavlja siroče
+      Sentry.captureException(e);
     }
   };
 
   const venue = await admin.from("venues").insert({ name: venueName, status: "pending" }).select("id").single();
   if (venue.error || !venue.data) {
+    Sentry.captureException(venue.error ?? new Error("registerOwner: venue insert returned no row"));
     await rollback();
     return { ok: false, error: "generic" };
   }
@@ -49,6 +56,7 @@ export async function registerOwner(admin: AdminClient, raw: unknown): Promise<R
   if (profile.error) {
     await rollback(venueId);
     if (profile.error.code === "23505") return { ok: false, error: "usernameTaken", field: "username" };
+    Sentry.captureException(profile.error);
     return { ok: false, error: "generic" };
   }
   return { ok: true, data: { userId, venueId } };

@@ -56,6 +56,16 @@ describe("F018 promjena sopstvene lozinke", () => {
       expect(chg).toBe(reg);
     }
   });
+  it("test_AS_161_new_password_over_72_bytes_gives_passwordLong_even_with_diacritics_under_72_chars", () => {
+    const pw = "č".repeat(37);
+    expect(validateChangePassword({ currentPassword: "stara-lozinka-x", newPassword: pw, confirmPassword: pw })).toMatchObject({
+      ok: false,
+      error: "passwordLong",
+      field: "newPassword",
+    });
+    const pw72 = "č".repeat(36);
+    expect(validateChangePassword({ currentPassword: "stara-lozinka-x", newPassword: pw72, confirmPassword: pw72 }).ok).toBe(true);
+  });
   it("test_AS_161_429_and_network_errors_on_reauth_are_generic_not_wrong_password", async () => {
     for (const error of [{ status: 429, code: "over_request_rate_limit" }, { status: 0 }, {}, { status: 502 }]) {
       const a = auth({ verify: vi.fn(async () => ({ error })) });

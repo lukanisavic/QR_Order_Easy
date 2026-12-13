@@ -36,6 +36,13 @@ describe.skipIf(!have)("F013 registracija vlasnika (živa baza)", () => {
     return count ?? 0;
   }
 
+  // Dokaz da korisnik nije napravljen bez listUsers: kreiranje sa tim emailom mora uspjeti (pa ga brišemo).
+  async function expectNoUserWithEmail(email: string) {
+    const c = await admin.auth.admin.createUser({ email, password: "Lozinka-123", email_confirm: true });
+    expect(c.error).toBeNull();
+    if (c.data.user) await admin.auth.admin.deleteUser(c.data.user.id);
+  }
+
   it("test_AS_028_registered_account_is_confirmed_can_sign_in_and_venue_is_pending", async () => {
     const input = mk("a");
     const r = await registerOwner(admin, input);
@@ -69,8 +76,7 @@ describe.skipIf(!have)("F013 registracija vlasnika (živa baza)", () => {
     const r2 = await registerOwner(admin, mk("b2", { username: first.username.toUpperCase() }));
     expect(r2).toEqual({ ok: false, error: "usernameTaken", field: "username" });
     expect(await countVenues()).toBe(before);
-    const users = await admin.auth.admin.listUsers({ perPage: 1000 });
-    expect(users.data.users.some((u) => u.email === `test-f13-b2-${sfx}@example.invalid`)).toBe(false);
+    await expectNoUserWithEmail(`test-f13-b2-${sfx}@example.invalid`);
   });
 
   it("test_AS_025_username_of_a_staff_member_is_also_taken", async () => {
@@ -107,7 +113,6 @@ describe.skipIf(!have)("F013 registracija vlasnika (živa baza)", () => {
     const r = await registerOwner(admin, mk("d", { password: "kratko1" }));
     expect(r).toEqual({ ok: false, error: "passwordShort", field: "password" });
     expect(await countVenues()).toBe(before);
-    const users = await admin.auth.admin.listUsers({ perPage: 1000 });
-    expect(users.data.users.some((u) => u.email === `test-f13-d-${sfx}@example.invalid`)).toBe(false);
+    await expectNoUserWithEmail(`test-f13-d-${sfx}@example.invalid`);
   });
 });
