@@ -29,6 +29,7 @@ tests/unit/AS-068-gallery-action.test.ts
 `npx tsc --noEmit` (0)
 `npx eslint src tests` (0)
 `npx playwright test tests/e2e/AS-072.spec.ts tests/e2e/AS-070.spec.ts` (0, 4 passed, desktop + pixel-7)
+CI run 49151973262 on 4b22068 (jobs verify + e2e) success
 
 ## Decisions made
 - No new migration: products.is_hidden already exists (F058 menu schema); owner UPDATE RLS already allows it, staff blocked by products_guard trigger. No RLS change, so ci-rls-mutation.sh untouched.
