@@ -31,6 +31,14 @@ test.describe("F025 superadmin postavlja novu lozinku vlasniku", () => {
       userIds.push(c.data.user!.id);
       await admin.from("profiles").insert({ id: c.data.user!.id, role: "superadmin", username: `test.e25s.${sfx}`.slice(0, 30), venue_id: null, display_name: "sup" });
 
+      // vlasnik A ima sesiju otvorenu PRIJE reseta
+      const pub = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
+      const before = await pub.auth.signInWithPassword({ email: `test-e2e-f25-a-${sfx}@example.invalid`, password: OLD });
+      expect(before.error).toBeNull();
+      const oldAccess = before.data.session!.access_token;
+      const oldRefresh = before.data.session!.refresh_token;
+      expect((await admin.auth.getUser(oldAccess)).error).toBeNull();
+
       await page.goto("/prijava");
       await page.getByLabel("Korisničko ime ili email").fill(email);
       await page.getByLabel("Lozinka").fill("Lozinka-123");
@@ -66,10 +74,24 @@ test.describe("F025 superadmin postavlja novu lozinku vlasniku", () => {
       const other = await login(b.username, OLD);
       await expect(other.p).toHaveURL(/\/panel/, { timeout: 30_000 });
       await other.ctx.close();
-      const oldA = await login(a.username, OLD);
-      await expect(oldA.p.getByRole("alert").first()).toBeVisible({ timeout: 30_000 });
-      await expect(oldA.p).not.toHaveURL(/\/panel/);
-      await oldA.ctx.close();
+      const ctxA = await browser.newContext({ baseURL: info.project.use.baseURL });
+      const pa = await ctxA.newPage();
+      await pa.goto("/prijava");
+      await pa.getByLabel("Korisničko ime ili email").fill(a.username);
+      await pa.getByLabel("Lozinka").fill(OLD);
+      const [resp] = await Promise.all([
+        pa.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/prijava"), { timeout: 30_000 }),
+        pa.getByRole("button", { name: "Prijavi se" }).click(),
+      ]);
+      expect(resp.status()).toBeLessThan(500);
+      await expect(pa.getByRole("alert").filter({ hasText: "Pogrešno korisničko ime/email ili lozinka" }).first()).toBeVisible({ timeout: 30_000 });
+      await expect(pa).not.toHaveURL(/\/panel/);
+      await ctxA.close();
+      // sesija otvorena prije reseta je opozvana: refresh token i access token ne vrijede
+      const refreshed = await pub.auth.refreshSession({ refresh_token: oldRefresh });
+      expect(refreshed.error).not.toBeNull();
+      expect(refreshed.data.session).toBeNull();
+      expect((await admin.auth.getUser(oldAccess)).error).not.toBeNull();
     } finally {
       for (const id of userIds) await admin.from("profiles").delete().eq("id", id);
       for (const id of userIds) await admin.auth.admin.deleteUser(id);

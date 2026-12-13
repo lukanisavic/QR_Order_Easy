@@ -26,6 +26,8 @@ export type ResetOwnerPasswordDeps = {
   /** Id vlasnika (role owner) baš tog lokala, ili null. */
   findOwnerId: (venueId: string) => Promise<{ data: string | null; error: unknown }>;
   setPassword: (userId: string, password: string) => Promise<{ error: unknown }>;
+  /** Odjavljuje vlasnika sa svih uređaja (briše sve sesije). */
+  revokeSessions: (userId: string) => Promise<{ error: unknown }>;
 };
 
 /** Uloga se provjerava prije bilo kakvog čitanja ili izmjene; mijenja se samo lozinka vlasnika tog lokala. */
@@ -44,5 +46,7 @@ export async function resetOwnerPassword(deps: ResetOwnerPasswordDeps, raw: unkn
   if (!owner.data) return { ok: false, error: "noOwner" };
   const upd = await deps.setPassword(owner.data, p.data.newPassword);
   if (upd.error) return { ok: false, error: "generic" };
+  const rev = await deps.revokeSessions(owner.data);
+  if (rev.error) return { ok: false, error: "generic" };
   return { ok: true };
 }

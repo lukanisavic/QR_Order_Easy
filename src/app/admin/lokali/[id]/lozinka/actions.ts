@@ -23,6 +23,10 @@ export async function resetOwnerPasswordAction(input: unknown): Promise<ResetOwn
           const r = await createAdminClient().auth.admin.updateUserById(userId, { password });
           return { error: r.error };
         },
+        revokeSessions: async (userId) => {
+          const r = await createAdminClient().rpc("revoke_user_sessions", { p_user_id: userId });
+          return { error: r.error };
+        },
       },
       input,
     );

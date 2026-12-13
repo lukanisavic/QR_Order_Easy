@@ -6,6 +6,7 @@ const deps = (o: Partial<ResetOwnerPasswordDeps> = {}) => ({
   isSuperadmin: vi.fn(async () => true),
   findOwnerId: vi.fn(async () => ({ data: "owner-1" as string | null, error: null as unknown })),
   setPassword: vi.fn(async () => ({ error: null as unknown })),
+  revokeSessions: vi.fn(async () => ({ error: null as unknown })),
   ...o,
 });
 const input = { venueId: V, newPassword: "NovaLozinka-1", confirmPassword: "NovaLozinka-1" };
@@ -17,12 +18,20 @@ describe("resetOwnerPassword", () => {
     expect(d.findOwnerId).toHaveBeenCalledWith(V);
     expect(d.setPassword).toHaveBeenCalledTimes(1);
     expect(d.setPassword).toHaveBeenCalledWith("owner-1", "NovaLozinka-1");
+    expect(d.revokeSessions).toHaveBeenCalledWith("owner-1");
+  });
+  it("test_AS_040_failure_session_revoke_error_is_generic_and_no_revoke_when_password_fails", async () => {
+    expect(await resetOwnerPassword(deps({ revokeSessions: vi.fn(async () => ({ error: new Error("x") })) }), input)).toEqual({ ok: false, error: "generic" });
+    const d = deps({ setPassword: vi.fn(async () => ({ error: new Error("x") })) });
+    await resetOwnerPassword(d, input);
+    expect(d.revokeSessions).not.toHaveBeenCalled();
   });
   it("test_AS_040_failure_non_superadmin_forbidden_and_nothing_touched", async () => {
     const d = deps({ isSuperadmin: vi.fn(async () => false) });
     expect(await resetOwnerPassword(d, input)).toEqual({ ok: false, error: "forbidden" });
     expect(d.findOwnerId).not.toHaveBeenCalled();
     expect(d.setPassword).not.toHaveBeenCalled();
+    expect(d.revokeSessions).not.toHaveBeenCalled();
   });
   it.each([
     [{ ...input, newPassword: "kratko", confirmPassword: "kratko" }, "passwordShort", "newPassword"],

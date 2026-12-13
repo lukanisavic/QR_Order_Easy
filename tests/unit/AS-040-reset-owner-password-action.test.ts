@@ -4,6 +4,7 @@ const m = vi.hoisted(() => ({
   access: { kind: "superadmin" } as { kind: string },
   update: vi.fn(),
   from: vi.fn(),
+  rpc: vi.fn(),
   revalidate: vi.fn(),
   sentry: vi.fn(),
   adminCreated: vi.fn(),
@@ -17,6 +18,7 @@ vi.mock("@/lib/supabase/admin", () => ({
     m.adminCreated();
     return {
       from: m.from,
+      rpc: m.rpc,
       auth: { admin: { updateUserById: m.update } },
     };
   },
@@ -38,6 +40,7 @@ beforeEach(() => {
   m.access = { kind: "superadmin" };
   m.from.mockReturnValue(chain({ id: "owner-1" }));
   m.update.mockResolvedValue({ error: null });
+  m.rpc.mockResolvedValue({ error: null });
 });
 
 describe("resetOwnerPasswordAction", () => {
@@ -45,6 +48,7 @@ describe("resetOwnerPasswordAction", () => {
     expect(await resetOwnerPasswordAction(input)).toEqual({ ok: true });
     expect(m.from).toHaveBeenCalledWith("profiles");
     expect(m.update).toHaveBeenCalledWith("owner-1", { password: "NovaLozinka-1" });
+    expect(m.rpc).toHaveBeenCalledWith("revoke_user_sessions", { p_user_id: "owner-1" });
     expect(m.revalidate).toHaveBeenCalledWith("/admin/lokali");
   });
   it.each(["owner", "staff", "anonymous"])("test_AS_040_failure_%s_forbidden_admin_client_unused", async (kind) => {
