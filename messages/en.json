@@ -211,5 +211,19 @@
       "noOwner": "The venue has no owner.",
       "generic": "Something went wrong. Please try again."
     }
+  },
+  "PanelNav": {
+    "label": "Panel navigation",
+    "menu": "Menu",
+    "close": "Close",
+    "home": "Home",
+    "orders": "Orders",
+    "tables": "Tables & QR",
+    "categories": "Categories",
+    "products": "Products",
+    "staff": "Staff",
+    "stats": "Statistics",
+    "settings": "Settings",
+    "account": "My account"
   }
 }

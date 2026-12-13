@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { PanelLanguageSwitch } from "@/components/panel/language-switch";
+import { PanelSidebar } from "@/components/panel/sidebar";
 import { requireRole } from "@/lib/auth/venue-access.server";
 
 export async function PanelLayoutContent({ children }: { children: React.ReactNode }) {
@@ -9,7 +10,10 @@ export async function PanelLayoutContent({ children }: { children: React.ReactNo
   return (
     <>
       <PanelLanguageSwitch />
-      {children}
+      <div className="flex flex-1 flex-col md:flex-row">
+        <PanelSidebar />
+        <div className="flex flex-1 flex-col">{children}</div>
+      </div>
     </>
   );
 }

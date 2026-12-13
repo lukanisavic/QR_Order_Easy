@@ -211,5 +211,19 @@
       "noOwner": "Lokal nema vlasnika.",
       "generic": "Došlo je do greške. Pokušajte ponovo."
     }
+  },
+  "PanelNav": {
+    "label": "Navigacija panela",
+    "menu": "Meni",
+    "close": "Zatvori",
+    "home": "Početna",
+    "orders": "Porudžbine",
+    "tables": "Stolovi i QR",
+    "categories": "Kategorije",
+    "products": "Proizvodi",
+    "staff": "Zaposleni",
+    "stats": "Statistika",
+    "settings": "Podešavanja",
+    "account": "Moj nalog"
   }
 }
