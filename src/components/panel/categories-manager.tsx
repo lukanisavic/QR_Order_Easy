@@ -6,13 +6,14 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { categoryNameSchema, type CategoryResult } from "@/lib/menu/categories";
+import { categoryNameSchema, moveId, type CategoryResult } from "@/lib/menu/categories";
 
 export type CategoryRow = { id: string; name: string; productCount: number };
 export type CategoryActions = {
   create: (input: { name: string }) => Promise<CategoryResult>;
   rename: (input: { id: string; name: string }) => Promise<CategoryResult>;
   remove: (input: { id: string }) => Promise<CategoryResult>;
+  reorder: (input: { ids: string[] }) => Promise<CategoryResult>;
 };
 
 type Editing = { mode: "create" } | { mode: "rename"; row: CategoryRow };
@@ -62,6 +63,22 @@ export function CategoriesManager({ categories, actions }: { categories: Categor
     });
   };
 
+  const move = (id: string, direction: "up" | "down") => {
+    const ids = categories.map((c) => c.id);
+    const next = moveId(ids, id, direction);
+    if (next === ids) return;
+    start(async () => {
+      let r: CategoryResult;
+      try {
+        r = await actions.reorder({ ids: next });
+      } catch {
+        r = { ok: false, error: "generic" };
+      }
+      if (r.ok) toast.success(t("reordered"));
+      else toast.error(t(`errors.${r.error}`));
+    });
+  };
+
   const confirmDelete = () => {
     if (!deleting) return;
     const row = deleting;
@@ -97,7 +114,7 @@ export function CategoriesManager({ categories, actions }: { categories: Categor
         </div>
       ) : (
         <ul className="flex flex-col gap-2">
-          {categories.map((c) => (
+          {categories.map((c, idx) => (
             <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3" data-testid="category-row">
               <div>
                 <span className="font-medium" data-testid="category-name">
@@ -106,6 +123,12 @@ export function CategoriesManager({ categories, actions }: { categories: Categor
                 <span className="text-sm text-muted-foreground">{t("productCount", { count: c.productCount })}</span>
               </div>
               <div className="flex gap-2">
+                <Button type="button" variant="outline" size="sm" disabled={pending || idx === 0} aria-label={t("moveUpAria", { name: c.name })} onClick={() => move(c.id, "up")}>
+                  ↑
+                </Button>
+                <Button type="button" variant="outline" size="sm" disabled={pending || idx === categories.length - 1} aria-label={t("moveDownAria", { name: c.name })} onClick={() => move(c.id, "down")}>
+                  ↓
+                </Button>
                 <Button type="button" variant="outline" size="sm" aria-label={t("renameAria", { name: c.name })} onClick={() => openRename(c)}>
                   {t("rename")}
                 </Button>

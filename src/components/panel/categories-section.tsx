@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { CategoriesManager, type CategoryRow } from "@/components/panel/categories-manager";
-import { createCategoryAction, deleteCategoryAction, renameCategoryAction } from "@/app/panel/kategorije/actions";
+import { createCategoryAction, deleteCategoryAction, renameCategoryAction, reorderCategoriesAction } from "@/app/panel/kategorije/actions";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
 import { createClient } from "@/lib/supabase/server";
 
@@ -27,5 +27,5 @@ export async function CategoriesSection() {
     name: c.name,
     productCount: Array.isArray(c.products) ? (c.products[0]?.count ?? 0) : 0,
   }));
-  return <CategoriesManager categories={rows} actions={{ create: createCategoryAction, rename: renameCategoryAction, remove: deleteCategoryAction }} />;
+  return <CategoriesManager categories={rows} actions={{ create: createCategoryAction, rename: renameCategoryAction, remove: deleteCategoryAction, reorder: reorderCategoriesAction }} />;
 }

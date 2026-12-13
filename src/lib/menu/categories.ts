@@ -64,3 +64,41 @@ export async function deleteCategory(deps: CategoryDeps, raw: unknown): Promise<
   if (!r.data || r.data.length === 0) return { ok: false, error: "notFound" };
   return { ok: true };
 }
+
+// ---- Redosljed (F029) ----
+
+export const reorderCategoriesSchema = z.object({ ids: z.array(idSchema).min(1).max(200) });
+
+/** Čista funkcija: pomjera element za jedno mjesto; van granica vraća isti redosljed. */
+export function moveId(ids: string[], id: string, direction: "up" | "down"): string[] {
+  const i = ids.indexOf(id);
+  const j = direction === "up" ? i - 1 : i + 1;
+  if (i < 0 || j < 0 || j >= ids.length) return ids;
+  const next = [...ids];
+  [next[i], next[j]] = [next[j], next[i]];
+  return next;
+}
+
+export type ReorderDeps = {
+  actor: () => Promise<CategoryActor>;
+  listIds: (venueId: string) => Promise<string[] | null>;
+  setPosition: (venueId: string, id: string, position: number) => Promise<{ error: unknown }>;
+};
+
+/** Postavlja position = indeks+1 za kategorije lokala; lista mora tačno odgovarati kategorijama lokala. */
+export async function reorderCategories(deps: ReorderDeps, raw: unknown): Promise<CategoryResult> {
+  const p = reorderCategoriesSchema.safeParse(raw);
+  if (!p.success || new Set(p.data.ids).size !== p.data.ids.length) return { ok: false, error: "invalidInput" };
+  const actor = await deps.actor();
+  if (!actor) return { ok: false, error: "forbidden" };
+  const existing = await deps.listIds(actor.venueId);
+  if (!existing) return { ok: false, error: "generic" };
+  const a = [...existing].sort().join();
+  const b = [...p.data.ids].sort().join();
+  if (a !== b) return { ok: false, error: "notFound" };
+  for (let i = 0; i < p.data.ids.length; i++) {
+    const r = await deps.setPosition(actor.venueId, p.data.ids[i], i + 1);
+    if (r.error) return { ok: false, error: "generic" };
+  }
+  return { ok: true };
+}

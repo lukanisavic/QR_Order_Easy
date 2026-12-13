@@ -12,6 +12,7 @@ const acts = (): CategoryActions => ({
   create: vi.fn().mockResolvedValue({ ok: true }),
   rename: vi.fn().mockResolvedValue({ ok: true }),
   remove: vi.fn().mockResolvedValue({ ok: true }),
+  reorder: vi.fn().mockResolvedValue({ ok: true }),
 });
 const setup = (categories: CategoryRow[], actions: CategoryActions) =>
   render(
@@ -88,5 +89,29 @@ describe("CategoriesManager", () => {
     fireEvent.click(screen.getByRole("button", { name: "Obriši kategoriju Pića" }));
     fireEvent.click(await screen.findByRole("button", { name: "Da, obriši" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Nemate dozvolu za ovu radnju."));
+  });
+});
+
+describe("CategoriesManager reorder", () => {
+  const rows: CategoryRow[] = [
+    { id: "a", name: "Pića", productCount: 0 },
+    { id: "b", name: "Hrana", productCount: 0 },
+  ];
+  it("test_AS_066_move_buttons_call_reorder_with_new_order_and_toast", async () => {
+    const a = acts();
+    setup(rows, a);
+    fireEvent.click(screen.getByRole("button", { name: "Pomjeri kategoriju Pića dolje" }));
+    await waitFor(() => expect(a.reorder).toHaveBeenCalledWith({ ids: ["b", "a"] }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+  });
+  it("test_AS_066_failure_first_up_and_last_down_disabled_and_error_toast", async () => {
+    const a = acts();
+    (a.reorder as ReturnType<typeof vi.fn>).mockResolvedValue({ ok: false, error: "forbidden" });
+    setup(rows, a);
+    expect(screen.getByRole("button", { name: "Pomjeri kategoriju Pića gore" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Pomjeri kategoriju Hrana dolje" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Pomjeri kategoriju Hrana gore" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(toast.success).not.toHaveBeenCalled();
   });
 });

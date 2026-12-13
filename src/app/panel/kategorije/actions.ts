@@ -3,7 +3,7 @@
 import * as Sentry from "@sentry/nextjs";
 import { revalidatePath } from "next/cache";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
-import { createCategory, deleteCategory, renameCategory, type CategoryDeps, type CategoryResult } from "@/lib/menu/categories";
+import { createCategory, deleteCategory, renameCategory, reorderCategories, type CategoryDeps, type CategoryResult, type ReorderDeps } from "@/lib/menu/categories";
 import { createClient } from "@/lib/supabase/server";
 
 async function run(fn: (deps: CategoryDeps) => Promise<CategoryResult>): Promise<CategoryResult> {
@@ -44,4 +44,26 @@ export async function renameCategoryAction(input: unknown): Promise<CategoryResu
 }
 export async function deleteCategoryAction(input: unknown): Promise<CategoryResult> {
   return run((d) => deleteCategory(d, input));
+}
+
+export async function reorderCategoriesAction(input: unknown): Promise<CategoryResult> {
+  try {
+    const supabase = await createClient();
+    const access = await getVenueAccess(supabase);
+    const deps: ReorderDeps = {
+      actor: async () => (access.kind === "allowed" && access.role === "owner" ? { venueId: access.venueId } : null),
+      listIds: async (venueId) => {
+        const r = await supabase.from("categories").select("id").eq("venue_id", venueId);
+        return r.error ? null : (r.data ?? []).map((c) => c.id);
+      },
+      setPosition: async (venueId, id, position) => ({ error: (await supabase.from("categories").update({ position }).eq("id", id).eq("venue_id", venueId)).error }),
+    };
+    const result = await reorderCategories(deps, input);
+    if (result.ok) revalidatePath("/panel/kategorije");
+    else if (result.error === "generic") Sentry.captureMessage("category reorder failed");
+    return result;
+  } catch (e) {
+    Sentry.captureException(e);
+    return { ok: false, error: "generic" };
+  }
 }

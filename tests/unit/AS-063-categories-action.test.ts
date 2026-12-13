@@ -40,7 +40,7 @@ vi.mock("@/lib/supabase/server", () => ({
   },
 }));
 
-import { createCategoryAction, deleteCategoryAction, renameCategoryAction } from "@/app/panel/kategorije/actions";
+import { createCategoryAction, deleteCategoryAction, renameCategoryAction, reorderCategoriesAction } from "@/app/panel/kategorije/actions";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 beforeEach(() => {
@@ -88,5 +88,24 @@ describe("categories server actions", () => {
     m.throwOnCreate = true;
     expect(await createCategoryAction({ name: "A" })).toEqual({ ok: false, error: "generic" });
     expect(m.revalidate).not.toHaveBeenCalled();
+  });
+});
+
+describe("reorder server action", () => {
+  const ID2 = "22222222-2222-4222-8222-222222222222";
+  it("test_AS_066_staff_forbidden_and_no_revalidate", async () => {
+    m.access = { kind: "allowed", role: "staff", venueId: "v1" };
+    expect(await reorderCategoriesAction({ ids: [ID, ID2] })).toEqual({ ok: false, error: "forbidden" });
+    expect(m.calls.filter((c) => c.op === "update")).toHaveLength(0);
+    expect(m.revalidate).not.toHaveBeenCalled();
+  });
+  it("test_AS_066_invalid_input_rejected_before_db", async () => {
+    expect(await reorderCategoriesAction({ ids: ["bad"] })).toEqual({ ok: false, error: "invalidInput" });
+    expect(m.calls).toHaveLength(0);
+  });
+  it("test_AS_066_network_failure_is_generic", async () => {
+    m.throwOnCreate = true;
+    expect(await reorderCategoriesAction({ ids: [ID] })).toEqual({ ok: false, error: "generic" });
+    expect(m.sentry).toHaveBeenCalled();
   });
 });
