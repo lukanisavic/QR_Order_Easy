@@ -35,6 +35,8 @@
     "pendingBody": "We received your request. The panel will be available once an administrator approves it.",
     "rejectedTitle": "Request not approved",
     "rejectedBody": "Your venue request was not approved, so panel access is not possible.",
+    "staffTitle": "Venue is not active yet",
+    "staffBody": "The venue is not active yet. Please contact the owner.",
     "disabledTitle": "Venue is deactivated",
     "disabledBody": "Panel access is currently disabled.",
     "logout": "Log out"

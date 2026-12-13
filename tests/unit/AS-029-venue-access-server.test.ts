@@ -51,6 +51,20 @@ describe.skipIf(!have)("F014 server provjera (živa baza)", () => {
   const clients: Record<string, SupabaseClient> = {};
   const ids: Record<string, string> = {};
 
+  async function mkStaff(tag: string, venueId: string) {
+    const email = `test-f14-${tag}-${sfx}@example.invalid`;
+    const c = await admin.auth.admin.createUser({ email, password: "Lozinka-123", email_confirm: true });
+    if (c.error || !c.data.user) throw new Error(`staff ${tag}`);
+    users.push(c.data.user.id);
+    const p = await admin
+      .from("profiles")
+      .insert({ id: c.data.user.id, role: "staff", username: `test.f14${tag}.${sfx}`.slice(0, 30), venue_id: venueId, display_name: tag });
+    if (p.error) throw new Error(`staff profile ${tag}`);
+    const cl = createClient(url ?? "http://localhost:54321", anonKey ?? "missing", opts);
+    expect((await cl.auth.signInWithPassword({ email, password: "Lozinka-123" })).error).toBeNull();
+    clients[tag] = cl;
+  }
+
   async function mk(tag: string) {
     const email = `test-f14-${tag}-${sfx}@example.invalid`;
     const r = await registerOwner(admin, {
@@ -75,7 +89,12 @@ describe.skipIf(!have)("F014 server provjera (živa baza)", () => {
     await mk("ok");
     await admin.from("venues").update({ status: "rejected" }).eq("id", ids.rej);
     await admin.from("venues").update({ status: "active" }).eq("id", ids.ok);
-  });
+    await mk("dis");
+    await admin.from("venues").update({ status: "disabled" }).eq("id", ids.dis);
+    await mkStaff("stfpend", ids.pend);
+    await mkStaff("stfdis", ids.dis);
+    await mkStaff("stfok", ids.ok);
+  }, 120000);
   afterAll(async () => {
     for (const id of venues) await admin.from("venues").delete().eq("id", id);
     for (const id of users) await admin.auth.admin.deleteUser(id);
@@ -101,5 +120,35 @@ describe.skipIf(!have)("F014 server provjera (živa baza)", () => {
     expect(st[ids.pend]).toBe("pending");
     expect(st[ids.rej]).toBe("rejected");
     expect(st[ids.ok]).toBe("active");
+  });
+  const go = async (tag: string, area: "panel" | "osoblje") => {
+    state.client = clients[tag];
+    try {
+      await requireRole(area);
+      return "OK";
+    } catch (e) {
+      return (e as Error).message;
+    }
+  };
+  it("test_AS_029_pending_owner_and_staff_are_redirected_from_both_areas", async () => {
+    expect(await go("pend", "panel")).toBe("REDIRECT:/na-cekanju");
+    expect(await go("pend", "osoblje")).toBe("REDIRECT:/na-cekanju");
+    expect(await go("stfpend", "osoblje")).toBe("REDIRECT:/na-cekanju");
+    expect(await go("stfpend", "panel")).toBe("REDIRECT:/na-cekanju");
+  });
+  it("test_AS_045_rejected_owner_is_redirected_from_both_areas", async () => {
+    expect(await go("rej", "panel")).toBe("REDIRECT:/na-cekanju");
+    expect(await go("rej", "osoblje")).toBe("REDIRECT:/na-cekanju");
+  });
+  it("test_AS_039_disabled_owner_and_staff_are_redirected_to_iskljucen", async () => {
+    expect(await go("dis", "panel")).toBe("REDIRECT:/iskljucen");
+    expect(await go("dis", "osoblje")).toBe("REDIRECT:/iskljucen");
+    expect(await go("stfdis", "osoblje")).toBe("REDIRECT:/iskljucen");
+    expect(await go("stfdis", "panel")).toBe("REDIRECT:/iskljucen");
+  });
+  it("test_AS_039_active_owner_and_staff_still_reach_their_own_area", async () => {
+    expect(await go("ok", "panel")).toBe("OK");
+    expect(await go("stfok", "osoblje")).toBe("OK");
+    expect(await go("stfok", "panel")).toBe("REDIRECT:/osoblje");
   });
 });

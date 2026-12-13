@@ -35,6 +35,8 @@
     "pendingBody": "Primili smo vaš zahtjev. Panel će biti dostupan nakon što ga administrator odobri.",
     "rejectedTitle": "Zahtjev nije odobren",
     "rejectedBody": "Vaš zahtjev za lokal nije odobren, pa pristup panelu nije moguć.",
+    "staffTitle": "Lokal još nije aktivan",
+    "staffBody": "Lokal još nije aktivan. Obratite se vlasniku.",
     "disabledTitle": "Lokal je deaktiviran",
     "disabledBody": "Pristup panelu je trenutno onemogućen.",
     "logout": "Odjavi se"
