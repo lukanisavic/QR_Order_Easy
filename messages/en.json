@@ -38,5 +38,15 @@
     "disabledTitle": "Venue is deactivated",
     "disabledBody": "Panel access is currently disabled.",
     "logout": "Log out"
+  },
+  "Login": {
+    "title": "Log in",
+    "identifier": "Username or email",
+    "password": "Password",
+    "submit": "Log in",
+    "errors": {
+      "invalidCredentials": "Wrong username/email or password",
+      "generic": "Something went wrong. Please try again."
+    }
   }
 }

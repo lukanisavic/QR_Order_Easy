@@ -1,0 +1,84 @@
+// @vitest-environment node
+// F015: živi test prijave (prefiks test-).
+import nextEnv from "@next/env";
+import { createClient } from "@supabase/supabase-js";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { login } from "@/lib/auth/login";
+import { registerOwner } from "@/lib/auth/register-owner";
+
+nextEnv.loadEnvConfig(process.cwd());
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+const secret = process.env.SUPABASE_SECRET_KEY;
+const have = Boolean(url && anonKey && secret);
+const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+
+describe.skipIf(!have)("F015 prijava (živa baza)", () => {
+  const admin = createClient(url as string, secret as string, opts);
+  const sfx = Date.now().toString(36);
+  const pw = "Lozinka-123";
+  const ownerName = `test.f15o.${sfx}`.slice(0, 30);
+  const ownerEmail = `test-f15-o-${sfx}@example.invalid`;
+  const staffName = `test.f15s.${sfx}`.slice(0, 30);
+  const adminName = `test.f15a.${sfx}`.slice(0, 30);
+  const adminEmail = `test-f15-a-${sfx}@example.invalid`;
+  const userIds: string[] = [];
+  let venueId = "";
+
+  // Svaki poziv koristi svježeg anon klijenta (bez dijeljene sesije).
+  const signInFor = () => {
+    const c = createClient(url as string, anonKey as string, opts);
+    return (cred: { email: string; password: string }) => c.auth.signInWithPassword(cred);
+  };
+
+  beforeAll(async () => {
+    const o = await registerOwner(admin, { username: ownerName, email: ownerEmail, password: pw, venueName: `test-f15 ${sfx}` });
+    if (!o.ok) throw new Error("setup owner");
+    userIds.push(o.data.userId);
+    venueId = o.data.venueId;
+    const su = await admin.auth.admin.createUser({ email: `${staffName}@staff.qr-order-easy.invalid`, password: pw, email_confirm: true });
+    userIds.push(su.data.user!.id);
+    const sp = await admin.from("profiles").insert({ id: su.data.user!.id, role: "staff", username: staffName, venue_id: venueId });
+    if (sp.error) throw new Error("setup staff");
+    const au = await admin.auth.admin.createUser({ email: adminEmail, password: pw, email_confirm: true });
+    userIds.push(au.data.user!.id);
+    const ap = await admin.from("profiles").insert({ id: au.data.user!.id, role: "superadmin", username: adminName });
+    if (ap.error) throw new Error("setup superadmin");
+  });
+
+  afterAll(async () => {
+    await admin.from("venues").delete().eq("id", venueId);
+    for (const id of userIds) await admin.auth.admin.deleteUser(id);
+  });
+
+  it("test_AS_030_staff_logs_in_with_username_and_password", async () => {
+    const r = await login(admin, signInFor(), { identifier: staffName, password: pw });
+    expect(r).toEqual({ ok: true, data: { next: "/panel" } });
+  });
+  it("test_AS_030_owner_logs_in_with_username_case_insensitive", async () => {
+    expect((await login(admin, signInFor(), { identifier: ownerName.toUpperCase(), password: pw })).ok).toBe(true);
+  });
+  it("test_AS_031_owner_and_superadmin_log_in_with_email", async () => {
+    expect((await login(admin, signInFor(), { identifier: ownerEmail, password: pw })).ok).toBe(true);
+    expect((await login(admin, signInFor(), { identifier: adminEmail.toUpperCase(), password: pw })).ok).toBe(true);
+  });
+  it("test_AS_032_unknown_user_and_wrong_password_return_identical_result", async () => {
+    const results = [
+      await login(admin, signInFor(), { identifier: `test.nema.${sfx}`, password: pw }),
+      await login(admin, signInFor(), { identifier: staffName, password: "pogresna-lozinka" }),
+      await login(admin, signInFor(), { identifier: ownerEmail, password: "pogresna-lozinka" }),
+      await login(admin, signInFor(), { identifier: `nema-${sfx}@example.invalid`, password: pw }),
+    ];
+    for (const r of results) expect(r).toEqual({ ok: false, error: "invalidCredentials" });
+  });
+  it("test_AS_030_login_changes_no_data_other_venue_untouched", async () => {
+    const before = await admin.from("venues").select("id", { count: "exact", head: true });
+    const p1 = await admin.from("profiles").select("id", { count: "exact", head: true }).eq("venue_id", venueId);
+    await login(admin, signInFor(), { identifier: staffName, password: pw });
+    await login(admin, signInFor(), { identifier: staffName, password: "x" });
+    const after = await admin.from("venues").select("id", { count: "exact", head: true });
+    const p2 = await admin.from("profiles").select("id", { count: "exact", head: true }).eq("venue_id", venueId);
+    expect(p2.count).toBe(p1.count);
+    expect(Math.abs((after.count ?? 0) - (before.count ?? 0))).toBeLessThanOrEqual(5); // paralelni testovi mogu praviti lokale
+  });
+});

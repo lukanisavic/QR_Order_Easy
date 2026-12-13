@@ -38,5 +38,15 @@
     "disabledTitle": "Lokal je deaktiviran",
     "disabledBody": "Pristup panelu je trenutno onemogućen.",
     "logout": "Odjavi se"
+  },
+  "Login": {
+    "title": "Prijava",
+    "identifier": "Korisničko ime ili email",
+    "password": "Lozinka",
+    "submit": "Prijavi se",
+    "errors": {
+      "invalidCredentials": "Pogrešno korisničko ime/email ili lozinka",
+      "generic": "Došlo je do greške. Pokušajte ponovo."
+    }
   }
 }
