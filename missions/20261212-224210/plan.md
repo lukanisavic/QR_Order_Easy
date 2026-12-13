@@ -43,9 +43,9 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F115 | Popunjavanje rupa u testovima izolacije (FU-3) [CLARIFIED] [COMPLETE] | 45 | F114 | AS-058, AS-059, AS-057, AS-062, AS-081 |
 | F116 | Testovi pravog gate-a (FU-4) [CLARIFIED] [COMPLETE] | 30 | F114 | AS-029, AS-039, AS-045 |
 | F117 | Jednak trošak neuspjele prijave (FU-5) [CLARIFIED] [COMPLETE] | 15 | F113 | AS-032 |
-| F118 | Dokaz da promjena lozinke radi (FU-6) [CLARIFIED] | 30 | F113 | AS-161 |
-| F119 | Robusno pamćenje jezika (FU-7) [CLARIFIED] | 30 | F113 | AS-163, AS-162 |
-| F120 | Ojačavanje registracije (FU-8) [CLARIFIED] | 15 | F113 | AS-024, AS-025, AS-026, AS-027 |
+| F118 | Dokaz da promjena lozinke radi (FU-6) [CLARIFIED] [COMPLETE] | 30 | F113 | AS-161 |
+| F119 | Robusno pamćenje jezika (FU-7) [CLARIFIED] [COMPLETE] | 30 | F113 | AS-163, AS-162 |
+| F120 | Ojačavanje registracije (FU-8) [CLARIFIED] [COMPLETE] | 15 | F113 | AS-024, AS-025, AS-026, AS-027 |
 
 ## M3 — Superadmin panel
 

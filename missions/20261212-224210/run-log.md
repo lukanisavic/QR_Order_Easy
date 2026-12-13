@@ -45,3 +45,7 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 09:01:05Z F115 COMPLETE (a601c57). 8 novih testova izolacije, profiles_update WITH CHECK venue_id (live), setup-cli zakucan na 3.6.0 + github-token. CI 49089907992 zelen (potvrđeno). Napomena: mutacijski test politika odbijen od classifiera — prihvaćeno, M2 scrutiny će procijeniti. Počinje F116.
 - 09:13:14Z F116 COMPLETE (5f944a3), CI zelen. Pravi requireRole testovi, e2e AS-039, tekst za zaposlenog na /na-cekanju. AS-062 povremeno pada pod opterećenjem → retry helper dodat u F117 opseg. Počinje F117.
 - 09:26:25Z F117 COMPLETE (d5df346), CI zelen. Jednak trošak prijave, tooManyAttempts poruka, in-memory throttle 10/15min po identifikatoru (po instanci — na Vercel serverless slabo; prihvaćeno za sada, scrutiny će procijeniti). retryNet helper za seed. Počinje F118.
+- 09:34:03Z F118 COMPLETE (4e1518e), CI 49093121854 verify+e2e zeleni. e2e promjene lozinke, signOut others. Radnik je git commit -a uključio i mission fajlove (bezopasno). Počinje F119.
+- 09:47:30Z F119 handoff COMPLETE ali CI e2e PAO (run 49093953902): AS-162.spec timeout 120s. Radnik nije pokrenuo e2e niti provjerio CI. Tretirano kao PARTIAL → vraćeno istom radniku (SendMessage) da popravi i potvrdi CI.
+- 09:51:44Z F119 COMPLETE nakon popravke (7436957): e2e razbijen po ulozi; CI 49094762264 verify+e2e zeleni (orkestrator potvrdio). Počinje F120.
+- 10:06:24Z F120 COMPLETE (f0e60bc), CI verify+e2e zeleni (potvrđeno). Sve M2 follow-up gotovo → M2 scrutiny 2. prolaz.
