@@ -48,3 +48,6 @@ AUTONOMOUS_DECISION: left venues SELECT policy open for own venue regardless of 
 
 ## Notes for the next worker
 Venues now default to pending; any live test needing owner/staff access must create the venue with status active/trial.
+
+## CI result
+GitHub Actions run 49087255065 on the F114 commit: `verify` job SUCCESS. `e2e` job failed at step "Run supabase/setup-cli@v1" with "Failed to resolve latest Supabase CLI release: rate limit exceeded" (GitHub API rate limit, before any project code ran). Re-run was not possible (token returns 403 on rerun). Suggested hardening: pin `version:` for supabase/setup-cli in .github/workflows/ci.yml (and pass `github-token`) to avoid this flake; or re-trigger the run.
