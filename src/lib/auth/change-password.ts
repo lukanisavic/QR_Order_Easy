@@ -50,6 +50,8 @@ export type PasswordAuth = {
   /** Ponovna autentikacija trenutnom lozinkom. */
   verify: (email: string, password: string) => Promise<{ error: AuthError }>;
   update: (password: string) => Promise<{ error: AuthError }>;
+  /** Poništava sve ostale sesije (signOut scope "others"); trenutna ostaje. */
+  revokeOthers: () => Promise<{ error: AuthError }>;
 };
 
 /** Provjerava sesiju na serveru, potvrđuje trenutnu lozinku ponovnom prijavom pa postavlja novu. */
@@ -60,7 +62,9 @@ export async function changePassword(auth: PasswordAuth, raw: unknown): Promise<
   if (!user || !user.email) return { ok: false, error: "forbidden" };
   const re = await auth.verify(user.email, v.data.currentPassword);
   if (re.error) {
-    if (re.error.status && re.error.status >= 500) return { ok: false, error: "generic" };
+    // Samo stvarno pogrešne vjerodajnice su "wrongCurrent"; 429, 5xx i mrežne greške (status 0/nepoznat) su "generic".
+    const wrong = re.error.code === "invalid_credentials" || re.error.status === 400 || re.error.status === 401;
+    if (!wrong) return { ok: false, error: "generic" };
     return { ok: false, error: "wrongCurrent", field: "currentPassword" };
   }
   const upd = await auth.update(v.data.newPassword);
@@ -69,5 +73,8 @@ export async function changePassword(auth: PasswordAuth, raw: unknown): Promise<
     if (upd.error.code === "weak_password") return { ok: false, error: "passwordShort", field: "newPassword" };
     return { ok: false, error: "generic" };
   }
+  // Lozinka je već promijenjena; ako poništavanje ostalih sesija ne uspije, korisnik to mora znati.
+  const rev = await auth.revokeOthers();
+  if (rev.error) return { ok: false, error: "generic" };
   return { ok: true };
 }

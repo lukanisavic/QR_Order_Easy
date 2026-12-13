@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { changePassword, validateChangePassword, type PasswordAuth } from "@/lib/auth/change-password";
+import { registerSchema } from "@/lib/auth/register-schema";
 import sr from "../../messages/sr.json";
 import en from "../../messages/en.json";
 
@@ -8,6 +9,7 @@ function auth(over: Partial<PasswordAuth> = {}): PasswordAuth & { verify: Return
     getUser: async () => ({ id: "u1", email: "vlasnik@example.test" }),
     verify: vi.fn(async () => ({ error: null })),
     update: vi.fn(async () => ({ error: null })),
+    revokeOthers: vi.fn(async () => ({ error: null })),
     ...over,
   } as never;
 }
@@ -45,6 +47,29 @@ describe("F018 promjena sopstvene lozinke", () => {
   it("test_AS_161_min_length_matches_registration_eight_chars", () => {
     expect(validateChangePassword({ ...ok, newPassword: "1234567", confirmPassword: "1234567" }).ok).toBe(false);
     expect(validateChangePassword({ ...ok, newPassword: "12345678", confirmPassword: "12345678" }).ok).toBe(true);
+  });
+  it("test_AS_161_length_rules_are_the_same_as_registration_schema", () => {
+    for (const len of [7, 8, 72, 73]) {
+      const pw = "a".repeat(len);
+      const reg = registerSchema.shape.password.safeParse(pw).success;
+      const chg = validateChangePassword({ currentPassword: "stara-lozinka-x", newPassword: pw, confirmPassword: pw }).ok;
+      expect(chg).toBe(reg);
+    }
+  });
+  it("test_AS_161_429_and_network_errors_on_reauth_are_generic_not_wrong_password", async () => {
+    for (const error of [{ status: 429, code: "over_request_rate_limit" }, { status: 0 }, {}, { status: 502 }]) {
+      const a = auth({ verify: vi.fn(async () => ({ error })) });
+      expect(await changePassword(a, ok)).toEqual({ ok: false, error: "generic" });
+      expect(a.update).not.toHaveBeenCalled();
+    }
+  });
+  it("test_AS_161_other_sessions_revoked_only_after_successful_update", async () => {
+    const a = auth();
+    await changePassword(a, ok);
+    expect(a.revokeOthers).toHaveBeenCalledTimes(1);
+    const b = auth({ update: vi.fn(async () => ({ error: { status: 500 } })) });
+    await changePassword(b, ok);
+    expect(b.revokeOthers).not.toHaveBeenCalled();
   });
   it("test_AS_161_server_failures_map_to_generic_or_field_errors", async () => {
     expect(await changePassword(auth({ verify: vi.fn(async () => ({ error: { status: 503 } })) }), ok)).toEqual({ ok: false, error: "generic" });

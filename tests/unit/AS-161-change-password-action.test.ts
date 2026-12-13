@@ -6,13 +6,14 @@ const m = vi.hoisted(() => ({
   getUser: vi.fn(),
   signIn: vi.fn(),
   update: vi.fn(),
+  signOut: vi.fn(),
   capture: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@sentry/nextjs", () => ({ captureException: m.capture }));
 vi.mock("@/lib/auth/venue-access.server", () => ({ getVenueAccess: m.access }));
 vi.mock("@/lib/supabase/server", () => ({
-  createClient: async () => ({ auth: { getUser: m.getUser, signInWithPassword: m.signIn, updateUser: m.update } }),
+  createClient: async () => ({ auth: { getUser: m.getUser, signInWithPassword: m.signIn, updateUser: m.update, signOut: m.signOut } }),
 }));
 
 import { changePasswordAction } from "@/app/nalog/actions";
@@ -31,6 +32,7 @@ describe("nalog: server action promjene lozinke", () => {
     m.getUser.mockResolvedValue({ data: { user: { id: "u", email: "a@b.test" } } });
     m.signIn.mockResolvedValue({ error: null });
     m.update.mockResolvedValue({ error: null });
+    m.signOut.mockResolvedValue({ error: null });
   });
   it.each([
     ["owner", { kind: "allowed", role: "owner", venueId: "v" }],
@@ -52,6 +54,20 @@ describe("nalog: server action promjene lozinke", () => {
     expect(await changePasswordAction(null, fd(good))).toEqual({ ok: false, error: "forbidden" });
     expect(m.signIn).not.toHaveBeenCalled();
     expect(m.update).not.toHaveBeenCalled();
+  });
+  it("test_AS_161_other_sessions_are_revoked_after_change_and_never_on_failure", async () => {
+    expect(await changePasswordAction(null, fd(good))).toEqual({ ok: true });
+    expect(m.signOut).toHaveBeenCalledWith({ scope: "others" });
+    expect(m.update.mock.invocationCallOrder[0]).toBeLessThan(m.signOut.mock.invocationCallOrder[0]);
+    m.signOut.mockClear();
+    m.signIn.mockResolvedValue({ error: { status: 400 } });
+    await changePasswordAction(null, fd(good));
+    expect(m.signOut).not.toHaveBeenCalled();
+  });
+  it("test_AS_161_current_password_is_verified_against_session_email_not_form_input", async () => {
+    const f = fd({ ...good, email: "napadac@evil.test" });
+    await changePasswordAction(null, f);
+    expect(m.signIn).toHaveBeenCalledWith({ email: "a@b.test", password: "staraLozinka1" });
   });
   it("test_AS_161_wrong_current_password_returns_field_error_without_update", async () => {
     m.signIn.mockResolvedValue({ error: { status: 400 } });

@@ -21,6 +21,7 @@ export async function changePasswordAction(_prev: ChangePasswordResult | null, f
         getUser: async () => (await supabase.auth.getUser()).data.user,
         verify: (email, password) => supabase.auth.signInWithPassword({ email, password }),
         update: (password) => supabase.auth.updateUser({ password }),
+        revokeOthers: () => supabase.auth.signOut({ scope: "others" }),
       },
       raw,
     );
