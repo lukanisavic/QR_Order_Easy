@@ -55,3 +55,6 @@ src/lib/guest/device.ts, src/components/guest/my-orders.tsx
 - **Manual verification:** Kratak scenario od 3 koraka u handoff-u, izvršen na lokalnom serveru
 - **Side-effect verification:** Test da drugi lokal/uloga nije pogođen i da nijedna druga tabela/stranica nije izmijenjena
 - **Evidence artifact:** Izlaz testova + pokrivenost (+ screenshot za ekrane) u handoff-u
+
+## Napomena orkestratora (M2 scrutiny 3. prolaz, FU-3)
+Trigger `orders_before_insert` (dnevni broj porudžbine) zavisi od toga šta pozivalac vidi. Učiniti numerisanje nezavisnim od vidljivosti (SECURITY DEFINER trigger funkcija sa `search_path = `, ili slanje porudžbine kroz SECURITY DEFINER funkciju). Test: druga porudžbina istog dana u istom lokalu dobija broj 2, i kad je šalje gost.

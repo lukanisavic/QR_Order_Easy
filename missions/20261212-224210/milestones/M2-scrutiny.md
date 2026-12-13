@@ -1,125 +1,116 @@
-# M2 — Scrutiny report (Baza i autentikacija), second pass
+# M2 — Scrutiny report (Baza i autentikacija), third pass
 
-_Validator: scrutiny (adversarial, read-only). Date: 2026-12-13. HEAD: c4b296b (after F120)._
-_The first-pass report is in git history (`git show c4b296b:missions/20261212-224210/milestones/M2-scrutiny.md`)._
-_Features: F008–F019 plus follow-ups F113–F120. Method: 9 parallel reviewers (F113, F114, F115, F116, F117, F118, F119, F120, and one for role routing F015–F017). Each got only the assertion text and the file list, not the handoffs. The key reviewer claims were re-checked by hand against the code: FK masking, profiles_select, the rowCounts helper, and login.ts. The full suite was run locally against the hosted DB._
+_Validator: scrutiny (adversarial, read-only). Date: 2026-12-13. HEAD: 69c137e (after F121–F123)._
+_Earlier reports are in git history: pass 2 is `git show 69c137e:missions/20261212-224210/milestones/M2-scrutiny.md`._
+_Method: independent reviewers for F121 (AS-058), F122 (AS-039/029/045) and F123 (AS-024/025/032). They got only the assertion text and the file list. I re-checked the key reviewer claims by hand (migrations 110000/120000/130000/150000/160000, `ci-rls-mutation.sh`, `AS-029-rls-venue-status.test.ts`, `AS-058-rls-isolation-gaps.test.ts`, throttle code and tests). I ran the full suite locally against the hosted DB._
 
-## Verdict: FAIL — 0 blockers, 2 assertions failed (major), 2 inconclusive (deferred to M5)
+## Verdict: FAIL — 3 assertions FAIL (major, test-insufficiency; behaviour currently met), 0 blockers on behaviour
 
-Locally: lint exit 0, typecheck exit 0, `npm test` exit 0 (43 files, 277/277 tests, 0 skipped; lines 98.11%, branches 95.3%). The CI design is sound:
-- `tests/setup.ts` throws under `CI` + `CI_REAL_DB=1` when keys are missing.
-- `scripts/ci-supabase-env.sh` fails if a key is empty.
-- e2e specs use `test.skip(!SECRET && !CI)`.
-- `supabase start` applies all 7 migrations.
+Locally: lint exit 0, typecheck exit 0, `npm test` exit 0 (43 files, 293/293, lines 97.96%, branches 95.4%). I did not check CI runs myself (private repo; `gh` is not installed; `.env` not read). The run log says F121–F123 CI runs are green.
 
-So CI cannot go green with the DB tests silently skipped. I did not re-check the GitHub Actions runs myself (private repo, and I did not read `.env`). The run log says runs 49094762264 and later are green.
+What is now closed:
+- AS-058 is closed properly. The move tests are stopped by the RLS WITH CHECK alone, and CI proves it by mutation.
+- The disabled-venue `profiles_select` leak is closed.
+- `rowCounts` requires `error === null`.
+- Every non-live write is followed by a full admin snapshot comparison, including `orders.delete` and the staff `orders.update`.
+- Registration rollback reports returned `{error}`.
+- 23505 is mapped to `usernameTaken` only for `profiles_username_key`.
+- Registration is throttled and fails closed.
+- The login throttle is shared in Postgres.
 
-All first-pass blockers and most majors are closed:
-- CI is green against a real DB.
-- `venue_is_live()` is part of the RLS policies.
-- The real `requireRole` gate is tested with real sessions, and the e2e checks pending, rejected and disabled users.
-- An e2e proves the password change (the new password works, the old one fails, other sessions are revoked).
-- Locale cookie attributes are asserted exactly, and the e2e covers all 3 roles.
-- Login always calls `signInWithPassword` exactly once.
-
-Two assertions still fail, for the reasons below.
+What still fails is the same class of problem as pass 2: the non-live matrix test contains a probe that can never succeed for a reason other than RLS. So removing `venue_is_live` from `orders_insert` (a real behaviour change) leaves every test green.
 
 ## Per-assertion results
 
 | AS | Result | Severity | Reason |
 |---|---|---|---|
-| AS-024 | PASS | — | The action reads exactly 4 fields (`registracija/actions.ts:11-16`), so extra POST fields are ignored. The e2e asserts 4 visible inputs (`tests/e2e/AS-024.spec.ts:10`) and runs in CI. |
-| AS-025 | PASS | minor | Trim + lowercase, one citext UNIQUE column across owners and staff. The live test covers an uppercase duplicate and a staff username. The 23505 race path is tested only with a mock, and any 23505 (even a PK conflict) is shown as `usernameTaken` without a Sentry report (`register-owner.ts:58`). |
-| AS-026 | PASS | — | Detection by GoTrue `code` only (`register-owner.ts:27`). The live test runs against real GoTrue with an uppercase duplicate, and a mock confirms message text alone is ignored. |
-| AS-027 | PASS | minor | `min(8)` with boundaries 7/8 and a 72-byte limit tested with multibyte "č". `min(8)` counts UTF-16 units, so 4 emoji pass. No exact 73-byte case. |
-| AS-028 | PASS | — | `email_confirm: true`. The live test checks `email_confirmed_at` and that sign-in works, and it now runs in CI against the local stack, so removing the flag is caught. |
-| AS-029 | PASS | major (fragile) | The real `requireRole("panel"/"osoblje")` with real pending sessions goes to `/na-cekanju` (unit `AS-029-venue-access-server.test.ts:105-110,135-140`), and the e2e visits `/panel`, `/panel/proizvodi` and `/osoblje` (`AS-039.spec.ts:92-98`). RLS denies data. Fragile: see the AS-039 test gaps (non-live writes are covered for only 2 of 6 tables, and errors count as 0 rows). |
-| AS-030 | PASS | — | Username → profiles → `getUserById` email. Unit and live tests (staff login, case-insensitive owner login). |
-| AS-031 | PASS | — | An identifier with `@` is treated as an email. The live test covers owner and superadmin login by email (`AS-030-login-live.test.ts:62-65`). |
-| AS-032 | PASS | minor | Unknown user, wrong password and bad input all return `invalidCredentials`, and the test asserts `signIn` is called exactly once in every case (`AS-030-login-logic.test.ts:51-66`), so an early return would be caught. A timing difference remains: a known username makes 2 admin round trips against 1 for an unknown one, and GoTrue does not run bcrypt for a non-existent email, so the comment "same work (bcrypt)" at `login.ts:39` is wrong. Not counted as an assertion failure, because AS-025/AS-026 deliberately reveal username and email existence on the registration form anyway. |
-| AS-034 | PASS | — | The role comes from DB `profiles`. The e2e checks all 3 landing pages (`AS-034.spec.ts:53,61,67`) in the CI e2e job; the live unit test runs in verify. |
-| AS-035 | PASS | major (fragile) | Logout calls `signOut` and redirects; the e2e checks `/admin` → `/prijava` after logout (superadmin only). Replaying the old cookie is never tested: the live test's `signOut()` clears the client's local session, so switching `requireRole` from `getUser()` to `getClaims()` would not be caught by any real-DB test. |
-| AS-036 | PASS | — | The proxy covers /admin, /panel, /osoblje and /nalog and fails closed on a `getClaims` error. Layouts re-check. The e2e covers anonymous visits to all three panel roots. |
-| AS-037 | PASS | — | The e2e covers owner and staff on `/admin` (redirected to `/panel` and `/osoblje`), and the live unit test agrees. |
-| AS-038 | PASS | minor | The e2e opens each of the 6 sub-pages as staff and asserts a redirect to `/osoblje` (`AS-034.spec.ts:70-73`). Protection lives only in the layout; future server actions must check the role themselves. |
-| AS-039 | FAIL | major | **The behaviour gap exists today:** `profiles_select` (`20261213120000_rls_policies.sql:56-59`) has no `venue_is_live()` in its owner branch, and F114 left it that way on purpose. The owner of a **disabled** venue can still read all staff profiles (usernames, display names) through PostgREST. That is panel data, so "cannot use the panel" is not fully met. **The tests cannot catch regressions:** the non-live test (`AS-029-rls-venue-status.test.ts:100-128`) checks inserts only on categories and tables. Removing `venue_is_live` from `products_insert`, `orders_insert`, `order_items_*`, `service_requests_insert/update`, `tables_update/delete` or `categories_delete` would pass. `rowCounts` (`:79`) counts an error as 0 rows, and the writes use `data ?? []`, which passes on any error. `orders.delete` and the staff `orders.update` are never re-read through admin. The UI gate itself is fine (unit + e2e `/iskljucen`). |
-| AS-045 (partial) | PASS | major (fragile) | The real gate sends a rejected owner to `/na-cekanju`. The e2e checks the "Zahtjev nije odobren" heading (`AS-039.spec.ts:108-113`) and the registration→rejection flow (`AS-029.spec.ts:27-30`). RLS denies data. Same test-coverage fragility as AS-039. |
-| AS-057 | PASS | minor | Positive control with exact list plus an admin re-read (`AS-081-rls-policies.test.ts:100-110`). Owner A inserting order, item or request into B is checked with error + admin count (`AS-058-rls-isolation-gaps.test.ts:137-149`). Some reads still use `data ?? []` without an error check (`AS-057-orders-schema.test.ts:80-86`). |
-| AS-058 | FAIL | major | **The "move own row into B" tests check the foreign keys, not the policy.** The composite FKs `(category_id, venue_id)` and `(table_id, venue_id)` are ON UPDATE NO ACTION:<br>- `gaps:116` moves `a.cat`, which `a.prod` still references.<br>- `gaps:118` moves `a.tbl`, which `a.ord` and a service request reference.<br>- `AS-081:124` moves `prodA` without changing `category_id`.<br>All three fail on the FK whatever the policy says. Changing the WITH CHECK clause of `categories_update`, `tables_update` or `products_update` to `true` would leave every test green. A real attack the FK allows is still untested: owner A runs `update({venue_id: B, category_id: <B's category>})` on their own product (no trigger covers owners; only WITH CHECK blocks it). This was finding FU-3 in the first pass and is still open. |
-| AS-059 | PASS | minor | Positive controls (`gaps:154-157`, `AS-081:137-142`). Staff A cannot read B's order_items, service_requests, tables or orders. |
-| AS-060 | INCONCLUSIVE | — | No guest access path exists yet. Deferred to M5 (F047), per the orchestrator's decision. |
-| AS-061 | INCONCLUSIVE | — | Same as AS-060. Deferred to M5 (F050). |
-| AS-062 | PASS | minor | Anon profiles read and anon orders insert assert `42501` (`gaps:210,212`); live check that anon has no grants. Venues and other anon reads still accept empty data (`AS-062-schema.test.ts:229-230`). |
-| AS-081 | PASS | — | Staff changes to price, name and category, and staff product delete, are re-read through admin (`AS-081:169-183`). Description, is_hidden, position and price are re-read (`gaps:194-202`), with a positive control (`is_unavailable`, `:204`). |
-| AS-161 | PASS | minor | Re-auth uses the session email (a unit test injects a form `email` and checks it is ignored). The e2e (`AS-161.spec.ts:61-66`) proves the new password works and the old one fails, and that the older session loses `/panel`; it runs in CI. A no-op `updateUser` would be caught by the e2e. Minor: if `revokeOthers` fails after a successful change, the user sees a `generic` error (`change-password.ts:84-85`) and is not told the password did change; this case has no test. |
-| AS-162 | PASS | — | The locale comes only from the cookie and Accept-Language is never read. Invalid cookie values fall back to `sr` (tested). The e2e checks Serbian for all 3 roles and runs in CI. |
-| AS-163 | PASS | — | `setLocale` validates input, and the cookie is asserted exactly (`path:"/"`, `maxAge:31536000`, `sameSite:"lax"`; `AS-162-panel-language.test.tsx:60`). The e2e covers all 3 roles through switch, reload, `/nalog`, logout and login in English. |
+| AS-024 | PASS | — | The form has exactly 4 fields (`registracija/register-form.tsx:12-15`), the action reads 4 (`registracija/actions.ts:14-19`), and the e2e asserts 4 inputs. Rollback `{error}` and the throttle are both tested (mocks return `{error}`; fail-closed outage test). |
+| AS-025 | PASS | minor | Pre-check, then 23505 is mapped only when the message contains `profiles_username_key` (matches the auto-name of the inline `unique` at `20261213090000:21`). A `profiles_pkey` 23505 becomes generic + Sentry and is tested. The constraint-name match is tested only with a hand-written message string. |
+| AS-026 | PASS | — | Unchanged since pass 2 (GoTrue `code` only; live test). |
+| AS-027 | PASS | minor | Unchanged since pass 2. |
+| AS-028 | PASS | — | Unchanged since pass 2. |
+| AS-029 | FAIL | major | The behaviour is met (RLS + `requireRole` → `/na-cekanju`; unit + e2e). The test is insufficient: the shared non-live matrix (`AS-029-rls-venue-status.test.ts:154`) checks `orders.insert` with `insertDenied` = "any error". With the policy intact, the insert fails with **23505**, not 42501. The trigger `orders_before_insert` (`20261213110000:53-61`, not SECURITY DEFINER) computes `max(daily_number)` under RLS, sees no rows, assigns 1, and collides with the admin-seeded order. So removing `venue_is_live` from `orders_insert` still yields an error and the test stays green. In production, a non-live owner on a day with no orders would then insert successfully. Same root cause as AS-039. |
+| AS-030 | PASS | — | Unchanged; the throttle is applied before lookup, keyed identically for existing and unknown users. |
+| AS-031 | PASS | — | Unchanged. |
+| AS-032 | PASS | minor | The same `invalidCredentials` for unknown user and wrong password. The throttle decision comes before user lookup, so `tooManyAttempts` reveals nothing about existence. Every `invalidCredentials` is recorded. The misleading bcrypt comment is fixed (`login.ts:40`). The timing difference (2 extra admin calls for a known username) remains and is now documented. Throttle weaknesses are listed under "Other findings" (not an assertion failure). |
+| AS-034 | PASS | — | Unchanged. |
+| AS-035 | PASS | major (fragile) | Unchanged from pass 2; cookie replay is still untested (scheduled in F124/M9). |
+| AS-036 | PASS | — | Unchanged. |
+| AS-037 | PASS | — | Unchanged. |
+| AS-038 | PASS | minor | Unchanged (layout-only gate). |
+| AS-039 | FAIL | major | **Behaviour met:**<br>- `profiles_select` now ANDs `venue_is_live()` into the owner branch (`20261213150000:4-7`). The test asserts the disabled owner sees only their own profile row.<br>- The app gate goes to `/iskljucen` (unit + e2e).<br>**Tests insufficient:**<br>(1) The `orders.insert` probe is masked by the 23505 daily_number collision (see AS-029). `orders_insert` is the one policy where removing `venue_is_live` changes real behaviour, yet no test fails.<br>(2) Two probes are always rejected by triggers whatever the policy says: owner `orders.update({note})` by `orders_guard` (`20261213120000:159-171`), and staff `products.update({name})` by `products_guard` (`:113-126`). Policy coverage is rescued by other probes (staff status update; owner name update), but the probes as written test nothing.<br>(3) `denied()`/`insertDenied()` accept any error (`:92-93`).<br>(4) The CI mutation script mutates only `profiles_select` (`ci-rls-mutation.sh:75`) and runs only the disabled case.<br>(5) There is no positive control for the write matrix on an active venue: only one write (`categories.update`) is shown to succeed (`:120`). |
+| AS-045 (partial) | FAIL | major | Same test and same masking as AS-039/AS-029, for the `rejected` status. The gate behaviour is met (`/na-cekanju`, e2e). |
+| AS-057 | PASS | minor | Unchanged; some `data ?? []` reads remain (F124). |
+| AS-058 | PASS | — | Closed:<br>- The move tests (`AS-058-rls-isolation-gaps.test.ts:124-147`) use rows with no dependents, so the FK cannot stop them.<br>- The product move uses B's own category, which satisfies the composite FK.<br>- They send no RETURNING, so the SELECT policy cannot mask the result, and they assert `42501`.<br>- Each re-reads through admin and has a positive control.<br>- `ci-rls-mutation.sh` loosens `<table>_select`, expects a pass, sets WITH CHECK `(true)`, expects a fail, then restores and expects a pass. It runs for `categories_update`, `tables_update` and `products_update` (×2 tests).<br>- The script refuses a non-local DB_URL, its restore SQL matches migrations 130000/150000 exactly, the step is in the `verify` job, and it exits non-zero on any miss.<br>Minor: `run()` treats any test failure (e.g. a `beforeAll` network error) as a "kill". |
+| AS-059 | PASS | minor | Unchanged. |
+| AS-060 | INCONCLUSIVE | — | No guest path yet; deferred to M5 (F047) by orchestrator decision. |
+| AS-061 | INCONCLUSIVE | — | Deferred to M5 (F050). |
+| AS-062 | PASS | minor | Unchanged. |
+| AS-081 | PASS | — | Unchanged. |
+| AS-161 | PASS | minor | Unchanged (revokeOthers-failure message is in F124). |
+| AS-162 | PASS | — | Unchanged. |
+| AS-163 | PASS | — | Unchanged. |
 
-**Count:** FAIL 2 (AS-039, AS-058; both major, no blocker), INCONCLUSIVE 2 (AS-060/061, deferred by decision), PASS 22. Of the passes, 3 are major (fragile): AS-029, AS-035 and AS-045.
+**Count:** FAIL 3 (AS-029, AS-039, AS-045; all major, all the same single test defect), INCONCLUSIVE 2 (deferred by decision), PASS 21 (AS-035 still fragile, already scheduled in F124).
+
+Note on the F122 reviewer's claim that "15 of 26 policies are unprotected". I checked it and narrowed it. For the update/delete policies on categories, products, tables, orders and service_requests, and for the 4 `order_items` policies, removing `venue_is_live` from that **single** policy does **not** change behaviour: the table's SELECT policy (or `orders_select` inside the `exists()` subquery) always applies and still contains `venue_is_live`. A test cannot be expected to catch a change that has no behavioural effect. If both policies were weakened together, the admin snapshot comparison would catch it. I did not count these as failures. `orders_insert` is different: there the masking comes from test data (a same-day order), not from another policy, so the defect is real.
 
 ## Other findings (not tied to a failed assertion)
 
-- **major — registration rollback ignores returned errors.** `register-owner.ts:35-43` only catches thrown exceptions, but supabase-js reports a failed `venues.delete()` or `auth.admin.deleteUser()` as a returned `{ error }`, which is never checked. A failed cleanup can leave orphan auth users or pending venues with no Sentry event. The mock test simulates only a throw, so it mirrors the implementation's assumption.
-- **major — no limit on registration abuse.** Admin `createUser` bypasses GoTrue sign-up limits and CAPTCHA, and `supabase/config.toml:9` sets `sign_in_sign_ups = 100000`. A script can flood the superadmin approval queue with confirmed accounts.
-- **major — the login throttle is weak.** It lives in memory, per serverless instance (`login-throttle.ts:7`), and by the file's own comment it is the only brute-force defence. Sending about 5000 junk identifiers evicts a victim's counter (`MAX_KEYS`, oldest-first), and username and email for the same account are separate keys. Anyone can lock out a known username for 15 minutes (there is no per-IP part).
-- **minor — `getVenueAccess` ignores DB errors** (`venue-access.server.ts:12-21`). A temporary DB failure sends a logged-in user to `/prijava` with no message and no Sentry event. It fails closed but invisibly.
-- **minor — the layout gate is the only app-level check.** It does not re-run on client-side navigation between sibling pages, and it does not protect future server actions or route handlers. No unit test imports `panel/layout.tsx` or `osoblje/layout.tsx`, so a removed `requireRole` is caught only by the e2e.
-- **minor — the `profiles_update` migration (20261213140000) is never tested on its own.** `profiles_guard` rejects first, so deleting the migration leaves every test green.
-- **minor — test hygiene.**
-  - Some e2e and live setups ignore insert errors (`AS-162.spec.ts:19-24`, `AS-039.spec.ts:70-72`, `AS-081 seedRaw .data!`).
-  - Cleanup loops ignore errors.
-  - `AS-081:183` depends on test order.
-  - `AS-057:146-151` (`daily_number`) can flake around Europe/Podgorica midnight.
-  - CI runs only `desktop-chromium` (pixel-7 never runs), and Playwright `retries: 1` in CI can hide flakes.
-- **minor — locally, live tests load `.env` and write to the hosted project** (data-pollution risk). CI uses the local stack.
-- **nit:** `Pending.disabledTitle/disabledBody` keys are unused; `test_AS_029_disabled_owner_is_sent_to_deactivated_screen` actually tests AS-039; `AS-162-panel-language.test.tsx:61` compares a constant with itself.
+- **major — check-then-record race in both throttles.** `prijava/actions.ts:31` checks the limit and line 37 records the attempt only after `signInWithPassword` returns; `registracija/actions.ts:26-27` makes two separate calls. N parallel requests all pass the check, so the pair/IP/key limits can be bypassed by bursting. Fix: one atomic SQL function that inserts first and returns whether the caller is over the limit.
+- **major — a known username can still be locked out for everyone.** `maxKey: 100` per identifier (`login-throttle.ts:11`) applies across all IPs. It is checked before `signIn`, so the correct password does not help, and `auth_throttle_clear` removes only the pair rows. The cost is about 10 IPs × 10 attempts per 15 minutes. Full IPv6 addresses are the key (`client-ip.ts`), so one /64 host can do it alone (it can also bypass the pair and IP limits). This is cheaper than the orchestrator's goal ("ne može se lako zaključati").
+- **minor — throttle SQL semantics are only partly tested live.** `AS-032-login-throttle.test.ts` exercises only the pair counter, case and whitespace, clear, and anon access. These changes would pass:
+  - removing or breaking the per-IP or per-key counter;
+  - a wrong window or expiry;
+  - cleanup that never runs or deletes fresh rows;
+  - `clear` deleting key-wide or IP-wide rows;
+  - granting execute back to `authenticated`, or `clear` to anon (only anon `record`/`blocked` are checked, and any error counts).
+
+  `AS-030-login-action.test.ts` re-implements the counting in JS inside the RPC mock. `test_AS_024_registration_throttled_per_ip_and_per_email` tests only the pair counter, despite its name.
+- **minor — the registration throttle records every attempt, validation failures included.** 5 typos per hour lock out a legitimate IP+email. A victim's email can be blocked from registering with 10 attempts (`maxKey 10`). E2E/CI registrations from one IP share `maxIp: 20/h` (flake risk on repeated local runs against the hosted DB; CI uses a fresh stack, so it is unaffected).
+- **minor — IP trust assumes Vercel overwrites `x-forwarded-for`.** That is true on Vercel, but every per-IP limit becomes worthless behind another proxy or host. Prefer `x-vercel-forwarded-for` and document the assumption.
+- **minor — username and email are separate throttle keys** for the same account (double budget).
+- **minor — cleanup `delete ... where created_at < now() - 1 day` has no index on `created_at` alone.**
+- **minor (latent bug, relevant to M5) — `orders_before_insert` computes `max(daily_number)` under the caller's RLS** (not SECURITY DEFINER). Any inserter that cannot see all of the venue's orders for the day (a guest via a non-definer path, or a future role) gets a colliding `daily_number` and a 23505. The guest-order RPC in M5 must be SECURITY DEFINER, or the trigger must be.
+- Pass-2 minors still open and scheduled in F124: `getVenueAccess` silent DB errors, layout-only gate tests, `data ?? []` reads, e2e seed error checks.
 
 ## Recommended follow-up features
 
-**FU-1 (major, AS-058) — Policy-only tests for cross-venue moves.** Rewrite the "move into venue B" tests so that only the RLS WITH CHECK clause can stop them:
-- move a category that has no products;
-- move a table that has no orders or service requests;
-- move owner A's own product with `update({ venue_id: B, category_id: <B's category id> })`, which satisfies the composite FK.
+**FU-1 (major; AS-039, AS-029, AS-045) — Make the non-live write matrix probe only RLS.** In `tests/unit/AS-029-rls-venue-status.test.ts`:
+- Make the owner `orders.insert` probe unable to fail on anything but RLS. Either seed the admin order on a different `order_day` (e.g. `created_at` yesterday), or assert `error.code === '42501'`.
+- Change `denied()`/`insertDenied()` to require either `error.code === '42501'` or `error === null` with 0 rows, and reject any other error code.
+- Replace the trigger-blocked probes: owner `orders.update({status})` instead of `{note}`, staff `products.update({is_unavailable})` instead of `{name}`.
+- Add a positive control that runs every write probe of the matrix on an active venue and shows each one succeeds (this proves the probes can detect a regression).
+- Extend `scripts/ci-rls-mutation.sh` with a mutation of every INSERT policy that contains `venue_is_live` (categories, products, tables, orders, order_items, service_requests) and of `venues_update`. For each, remove `venue_is_live`, expect the pending, rejected and disabled tests to fail, then restore (with restore SQL matching migration 130000 exactly).
+- Make `run()` count a "kill" only when the target test itself fails with an assertion error, not on a hook or network error.
 
-Each case must assert an RLS error and re-read `venue_id` through the admin client. Acceptance: temporarily setting the WITH CHECK clause of `categories_update`, `tables_update` or `products_update` to `(true)` on a local stack makes the matching test fail. Record the mutation run in the handoff.
+Acceptance: the handoff lists each mutation and the test that failed. The CI `verify` job is green.
 
-**FU-2 (major, AS-039; hardens AS-029 and AS-045) — Close the disabled-venue leak and test the full non-live matrix.** Add a migration that ANDs `private.venue_is_live()` into the owner branch of `profiles_select`. Keep the `id = auth.uid()` branch so users can still read their own row. Optionally also require it in `profiles_update` for non-superadmins. Extend `AS-029-rls-venue-status.test.ts` so that, for pending, rejected and disabled venues, it tests every owner and staff operation the policies allow while live:
-- insert into products, orders, order_items and service_requests;
-- update and delete on categories, tables, products, order_items and service_requests;
-- owner reading staff profiles.
+**FU-2 (major; hardening, can be scheduled before launch, e.g. M9 next to F124) — Atomic, lockout-resistant auth throttle.**
+- Replace `auth_throttle_blocked` + `auth_throttle_record` with one SECURITY DEFINER function that inserts the attempt and returns the blocked state atomically (serialise with an advisory lock on scope+key). Call it before `signInWithPassword` and before `registerOwner`, and clear on success.
+- Bucket IPv6 addresses by /64 in `clientIp`. Prefer `x-vercel-forwarded-for`.
+- Change the per-identifier rule so that it cannot deny a request from an IP that has no failures for that identifier. For example, the key-wide counter adds delay or a CAPTCHA instead of a hard block, or it is skipped for IPs with recent successful logins for the account.
+- Record registration attempts only after input validation passes.
+- Add live tests for: the per-IP limit, the per-key limit, window expiry (short window), `clear` removing only pair rows, and `authenticated` being unable to execute any of the three functions (assert `42501`/`PGRST202`, not any error).
+- Add a concurrency test: 20 parallel failed attempts from one IP+key result in at most `maxPair` signIn calls.
 
-`rowCounts` must require `error === null` and fail otherwise. Writes must assert an error, or `error === null` with 0 rows, and every write must be re-read through admin (including `orders.delete` and the staff `orders.update`). Acceptance: removing `venue_is_live` from any single policy makes at least one test fail.
-
-**FU-3 (major, not blocking M2 — can be scheduled before launch/M9) — Registration and login abuse hardening.** In `register-owner.ts`, check the returned `{ error }` of every rollback call and report failures to Sentry, with unit tests where the mock returns `{error}` instead of throwing. Map a 23505 to `usernameTaken` only when the constraint is the username unique index; anything else goes to `generic` plus Sentry. Add a registration throttle (per IP and per email). Move the login throttle to a shared store (Postgres table or Upstash) keyed per identifier and per IP, so it holds across serverless instances and cannot be flushed by key eviction. Remove or correct the misleading "same work (bcrypt)" comment in `login.ts`.
-
-**FU-4 (minor) — Test strictness and observability.**
-- Replace `data ?? []` negative read checks with `error === null && data.length === 0` (or an explicit `42501`) in the AS-057, AS-058, AS-060, AS-062 and AS-081 live suites.
-- Add a cookie-replay test for AS-035: capture the access token, sign out on the server, call the guard with a client using the old token, and assert a redirect to `/prijava`.
-- Add unit tests that import `panel/layout.tsx` and `osoblje/layout.tsx` and assert `requireRole` is called with the right area.
-- Have `getVenueAccess` report query errors to Sentry.
-- After a successful password change where revoking other sessions fails, show a specific message ("password changed, other sessions could not be signed out"), and add a test for it.
-- Check seed and insert errors in the e2e specs, and put cleanup in `finally` with errors logged.
+**FU-3 (minor; fold into M5 F047 spec) — The daily_number trigger must not depend on caller RLS.** Make `public.orders_before_insert` SECURITY DEFINER (with `search_path = ''`), or document that all order inserts go through a SECURITY DEFINER RPC. Add a test where a guest or other limited-visibility inserter creates a second order on the same day and gets `daily_number = 2`.
 
 ---
 
-## Appendix A — local `npm run lint` (HEAD c4b296b)
+## Appendix A/B — local `npm run lint` and `npm run typecheck` (HEAD 69c137e)
 
 ```
 
 > qr-order-easy@0.1.0 lint
 > eslint .
 
-EXIT 0
-```
-
-## Appendix B — local `npm run typecheck`
-
-```
+LINT_EXIT 0
 
 > qr-order-easy@0.1.0 typecheck
 > tsc --noEmit
 
-EXIT 0
+TC_EXIT 0
 ```
 
 ## Appendix C — local `npm test` (vitest --coverage, live DB from .env.local)
@@ -135,20 +126,20 @@ EXIT 0
 
 
  Test Files  43 passed (43)
-      Tests  277 passed (277)
-   Start at  11:07:30
-   Duration  270.40s (tests 59%, environment 23%, setup 10%, import 7%, worker 1%, transform 1%)
+      Tests  293 passed (293)
+   Start at  12:12:38
+   Duration  189.05s (tests 68%, environment 19%, setup 7%, import 4%, worker 1%)
 
-    Isolate  43 workers spawned · ~1.72s startup each (spawn + environment, per file)
-             at least ~72.42s faster with isolate: false — reuses workers across files instead of one per file
+    Isolate  43 workers spawned · ~979ms startup each (spawn + environment, per file)
+             at least ~41.11s faster with isolate: false — reuses workers across files instead of one per file
 
-[34m % [39m[2mCoverage report from [22m[33mv8[39m
+ % Coverage report from v8
 -------------------|---------|----------|---------|---------|-------------------
 File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
 -------------------|---------|----------|---------|---------|-------------------
-All files          |   97.54 |     95.3 |   95.65 |   98.11 |                   
- ...(auth)/prijava |   96.96 |       90 |      80 |     100 |                   
-  actions.ts       |      95 |    85.71 |      50 |     100 | 13                
+All files          |   97.64 |     95.4 |   95.83 |   97.96 |                   
+ ...(auth)/prijava |   97.61 |       90 |   88.88 |     100 |                   
+  actions.ts       |   96.55 |    85.71 |   83.33 |     100 | 25                
   page.tsx         |     100 |     87.5 |     100 |     100 | 16                
  src/app/iskljucen |      75 |      100 |      50 |   71.42 |                   
   page.tsx         |      75 |      100 |      50 |   71.42 | 10-11             
@@ -158,11 +149,10 @@ All files          |   97.54 |     95.3 |   95.65 |   98.11 |
   ...-switcher.tsx |   92.85 |       75 |     100 |    92.3 | 31                
  src/config        |     100 |       75 |     100 |     100 |                   
   site.ts          |     100 |       75 |     100 |     100 | 29-31             
- src/lib/auth      |   98.58 |    95.09 |     100 |     100 |                   
+ src/lib/auth      |   98.62 |    95.23 |     100 |   99.44 |                   
   ...e-password.ts |   97.43 |     90.9 |     100 |     100 | 48-49,85          
-  ...n-throttle.ts |   94.44 |       90 |     100 |     100 | 24                
   login.ts         |   97.36 |    97.14 |     100 |     100 | 33                
-  ...ster-owner.ts |     100 |     93.1 |     100 |     100 | 30,47             
+  ...ster-owner.ts |   97.82 |     92.3 |     100 |   97.56 | 47                
   ...ess.server.ts |     100 |    91.66 |     100 |     100 | 21                
  src/lib/supabase  |   95.08 |    95.23 |    90.9 |   94.44 |                   
   ...base.types.ts |       0 |      100 |     100 |       0 | 563               
@@ -172,10 +162,10 @@ All files          |   97.54 |     95.3 |   95.65 |   98.11 |
 -------------------|---------|----------|---------|---------|-------------------
 
 =============================== Coverage summary ===============================
-Statements   : 97.54% ( 477/489 )
-Branches     : 95.3% ( 325/341 )
-Functions    : 95.65% ( 110/115 )
-Lines        : 98.11% ( 416/424 )
+Statements   : 97.64% ( 497/509 )
+Branches     : 95.4% ( 332/348 )
+Functions    : 95.83% ( 115/120 )
+Lines        : 97.96% ( 433/442 )
 ================================================================================
-EXIT 0
+TEST_EXIT 0
 ```

@@ -22,7 +22,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F110 | Pravi testovi za Sentry i objavu na Vercel (FU-4 + FU-5) [CLARIFIED] [COMPLETE] | 45 | F007 | AS-167, AS-168 |
 | F111 | Čišćenje .gitignore i praznog e2e testa (FU-7) [CLARIFIED] [COMPLETE] | 15 | F003 | AS-165 |
 
-## M2 — Baza i autentikacija  — scrutiny FAIL (1. prolaz) → F113–F120; FAIL (2. prolaz) → replan paket F121–F123 (+F124 u M9)
+## M2 — Baza i autentikacija  — scrutiny FAIL (1. prolaz) → F113–F120; FAIL (2. prolaz) → replan paket F121–F123 (+F124 u M9); FAIL (3. prolaz) → F125 (+F126 u M9)
 
 | ID | Dio | Min | Zavisi od | Tvrdnje |
 |---|---|---|---|---|
@@ -49,6 +49,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F121 | Testovi premještanja reda koje zaustavlja samo RLS (M2 scr. 2 FU-1) [CLARIFIED] [COMPLETE] | 30 | F120 | AS-058 |
 | F122 | venue_is_live u profiles_select + potpuni testovi neaktivnog lokala (FU-2) [CLARIFIED] [COMPLETE] | 45 | F121 | AS-039, AS-029, AS-045 |
 | F123 | Rollback greške, ograničenje registracije, dijeljeni throttle (FU-3) [CLARIFIED] [COMPLETE] | 45 | F122 | AS-024, AS-025, AS-032 |
+| F125 | Strogi testovi upisa za neaktivan lokal (M2 scr. 3 FU-1) [CLARIFIED] [COMPLETE] | 45 | F123 | AS-029, AS-039, AS-045 |
 
 ## M3 — Superadmin panel
 
@@ -171,6 +172,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F090 | Dopuna testova do 90% pokrivenosti [CLARIFIED] | 45 | F087 | AS-165 |
 | F112 | Učvršćivanje Sentry/objave i čišćenje testova (M1 FU-A..FU-E) [CLARIFIED] | 45 | F110 | AS-167, AS-168, AS-036 |
 | F124 | Sitna ojačanja M2 (M2 scr. 2 FU-4) [CLARIFIED] | 30 | F112 | AS-035, AS-161, AS-057 |
+| F126 | Atomski i pravedan throttle (M2 scr. 3 FU-2) [CLARIFIED] | 45 | F124 | AS-032, AS-024 |
 | F091 | Završna provjera objave [CLARIFIED] | 15 | F090, F007, F006 | AS-168, AS-169, AS-167 |
 
 ## Pokrivenost
