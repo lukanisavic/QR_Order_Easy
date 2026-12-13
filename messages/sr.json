@@ -42,7 +42,8 @@
   "Disabled": {
     "title": "Lokal je isključen — kontaktirajte nas",
     "body": "Pristup panelu je isključen. Podaci vašeg lokala su sačuvani. Kontaktirajte nas da ponovo uključimo lokal.",
-    "contact": "Kontakt",
+    "contact": "Email",
+    "phone": "Telefon",
     "logout": "Odjavi se"
   },
   "Login": {
@@ -59,6 +60,27 @@
     "admin": "Superadmin panel",
     "panel": "Panel lokala",
     "osoblje": "Panel osoblja",
-    "logout": "Odjavi se"
+    "logout": "Odjavi se",
+    "changePassword": "Promijeni lozinku"
+  },
+  "Account": {
+    "title": "Moj nalog",
+    "subtitle": "Promjena lozinke",
+    "current": "Trenutna lozinka",
+    "next": "Nova lozinka",
+    "confirm": "Potvrda nove lozinke",
+    "submit": "Promijeni lozinku",
+    "back": "Nazad",
+    "success": "Lozinka je promijenjena.",
+    "errors": {
+      "currentRequired": "Unesite trenutnu lozinku.",
+      "passwordShort": "Nova lozinka mora imati najmanje 8 znakova.",
+      "passwordLong": "Lozinka je predugačka.",
+      "mismatch": "Lozinke se ne poklapaju.",
+      "sameAsCurrent": "Nova lozinka mora biti drugačija od trenutne.",
+      "wrongCurrent": "Trenutna lozinka nije ispravna.",
+      "forbidden": "Morate biti prijavljeni da biste promijenili lozinku.",
+      "generic": "Došlo je do greške. Pokušajte ponovo."
+    }
   }
 }

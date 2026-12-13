@@ -42,7 +42,8 @@
   "Disabled": {
     "title": "Venue is switched off — contact us",
     "body": "Panel access is switched off. Your venue data is kept intact. Contact us to switch the venue back on.",
-    "contact": "Contact",
+    "contact": "Email",
+    "phone": "Phone",
     "logout": "Log out"
   },
   "Login": {
@@ -59,6 +60,27 @@
     "admin": "Superadmin panel",
     "panel": "Venue panel",
     "osoblje": "Staff panel",
-    "logout": "Log out"
+    "logout": "Log out",
+    "changePassword": "Change password"
+  },
+  "Account": {
+    "title": "My account",
+    "subtitle": "Change password",
+    "current": "Current password",
+    "next": "New password",
+    "confirm": "Confirm new password",
+    "submit": "Change password",
+    "back": "Back",
+    "success": "Password changed.",
+    "errors": {
+      "currentRequired": "Enter your current password.",
+      "passwordShort": "New password must be at least 8 characters.",
+      "passwordLong": "Password is too long.",
+      "mismatch": "Passwords do not match.",
+      "sameAsCurrent": "New password must differ from the current one.",
+      "wrongCurrent": "Current password is incorrect.",
+      "forbidden": "You must be logged in to change your password.",
+      "generic": "Something went wrong. Please try again."
+    }
   }
 }

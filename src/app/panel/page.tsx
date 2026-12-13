@@ -7,6 +7,9 @@ export default async function Page() {
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-4 p-4" data-area="panel">
       <h1 className="text-2xl font-semibold">{t("panel")}</h1>
+      <a className="underline" href="/nalog">
+        {t("changePassword")}
+      </a>
       <form action={logout}>
         <Button type="submit" variant="outline">
           {t("logout")}

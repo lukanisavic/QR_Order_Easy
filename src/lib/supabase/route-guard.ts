@@ -1,4 +1,4 @@
-export const PROTECTED_PREFIXES = ["/admin", "/panel", "/osoblje"] as const;
+export const PROTECTED_PREFIXES = ["/admin", "/panel", "/osoblje", "/nalog"] as const;
 export const LOGIN_PATH = "/prijava";
 
 /** Dekodira procenat-kodiranje i spaja duple kose crte prije provjere zaštite. */

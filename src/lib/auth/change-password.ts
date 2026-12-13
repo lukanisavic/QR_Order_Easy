@@ -1,0 +1,73 @@
+import { z } from "zod";
+
+/** Ista dužina kao pri registraciji (register-schema.ts). Poruke su ključevi prevoda (Account.errors.*). */
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "currentRequired").max(72, "wrongCurrent"),
+    newPassword: z.string().min(8, "passwordShort").max(72, "passwordLong"),
+    confirmPassword: z.string(),
+  })
+  .superRefine((v, ctx) => {
+    if (v.confirmPassword !== v.newPassword) ctx.addIssue({ code: "custom", path: ["confirmPassword"], message: "mismatch" });
+    else if (v.currentPassword && v.newPassword === v.currentPassword)
+      ctx.addIssue({ code: "custom", path: ["newPassword"], message: "sameAsCurrent" });
+  });
+
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+export type ChangePasswordField = "currentPassword" | "newPassword" | "confirmPassword";
+export type ChangePasswordErrorKey =
+  | "currentRequired"
+  | "passwordShort"
+  | "passwordLong"
+  | "mismatch"
+  | "sameAsCurrent"
+  | "wrongCurrent"
+  | "forbidden"
+  | "generic";
+
+export type ChangePasswordResult =
+  | { ok: true }
+  | { ok: false; error: ChangePasswordErrorKey; field?: ChangePasswordField };
+
+const KNOWN: ChangePasswordErrorKey[] = ["currentRequired", "passwordShort", "passwordLong", "mismatch", "sameAsCurrent", "wrongCurrent"];
+const FIELDS: ChangePasswordField[] = ["currentPassword", "newPassword", "confirmPassword"];
+
+export function validateChangePassword(
+  raw: unknown,
+): { ok: true; data: ChangePasswordInput } | { ok: false; error: ChangePasswordErrorKey; field: ChangePasswordField } {
+  const p = changePasswordSchema.safeParse(raw);
+  if (p.success) return { ok: true, data: p.data };
+  const issue = p.error.issues[0];
+  const field = FIELDS.includes(issue.path[0] as ChangePasswordField) ? (issue.path[0] as ChangePasswordField) : "currentPassword";
+  const error = KNOWN.includes(issue.message as ChangePasswordErrorKey) ? (issue.message as ChangePasswordErrorKey) : "generic";
+  return { ok: false, error, field };
+}
+
+type AuthError = { status?: number; code?: string } | null;
+export type PasswordAuth = {
+  /** Prijavljeni korisnik iz sesije (server), ili null. */
+  getUser: () => Promise<{ id: string; email?: string | null } | null>;
+  /** Ponovna autentikacija trenutnom lozinkom. */
+  verify: (email: string, password: string) => Promise<{ error: AuthError }>;
+  update: (password: string) => Promise<{ error: AuthError }>;
+};
+
+/** Provjerava sesiju na serveru, potvrđuje trenutnu lozinku ponovnom prijavom pa postavlja novu. */
+export async function changePassword(auth: PasswordAuth, raw: unknown): Promise<ChangePasswordResult> {
+  const v = validateChangePassword(raw);
+  if (!v.ok) return v;
+  const user = await auth.getUser();
+  if (!user || !user.email) return { ok: false, error: "forbidden" };
+  const re = await auth.verify(user.email, v.data.currentPassword);
+  if (re.error) {
+    if (re.error.status && re.error.status >= 500) return { ok: false, error: "generic" };
+    return { ok: false, error: "wrongCurrent", field: "currentPassword" };
+  }
+  const upd = await auth.update(v.data.newPassword);
+  if (upd.error) {
+    if (upd.error.code === "same_password") return { ok: false, error: "sameAsCurrent", field: "newPassword" };
+    if (upd.error.code === "weak_password") return { ok: false, error: "passwordShort", field: "newPassword" };
+    return { ok: false, error: "generic" };
+  }
+  return { ok: true };
+}

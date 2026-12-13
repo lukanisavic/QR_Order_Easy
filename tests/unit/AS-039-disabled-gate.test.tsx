@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import sr from "../../messages/sr.json";
-import { siteConfig } from "@/config/site";
+import { getSiteConfig, viberLink, whatsappLink } from "@/config/site";
 import { guardRedirect, homeFor } from "@/lib/auth/roles";
 import { panelRedirectFor, resolveVenueAccess } from "@/lib/auth/venue-access";
 
@@ -22,15 +22,40 @@ import IskljucenPage from "@/app/iskljucen/page";
 const owner = { role: "owner", venue_id: "v" } as const;
 const staff = { role: "staff", venue_id: "v" } as const;
 
-beforeEach(() => cleanup());
+beforeEach(() => {
+  cleanup();
+  vi.stubEnv("NEXT_PUBLIC_CONTACT_EMAIL", "info@example.test");
+  vi.stubEnv("NEXT_PUBLIC_CONTACT_PHONE", "+381 64 123 4567");
+  vi.stubEnv("NEXT_PUBLIC_INSTAGRAM_URL", "https://instagram.com/example");
+});
 
 describe("F017 blokada isključenog lokala", () => {
   it("test_AS_039_disabled_owner_sees_switched_off_message_with_contact_and_logout", async () => {
     access.value = { kind: "disabled" };
     render(await IskljucenPage());
     expect(screen.getByRole("heading")).toHaveTextContent("Lokal je isključen — kontaktirajte nas");
-    expect(screen.getByRole("link", { name: siteConfig.contactEmail })).toHaveAttribute("href", `mailto:${siteConfig.contactEmail}`);
+    expect(screen.getByRole("link", { name: "info@example.test" })).toHaveAttribute("href", "mailto:info@example.test");
+    expect(screen.getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", "https://wa.me/381641234567");
+    expect(screen.getByRole("link", { name: "Viber" })).toHaveAttribute("href", "viber://chat?number=%2B381641234567");
+    expect(screen.getByRole("link", { name: "Instagram" })).toHaveAttribute("href", "https://instagram.com/example");
     expect(screen.getByRole("button", { name: "Odjavi se" })).toBeInTheDocument();
+  });
+  it("test_AS_039_missing_env_hides_contacts_and_never_invents_values", async () => {
+    vi.stubEnv("NEXT_PUBLIC_CONTACT_EMAIL", "");
+    vi.stubEnv("NEXT_PUBLIC_CONTACT_PHONE", "");
+    vi.stubEnv("NEXT_PUBLIC_INSTAGRAM_URL", "");
+    access.value = { kind: "disabled" };
+    const { container } = render(await IskljucenPage());
+    expect(screen.queryAllByRole("link")).toHaveLength(0);
+    expect(container.innerHTML).not.toContain("mailto:");
+    const c = getSiteConfig();
+    expect([c.contactEmail, c.contactPhone, c.instagramUrl, c.whatsappUrl, c.viberUrl]).toEqual(["", "", "", "", ""]);
+    expect(screen.getByRole("button", { name: "Odjavi se" })).toBeInTheDocument();
+  });
+  it("test_AS_039_whatsapp_and_viber_links_derive_from_digits_only", () => {
+    expect(whatsappLink("+381 (64) 12-34")).toBe("https://wa.me/3816412" + "34");
+    expect(viberLink("+38164")).toBe("viber://chat?number=%2B38164");
+    expect(whatsappLink("")).toBe("");
   });
   it("test_AS_039_owner_and_staff_of_disabled_venue_cannot_use_any_panel_area", () => {
     for (const p of [owner, staff]) {
