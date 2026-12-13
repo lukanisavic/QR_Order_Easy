@@ -356,6 +356,7 @@
     "deleteBody": "Permanently delete \"{name}\"? This cannot be undone.",
     "deleteConfirm": "Yes, delete",
     "loadError": "Could not load tables. Please try again.",
+    "qrAlt": "QR code for {name}",
     "errors": {
       "nameRequired": "Enter a table name.",
       "nameTooLong": "Name is too long (max 80 characters).",
@@ -364,7 +365,8 @@
       "invalidInput": "Invalid request.",
       "forbidden": "You are not allowed to do this.",
       "notFound": "The table no longer exists.",
-      "generic": "Something went wrong. Please try again."
+      "generic": "Something went wrong. Please try again.",
+      "qrFailed": "The QR code could not be shown."
     }
   }
 }

@@ -5,10 +5,11 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { TableQr } from "@/components/panel/table-qr";
 import { Input } from "@/components/ui/input";
 import { addTablesSchema, tableErrorKey, tableNameSchema, type TableErrorKey, type TableResult } from "@/lib/tables/tables";
 
-export type TableItem = { id: string; name: string; number: number };
+export type TableItem = { id: string; name: string; number: number; token: string };
 export type TableActions = {
   add: (input: { count: number }) => Promise<TableResult>;
   rename: (input: { id: string; name: string }) => Promise<TableResult>;
@@ -142,6 +143,9 @@ export function TablesManager({ tables, actions }: { tables: TableItem[]; action
                 <Button type="button" variant="destructive" size="sm" aria-label={t("deleteAria", { name: x.name })} onClick={() => setDeleting(x)}>
                   {t("delete")}
                 </Button>
+              </div>
+              <div className="w-full">
+                <TableQr token={x.token} name={x.name} />
               </div>
             </li>
           ))}

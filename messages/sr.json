@@ -356,6 +356,7 @@
     "deleteBody": "Trajno obrisati „{name}“? Ova radnja se ne može poništiti.",
     "deleteConfirm": "Da, obriši",
     "loadError": "Stolove nije moguće učitati. Pokušajte ponovo.",
+    "qrAlt": "QR kod za {name}",
     "errors": {
       "nameRequired": "Unesite naziv stola.",
       "nameTooLong": "Naziv je predugačak (najviše 80 znakova).",
@@ -364,7 +365,8 @@
       "invalidInput": "Neispravan zahtjev.",
       "forbidden": "Nemate dozvolu za ovu radnju.",
       "notFound": "Sto više ne postoji.",
-      "generic": "Došlo je do greške. Pokušajte ponovo."
+      "generic": "Došlo je do greške. Pokušajte ponovo.",
+      "qrFailed": "QR kod nije moguće prikazati."
     }
   }
 }

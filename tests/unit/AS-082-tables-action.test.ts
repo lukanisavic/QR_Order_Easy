@@ -107,6 +107,6 @@ describe("tables actions", () => {
     m.existing = null;
     m.err = null;
     expect(await addTablesAction({ count: 1 })).toEqual({ ok: true }); // null data -> [] -> Sto 1
-    expect(m.calls[1].arg).toEqual([{ venue_id: "v1", number: 1, name: "Sto 1" }]);
+    expect(m.calls[1].arg).toEqual([{ venue_id: "v1", number: 1, name: "Sto 1", token: expect.stringMatching(/^[0-9A-Za-z]{22}$/) }]);
   });
 });

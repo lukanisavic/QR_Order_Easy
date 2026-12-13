@@ -20,7 +20,7 @@ describe("tables logic", () => {
   it("test_AS_082_add_one_gets_default_name_with_next_free_number", async () => {
     const d = deps();
     expect(await addTables(d, { count: 1 })).toEqual({ ok: true });
-    expect(d.insert).toHaveBeenCalledWith([{ venue_id: "v1", number: 3, name: "Sto 3" }]);
+    expect(d.insert).toHaveBeenCalledWith([{ venue_id: "v1", number: 3, name: "Sto 3", token: expect.stringMatching(/^[0-9A-Za-z]{22}$/) }]);
   });
   it("test_AS_083_add_many_inserts_count_rows_with_consecutive_free_numbers", async () => {
     const d = deps({ existingNumbers: async () => [] });

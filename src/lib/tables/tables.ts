@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { generateTableToken } from "@/lib/qr/token";
 
 export const TABLE_NAME_MAX = 80;
 export const TABLES_BULK_MAX = 50;
@@ -48,7 +49,7 @@ export function nextFreeNumbers(existing: number[], count: number): number[] {
 export const defaultTableName = (n: number) => `Sto ${n}`;
 
 export type TableActor = { venueId: string } | null;
-export type TableRow = { venue_id: string; number: number; name: string };
+export type TableRow = { venue_id: string; number: number; name: string; token: string };
 export type TableDeps = {
   actor: () => Promise<TableActor>;
   existingNumbers: (venueId: string) => Promise<number[] | null>;
@@ -64,7 +65,7 @@ export async function addTables(deps: TableDeps, raw: unknown): Promise<TableRes
   if (!actor) return { ok: false, error: "forbidden" };
   const existing = await deps.existingNumbers(actor.venueId);
   if (!existing) return { ok: false, error: "generic" };
-  const rows = nextFreeNumbers(existing, p.data.count).map((number) => ({ venue_id: actor.venueId, number, name: defaultTableName(number) }));
+  const rows = nextFreeNumbers(existing, p.data.count).map((number) => ({ venue_id: actor.venueId, number, name: defaultTableName(number), token: generateTableToken() }));
   const r = await deps.insert(rows);
   return r.error ? { ok: false, error: "generic" } : { ok: true };
 }

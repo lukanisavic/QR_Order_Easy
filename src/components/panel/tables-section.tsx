@@ -10,7 +10,7 @@ export async function TablesSection() {
   const access = await getVenueAccess();
   if (access.kind !== "allowed") return null;
   const supabase = await createClient();
-  const r = await supabase.from("tables").select("id, name, number").eq("venue_id", access.venueId).order("number", { ascending: true });
+  const r = await supabase.from("tables").select("id, name, number, token").eq("venue_id", access.venueId).order("number", { ascending: true });
   if (r.error) {
     return (
       <p role="alert" className="text-destructive" data-testid="tables-error">
@@ -18,6 +18,6 @@ export async function TablesSection() {
       </p>
     );
   }
-  const tables: TableItem[] = (r.data ?? []).map((x) => ({ id: x.id, name: x.name, number: x.number }));
+  const tables: TableItem[] = (r.data ?? []).map((x) => ({ id: x.id, name: x.name, number: x.number, token: x.token }));
   return <TablesManager tables={tables} actions={{ add: addTablesAction, rename: renameTableAction, remove: deleteTableAction }} />;
 }

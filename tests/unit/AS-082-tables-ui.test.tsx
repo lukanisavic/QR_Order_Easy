@@ -8,7 +8,7 @@ vi.mock("sonner", () => ({ toast }));
 vi.mock("next-intl/server", () => ({ getTranslations: async () => (k: string) => (sr.PanelTables as unknown as Record<string, string>)[k] }));
 const m = vi.hoisted(() => ({
   access: { kind: "allowed", role: "owner", venueId: "v1" } as Record<string, unknown>,
-  res: { data: [{ id: "t1", name: "Sto 1", number: 1 }] as unknown, error: null as unknown },
+  res: { data: [{ id: "t1", name: "Sto 1", number: 1, token: "aaaaaaaaaaaaaaaaaaaaaa" }] as unknown, error: null as unknown },
   eqs: [] as [string, string, unknown][],
 }));
 vi.mock("@/lib/auth/venue-access.server", () => ({ getVenueAccess: async () => m.access }));
@@ -34,7 +34,7 @@ const acts = (): TableActions => ({
   rename: vi.fn().mockResolvedValue({ ok: true }),
   remove: vi.fn().mockResolvedValue({ ok: true }),
 });
-const T = (over: Partial<TableItem> = {}): TableItem => ({ id: "t1", name: "Sto 1", number: 1, ...over });
+const T = (over: Partial<TableItem> = {}): TableItem => ({ id: "t1", name: "Sto 1", number: 1, token: "aaaaaaaaaaaaaaaaaaaaaa", ...over });
 const setup = (tables: TableItem[], a: TableActions) =>
   render(
     <NextIntlClientProvider locale="sr" messages={sr}>
@@ -45,7 +45,7 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
   m.access = { kind: "allowed", role: "owner", venueId: "v1" };
-  m.res = { data: [{ id: "t1", name: "Sto 1", number: 1 }], error: null };
+  m.res = { data: [{ id: "t1", name: "Sto 1", number: 1, token: "aaaaaaaaaaaaaaaaaaaaaa" }], error: null };
   m.eqs = [];
 });
 
