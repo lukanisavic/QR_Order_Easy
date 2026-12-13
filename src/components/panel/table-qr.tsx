@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { qrSvg } from "@/lib/qr/qr";
+import { qrPngDataUrl, qrPngFileName, qrSvg } from "@/lib/qr/qr";
 import { tableUrl } from "@/lib/qr/token";
 
 export function TableQr({ token, name }: { token: string; name: string }) {
@@ -10,6 +10,21 @@ export function TableQr({ token, name }: { token: string; name: string }) {
   const url = tableUrl(token);
   const [svg, setSvg] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const [dlFailed, setDlFailed] = useState(false);
+  async function download() {
+    setDlFailed(false);
+    try {
+      const href = await qrPngDataUrl(url);
+      const a = document.createElement("a");
+      a.href = href;
+      a.download = qrPngFileName(name);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch {
+      setDlFailed(true);
+    }
+  }
   useEffect(() => {
     let live = true;
     qrSvg(url).then(
@@ -30,6 +45,14 @@ export function TableQr({ token, name }: { token: string; name: string }) {
       <a href={url} className="break-all text-xs text-muted-foreground underline" data-testid="table-qr-url">
         {url}
       </a>
+      <button type="button" onClick={download} className="rounded border px-2 py-1 text-xs" data-testid="table-qr-download">
+        {t("downloadPng")}
+      </button>
+      {dlFailed ? (
+        <p className="text-xs text-destructive" role="alert">
+          {t("errors.downloadFailed")}
+        </p>
+      ) : null}
     </div>
   );
 }

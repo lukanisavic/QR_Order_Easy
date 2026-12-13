@@ -72,6 +72,8 @@ describe("Category image upload UI", () => {
     await pick(new File(["x"], "a.png", { type: "image/png" }));
     fireEvent.click(screen.getByRole("button", { name: "Sačuvaj sliku" }));
     expect(await screen.findByTestId("category-image-error")).toHaveTextContent("Dozvoljeni formati");
+    // Greška se prikaže dok je tranzicija još u toku (dugme onemogućeno); čekamo da se oslobodi, inače je klik izgubljen.
+    await waitFor(() => expect(screen.getByRole("button", { name: "Sačuvaj sliku" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "Sačuvaj sliku" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Došlo je do greške. Pokušajte ponovo."));
   });

@@ -59,6 +59,8 @@ describe("quick price + hide UI", () => {
     fireEvent.click(screen.getByRole("button", { name: "Brza izmjena cijene za Kafa" }));
     fireEvent.click(screen.getByRole("button", { name: "Sačuvaj cijenu za Kafa" }));
     expect(await screen.findByTestId("product-quick-price-error")).toBeInTheDocument();
+    // Greška se prikaže dok je tranzicija još u toku (dugme onemogućeno); čekamo da se oslobodi, inače je klik izgubljen.
+    await waitFor(() => expect(screen.getByRole("button", { name: "Sačuvaj cijenu za Kafa" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "Sačuvaj cijenu za Kafa" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Došlo je do greške. Pokušajte ponovo."));
   });

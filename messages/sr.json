@@ -357,6 +357,7 @@
     "deleteConfirm": "Da, obriši",
     "loadError": "Stolove nije moguće učitati. Pokušajte ponovo.",
     "qrAlt": "QR kod za {name}",
+    "downloadPng": "Preuzmi PNG",
     "errors": {
       "nameRequired": "Unesite naziv stola.",
       "nameTooLong": "Naziv je predugačak (najviše 80 znakova).",
@@ -366,7 +367,8 @@
       "forbidden": "Nemate dozvolu za ovu radnju.",
       "notFound": "Sto više ne postoji.",
       "generic": "Došlo je do greške. Pokušajte ponovo.",
-      "qrFailed": "QR kod nije moguće prikazati."
+      "qrFailed": "QR kod nije moguće prikazati.",
+      "downloadFailed": "QR PNG nije moguće preuzeti."
     }
   }
 }
