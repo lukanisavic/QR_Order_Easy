@@ -1,22 +1,10 @@
-import { getTranslations } from "next-intl/server";
-import { PanelLanguageSwitch } from "@/components/panel/language-switch";
-import { requireRole } from "@/lib/auth/venue-access.server";
+import { Suspense } from "react";
+import { AdminLayoutContent } from "./layout-content";
 
-export default async function Layout({ children }: { children: React.ReactNode }) {
-  await requireRole("admin");
-  const t = await getTranslations("Areas");
+export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <>
-      <PanelLanguageSwitch />
-      <nav aria-label={t("adminNav")} className="flex gap-4 px-4" data-testid="admin-nav">
-        <a className="underline focus-visible:outline-2" href="/admin">
-          {t("adminHome")}
-        </a>
-        <a className="underline focus-visible:outline-2" href="/nalog">
-          {t("changePassword")}
-        </a>
-      </nav>
-      {children}
-    </>
+    <Suspense fallback={null}>
+      <AdminLayoutContent>{children}</AdminLayoutContent>
+    </Suspense>
   );
 }

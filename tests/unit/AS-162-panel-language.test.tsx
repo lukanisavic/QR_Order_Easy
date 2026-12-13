@@ -18,9 +18,9 @@ vi.mock("@/lib/auth/venue-access.server", () => ({ requireRole: vi.fn(async () =
 import requestConfig from "@/i18n/request";
 import { setLocale } from "@/i18n/actions";
 import { PanelLanguageSwitch } from "@/components/panel/language-switch";
-import AdminLayout from "@/app/admin/layout";
-import PanelLayout from "@/app/panel/layout";
-import OsobljeLayout from "@/app/osoblje/layout";
+import { AdminLayoutContent as AdminLayout } from "@/app/admin/layout-content";
+import { PanelLayoutContent as PanelLayout } from "@/app/panel/layout-content";
+import { OsobljeLayoutContent as OsobljeLayout } from "@/app/osoblje/layout-content";
 
 const getConfig = requestConfig as unknown as () => Promise<{ locale: string; messages: typeof sr }>;
 const wrap = (ui: React.ReactNode, l: "sr" | "en" = "sr") => (

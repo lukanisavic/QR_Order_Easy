@@ -34,6 +34,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - run: node scripts/check-prerender-warnings.mjs
       - name: Mutation proof of RLS move tests (local stack only)
         run: bash scripts/ci-rls-mutation.sh
 

@@ -9,7 +9,8 @@ vi.mock("@/app/(auth)/prijava/login-form", () => ({
   LoginForm: ({ next }: { next?: string }) => <form data-testid="form" data-next={next ?? ""} />,
 }));
 
-import PrijavaPage, { generateMetadata } from "@/app/(auth)/prijava/page";
+import { generateMetadata } from "@/app/(auth)/prijava/page";
+import { PrijavaContent as PrijavaPage } from "@/app/(auth)/prijava/content";
 
 describe("prijava: stranica", () => {
   afterEach(cleanup);

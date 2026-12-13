@@ -29,9 +29,9 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { logout } from "@/lib/auth/logout";
-import AdminLayout from "@/app/admin/layout";
-import PanelLayout from "@/app/panel/layout";
-import OsobljeLayout from "@/app/osoblje/layout";
+import { AdminLayoutContent as AdminLayout } from "@/app/admin/layout-content";
+import { PanelLayoutContent as PanelLayout } from "@/app/panel/layout-content";
+import { OsobljeLayoutContent as OsobljeLayout } from "@/app/osoblje/layout-content";
 
 const as = (role: string | null) => {
   m.access = role === null ? { kind: "anonymous" } : { kind: "x", profile: { role, venue_id: role === "superadmin" ? null : "v" } };

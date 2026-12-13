@@ -1,12 +1,10 @@
-import { PanelLanguageSwitch } from "@/components/panel/language-switch";
-import { requireRole } from "@/lib/auth/venue-access.server";
+import { Suspense } from "react";
+import { OsobljeLayoutContent } from "./layout-content";
 
-export default async function Layout({ children }: { children: React.ReactNode }) {
-  await requireRole("osoblje");
+export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <>
-      <PanelLanguageSwitch />
-      {children}
-    </>
+    <Suspense fallback={null}>
+      <OsobljeLayoutContent>{children}</OsobljeLayoutContent>
+    </Suspense>
   );
 }

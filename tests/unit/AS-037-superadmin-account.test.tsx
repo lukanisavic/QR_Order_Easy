@@ -25,7 +25,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${to}`);
   },
 }));
-import AdminLayout from "@/app/admin/layout";
+import { AdminLayoutContent as AdminLayout } from "@/app/admin/layout-content";
 
 afterEach(cleanup);
 

@@ -17,7 +17,7 @@ vi.mock("next-intl/server", () => ({
 vi.mock("@/lib/auth/venue-access.server", () => ({ getVenueAccess: async () => access.value }));
 vi.mock("@/lib/auth/logout", () => ({ logout: vi.fn() }));
 
-import IskljucenPage from "@/app/iskljucen/page";
+import { IskljucenContent as IskljucenPage } from "@/app/iskljucen/content";
 
 const owner = { role: "owner", venue_id: "v" } as const;
 const staff = { role: "staff", venue_id: "v" } as const;

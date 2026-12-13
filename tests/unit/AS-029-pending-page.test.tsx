@@ -15,7 +15,8 @@ vi.mock("next-intl/server", () => ({
 vi.mock("@/lib/auth/venue-access.server", () => ({ getVenueAccess: async () => access.value }));
 vi.mock("@/lib/auth/logout", () => ({ logout: vi.fn() }));
 
-import NaCekanjuPage, { generateMetadata } from "@/app/(auth)/na-cekanju/page";
+import { generateMetadata } from "@/app/(auth)/na-cekanju/page";
+import { NaCekanjuContent as NaCekanjuPage } from "@/app/(auth)/na-cekanju/content";
 
 beforeEach(() => {
   cleanup();
