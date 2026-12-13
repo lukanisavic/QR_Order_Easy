@@ -21,6 +21,7 @@ vi.mock("@/lib/supabase/server", () => ({
     },
   }),
 }));
+vi.mock("next-intl/server", () => ({ getTranslations: async () => (k: string) => k }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
     throw new Error(`REDIRECT:${to}`);

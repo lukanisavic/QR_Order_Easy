@@ -72,6 +72,8 @@
     "panel": "Venue panel",
     "osoblje": "Staff panel",
     "logout": "Log out",
+    "adminNav": "Superadmin navigation",
+    "adminHome": "Overview",
     "changePassword": "Change password"
   },
   "Account": {

@@ -72,6 +72,8 @@
     "panel": "Panel lokala",
     "osoblje": "Panel osoblja",
     "logout": "Odjavi se",
+    "adminNav": "Navigacija superadmina",
+    "adminHome": "Pregled",
     "changePassword": "Promijeni lozinku"
   },
   "Account": {
