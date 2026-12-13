@@ -205,3 +205,13 @@ alter execution strategy.
 - **Hook re-runs your test command** on every COMPLETE handoff. For huge test suites, split into fast/full.
 - **Discovery answers** aren't re-asked on edit — re-run `/mission-plan` if you edit them.
 - **Re-clarification** mid-run: delete both clarification and the appended spec sections, then re-run `/mission-tasks`.
+
+## Objava (Vercel)
+
+Aplikacija je objavljena na https://qr-order-easy.vercel.app (Vercel projekat
+`qr-order-easy`, povezan sa GitHub repozitorijem `lukanisavic/QR_Order_Easy`).
+Svaki push na granu `main` automatski pokreće novu produkcijsku objavu; ostale
+grane dobijaju preview adrese. Env varijable (osim `VERCEL_TOKEN`,
+`SUPABASE_ACCESS_TOKEN` i `SUPERADMIN_*`) postavljene su na Vercelu za
+Production i Preview; popis imena je u `.env.example`. Adresa se čuva u
+`NEXT_PUBLIC_SITE_URL`.
