@@ -53,3 +53,6 @@ tests/e2e/admin.spec.ts
 - **Manual verification:** Kratak scenario od 3 koraka u handoff-u, izvršen na lokalnom serveru
 - **Side-effect verification:** Test da drugi lokal/uloga nije pogođen i da nijedna druga tabela/stranica nije izmijenjena
 - **Evidence artifact:** Izlaz testova + pokrivenost (+ screenshot za ekrane) u handoff-u
+
+## Napomena orkestratora (M3 scrutiny #1, AS-048)
+Razriješiti originalni token stola kroz rutu za goste prije isključivanja, tokom isključenja (poruka, bez menija) i poslije ponovnog uključivanja (isti meni). AS-048 se tek tada smatra potpuno dokazanim.

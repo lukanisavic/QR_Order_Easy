@@ -25,4 +25,6 @@ Preuzeti „Recommended follow-up“ iz `milestones/M2-scrutiny.md` (4. prolaz) 
 
 - (M2 UX / F022) Odbijeni vlasnik se vodi na `/na-cekanju` (URL kaže „pending“). Uvesti neutralnu rutu (npr. `/status-lokala`) ili posebnu `/odbijen`, ažurirati route-guard i AS-029/AS-045 testove; tekst ostaje „Zahtjev nije odobren“.
 
-- (F025) Kad superadmin postavi novu lozinku vlasniku, postojeće sesije vlasnika ostaju aktivne. Opozvati ih (web-pretragom provjeriti aktuelni Supabase način; npr. security definer funkcija koja briše redove iz `auth.sessions`/`auth.refresh_tokens` za tog korisnika, pozivana samo service ključem). Test: stara sesija ne dolazi do /panel poslije resetovanja.
+- ~~(F025) opoziv sesija~~ — premješteno u F130 (M3).
+
+- (F131) `/nalog`, `/iskljucen` i `/na-cekanju` još ispisuju Date.now() upozorenje kad ih otvori prijavljen korisnik. Primijeniti isti `connection()` popravak i dodati te rute u prijavljene zahtjeve u `scripts/check-prerender-warnings.mjs`.

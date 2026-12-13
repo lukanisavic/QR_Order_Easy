@@ -48,3 +48,6 @@ src/app/panel/page.tsx
 - **Manual verification:** Kratak scenario od 3 koraka u handoff-u, izvršen na lokalnom serveru
 - **Side-effect verification:** Test da drugi lokal/uloga nije pogođen i da nijedna druga tabela/stranica nije izmijenjena
 - **Evidence artifact:** Izlaz testova + pokrivenost (+ screenshot za ekrane) u handoff-u
+
+## Pravilo (M3 scrutiny #5)
+Svaka stranica pod /panel, /osoblje ili /admin koja učitava podatke MORA sama pozvati requireRole ili biti omotana u `PageGuard` (src/components/auth/page-guard.tsx, F131); test `tests/unit/AS-037-page-guards.test.ts` to provjerava za svaki page.tsx.

@@ -65,3 +65,6 @@ src/app/m/[token]/page.tsx, src/lib/guest/resolve.ts
 
 ## Napomena orkestratora (M2 scrutiny FU-7)
 Gostov meni MORA ignorisati kolačić `NEXT_LOCALE` (panel ga postavlja po uređaju) i uvijek prikazivati srpski (AS-116/AS-117). Dodati test za to.
+
+## Napomena orkestratora (M3 scrutiny #1, AS-048)
+Razriješiti originalni token stola kroz rutu za goste prije isključivanja, tokom isključenja (poruka, bez menija) i poslije ponovnog uključivanja (isti meni). AS-048 se tek tada smatra potpuno dokazanim.

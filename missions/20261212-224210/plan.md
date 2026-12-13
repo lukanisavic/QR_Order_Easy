@@ -51,7 +51,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F123 | Rollback greške, ograničenje registracije, dijeljeni throttle (FU-3) [CLARIFIED] [COMPLETE] | 45 | F122 | AS-024, AS-025, AS-032 |
 | F125 | Strogi testovi upisa za neaktivan lokal (M2 scr. 3 FU-1) [CLARIFIED] [COMPLETE] | 45 | F123 | AS-029, AS-039, AS-045 |
 
-## M3 — Superadmin panel
+## M3 — Superadmin panel  — scrutiny FAIL (1. prolaz) → F128–F131 (+F132 u M9)
 
 | ID | Dio | Min | Zavisi od | Tvrdnje |
 |---|---|---|---|---|
@@ -63,6 +63,10 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F024 | Superadmin kreira lokal sa vlasnikom [CLARIFIED] [COMPLETE] | 30 | F022 | AS-050 |
 | F025 | Superadmin postavlja novu lozinku vlasniku [CLARIFIED] [COMPLETE] | 15 | F021 | AS-040 |
 | F026 | Lista proba koje ističu za 7 dana [CLARIFIED] [COMPLETE] | 15 | F021 | AS-053 |
+| F128 | Dokaz da lokal radi poslije ponovnog uključivanja (M3 scr. #1) [CLARIFIED] [COMPLETE] | 30 | F026 | AS-048 |
+| F129 | Pravila prelaza statusa lokala (#2) [CLARIFIED] [COMPLETE] | 45 | F128 | AS-049, AS-046 |
+| F130 | Odjava vlasnika poslije admin promjene lozinke (#3) [CLARIFIED] [COMPLETE] | 30 | F129 | AS-040 |
+| F131 | Test curenja pri redirectu i zaštita po stranici (#5) [CLARIFIED] [COMPLETE] | 45 | F130 | AS-037, AS-169, AS-038 |
 
 ## M4 — Meni, stolovi i QR (vlasnik)
 
@@ -174,6 +178,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F112 | Učvršćivanje Sentry/objave i čišćenje testova (M1 FU-A..FU-E) [CLARIFIED] | 45 | F110 | AS-167, AS-168, AS-036 |
 | F124 | Sitna ojačanja M2 (M2 scr. 2 FU-4) [CLARIFIED] | 30 | F112 | AS-035, AS-161, AS-057 |
 | F126 | Atomski i pravedan throttle (M2 scr. 3 FU-2) [CLARIFIED] | 45 | F124 | AS-032, AS-024 |
+| F132 | Pretraga i lista lokala na serveru (M3 scr. #6) [CLARIFIED] | 45 | F112 | AS-041, AS-056, AS-053, AS-044 |
 | F091 | Završna provjera objave [CLARIFIED] | 15 | F090, F007, F006 | AS-168, AS-169, AS-167 |
 
 ## Pokrivenost

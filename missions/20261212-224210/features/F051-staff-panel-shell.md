@@ -53,3 +53,6 @@ src/app/osoblje/layout.tsx, src/app/osoblje/page.tsx
 
 ## Napomena orkestratora (revizija F018)
 U stvarnu navigaciju panela dodati link „Moj nalog“ ka /nalog (promjena lozinke) i izbor jezika iz F019.
+
+## Pravilo (M3 scrutiny #5)
+Svaka stranica pod /panel, /osoblje ili /admin koja učitava podatke MORA sama pozvati requireRole ili biti omotana u `PageGuard` (src/components/auth/page-guard.tsx, F131); test `tests/unit/AS-037-page-guards.test.ts` to provjerava za svaki page.tsx.
