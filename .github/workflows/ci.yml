@@ -26,7 +26,14 @@ jobs:
           version: 3.6.0
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Start local Supabase (applies supabase/migrations)
-        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit
+        run: |
+          for attempt in 1 2 3; do
+            if supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit; then exit 0; fi
+            echo "supabase start failed (attempt $attempt/3), retrying"
+            supabase stop --no-backup || true
+            sleep $((attempt * 15))
+          done
+          exit 1
       - name: Export local Supabase URL and keys
         run: bash scripts/ci-supabase-env.sh
       - run: npm ci
@@ -53,7 +60,14 @@ jobs:
           version: 3.6.0
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Start local Supabase (applies supabase/migrations)
-        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit
+        run: |
+          for attempt in 1 2 3; do
+            if supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit; then exit 0; fi
+            echo "supabase start failed (attempt $attempt/3), retrying"
+            supabase stop --no-backup || true
+            sleep $((attempt * 15))
+          done
+          exit 1
       - name: Export local Supabase URL and keys
         run: bash scripts/ci-supabase-env.sh
       - run: npm ci

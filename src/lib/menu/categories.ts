@@ -25,6 +25,11 @@ export type CategoryDeps = {
   insert: (row: { venue_id: string; name: string; position: number }) => Promise<{ error: unknown }>;
   update: (venueId: string, id: string, name: string) => Promise<{ data: { id: string }[] | null; error: unknown }>;
   remove: (venueId: string, id: string) => Promise<{ data: { id: string }[] | null; error: unknown }>;
+  /** Slika kategorije prije brisanja (best effort). */
+  currentImageUrl?: (venueId: string, id: string) => Promise<string | null>;
+  /** Putanja objekta u našem bucketu ili null (npr. ugrađena galerija). */
+  pathFromUrl?: (url: string) => string | null;
+  removeObject?: (path: string) => Promise<void>;
 };
 
 function zodKey(issues: { message: string }[]): CategoryErrorKey {
@@ -59,9 +64,26 @@ export async function deleteCategory(deps: CategoryDeps, raw: unknown): Promise<
   if (!p.success) return { ok: false, error: "invalidInput" };
   const actor = await deps.actor();
   if (!actor) return { ok: false, error: "forbidden" };
+  let imageUrl: string | null = null;
+  try {
+    imageUrl = deps.currentImageUrl ? await deps.currentImageUrl(actor.venueId, p.data.id) : null;
+  } catch {
+    imageUrl = null;
+  }
   const r = await deps.remove(actor.venueId, p.data.id);
   if (r.error) return { ok: false, error: "generic" };
   if (!r.data || r.data.length === 0) return { ok: false, error: "notFound" };
+  // Brisanje osiroćenog fajla: samo iz našeg bucketa i samo u folderu ovog lokala; greška ne ruši brisanje.
+  if (imageUrl && deps.pathFromUrl && deps.removeObject) {
+    const path = deps.pathFromUrl(imageUrl);
+    if (path && path.startsWith(`${actor.venueId}/`) && !path.includes("..")) {
+      try {
+        await deps.removeObject(path);
+      } catch {
+        /* best effort */
+      }
+    }
+  }
   return { ok: true };
 }
 

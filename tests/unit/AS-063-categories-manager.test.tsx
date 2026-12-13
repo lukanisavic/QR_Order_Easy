@@ -73,6 +73,14 @@ describe("CategoriesManager", () => {
     fireEvent.click(screen.getByRole("button", { name: "Otkaži" }));
     expect(a.remove).not.toHaveBeenCalled();
   });
+  it("test_AS_181_dialog_states_product_count_and_confirm_deletes", async () => {
+    const a = acts();
+    setup([{ id: "c1", name: "Pića", productCount: 5 }], a);
+    fireEvent.click(screen.getByRole("button", { name: "Obriši kategoriju Pića" }));
+    expect(await screen.findByTestId("category-delete-dialog")).toHaveTextContent("5 proizvoda");
+    fireEvent.click(screen.getByRole("button", { name: "Da, obriši" }));
+    await waitFor(() => expect(a.remove).toHaveBeenCalledWith({ id: "c1" }));
+  });
   it("test_AS_065_delete_confirmed_calls_action_even_without_products", async () => {
     const a = acts();
     setup([{ id: "c1", name: "Prazna", productCount: 0 }], a);

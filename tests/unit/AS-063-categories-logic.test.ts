@@ -67,3 +67,40 @@ describe("categories logic", () => {
     expect(await deleteCategory(g, { id: ID })).toEqual({ ok: false, error: "generic" });
   });
 });
+
+describe("category delete orphan image (AS-181)", () => {
+  const withImg = (url: string | null) => {
+    const d = mk();
+    return Object.assign(d, {
+      currentImageUrl: vi.fn(async () => url),
+      pathFromUrl: (u: string) => (u.includes("/venue-images/") ? u.split("/venue-images/")[1] : null),
+      removeObject: vi.fn(async () => {}),
+    });
+  };
+  it("test_AS_181_delete_removes_own_bucket_image_file", async () => {
+    const d = withImg("http://x/storage/v1/object/public/venue-images/v1/categories/a.png");
+    expect(await deleteCategory(d, { id: ID })).toEqual({ ok: true });
+    expect(d.removeObject).toHaveBeenCalledWith("v1/categories/a.png");
+  });
+  it("test_AS_181_delete_keeps_builtin_gallery_image", async () => {
+    const d = withImg("/gallery/pizza.jpg");
+    expect(await deleteCategory(d, { id: ID })).toEqual({ ok: true });
+    expect(d.removeObject).not.toHaveBeenCalled();
+  });
+  it("test_AS_181_failure_foreign_venue_path_not_removed", async () => {
+    const d = withImg("http://x/venue-images/v2/categories/a.png");
+    expect(await deleteCategory(d, { id: ID })).toEqual({ ok: true });
+    expect(d.removeObject).not.toHaveBeenCalled();
+  });
+  it("test_AS_181_failure_db_error_does_not_remove_file", async () => {
+    const d = withImg("http://x/venue-images/v1/categories/a.png");
+    d.remove.mockResolvedValueOnce({ data: null, error: new Error("x") });
+    expect(await deleteCategory(d, { id: ID })).toEqual({ ok: false, error: "generic" });
+    expect(d.removeObject).not.toHaveBeenCalled();
+  });
+  it("test_AS_181_storage_error_does_not_fail_delete", async () => {
+    const d = withImg("http://x/venue-images/v1/categories/a.png");
+    d.removeObject.mockRejectedValueOnce(new Error("s"));
+    expect(await deleteCategory(d, { id: ID })).toEqual({ ok: true });
+  });
+});
