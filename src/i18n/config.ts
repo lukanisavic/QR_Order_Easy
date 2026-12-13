@@ -11,3 +11,16 @@ export function isLocale(value: unknown): value is Locale {
 export function resolveLocale(value: unknown): Locale {
   return isLocale(value) ? value : defaultLocale;
 }
+
+/**
+ * BCP 47 oznaka za Intl formatiranje i `<html lang>`. Kolačić i ključ poruka
+ * ostaju `sr`, ali `sr` je u CLDR-u ćirilica, pa formatiranje koristi `sr-Latn`.
+ */
+export function toIntlLocale(locale: Locale): string {
+  return locale === "sr" ? "sr-Latn" : locale;
+}
+
+/** Obrnuto od toIntlLocale: `sr-Latn` -> `sr`; nepoznato -> zadani jezik. */
+export function fromIntlLocale(value: string): Locale {
+  return resolveLocale(value === "sr-Latn" ? "sr" : value);
+}

@@ -12,6 +12,7 @@ export default defineConfig({
   ],
   webServer: {
     command: "npm run dev",
+    timeout: 120_000,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
   },

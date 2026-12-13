@@ -4,11 +4,11 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useTransition } from "react";
 import { setLocale } from "@/i18n/actions";
-import { locales } from "@/i18n/config";
+import { fromIntlLocale, locales } from "@/i18n/config";
 import { Button } from "@/components/ui/button";
 
 export function LocaleSwitcher() {
-  const current = useLocale();
+  const current = fromIntlLocale(useLocale());
   const t = useTranslations("LocaleSwitcher");
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -24,8 +24,8 @@ export function LocaleSwitcher() {
           disabled={pending}
           onClick={() =>
             startTransition(async () => {
-              await setLocale(loc);
-              router.refresh();
+              const res = await setLocale(loc);
+              if (res.ok) router.refresh();
             })
           }
         >

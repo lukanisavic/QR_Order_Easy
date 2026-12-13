@@ -16,7 +16,7 @@ vi.mock("next-intl/server", () => ({
   },
 }));
 
-import { defaultLocale, isLocale, resolveLocale } from "@/i18n/config";
+import { defaultLocale, fromIntlLocale, isLocale, resolveLocale, toIntlLocale } from "@/i18n/config";
 import requestConfig from "@/i18n/request";
 import { setLocale } from "@/i18n/actions";
 import { LocaleSwitcher } from "@/components/locale-switcher";
@@ -33,7 +33,7 @@ describe("AS-002 landing is Serbian by default", () => {
   it("test_AS_002_no_cookie_resolves_to_serbian_messages", async () => {
     cookieStore.get.mockReturnValue(undefined);
     const cfg = await getConfig();
-    expect(cfg.locale).toBe("sr");
+    expect(cfg.locale).toBe("sr-Latn");
     expect(cfg.messages.Landing.title).toBe("QR Order Easy — uskoro");
   });
 
@@ -55,7 +55,67 @@ describe("AS-002 landing is Serbian by default", () => {
     expect(cfg.locale).toBe("en");
     expect(cfg.messages.Landing.cta).toBe("Learn more");
     cookieStore.get.mockReturnValue(undefined);
-    expect((await getConfig()).locale).toBe("sr");
+    expect((await getConfig()).locale).toBe("sr-Latn");
+  });
+});
+
+describe("AS-002 hardening (FU-6)", () => {
+  it.each([[""], ["../"], ["sr-Cyrl"], ["EN"]])("test_AS_002_cookie_%j_falls_back_to_serbian", async (value) => {
+    cookieStore.get.mockReturnValue({ value });
+    const cfg = await getConfig();
+    expect(cfg.locale).toBe("sr-Latn");
+    expect(cfg.messages.Landing.cta).toBe("Saznaj više");
+  });
+
+  it("test_AS_002_accept_language_en_without_cookie_still_resolves_serbian", async () => {
+    // request config reads only the cookie; an English browser header must not matter
+    cookieStore.get.mockReturnValue(undefined);
+    const cfg = await getConfig();
+    expect(cfg.messages.Landing.title).toBe("QR Order Easy — uskoro");
+  });
+
+  it("test_AS_002_serbian_dates_format_in_latin_script", async () => {
+    cookieStore.get.mockReturnValue(undefined);
+    const { locale } = await getConfig();
+    const month = new Intl.DateTimeFormat(locale, { month: "long" }).format(new Date(2026, 2, 5));
+    expect(month).toBe("mart");
+    expect(month).not.toMatch(/[Ѐ-ӿ]/);
+  });
+
+  it("test_AS_002_en_cookie_gives_en_locale", async () => {
+    cookieStore.get.mockReturnValue({ value: "en" });
+    expect((await getConfig()).locale).toBe("en");
+  });
+
+  it("test_AS_002_intl_locale_roundtrip", () => {
+    expect(toIntlLocale("sr")).toBe("sr-Latn");
+    expect(fromIntlLocale("sr-Latn")).toBe("sr");
+    expect(fromIntlLocale("en")).toBe("en");
+    expect(fromIntlLocale("xx")).toBe("sr");
+  });
+
+  it("test_AS_002_switcher_marks_serbian_when_locale_is_sr_latn", () => {
+    render(
+      <NextIntlClientProvider locale="sr-Latn" messages={sr}>
+        <LocaleSwitcher />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByRole("button", { name: "Srpski" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("test_AS_002_switcher_does_not_refresh_when_setLocale_fails", async () => {
+    cookieStore.set.mockImplementation(() => {
+      throw new Error("x");
+    });
+    render(
+      <NextIntlClientProvider locale="sr-Latn" messages={sr}>
+        <LocaleSwitcher />
+      </NextIntlClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "English" }));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(refresh).not.toHaveBeenCalled();
+    cookieStore.set.mockReset();
   });
 });
 

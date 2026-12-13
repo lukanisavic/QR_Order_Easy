@@ -53,3 +53,18 @@ describe("AS-020 landing uses dark theme with orange primary", () => {
     expect(layout).toContain("theme-dark");
   });
 });
+
+describe("AS-020 theme CSS guards", () => {
+  it("test_AS_020_dark_variant_excludes_guest_areas", () => {
+    const m = css.match(/@custom-variant dark \((.*)\);/);
+    expect(m).not.toBeNull();
+    expect(m![1]).toContain(".theme-guest");
+    expect(m![1]).toContain(":not(");
+  });
+
+  it("test_AS_020_toaster_is_forced_dark", async () => {
+    const { Toaster } = await import("@/components/ui/sonner");
+    const el = Toaster({}) as { props: { theme: string } };
+    expect(el.props.theme).toBe("dark");
+  });
+});
