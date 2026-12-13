@@ -52,7 +52,7 @@ export function layoutCards(tables: PdfTable[], text: string): CardPlan[] {
 
 export function qrMatrix(url: string): { size: number; dark: (x: number, y: number) => boolean } {
   const qr = QRCode.create(url, { errorCorrectionLevel: "M" });
-  return { size: qr.modules.size, dark: (x, y) => qr.modules.get(x, y) === 1 };
+  return { size: qr.modules.size, dark: (x, y) => qr.modules.get(y, x) === 1 };
 }
 
 function fit(font: PDFFont, s: string, max: number, width: number, min = 10): { s: string; size: number } {
