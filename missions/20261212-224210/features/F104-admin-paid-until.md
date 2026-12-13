@@ -52,3 +52,8 @@
 
 ## Napomena orkestratora (nakon F023)
 F023 pri ponovnom uključivanju vraća `active` ako postoji `paid_until`, inače `trial`. Ovdje razmotriti: šta ako je `paid_until` ili `trial_ends_at` već u prošlosti — prikaz i status moraju biti dosljedni (npr. upozorenje na kartici). Dodati test.
+
+## Napomena orkestratora (M3 scrutiny 2. prolaz)
+- „Aktivan (plaćen)“ nikad ne ističe poslije datuma plaćanja — definisati i testirati šta se dešava (npr. prikaz upozorenja i/ili prelaz statusa) kad `paid_until` prođe.
+- Ponovno uključivanje na probu zadržava stari `trial_ends_at` koji je možda prošao — riješiti dosljedno.
+- (M3 UX) Kartica „Aktivan (plaćen)“ i dalje prikazuje stari datum „Proba ističe“; odbijena kartica „Proba ističe: nema probe“. Prikazivati red probe samo za lokale na probi.

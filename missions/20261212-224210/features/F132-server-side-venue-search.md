@@ -21,3 +21,6 @@ Naslijeđeno od F021 (features/F021-*.md, sekcija „Clarified implementation“
 
 ## Definition of done
 Naslijeđeno od F021, plus: tvrdnje koje su u M3-scrutiny.md bile FAIL ili „pass with major issues“ sada imaju test ponašanja koji bi pao kada bi ponašanje bilo pokvareno, i taj test prolazi. lint, typecheck, test (≥90%), build prolaze. e2e pokrenut lokalno. GitHub Actions run na HEAD-u zelen za OBA joba, provjereno preko API-ja.
+
+## Napomena orkestratora (M3 UX)
+Pretraga: „d“ mora pronaći „đ“ (npr. „durda“ → „Đurđa“), uz postojeće „dj“.

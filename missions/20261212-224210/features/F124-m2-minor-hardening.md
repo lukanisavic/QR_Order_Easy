@@ -28,3 +28,6 @@ Preuzeti „Recommended follow-up“ iz `milestones/M2-scrutiny.md` (4. prolaz) 
 - ~~(F025) opoziv sesija~~ — premješteno u F130 (M3).
 
 - (F131) `/nalog`, `/iskljucen` i `/na-cekanju` još ispisuju Date.now() upozorenje kad ih otvori prijavljen korisnik. Primijeniti isti `connection()` popravak i dodati te rute u prijavljene zahtjeve u `scripts/check-prerender-warnings.mjs`.
+
+- (M3 UX) Svaka stranica, i javna /prijava, šalje cijeli paket prevoda sa admin tekstovima. Slati svakoj oblasti samo njene prevode (next-intl: ograničiti poruke po layoutu).
+- (M3 UX) ~196 NEXT_REDIRECT „validate instant“ grešaka u dev logu pri preusmjeravanju pogrešne uloge — ukloniti po aktuelnoj Next.js preporuci.

@@ -51,7 +51,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F123 | Rollback greške, ograničenje registracije, dijeljeni throttle (FU-3) [CLARIFIED] [COMPLETE] | 45 | F122 | AS-024, AS-025, AS-032 |
 | F125 | Strogi testovi upisa za neaktivan lokal (M2 scr. 3 FU-1) [CLARIFIED] [COMPLETE] | 45 | F123 | AS-029, AS-039, AS-045 |
 
-## M3 — Superadmin panel  — scrutiny FAIL (1. prolaz) → F128–F131 (+F132 u M9)
+## M3 — Superadmin panel  — GREEN (scrutiny ✓ 2. prolaz, ux ✓; AS-048 QR dio otvoren do M5)
 
 | ID | Dio | Min | Zavisi od | Tvrdnje |
 |---|---|---|---|---|
@@ -179,6 +179,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F124 | Sitna ojačanja M2 (M2 scr. 2 FU-4) [CLARIFIED] | 30 | F112 | AS-035, AS-161, AS-057 |
 | F126 | Atomski i pravedan throttle (M2 scr. 3 FU-2) [CLARIFIED] | 45 | F124 | AS-032, AS-024 |
 | F132 | Pretraga i lista lokala na serveru (M3 scr. #6) [CLARIFIED] | 45 | F112 | AS-041, AS-056, AS-053, AS-044 |
+| F133 | Ojačavanje M3 testova i opoziv tokena (M3 scr. 2) [CLARIFIED] | 45 | F132 | AS-048, AS-037, AS-038, AS-046, AS-169, AS-040 |
 | F091 | Završna provjera objave [CLARIFIED] | 15 | F090, F007, F006 | AS-168, AS-169, AS-167 |
 
 ## Pokrivenost

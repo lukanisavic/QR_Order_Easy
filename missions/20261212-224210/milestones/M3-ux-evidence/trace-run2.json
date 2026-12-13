@@ -1,0 +1,557 @@
+{
+  "results": {
+    "AS-030": [
+      {
+        "ok": true,
+        "note": "superadmin username login -> http://localhost:3000/admin"
+      }
+    ],
+    "AS-041": [
+      {
+        "ok": true,
+        "note": "card shows name, status 'Proba', trial date text; expected date approx 2. 1. 2027."
+      },
+      {
+        "ok": true,
+        "note": "all 5 fixture venues rendered as cards (got 5)"
+      }
+    ],
+    "AS-042": [
+      {
+        "ok": true,
+        "note": "2 pending fixtures in separate 'Na čekanju' section above 'Svi lokali', flagged 'Čeka odobrenje' with amber ring"
+      }
+    ],
+    "AS-053": [
+      {
+        "ok": true,
+        "note": "+3 day trial listed, +20 day trials not listed"
+      }
+    ],
+    "AS-056": [
+      {
+        "ok": true,
+        "note": "search filters by name (diacritic-insensitive), no-results message shown"
+      }
+    ],
+    "AS-044": [
+      {
+        "ok": true,
+        "note": "trial starts on approval, ends in ~30d (30.000 d); card text: test-ux-m3 mxm2w8a0 Bistro Odobri Proba Proba ističe: 12. 1. 2027. Isključi Aktivan (plaćen) Nova lozinka vlasnika"
+      },
+      {
+        "ok": true,
+        "note": "card shows trial end date 12. 1. 2027."
+      }
+    ],
+    "AS-043": [
+      {
+        "ok": true,
+        "note": "owner on /na-cekanju before; /panel (heading 'Panel lokala') after approval, both existing session and fresh login"
+      }
+    ],
+    "AS-045": [
+      {
+        "ok": true,
+        "note": "reject via dialog -> card 'Odbijen'; owner login lands on /na-cekanju 'Zahtjev nije odobren', panel paths blocked"
+      }
+    ],
+    "AS-037": [
+      {
+        "ok": false,
+        "note": "raw HTML of wrong-role response contains admin content"
+      },
+      {
+        "ok": true,
+        "note": "owner->/panel, staff->/osoblje on all /admin/* paths, no admin text rendered"
+      }
+    ],
+    "AS-038": [
+      {
+        "ok": true,
+        "note": "staff redirected to /osoblje from all owner pages"
+      }
+    ],
+    "AS-046": [
+      {
+        "ok": true,
+        "note": "status 'Isključen', owner+staff blocked to /iskljucen, category/product/table token preserved"
+      }
+    ],
+    "AS-048": [
+      {
+        "ok": true,
+        "note": "owner+staff panels work again; owner JWT reads same category/product/table token"
+      }
+    ],
+    "AS-049": [
+      {
+        "ok": true,
+        "note": "card badge 'Aktivan (plaćen)' + 'Plaćeno do' date after reload; owner still on /panel"
+      }
+    ],
+    "AS-040": [
+      {
+        "ok": true,
+        "note": "superadmin sets new owner password; old password rejected; new password logs in to /panel"
+      }
+    ],
+    "AS-050": [
+      {
+        "ok": true,
+        "note": "venue created immediately approved (trial), owner logs in by username directly to /panel"
+      }
+    ]
+  },
+  "trace": [
+    {
+      "t": "2026-12-13T16:49:08.357Z",
+      "as": "setup",
+      "step": "fixtures created",
+      "prefix": "test-ux-m3 mxm2w8a0",
+      "venues": 5,
+      "users": 5
+    },
+    {
+      "t": "2026-12-13T16:49:13.217Z",
+      "as": "AS-030",
+      "step": "CHECK PASS",
+      "note": "superadmin username login -> http://localhost:3000/admin"
+    },
+    {
+      "t": "2026-12-13T16:49:13.323Z",
+      "as": "AS-041",
+      "step": "card A text",
+      "aText": "test-ux-m3 mxm2w8a0 Alfa Kafe Proba Proba ističe: 2. 1. 2027. Isključi Aktivan (plaćen) Nova lozinka vlasnika"
+    },
+    {
+      "t": "2026-12-13T16:49:13.338Z",
+      "as": "AS-041",
+      "step": "CHECK PASS",
+      "note": "card shows name, status 'Proba', trial date text; expected date approx 2. 1. 2027."
+    },
+    {
+      "t": "2026-12-13T16:49:13.340Z",
+      "as": "AS-041",
+      "step": "CHECK PASS",
+      "note": "all 5 fixture venues rendered as cards (got 5)"
+    },
+    {
+      "t": "2026-12-13T16:49:13.470Z",
+      "as": "AS-042",
+      "step": "pending section",
+      "pendHeading": "Na čekanju (12)",
+      "inPending": 2,
+      "inAll": 3,
+      "flag": "Čeka odobrenje",
+      "ring": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, lab(72.7183 31.8672 97.9407) 0px 0px 0px 2px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+      "pendingBeforeAll": true
+    },
+    {
+      "t": "2026-12-13T16:49:13.470Z",
+      "as": "AS-042",
+      "step": "CHECK PASS",
+      "note": "2 pending fixtures in separate 'Na čekanju' section above 'Svi lokali', flagged 'Čeka odobrenje' with amber ring"
+    },
+    {
+      "t": "2026-12-13T16:49:13.582Z",
+      "as": "AS-053",
+      "step": "expiring list",
+      "mine": [
+        "test-ux-m3 mxm2w8a0 Đurđa Ističe\nProba ističe: 16. 12. 2026."
+      ]
+    },
+    {
+      "t": "2026-12-13T16:49:13.582Z",
+      "as": "AS-053",
+      "step": "CHECK PASS",
+      "note": "+3 day trial listed, +20 day trials not listed"
+    },
+    {
+      "t": "2026-12-13T16:49:17.123Z",
+      "as": "AS-056",
+      "step": "search 'sfx djurdja'",
+      "url": "http://localhost:3000/admin?q=mxm2w8a0+djurdja",
+      "n": 1,
+      "first": [
+        "test-ux-m3 mxm2w8a0 Đurđa Ističe"
+      ]
+    },
+    {
+      "t": "2026-12-13T16:49:31.004Z",
+      "as": "AS-056",
+      "step": "extra queries",
+      "q3": {
+        "MXM2W8A0 ĐURĐA": [
+          "test-ux-m3 mxm2w8a0 Đurđa Ističe"
+        ],
+        "mxm2w8a0 durda": [],
+        "mxm2w8a0 ALFA": [
+          "test-ux-m3 mxm2w8a0 Alfa Kafe"
+        ],
+        "mxm2w8a0 kafe": []
+      }
+    },
+    {
+      "t": "2026-12-13T16:49:34.387Z",
+      "as": "AS-056",
+      "step": "more searches",
+      "s2": [
+        "test-ux-m3 mxm2w8a0 Čaršija Odbij"
+      ],
+      "none": "Nema lokala koji odgovaraju pretrazi."
+    },
+    {
+      "t": "2026-12-13T16:49:34.387Z",
+      "as": "AS-056",
+      "step": "CHECK PASS",
+      "note": "search filters by name (diacritic-insensitive), no-results message shown"
+    },
+    {
+      "t": "2026-12-13T16:49:42.947Z",
+      "as": "AS-043",
+      "step": "pending owner before approval",
+      "url": "http://localhost:3000/na-cekanju"
+    },
+    {
+      "t": "2026-12-13T16:49:47.742Z",
+      "as": "AS-044",
+      "step": "after approve",
+      "p1Text": "test-ux-m3 mxm2w8a0 Bistro Odobri Proba Proba ističe: 12. 1. 2027. Isključi Aktivan (plaćen) Nova lozinka vlasnika",
+      "p1Sec": "venues-all",
+      "status": "trial",
+      "trial_ends_at": "2027-01-12T16:49:43.281+00:00",
+      "diffDays": 29.999948368055556,
+      "expected30": "12. 1. 2027."
+    },
+    {
+      "t": "2026-12-13T16:49:47.742Z",
+      "as": "AS-044",
+      "step": "CHECK PASS",
+      "note": "trial starts on approval, ends in ~30d (30.000 d); card text: test-ux-m3 mxm2w8a0 Bistro Odobri Proba Proba ističe: 12. 1. 2027. Isključi Aktivan (plaćen) Nova lozinka vlasnika"
+    },
+    {
+      "t": "2026-12-13T16:49:47.742Z",
+      "as": "AS-044",
+      "step": "CHECK PASS",
+      "note": "card shows trial end date 12. 1. 2027."
+    },
+    {
+      "t": "2026-12-13T16:49:55.695Z",
+      "as": "AS-043",
+      "step": "owner after approval",
+      "op1Url": "http://localhost:3000/panel",
+      "op1H": 1,
+      "freshUrl": "http://localhost:3000/panel",
+      "before043": true
+    },
+    {
+      "t": "2026-12-13T16:49:55.695Z",
+      "as": "AS-043",
+      "step": "CHECK PASS",
+      "note": "owner on /na-cekanju before; /panel (heading 'Panel lokala') after approval, both existing session and fresh login"
+    },
+    {
+      "t": "2026-12-13T16:50:14.583Z",
+      "as": "AS-045",
+      "step": "rejected",
+      "p2Text": "test-ux-m3 mxm2w8a0 Čaršija Odbij Odbijen Proba ističe: nema probe Nova lozinka vlasnika",
+      "status": "rejected",
+      "op2Url": "http://localhost:3000/na-cekanju",
+      "op2Body": "Zahtjev nije odobren\n\nVaš zahtjev za lokal nije odobren, pa pristup panelu nije moguć.\n\nOdjavi se",
+      "pnl": [
+        [
+          "/panel",
+          "http://localhost:3000/na-cekanju"
+        ],
+        [
+          "/panel/proizvodi",
+          "http://localhost:3000/na-cekanju"
+        ],
+        [
+          "/osoblje",
+          "http://localhost:3000/na-cekanju"
+        ],
+        [
+          "/admin",
+          "http://localhost:3000/na-cekanju"
+        ]
+      ]
+    },
+    {
+      "t": "2026-12-13T16:50:14.583Z",
+      "as": "AS-045",
+      "step": "CHECK PASS",
+      "note": "reject via dialog -> card 'Odbijen'; owner login lands on /na-cekanju 'Zahtjev nije odobren', panel paths blocked"
+    },
+    {
+      "t": "2026-12-13T16:50:46.491Z",
+      "as": "AS-037",
+      "step": "raw html leak scan",
+      "novi_owner": true,
+      "lozinka_staff": true,
+      "admin_staff": true
+    },
+    {
+      "t": "2026-12-13T16:50:46.491Z",
+      "as": "AS-037",
+      "step": "CHECK FAIL",
+      "note": "raw HTML of wrong-role response contains admin content"
+    },
+    {
+      "t": "2026-12-13T16:50:46.491Z",
+      "as": "AS-037",
+      "step": "results",
+      "r037": [
+        {
+          "who": "owner",
+          "pth": "/admin",
+          "url": "http://localhost:3000/panel",
+          "leak": false
+        },
+        {
+          "who": "owner",
+          "pth": "/admin/lokali",
+          "url": "http://localhost:3000/panel",
+          "leak": false
+        },
+        {
+          "who": "owner",
+          "pth": "/admin/lokali/novi",
+          "url": "http://localhost:3000/panel",
+          "leak": false
+        },
+        {
+          "who": "owner",
+          "pth": "/admin/lokali/56476d57-4fd7-4a54-bc8f-f4330da73ced/lozinka",
+          "url": "http://localhost:3000/panel",
+          "leak": false
+        },
+        {
+          "who": "staff",
+          "pth": "/admin",
+          "url": "http://localhost:3000/osoblje",
+          "leak": false
+        },
+        {
+          "who": "staff",
+          "pth": "/admin/lokali",
+          "url": "http://localhost:3000/osoblje",
+          "leak": false
+        },
+        {
+          "who": "staff",
+          "pth": "/admin/lokali/novi",
+          "url": "http://localhost:3000/osoblje",
+          "leak": false
+        },
+        {
+          "who": "staff",
+          "pth": "/admin/lokali/56476d57-4fd7-4a54-bc8f-f4330da73ced/lozinka",
+          "url": "http://localhost:3000/osoblje",
+          "leak": false
+        }
+      ],
+      "raw": {
+        "status": 200,
+        "location": null
+      },
+      "rawS": {
+        "status": 200,
+        "location": null
+      },
+      "ownerPanelOk": true
+    },
+    {
+      "t": "2026-12-13T16:50:46.491Z",
+      "as": "AS-037",
+      "step": "CHECK PASS",
+      "note": "owner->/panel, staff->/osoblje on all /admin/* paths, no admin text rendered"
+    },
+    {
+      "t": "2026-12-13T16:51:05.115Z",
+      "as": "AS-038",
+      "step": "results",
+      "r038": [
+        {
+          "pth": "/panel",
+          "url": "http://localhost:3000/osoblje",
+          "leak": false,
+          "body": "Srpski\nEnglish\nPanel osoblja\nPromijeni lozinku\nOdjavi se"
+        },
+        {
+          "pth": "/panel/proizvodi",
+          "url": "http://localhost:3000/osoblje",
+          "leak": false,
+          "body": "Srpski\nEnglish\nPanel osoblja\nPromijeni lozinku\nOdjavi se"
+        },
+        {
+          "pth": "/panel/kategorije",
+          "url": "http://localhost:3000/osoblje",
+          "leak": false,
+          "body": "Srpski\nEnglish\nPanel osoblja\nPromijeni lozinku\nOdjavi se"
+        },
+        {
+          "pth": "/panel/stolovi",
+          "url": "http://localhost:3000/osoblje",
+          "leak": false,
+          "body": "Srpski\nEnglish\nPanel osoblja\nPromijeni lozinku\nOdjavi se"
+        },
+        {
+          "pth": "/panel/qr",
+          "url": "http://localhost:3000/panel/qr",
+          "leak": false,
+          "body": "404\nThis page could not be found."
+        },
+        {
+          "pth": "/panel/zaposleni",
+          "url": "http://localhost:3000/osoblje",
+          "leak": false,
+          "body": "Srpski\nEnglish\nPanel osoblja\nPromijeni lozinku\nOdjavi se"
+        },
+        {
+          "pth": "/panel/statistika",
+          "url": "http://localhost:3000/osoblje",
+          "leak": false,
+          "body": "Srpski\nEnglish\nPanel osoblja\nPromijeni lozinku\nOdjavi se"
+        },
+        {
+          "pth": "/panel/podesavanja",
+          "url": "http://localhost:3000/osoblje",
+          "leak": false,
+          "body": "Srpski\nEnglish\nPanel osoblja\nPromijeni lozinku\nOdjavi se"
+        }
+      ]
+    },
+    {
+      "t": "2026-12-13T16:51:05.115Z",
+      "as": "AS-038",
+      "step": "CHECK PASS",
+      "note": "staff redirected to /osoblje from all owner pages"
+    },
+    {
+      "t": "2026-12-13T16:51:17.121Z",
+      "as": "AS-046",
+      "step": "disabled",
+      "base": {
+        "categories": 1,
+        "products": 1,
+        "tokens": [
+          "ad2e97a14be64980a3ccb4686f8cbe07518132c882af427db585903c67c52900"
+        ]
+      },
+      "off": {
+        "categories": 1,
+        "products": 1,
+        "tokens": [
+          "ad2e97a14be64980a3ccb4686f8cbe07518132c882af427db585903c67c52900"
+        ]
+      },
+      "status": "disabled",
+      "ownerOff": "http://localhost:3000/iskljucen",
+      "staffOff": "http://localhost:3000/iskljucen"
+    },
+    {
+      "t": "2026-12-13T16:51:17.122Z",
+      "as": "AS-046",
+      "step": "CHECK PASS",
+      "note": "status 'Isključen', owner+staff blocked to /iskljucen, category/product/table token preserved"
+    },
+    {
+      "t": "2026-12-13T16:51:33.414Z",
+      "as": "AS-048",
+      "step": "re-enabled",
+      "on": {
+        "categories": 1,
+        "products": 1,
+        "tokens": [
+          "ad2e97a14be64980a3ccb4686f8cbe07518132c882af427db585903c67c52900"
+        ]
+      },
+      "status": "trial",
+      "trial_ends_at": "2027-01-02T16:49:06.12+00:00",
+      "ownerOn": "http://localhost:3000/panel",
+      "ownerOnH": 1,
+      "staffOn": "http://localhost:3000/osoblje",
+      "staffOnH": 1,
+      "ownerJwt": {
+        "c": 1,
+        "p": 1,
+        "t": [
+          "ad2e97a14be64980a3ccb4686f8cbe07518132c882af427db585903c67c52900"
+        ]
+      },
+      "origToken": "ad2e97a14be64980a3ccb4686f8cbe07518132c882af427db585903c67c52900"
+    },
+    {
+      "t": "2026-12-13T16:51:33.414Z",
+      "as": "AS-048",
+      "step": "CHECK PASS",
+      "note": "owner+staff panels work again; owner JWT reads same category/product/table token"
+    },
+    {
+      "t": "2026-12-13T16:51:45.184Z",
+      "as": "AS-049",
+      "step": "paid",
+      "paidText": "test-ux-m3 mxm2w8a0 Alfa Kafe Aktivan (plaćen) Proba ističe: 2. 1. 2027. Plaćeno do: 11. 2. 2027. Isključi Aktivan (plaćen) Nova lozinka vlasnika",
+      "status": "active",
+      "paid_until": "2027-02-11",
+      "paidDate": "2027-02-11",
+      "ownerUrl": "http://localhost:3000/panel"
+    },
+    {
+      "t": "2026-12-13T16:51:45.184Z",
+      "as": "AS-049",
+      "step": "CHECK PASS",
+      "note": "card badge 'Aktivan (plaćen)' + 'Plaćeno do' date after reload; owner still on /panel"
+    },
+    {
+      "t": "2026-12-13T16:51:47.539Z",
+      "as": "AS-040",
+      "step": "owner session before reset",
+      "preReset": "http://localhost:3000/panel"
+    },
+    {
+      "t": "2026-12-13T16:52:05.479Z",
+      "as": "AS-040",
+      "step": "reset",
+      "okMsg": 1,
+      "oldSessionAfterReset": "http://localhost:3000/prijava",
+      "oldPwUrl": "http://localhost:3000/prijava",
+      "oldPwErr": 1,
+      "newPwUrl": "http://localhost:3000/panel"
+    },
+    {
+      "t": "2026-12-13T16:52:05.480Z",
+      "as": "AS-040",
+      "step": "CHECK PASS",
+      "note": "superadmin sets new owner password; old password rejected; new password logs in to /panel"
+    },
+    {
+      "t": "2026-12-13T16:52:21.149Z",
+      "as": "AS-050",
+      "step": "created",
+      "status": "trial",
+      "trial_ends_at": "2027-01-12T16:52:11.252+00:00",
+      "prof": {
+        "role": "owner",
+        "sameVenue": true
+      },
+      "nCard": "test-ux-m3 mxm2w8a0 Novi Kreiran Proba Proba ističe: 12. 1. 2027. Isključi Aktivan (plaćen) Nova lozinka vlasnika",
+      "nUrl": "http://localhost:3000/panel"
+    },
+    {
+      "t": "2026-12-13T16:52:21.149Z",
+      "as": "AS-050",
+      "step": "CHECK PASS",
+      "note": "venue created immediately approved (trial), owner logs in by username directly to /panel"
+    },
+    {
+      "t": "2026-12-13T16:52:24.814Z",
+      "as": "cleanup",
+      "step": "leftovers",
+      "venues": 0,
+      "profiles": 0
+    }
+  ]
+}

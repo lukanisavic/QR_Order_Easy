@@ -19,3 +19,6 @@ Naslijeđeno od F110 / F006 / F007 / F107.
 
 ## Definition of done
 Naslijeđeno od F110, plus: dokaz da prava greška iz žive aplikacije stiže u Sentry (server i browser); smoke test objave radi u CI nakon produkcijske objave; /api/version dinamičan; proxy testovi pooštreni; lint, typecheck, test (≥90%), build prolaze.
+
+## Napomena orkestratora (M3 scrutiny 2. prolaz)
+Rute `/dev/sentry-test` i `/dev/tema` postoje u produkcijskom buildu — potvrditi da su blokirane u produkciji (404) i dodati test.
