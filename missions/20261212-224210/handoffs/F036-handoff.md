@@ -40,3 +40,4 @@ AUTONOMOUS_DECISION: Preuzimanje je potpuno klijentsko (bez Server Action/RPC iz
 
 ## Notes for the next worker
 Lokalni npm test sada prolazi u cjelini (596/596). Alati: nijedan MCP.
+CI run 49159965576 na 3762843: verify i e2e success.
