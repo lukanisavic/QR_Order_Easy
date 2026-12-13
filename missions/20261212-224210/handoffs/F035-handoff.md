@@ -1,7 +1,7 @@
 # Handoff: F035 — Stabilan token i QR adresa stola
 
 ## Status
-PARTIAL
+COMPLETE
 
 ## Assertions covered
 AS-085: PASS — unit (token 22 base62, unique, per-row) + e2e (3 tables, unique tokens, QR URL ends /m/<token>)
@@ -29,7 +29,7 @@ tests/unit/AS-082-tables-ui.test.tsx
 `npx tsc --noEmit` (0)
 `npx eslint src tests` (0)
 `npx playwright test tests/e2e/AS-085.spec.ts` (0, desktop + pixel-7)
-`npm test` (see Notes; CI result pending)
+`npm test` (local: 2 pre-existing failures in AS-067/AS-072 UI tests, also failing with my changes stashed; CI run 49156252390 on 51c53a4 completed success, verify and e2e)
 
 ## Decisions made
 - Token generated in app (addTables) as 22-char base62 via crypto.getRandomValues with rejection sampling; DB default (64 hex) remains for rows inserted without a token. No migration needed (column exists, unique, >=22 chars; rename only updates name).
@@ -41,8 +41,6 @@ tests/unit/AS-082-tables-ui.test.tsx
 - Route /m/<token> (guest) belongs to later features. QR print/download not in scope.
 
 ## Blockers
-CI result not yet confirmed at time of writing; orchestrator should verify GitHub Actions on HEAD.
-SUGGESTED FOLLOWUP: Poll the GitHub Actions run for the F035 commit and confirm verify and e2e jobs pass.
 
 ## Autonomous decisions
 AUTONOMOUS_DECISION: Excluded sentry.io from the "no external request" e2e check since it is the app's own monitoring, not a QR service.
