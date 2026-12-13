@@ -7,6 +7,7 @@ vi.mock("next-intl/server", () => ({
 }));
 vi.mock("@/lib/auth/logout", () => ({ logout: vi.fn() }));
 vi.mock("@/components/admin/venues-section", () => ({ VenuesSection: () => null, VenuesSkeleton: () => null }));
+vi.mock("@/components/admin/trial-expiring", () => ({ TrialExpiring: () => null, TrialExpiringSkeleton: () => null }));
 
 import AdminPage from "@/app/admin/page";
 import PanelPage from "@/app/panel/page";

@@ -97,6 +97,13 @@
       "generic": "Došlo je do greške. Pokušajte ponovo."
     }
   },
+  "AdminTrialExpiring": {
+    "heading": "Ističe u narednih 7 dana",
+    "empty": "Nijedna proba ne ističe u narednih 7 dana.",
+    "error": "Lista se trenutno ne može učitati. Pokušajte ponovo.",
+    "trial": "Proba ističe",
+    "paid": "Plaćeno do"
+  },
   "AdminVenues": {
     "error": "Lokali se trenutno ne mogu učitati. Pokušajte ponovo.",
     "searchLabel": "Pretraga lokala po nazivu",
