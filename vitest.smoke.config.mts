@@ -1,7 +1,7 @@
 import { defineConfig } from "vitest/config";
-import { loadEnvConfig } from "@next/env";
+import nextEnv from "@next/env";
 
-loadEnvConfig(process.cwd());
+nextEnv.loadEnvConfig(process.cwd());
 
 export default defineConfig({
   test: {
