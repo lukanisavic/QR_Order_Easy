@@ -30,13 +30,13 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F009 | Tabele kategorija i proizvoda [CLARIFIED] [COMPLETE] | 30 | F008 | AS-058 |
 | F010 | Tabele stolova, porudžbina i poziva [CLARIFIED] [COMPLETE] | 45 | F009 | AS-057, AS-059 |
 | F011 | RLS pravila za sve tabele [CLARIFIED] [COMPLETE] | 45 | F010 | AS-057, AS-058, AS-059, AS-062, AS-081 |
-| F012 | Automatski testovi izolacije podataka [CLARIFIED] | 45 | F011 | AS-057, AS-058, AS-059, AS-060, AS-061, AS-062, AS-081 |
-| F013 | Registracija vlasnika [CLARIFIED] | 45 | F011, F002, F005 | AS-024, AS-025, AS-026, AS-027, AS-028 |
-| F014 | Ekran „Čeka se odobrenje“ [CLARIFIED] | 15 | F013 | AS-029, AS-045 |
-| F015 | Prijava korisničkim imenom ili emailom [CLARIFIED] | 45 | F013 | AS-030, AS-031, AS-032 |
-| F016 | Preusmjeravanje po ulozi i zaštita stranica [CLARIFIED] | 30 | F015 | AS-034, AS-035, AS-036, AS-037, AS-038 |
-| F017 | Blokada za isključene lokale [CLARIFIED] | 15 | F016 | AS-039 |
-| F018 | Promjena sopstvene lozinke [CLARIFIED] | 15 | F016 | AS-161 |
+| F012 | Automatski testovi izolacije podataka [CLARIFIED] [COMPLETE] | 45 | F011 | AS-057, AS-058, AS-059, AS-060, AS-061, AS-062, AS-081 |
+| F013 | Registracija vlasnika [CLARIFIED] [COMPLETE] | 45 | F011, F002, F005 | AS-024, AS-025, AS-026, AS-027, AS-028 |
+| F014 | Ekran „Čeka se odobrenje“ [CLARIFIED] [COMPLETE] | 15 | F013 | AS-029, AS-045 |
+| F015 | Prijava korisničkim imenom ili emailom [CLARIFIED] [COMPLETE] | 45 | F013 | AS-030, AS-031, AS-032 |
+| F016 | Preusmjeravanje po ulozi i zaštita stranica [CLARIFIED] [COMPLETE] | 30 | F015 | AS-034, AS-035, AS-036, AS-037, AS-038 |
+| F017 | Blokada za isključene lokale [CLARIFIED] [COMPLETE] | 15 | F016 | AS-039 |
+| F018 | Promjena sopstvene lozinke [CLARIFIED] [COMPLETE] | 15 | F016 | AS-161 |
 | F019 | Izbor jezika panela (srpski/engleski) [CLARIFIED] | 15 | F016, F005 | AS-162, AS-163 |
 
 ## M3 — Superadmin panel

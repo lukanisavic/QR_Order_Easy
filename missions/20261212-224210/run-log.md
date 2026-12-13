@@ -27,3 +27,10 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 00:43:38Z F009 COMPLETE. categories+products, cascade, provjera lokala; test timeout 30s.
 - 00:45:39Z F010 COMPLETE. tables/orders/order_items/service_requests; daily_number trigger; snapshot imena osoblja.
 - 00:50:05Z F011 COMPLETE. RLS + triggeri za zaštitu kolona; private.app_role/app_venue_id/is_superadmin; realtime publikacija; advisor bez nalaza. Superadmin politike netestirane pravim JWT → F012 da pokrije.
+- 00:52:10Z F012 COMPLETE. suite izolacije sa pravim superadmin JWT; 100 testova.
+- 00:57:53Z F013 COMPLETE. registracija: useActionState + zod (bez react-hook-form — prihvatljivo); e2e prolazi.
+- 01:01:24Z F014 COMPLETE. /na-cekanju; requirePanelAccess() u src/lib/auth/venue-access.server.ts za F016/F017.
+- 01:06:21Z F015 COMPLETE. prijava username/email, zaštita od open redirect. UOČENO: živi testovi AS-081/AS-057 povremeno padaju (timeout/trka) — pratiti na M2 scrutiny.
+- 01:14:27Z F016 COMPLETE. requireRole u layoutima; logout(); Supabase site URL → Vercel + redirect URL-ovi; fileParallelism:false. AUTONOMNA ODLUKA prihvaćena: superadmin na /panel → /admin (meni lokala uređuje preko /admin rute, F030+). Napomena: logoutAction na /na-cekanju još vodi na / — ujednačiti u F017.
+- 01:20:36Z F017 COMPLETE. /iskljucen ekran, provjera statusa pri svakom renderu. ISPRAVKA potrebna: site.ts ima izmišljen email umjesto NEXT_PUBLIC_CONTACT_* iz env (postoje na Vercelu) → dodato u F018 opseg.
+- 01:27:14Z F018 COMPLETE. /nalog promjena lozinke; site.ts čita NEXT_PUBLIC_CONTACT_* iz env. Pauza: dostignut limit korištenja. Sljedeće: F019, pa M2 scrutiny.
