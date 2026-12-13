@@ -1,0 +1,27 @@
+import { getTranslations } from "next-intl/server";
+import { createProductAction, deleteProductAction, updateProductAction } from "@/app/panel/proizvodi/actions";
+import { ProductsManager, type ProductCategory, type ProductItem } from "@/components/panel/products-manager";
+import { getVenueAccess } from "@/lib/auth/venue-access.server";
+import { createClient } from "@/lib/supabase/server";
+
+/** Server komponenta: čita kategorije i proizvode samo trenutnog lokala (RLS je druga linija odbrane). */
+export async function ProductsSection() {
+  const t = await getTranslations("PanelProducts");
+  const access = await getVenueAccess();
+  if (access.kind !== "allowed") return null;
+  const supabase = await createClient();
+  const [cats, prods] = await Promise.all([
+    supabase.from("categories").select("id, name").eq("venue_id", access.venueId).order("position", { ascending: true }),
+    supabase.from("products").select("id, category_id, name, description, price").eq("venue_id", access.venueId).order("position", { ascending: true }),
+  ]);
+  if (cats.error || prods.error) {
+    return (
+      <p role="alert" className="text-destructive" data-testid="products-error">
+        {t("loadError")}
+      </p>
+    );
+  }
+  const categories: ProductCategory[] = (cats.data ?? []).map((c) => ({ id: c.id, name: c.name }));
+  const products: ProductItem[] = (prods.data ?? []).map((p) => ({ id: p.id, categoryId: p.category_id, name: p.name, description: p.description, price: Number(p.price) }));
+  return <ProductsManager categories={categories} products={products} actions={{ create: createProductAction, update: updateProductAction, remove: deleteProductAction }} />;
+}
