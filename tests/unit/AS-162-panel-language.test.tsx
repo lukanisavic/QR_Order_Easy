@@ -1,0 +1,85 @@
+// AS-162 / AS-163: panel language default (sr) and switch (en) persisted via cookie.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import sr from "../../messages/sr.json";
+import en from "../../messages/en.json";
+
+const cookieStore = { get: vi.fn(), set: vi.fn() };
+vi.mock("next/headers", () => ({ cookies: async () => cookieStore }));
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+vi.mock("next-intl/server", () => ({ getRequestConfig: (fn: unknown) => fn }));
+vi.mock("@/lib/auth/venue-access.server", () => ({ requireRole: vi.fn(async () => undefined) }));
+
+import requestConfig from "@/i18n/request";
+import { setLocale } from "@/i18n/actions";
+import { PanelLanguageSwitch } from "@/components/panel/language-switch";
+import AdminLayout from "@/app/admin/layout";
+import PanelLayout from "@/app/panel/layout";
+import OsobljeLayout from "@/app/osoblje/layout";
+
+const getConfig = requestConfig as unknown as () => Promise<{ locale: string; messages: typeof sr }>;
+const wrap = (ui: React.ReactNode, l: "sr" | "en" = "sr") => (
+  <NextIntlClientProvider locale={l === "sr" ? "sr-Latn" : "en"} messages={l === "sr" ? sr : en}>{ui}</NextIntlClientProvider>
+);
+
+beforeEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+describe("AS-162 paneli su podrazumijevano na srpskom", () => {
+  it("test_AS_162_no_cookie_gives_serbian_for_panels", async () => {
+    cookieStore.get.mockReturnValue(undefined);
+    const cfg = await getConfig();
+    expect(cfg.locale).toBe("sr-Latn");
+    expect(cfg.messages.Areas.logout).toBe("Odjavi se");
+  });
+  it.each([
+    ["admin", AdminLayout],
+    ["panel", PanelLayout],
+    ["osoblje", OsobljeLayout],
+  ] as const)("test_AS_162_%s_header_has_switch_with_serbian_selected", async (_n, L) => {
+    render(wrap(await L({ children: <p>sadrzaj</p> })));
+    expect(screen.getByTestId("panel-header")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Srpski" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "English" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText("sadrzaj")).toBeInTheDocument();
+  });
+});
+
+describe("AS-163 prebacivanje na engleski i pamćenje", () => {
+  it("test_AS_163_clicking_english_stores_cookie_and_refreshes", async () => {
+    render(wrap(<PanelLanguageSwitch />));
+    fireEvent.click(screen.getByRole("button", { name: "English" }));
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(cookieStore.set).toHaveBeenCalledWith("NEXT_LOCALE", "en", expect.objectContaining({ maxAge: expect.any(Number) }));
+  });
+  it("test_AS_163_en_cookie_gives_english_on_next_request_and_panel_shows_english", async () => {
+    cookieStore.get.mockReturnValue({ value: "en" });
+    const cfg = await getConfig();
+    expect(cfg.locale).toBe("en");
+    expect(cfg.messages.Areas.logout).toBe(en.Areas.logout);
+    render(wrap(<PanelLanguageSwitch />, "en"));
+    expect(screen.getByRole("button", { name: "English" })).toHaveAttribute("aria-pressed", "true");
+  });
+  it("test_AS_163_invalid_locale_rejected_and_no_cookie_written", async () => {
+    expect((await setLocale("de")).ok).toBe(false);
+    expect(cookieStore.set).not.toHaveBeenCalled();
+  });
+  it("test_AS_163_network_failure_keeps_current_language_without_refresh", async () => {
+    cookieStore.set.mockImplementationOnce(() => {
+      throw new Error("net");
+    });
+    render(wrap(<PanelLanguageSwitch />));
+    fireEvent.click(screen.getByRole("button", { name: "English" }));
+    await waitFor(() => expect(cookieStore.set).toHaveBeenCalled());
+    expect(refresh).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Srpski" })).toHaveAttribute("aria-pressed", "true");
+  });
+  it("test_AS_163_cookie_is_per_browser_not_global_side_effect", async () => {
+    cookieStore.get.mockReturnValue(undefined);
+    expect((await getConfig()).locale).toBe("sr-Latn");
+  });
+});
