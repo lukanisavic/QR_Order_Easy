@@ -28,8 +28,8 @@ beforeEach(() => {
 
 describe("changeVenuePlanAction", () => {
   it("test_AS_049_superadmin_marks_paid_and_revalidates", async () => {
-    expect(await changeVenuePlanAction({ venueId: ID, change: "markPaid", paidUntil: "2027-03-31" })).toEqual({ ok: true, change: "markPaid" });
-    expect(m.updated).toHaveBeenCalledWith({ status: "active", paid_until: "2027-03-31" });
+    expect(await changeVenuePlanAction({ venueId: ID, change: "markPaid", paidUntil: "2999-03-31" })).toEqual({ ok: true, change: "markPaid" });
+    expect(m.updated).toHaveBeenCalledWith({ status: "active", paid_until: "2999-03-31" });
     expect(m.revalidate).toHaveBeenCalledWith("/admin");
   });
   it("test_AS_046_failure_owner_is_forbidden_and_nothing_updated", async () => {

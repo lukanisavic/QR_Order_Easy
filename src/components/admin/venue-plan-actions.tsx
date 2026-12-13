@@ -72,9 +72,11 @@ export function VenuePlanActions({
           {t("disable")}
         </Button>
       )}
-      <Button type="button" variant="outline" disabled={pending} onClick={() => setPaidOpen(true)}>
-        {t("markPaid")}
-      </Button>
+      {status !== "disabled" ? (
+        <Button type="button" variant="outline" disabled={pending} onClick={() => setPaidOpen(true)}>
+          {t("markPaid")}
+        </Button>
+      ) : null}
       <Dialog open={disableOpen} onOpenChange={setDisableOpen}>
         <DialogContent data-testid="disable-dialog">
           <DialogHeader>

@@ -43,6 +43,10 @@ describe("VenuePlanActions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Uključi" }));
     await waitFor(() => expect(change).toHaveBeenCalledWith({ venueId: "v1", change: "enable" }));
   });
+  it("test_AS_049_disabled_venue_has_no_mark_paid_button", () => {
+    setup(vi.fn<PlanFn>(), "disabled");
+    expect(screen.queryByRole("button", { name: "Aktivan (plaćen)" })).toBeNull();
+  });
   it("test_AS_049_mark_paid_sends_date", async () => {
     const change = vi.fn<PlanFn>().mockResolvedValue({ ok: true, change: "markPaid" });
     setup(change);

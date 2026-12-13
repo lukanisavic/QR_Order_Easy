@@ -25,21 +25,32 @@ export function isRealDate(s: string): boolean {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
 }
 
-/** Ponovno uključivanje vraća "Aktivan" ako je lokal ranije plaćao, inače "Proba". */
-export function enableStatus(paidUntil: string | null): "active" | "trial" {
-  return paidUntil ? "active" : "trial";
+/** Datum (YYYY-MM-DD) u Europe/Podgorica za dati trenutak. */
+export function podgoricaToday(d: Date): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Podgorica", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 }
+
+/** Ponovno uključivanje vraća "Aktivan" samo ako plaćeni period nije istekao (paid_until >= danas), inače "Proba". */
+export function enableStatus(paidUntil: string | null, today: string): "active" | "trial" {
+  return paidUntil && paidUntil.slice(0, 10) >= today ? "active" : "trial";
+}
+
+/** Iz kojih statusa je koja promjena dozvoljena. */
+export const ALLOWED_FROM: Record<VenuePlanInput["change"], string[]> = {
+  disable: ["trial", "active"],
+  enable: ["disabled"],
+  markPaid: ["trial", "active"],
+};
 
 type VenueSnapshot = { status: string; paid_until: string | null };
 type UpdateResult = { data: { id: string }[] | null; error: unknown };
 export type PlanDeps = {
   isSuperadmin: () => Promise<boolean>;
+  now?: () => Date;
   getVenue: (venueId: string) => Promise<{ data: VenueSnapshot | null; error: unknown }>;
   /** Mijenja samo lokal koji je i dalje u jednom od `fromStatuses` (zaštita od trke). */
   update: (venueId: string, patch: VenuePlanPatch, fromStatuses: string[]) => Promise<UpdateResult>;
 };
-
-const CHANGEABLE = ["trial", "active", "disabled"];
 
 export async function changeVenuePlan(deps: PlanDeps, raw: unknown): Promise<VenuePlanResult> {
   const p = venuePlanSchema.safeParse(raw);
@@ -49,17 +60,19 @@ export async function changeVenuePlan(deps: PlanDeps, raw: unknown): Promise<Ven
   }
   const input = p.data;
   if (input.change === "markPaid" && !isRealDate(input.paidUntil)) return { ok: false, error: "invalidDate" };
+  const today = podgoricaToday(deps.now ? deps.now() : new Date());
+  if (input.change === "markPaid" && input.paidUntil < today) return { ok: false, error: "invalidDate" };
   if (!(await deps.isSuperadmin())) return { ok: false, error: "forbidden" };
   const cur = await deps.getVenue(input.venueId);
   if (cur.error) return { ok: false, error: "generic" };
-  if (!cur.data || !CHANGEABLE.includes(cur.data.status)) return { ok: false, error: "notChangeable" };
+  if (!cur.data || !ALLOWED_FROM[input.change].includes(cur.data.status)) return { ok: false, error: "notChangeable" };
   const patch: VenuePlanPatch =
     input.change === "disable"
       ? { status: "disabled" }
       : input.change === "enable"
-        ? { status: enableStatus(cur.data.paid_until) }
+        ? { status: enableStatus(cur.data.paid_until, today) }
         : { status: "active", paid_until: input.paidUntil };
-  const r = await deps.update(input.venueId, patch, CHANGEABLE);
+  const r = await deps.update(input.venueId, patch, ALLOWED_FROM[input.change]);
   if (r.error) return { ok: false, error: "generic" };
   if (!r.data || r.data.length === 0) return { ok: false, error: "notChangeable" };
   return { ok: true, change: input.change };
