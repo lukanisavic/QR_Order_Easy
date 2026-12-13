@@ -74,7 +74,8 @@
     "logout": "Odjavi se",
     "adminNav": "Navigacija superadmina",
     "adminHome": "Pregled",
-    "changePassword": "Promijeni lozinku"
+    "changePassword": "Promijeni lozinku",
+    "adminNewVenue": "Novi lokal"
   },
   "Account": {
     "title": "Moj nalog",
@@ -151,6 +152,31 @@
       "forbidden": "Nemate dozvolu za ovu radnju.",
       "notChangeable": "Status ovog lokala se ne može mijenjati.",
       "generic": "Radnja nije uspjela. Pokušajte ponovo."
+    }
+  },
+  "AdminCreateVenue": {
+    "title": "Novi lokal",
+    "subtitle": "Kreirajte lokal sa nalogom vlasnika. Lokal je odmah odobren (proba 30 dana).",
+    "submit": "Kreiraj lokal",
+    "back": "Nazad na pregled",
+    "success": "Lokal je kreiran i odobren. Vlasnik se može prijaviti.",
+    "fields": {
+      "venueName": "Naziv lokala",
+      "username": "Korisničko ime vlasnika",
+      "email": "Email vlasnika",
+      "password": "Lozinka vlasnika"
+    },
+    "errors": {
+      "usernameInvalid": "Korisničko ime: 3–30 znakova, mala slova, brojevi, tačka i donja crta.",
+      "emailInvalid": "Unesite ispravan email.",
+      "passwordShort": "Lozinka mora imati najmanje 8 znakova.",
+      "passwordLong": "Lozinka je predugačka.",
+      "venueNameInvalid": "Naziv lokala mora imati 2–60 znakova.",
+      "usernameTaken": "Korisničko ime je već zauzeto.",
+      "emailTaken": "Nalog sa ovim emailom već postoji.",
+      "tooManyAttempts": "Previše pokušaja, pokušajte kasnije",
+      "forbidden": "Nemate dozvolu za ovu radnju.",
+      "generic": "Došlo je do greške. Pokušajte ponovo."
     }
   }
 }

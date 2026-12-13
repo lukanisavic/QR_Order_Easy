@@ -14,7 +14,12 @@ function isUsernameConflict(e: { message?: string; details?: string | null }): b
  * Kreira vlasnika: auth korisnik (email potvrđen, bez slanja mejlova) + lokal (pending) + profil (owner).
  * Prima admin klijenta (zaobilazi RLS). Ako bilo koji korak padne, sve kreirano se briše (bez siročadi).
  */
-export async function registerOwner(admin: AdminClient, raw: unknown): Promise<RegisterResult> {
+export async function registerOwner(
+  admin: AdminClient,
+  raw: unknown,
+  /** Samo za superadmina (F024): lokal se odmah kreira kao odobren (trial) sa datumom kraja probe. */
+  opts?: { approvedTrialEndsAt: string },
+): Promise<RegisterResult> {
   const v = validateRegister(raw);
   if (!v.ok) return v;
   const { username, email, password, venueName } = v.data;
@@ -55,7 +60,7 @@ export async function registerOwner(admin: AdminClient, raw: unknown): Promise<R
     }
   };
 
-  const venue = await admin.from("venues").insert({ name: venueName, status: "pending" }).select("id").single();
+  const venue = await admin.from("venues").insert(opts ? { name: venueName, status: "trial", trial_ends_at: opts.approvedTrialEndsAt } : { name: venueName, status: "pending" }).select("id").single();
   if (venue.error || !venue.data) {
     Sentry.captureException(venue.error ?? new Error("registerOwner: venue insert returned no row"));
     await rollback();

@@ -74,7 +74,8 @@
     "logout": "Log out",
     "adminNav": "Superadmin navigation",
     "adminHome": "Overview",
-    "changePassword": "Change password"
+    "changePassword": "Change password",
+    "adminNewVenue": "New venue"
   },
   "Account": {
     "title": "My account",
@@ -151,6 +152,31 @@
       "forbidden": "You are not allowed to do this.",
       "notChangeable": "This venue's status cannot be changed.",
       "generic": "Action failed. Try again."
+    }
+  },
+  "AdminCreateVenue": {
+    "title": "New venue",
+    "subtitle": "Create a venue with an owner account. The venue is approved immediately (30-day trial).",
+    "submit": "Create venue",
+    "back": "Back to overview",
+    "success": "Venue created and approved. The owner can sign in.",
+    "fields": {
+      "venueName": "Venue name",
+      "username": "Owner username",
+      "email": "Owner email",
+      "password": "Owner password"
+    },
+    "errors": {
+      "usernameInvalid": "Username: 3-30 characters, lowercase letters, digits, dot and underscore.",
+      "emailInvalid": "Enter a valid email.",
+      "passwordShort": "Password must be at least 8 characters.",
+      "passwordLong": "Password is too long.",
+      "venueNameInvalid": "Venue name must be 2-60 characters.",
+      "usernameTaken": "Username is already taken.",
+      "emailTaken": "An account with this email already exists.",
+      "tooManyAttempts": "Too many attempts, try again later",
+      "forbidden": "You do not have permission for this action.",
+      "generic": "Something went wrong. Please try again."
     }
   }
 }
