@@ -58,3 +58,11 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 13:19:21Z F125 COMPLETE (95bff7b), CI 49114158070 zeleni. Strogi 42501 testovi, pozitivna kontrola, CI mutacije za 8 pravila (svaka ubijena na svom testu), hash politika poslije restore. → M2 scrutiny 4. prolaz.
 - 13:24:07Z M2 scrutiny PASS (4. prolaz): 24 PASS, 0 FAIL, AS-060/061 INCONCLUSIVE (M5). Minor FU (localhost guard, retry, cleanup, trial test) → F124 (M9). Slijedi M2 UX validator.
 - 13:32:15Z M2 UX PASS (19/19 + 7 izolacija). M2 GREEN. Opservacije: prerender upozorenja → F127 (M3); not-found već u F112; rejected URL + AS-045 polovina → napomena F022; AS-037 /admin/lokali → napomena F021. Počinje M3 (F020).
+- 13:44:53Z F020 COMPLETE (cf181c7), CI zeleni. create-superadmin skripta, superadmin kreiran na live projektu (jedan), admin navigacija. Počinje F127.
+- 14:07:48Z F127 COMPLETE (3bd840d), CI zeleni. Suspense omotači; CI korak check-prerender-warnings. PAŽNJA za M3 scrutiny: zaštićeni layouti sada redirect unutar Suspense (200 + klijentski redirect umjesto 307) — provjeriti da se zaštićeni sadržaj nikad ne šalje neprijavljenom/pogrešnoj ulozi. Počinje F021.
+- 14:21:36Z F021 COMPLETE (0894663), CI zeleni. Kartice lokala, sekcija Na čekanju, ?q= pretraga; e2e provjerava da HTML za anon/vlasnika/zaposlenog ne sadrži imena lokala. Počinje F022.
+- 14:35:38Z F022 COMPLETE (fac5a4c), CI 49122043666 zeleni. Odobri→trial +30 dana, odbij uz potvrdu; update samo pending. Neutralni URL za odbijenog → F124 (M9). Počinje F023.
+- 14:52:17Z F023 COMPLETE (78b25bb), CI 49123693268 zeleni. AUTONOMNA ODLUKA radnika prihvaćena: ponovno uključivanje → active ako ima paid_until, inače trial; slučaj isteklog datuma → napomena u F104. AS-060 jednom pao na mrežnoj grešci (poznato, F124). Počinje F024.
+- 15:08:43Z F024 COMPLETE (8d225d1), CI 49124711049 zeleni. /admin/lokali/novi, registerOwner sa approvedTrialEndsAt. Počinje F025.
+- 15:24:08Z F025 COMPLETE (4fab3a4), CI zeleni. Opoziv sesija poslije admin resetovanja → F124 (M9). Počinje F026.
+- 15:32:18Z F026 COMPLETE (83da7b4), CI zeleni (verify uključuje pun npm test). Sve M3 gotovo (F020–F027) → M3 scrutiny. Fokus: redirect unutar Suspense (F127) ne smije curiti podatke.

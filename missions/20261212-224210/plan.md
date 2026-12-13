@@ -55,14 +55,14 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 
 | ID | Dio | Min | Zavisi od | Tvrdnje |
 |---|---|---|---|---|
-| F020 | Nalog superadmina [CLARIFIED] | 15 | F016 | AS-037 |
-| F127 | Next.js upozorenja pri prerenderu (M2 UX) [CLARIFIED] | 30 | F020 | AS-169, AS-030 |
-| F021 | Kartice svih lokala i pretraga [CLARIFIED] | 30 | F020 | AS-041, AS-042, AS-056 |
-| F022 | Odobravanje i odbijanje lokala [CLARIFIED] | 30 | F021 | AS-043, AS-044, AS-045 |
-| F023 | Isključivanje, uključivanje i „Aktivan (plaćen)“ [CLARIFIED] | 30 | F022 | AS-046, AS-048, AS-049 |
-| F024 | Superadmin kreira lokal sa vlasnikom [CLARIFIED] | 30 | F022 | AS-050 |
-| F025 | Superadmin postavlja novu lozinku vlasniku [CLARIFIED] | 15 | F021 | AS-040 |
-| F026 | Lista proba koje ističu za 7 dana [CLARIFIED] | 15 | F021 | AS-053 |
+| F020 | Nalog superadmina [CLARIFIED] [COMPLETE] | 15 | F016 | AS-037 |
+| F127 | Next.js upozorenja pri prerenderu (M2 UX) [CLARIFIED] [COMPLETE] | 30 | F020 | AS-169, AS-030 |
+| F021 | Kartice svih lokala i pretraga [CLARIFIED] [COMPLETE] | 30 | F020 | AS-041, AS-042, AS-056 |
+| F022 | Odobravanje i odbijanje lokala [CLARIFIED] [COMPLETE] | 30 | F021 | AS-043, AS-044, AS-045 |
+| F023 | Isključivanje, uključivanje i „Aktivan (plaćen)“ [CLARIFIED] [COMPLETE] | 30 | F022 | AS-046, AS-048, AS-049 |
+| F024 | Superadmin kreira lokal sa vlasnikom [CLARIFIED] [COMPLETE] | 30 | F022 | AS-050 |
+| F025 | Superadmin postavlja novu lozinku vlasniku [CLARIFIED] [COMPLETE] | 15 | F021 | AS-040 |
+| F026 | Lista proba koje ističu za 7 dana [CLARIFIED] [COMPLETE] | 15 | F021 | AS-053 |
 
 ## M4 — Meni, stolovi i QR (vlasnik)
 

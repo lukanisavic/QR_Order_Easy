@@ -56,3 +56,6 @@ src/app/admin/page.tsx, src/components/admin/venue-card.tsx
 
 ## Napomena orkestratora (M2 UX)
 AS-037: `/admin/lokali` sada vraća 404 za vlasnika/zaposlenog jer stranica još ne postoji. Kad nastane, test mora pokazati preusmjeravanje (ne 404) za vlasnika i zaposlenog.
+
+## Napomena orkestratora (nakon F127)
+Od F127 zaštićeni layouti (`admin`, `panel`, `osoblje`) rade redirect unutar `<Suspense>` (HTTP 200 + klijentski redirect umjesto 307). U testu za AS-037/AS-041 provjeriti i da HTML odgovor za vlasnika/zaposlenog/anonimnog NE sadrži podatke lokala (imena, emailove) — ne samo krajnji URL.

@@ -49,3 +49,6 @@
 - **Manual verification:** kratak scenario od 3 koraka u handoff-u
 - **Side-effect verification:** postojeći testovi roditeljskog dijela i dalje prolaze
 - **Evidence artifact:** izlaz testova + pokrivenost (+ screenshot za ekrane) u handoff-u
+
+## Napomena orkestratora (nakon F023)
+F023 pri ponovnom uključivanju vraća `active` ako postoji `paid_until`, inače `trial`. Ovdje razmotriti: šta ako je `paid_until` ili `trial_ends_at` već u prošlosti — prikaz i status moraju biti dosljedni (npr. upozorenje na kartici). Dodati test.

@@ -22,3 +22,7 @@ Naslijeđeno od F016, plus: svaka tvrdnja koja je u M2-scrutiny.md (2. prolaz) b
 
 ## Dodatno — M2 scrutiny 4. prolaz (minor FU, orkestrator)
 Preuzeti „Recommended follow-up“ iz `milestones/M2-scrutiny.md` (4. prolaz) u cjelosti: zaštita u `scripts/ci-rls-mutation.sh` prihvata SAMO host tačno `127.0.0.1` ili `localhost` (parsirati URL, ne tražiti tekst); jedinstvena oznaka za profiles provjeru; politike prije mutacija resetovati iz migracija; kreiranje test korisnika sigurno za ponavljanje; greške čišćenja glasno padaju; trial-lokal test proširiti na čitanje osoblja i sve probe upisa.
+
+- (M2 UX / F022) Odbijeni vlasnik se vodi na `/na-cekanju` (URL kaže „pending“). Uvesti neutralnu rutu (npr. `/status-lokala`) ili posebnu `/odbijen`, ažurirati route-guard i AS-029/AS-045 testove; tekst ostaje „Zahtjev nije odobren“.
+
+- (F025) Kad superadmin postavi novu lozinku vlasniku, postojeće sesije vlasnika ostaju aktivne. Opozvati ih (web-pretragom provjeriti aktuelni Supabase način; npr. security definer funkcija koja briše redove iz `auth.sessions`/`auth.refresh_tokens` za tog korisnika, pozivana samo service ključem). Test: stara sesija ne dolazi do /panel poslije resetovanja.
