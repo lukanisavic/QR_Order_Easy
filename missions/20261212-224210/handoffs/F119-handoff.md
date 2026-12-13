@@ -1,7 +1,7 @@
 # Handoff: F119 — Robusno pamćenje jezika i dijeljeni kolačić (FU-7)
 
 ## Status
-COMPLETE
+PARTIAL
 
 ## Assertions covered
 AS-163: PASS — unit test asserts exact cookie attrs (path "/", maxAge 31536000, lax); toast on failure; e2e extended (owner/staff/superadmin, reload, /nalog, logout+login) but not run locally (needs SUPABASE_SECRET_KEY, runs in CI)
@@ -36,7 +36,10 @@ missions/20261212-224210/handoffs/F119-handoff.md
 - CI result on the pushed HEAD not verified by me beyond local checks.
 
 ## Blockers
-none
+BLOCKER: CI e2e on 2462702 timed out (re-login helper used Serbian labels after switching to English); fixed and verified locally on both projects, CI re-run result on new HEAD pending.
+TRIED: split into per-role tests, locale-aware login helper; 6/6 pass locally.
+NEEDED: confirm GitHub Actions green on the fix commit.
+SUGGESTED FOLLOWUP: if CI still fails, inspect playwright-report artifact for AS-162 and fix the failing step.
 
 ## Autonomous decisions
 none
