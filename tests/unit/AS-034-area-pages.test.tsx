@@ -9,6 +9,7 @@ vi.mock("@/components/auth/page-guard", () => ({ PageGuard: ({ children }: { chi
 vi.mock("@/lib/auth/logout", () => ({ logout: vi.fn() }));
 vi.mock("@/components/admin/venues-section", () => ({ VenuesSection: () => null, VenuesSkeleton: () => null }));
 vi.mock("@/components/admin/trial-expiring", () => ({ TrialExpiring: () => null, TrialExpiringSkeleton: () => null }));
+vi.mock("@/components/panel/categories-section", () => ({ CategoriesSection: () => null }));
 
 import AdminPage from "@/app/admin/page";
 import PanelPage from "@/app/panel/page";

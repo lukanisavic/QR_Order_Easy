@@ -225,5 +225,38 @@
     "stats": "Statistics",
     "settings": "Settings",
     "account": "My account"
+  },
+  "PanelCategories": {
+    "title": "Categories",
+    "add": "Add category",
+    "addFirst": "Add your first category",
+    "empty": "You have no categories yet.",
+    "productCount": "({count, plural, =0 {no products} one {# product} other {# products}})",
+    "rename": "Edit",
+    "renameAria": "Edit category {name}",
+    "delete": "Delete",
+    "deleteAria": "Delete category {name}",
+    "addTitle": "New category",
+    "renameTitle": "Edit category",
+    "dialogBody": "Enter the category name.",
+    "nameLabel": "Category name",
+    "save": "Save",
+    "cancel": "Cancel",
+    "created": "Category added.",
+    "renamed": "Name changed.",
+    "deleted": "Category deleted.",
+    "deleteTitle": "Delete category",
+    "deleteEmpty": "Delete category \"{name}\"?",
+    "deleteWithProducts": "Category \"{name}\" has {count, plural, one {# product} other {# products}}. Deleting it also deletes all its products. Continue?",
+    "deleteConfirm": "Yes, delete",
+    "loadError": "Could not load categories. Please try again.",
+    "errors": {
+      "nameRequired": "Enter a category name.",
+      "nameTooLong": "Name is too long (max 60 characters).",
+      "invalidInput": "Invalid request.",
+      "forbidden": "You do not have permission for this action.",
+      "notFound": "This category no longer exists.",
+      "generic": "Something went wrong. Please try again."
+    }
   }
 }

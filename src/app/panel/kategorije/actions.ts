@@ -1,0 +1,47 @@
+"use server";
+
+import * as Sentry from "@sentry/nextjs";
+import { revalidatePath } from "next/cache";
+import { getVenueAccess } from "@/lib/auth/venue-access.server";
+import { createCategory, deleteCategory, renameCategory, type CategoryDeps, type CategoryResult } from "@/lib/menu/categories";
+import { createClient } from "@/lib/supabase/server";
+
+async function run(fn: (deps: CategoryDeps) => Promise<CategoryResult>): Promise<CategoryResult> {
+  try {
+    const supabase = await createClient();
+    const access = await getVenueAccess(supabase);
+    const deps: CategoryDeps = {
+      actor: async () => (access.kind === "allowed" && access.role === "owner" ? { venueId: access.venueId } : null),
+      nextPosition: async (venueId) => {
+        const r = await supabase.from("categories").select("position").eq("venue_id", venueId).order("position", { ascending: false }).limit(1);
+        return (r.data?.[0]?.position ?? 0) + 1;
+      },
+      insert: async (row) => ({ error: (await supabase.from("categories").insert(row)).error }),
+      update: async (venueId, id, name) => {
+        const r = await supabase.from("categories").update({ name }).eq("id", id).eq("venue_id", venueId).select("id");
+        return { data: r.data, error: r.error };
+      },
+      remove: async (venueId, id) => {
+        const r = await supabase.from("categories").delete().eq("id", id).eq("venue_id", venueId).select("id");
+        return { data: r.data, error: r.error };
+      },
+    };
+    const result = await fn(deps);
+    if (result.ok) revalidatePath("/panel/kategorije");
+    else if (result.error === "generic") Sentry.captureMessage("category change failed");
+    return result;
+  } catch (e) {
+    Sentry.captureException(e);
+    return { ok: false, error: "generic" };
+  }
+}
+
+export async function createCategoryAction(input: unknown): Promise<CategoryResult> {
+  return run((d) => createCategory(d, input));
+}
+export async function renameCategoryAction(input: unknown): Promise<CategoryResult> {
+  return run((d) => renameCategory(d, input));
+}
+export async function deleteCategoryAction(input: unknown): Promise<CategoryResult> {
+  return run((d) => deleteCategory(d, input));
+}

@@ -225,5 +225,38 @@
     "stats": "Statistika",
     "settings": "Podešavanja",
     "account": "Moj nalog"
+  },
+  "PanelCategories": {
+    "title": "Kategorije",
+    "add": "Dodaj kategoriju",
+    "addFirst": "Dodaj prvu kategoriju",
+    "empty": "Još nemate nijednu kategoriju.",
+    "productCount": "({count, plural, =0 {nema proizvoda} one {# proizvod} other {# proizvoda}})",
+    "rename": "Izmijeni",
+    "renameAria": "Izmijeni kategoriju {name}",
+    "delete": "Obriši",
+    "deleteAria": "Obriši kategoriju {name}",
+    "addTitle": "Nova kategorija",
+    "renameTitle": "Izmjena kategorije",
+    "dialogBody": "Unesite naziv kategorije.",
+    "nameLabel": "Naziv kategorije",
+    "save": "Sačuvaj",
+    "cancel": "Otkaži",
+    "created": "Kategorija je dodata.",
+    "renamed": "Naziv je promijenjen.",
+    "deleted": "Kategorija je obrisana.",
+    "deleteTitle": "Brisanje kategorije",
+    "deleteEmpty": "Obrisati kategoriju „{name}“?",
+    "deleteWithProducts": "Kategorija „{name}“ ima {count, plural, one {# proizvod} other {# proizvoda}}. Brisanjem kategorije brišu se i svi njeni proizvodi. Nastaviti?",
+    "deleteConfirm": "Da, obriši",
+    "loadError": "Kategorije nije moguće učitati. Pokušajte ponovo.",
+    "errors": {
+      "nameRequired": "Unesite naziv kategorije.",
+      "nameTooLong": "Naziv je predugačak (najviše 60 znakova).",
+      "invalidInput": "Neispravan zahtjev.",
+      "forbidden": "Nemate dozvolu za ovu radnju.",
+      "notFound": "Kategorija više ne postoji.",
+      "generic": "Došlo je do greške. Pokušajte ponovo."
+    }
   }
 }
