@@ -22,3 +22,6 @@ Napomena za orkestratora: u glavnoj sesiji postoji i `claude.ai Supabase` konekt
 | Sentry | NEXT_PUBLIC_SENTRY_DSN | `@sentry/nextjs`; region DE (ingest.de.sentry.io). |
 | Podaci platforme | NEXT_PUBLIC_SUBSCRIPTION_PRICE_EUR, NEXT_PUBLIC_CONTACT_EMAIL, NEXT_PUBLIC_CONTACT_PHONE, NEXT_PUBLIC_INSTAGRAM_URL | čitaju se u `src/config/site.ts`; telefon se koristi i za WhatsApp (`wa.me`) i Viber linkove. |
 | Superadmin | SUPERADMIN_USERNAME, SUPERADMIN_EMAIL, SUPERADMIN_PASSWORD | samo za `scripts/create-superadmin.ts`; nikad u browser kodu. |
+
+## Napomena iz /mission-run (2026-12-13)
+Radnički subagenti u praksi nisu dobili `mcp__supabase__*` alate (F008). Prihvaćen rezervni put: Supabase Management API (`https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/database/query`, `.../types/typescript`) sa `SUPABASE_ACCESS_TOKEN` iz .env (nikad ispisivati). Isti SQL uvijek ide i u `supabase/migrations/`.

@@ -26,10 +26,10 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 
 | ID | Dio | Min | Zavisi od | Tvrdnje |
 |---|---|---|---|---|
-| F008 | Tabele lokala i korisničkih profila [CLARIFIED] | 30 | F004 | AS-062 |
-| F009 | Tabele kategorija i proizvoda [CLARIFIED] | 30 | F008 | AS-058 |
-| F010 | Tabele stolova, porudžbina i poziva [CLARIFIED] | 45 | F009 | AS-057, AS-059 |
-| F011 | RLS pravila za sve tabele [CLARIFIED] | 45 | F010 | AS-057, AS-058, AS-059, AS-062, AS-081 |
+| F008 | Tabele lokala i korisničkih profila [CLARIFIED] [COMPLETE] | 30 | F004 | AS-062 |
+| F009 | Tabele kategorija i proizvoda [CLARIFIED] [COMPLETE] | 30 | F008 | AS-058 |
+| F010 | Tabele stolova, porudžbina i poziva [CLARIFIED] [COMPLETE] | 45 | F009 | AS-057, AS-059 |
+| F011 | RLS pravila za sve tabele [CLARIFIED] [COMPLETE] | 45 | F010 | AS-057, AS-058, AS-059, AS-062, AS-081 |
 | F012 | Automatski testovi izolacije podataka [CLARIFIED] | 45 | F011 | AS-057, AS-058, AS-059, AS-060, AS-061, AS-062, AS-081 |
 | F013 | Registracija vlasnika [CLARIFIED] | 45 | F011, F002, F005 | AS-024, AS-025, AS-026, AS-027, AS-028 |
 | F014 | Ekran „Čeka se odobrenje“ [CLARIFIED] | 15 | F013 | AS-029, AS-045 |
