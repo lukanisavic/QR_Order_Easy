@@ -25,7 +25,7 @@ describe.skipIf(!have)("F114 status lokala u RLS-u (živa baza, prefiks test-)",
   let V = "";
   let owner: Client;
   let staff: Client;
-  let ids: { cat: string; tbl: string; ord: string };
+  let ids: { cat: string; cat2: string; tbl: string; tbl2: string; ord: string; prod: string; oi: string; sr: string; staff: string; owner: string };
 
   const mkUser = (...a: Parameters<typeof mkUserRaw>) => retryNet(() => mkUserRaw(...a));
   async function mkUserRaw(role: "owner" | "staff", tag: string) {
@@ -56,14 +56,20 @@ describe.skipIf(!have)("F114 status lokala u RLS-u (živa baza, prefiks test-)",
     owner = await mkUser("owner", "o");
     staff = await mkUser("staff", "s");
     const cat = (await admin.from("categories").insert({ venue_id: V, name: "Kat" }).select().single()).data!;
-    await admin.from("products").insert({ venue_id: V, category_id: cat.id, name: "Pr", price: 3 });
+    const cat2 = (await admin.from("categories").insert({ venue_id: V, name: "Kat-prazna" }).select().single()).data!;
+    const prod = await admin.from("products").insert({ venue_id: V, category_id: cat.id, name: "Pr", price: 3 }).select().single();
+    expect(prod.error).toBeNull();
     const tbl = (await admin.from("tables").insert({ venue_id: V, name: "Sto", number: 1 }).select().single()).data!;
+    const tbl2 = (await admin.from("tables").insert({ venue_id: V, name: "Sto2", number: 2 }).select().single()).data!;
     const ord = (await admin.from("orders").insert({ venue_id: V, table_id: tbl.id, device_token: "device-f114x" }).select().single()).data!;
-    const oi = await admin.from("order_items").insert({ order_id: ord.id, name_snapshot: "Kafa", price_snapshot: 2, quantity: 1 });
+    const oi = await admin.from("order_items").insert({ order_id: ord.id, name_snapshot: "Kafa", price_snapshot: 2, quantity: 1 }).select().single();
     expect(oi.error).toBeNull();
-    const sr = await admin.from("service_requests").insert({ venue_id: V, table_id: tbl.id, device_token: "device-f114x", kind: "waiter" });
+    const sr = await admin.from("service_requests").insert({ venue_id: V, table_id: tbl.id, device_token: "device-f114x", kind: "waiter" }).select().single();
     expect(sr.error).toBeNull();
-    ids = { cat: cat.id, tbl: tbl.id, ord: ord.id };
+    ids = {
+      cat: cat.id, cat2: cat2.id, tbl: tbl.id, tbl2: tbl2.id, ord: ord.id,
+      prod: prod.data!.id, oi: oi.data!.id, sr: sr.data!.id, staff: userIds[1], owner: userIds[0],
+    };
   }, 90000);
 
   afterAll(async () => {
@@ -76,8 +82,32 @@ describe.skipIf(!have)("F114 status lokala u RLS-u (živa baza, prefiks test-)",
     const out: Record<string, number> = {};
     for (const t of TABLES) {
       const r = await c.from(t).select("id");
-      out[t] = r.error ? 0 : (r.data ?? []).length;
+      expect(r.error, `select ${t}`).toBeNull();
+      out[t] = (r.data ?? []).length;
     }
+    return out;
+  }
+
+  // Pisanje je odbijeno ako vrati grešku ILI uspije bez ijednog reda. Stvarno stanje se uvijek provjerava preko admina.
+  const denied = (r: { error: unknown; data?: unknown }) => r.error !== null || ((r.data as unknown[] | null) ?? []).length === 0;
+  const insertDenied = (r: { error: unknown }) => r.error !== null;
+
+  async function snapshot() {
+    const out: Record<string, unknown> = {};
+    for (const t of ["categories", "products", "tables", "orders", "service_requests"] as const) {
+      const r = await admin.from(t).select("*").eq("venue_id", V).order("id");
+      expect(r.error).toBeNull();
+      out[t] = r.data;
+    }
+    const oi = await admin.from("order_items").select("*").eq("order_id", ids.ord).order("id");
+    expect(oi.error).toBeNull();
+    out.order_items = oi.data;
+    const pr = await admin.from("profiles").select("*").eq("venue_id", V).order("id");
+    expect(pr.error).toBeNull();
+    out.profiles = pr.data;
+    const ve = await admin.from("venues").select("*").eq("id", V).single();
+    expect(ve.error).toBeNull();
+    out.venue = ve.data;
     return out;
   }
 
@@ -88,6 +118,12 @@ describe.skipIf(!have)("F114 status lokala u RLS-u (živa baza, prefiks test-)",
       for (const t of TABLES) expect(n[t], t).toBeGreaterThan(0);
     }
     expect((await owner.from("categories").update({ name: "Kat2" }).eq("id", ids.cat).select()).data).toHaveLength(1);
+    // vlasnik čita profile osoblja svog lokala, osoblje samo svoj
+    const op = await owner.from("profiles").select("id").eq("venue_id", V);
+    expect(op.error).toBeNull();
+    expect((op.data ?? []).map((r) => r.id).sort()).toEqual([ids.owner, ids.staff].sort());
+    const sp = await staff.from("profiles").select("id").eq("venue_id", V);
+    expect((sp.data ?? []).map((r) => r.id)).toEqual([ids.staff]);
   });
 
   for (const [id, status] of [
@@ -101,16 +137,45 @@ describe.skipIf(!have)("F114 status lokala u RLS-u (živa baza, prefiks test-)",
         const n = await rowCounts(c);
         for (const t of TABLES) expect(n[t], `${status} ${t}`).toBe(0);
       }
-      // pisanje: vlasnik ne može ni promijeniti ni dodati ni obrisati
-      expect((await owner.from("categories").update({ name: "hack" }).eq("id", ids.cat).select()).data ?? []).toHaveLength(0);
-      expect((await owner.from("categories").insert({ venue_id: V, name: "novo" })).error).not.toBeNull();
-      expect((await owner.from("tables").insert({ venue_id: V, name: "x", number: 9 })).error).not.toBeNull();
-      expect((await owner.from("orders").delete().eq("id", ids.ord).select()).data ?? []).toHaveLength(0);
-      expect((await owner.from("venues").update({ name: "hack" }).eq("id", V).select()).data ?? []).toHaveLength(0);
-      expect((await staff.from("orders").update({ status: "accepted" }).eq("id", ids.ord).select()).data ?? []).toHaveLength(0);
-      const a = await admin.from("categories").select("name").eq("id", ids.cat).single();
-      expect(a.data?.name).not.toBe("hack");
-      expect((await admin.from("venues").select("name").eq("id", V).single()).data?.name).toBe(`test-f114 ${suffix}`);
+      // vlasnik ne čita profile osoblja, ali svoj red i dalje čita (aplikacija ga treba)
+      const op = await owner.from("profiles").select("id").eq("venue_id", V);
+      expect(op.error).toBeNull();
+      expect((op.data ?? []).map((r) => r.id), `${status} profiles`).toEqual([ids.owner]);
+      const sp = await staff.from("profiles").select("id").eq("venue_id", V);
+      expect(sp.error).toBeNull();
+      expect((sp.data ?? []).map((r) => r.id)).toEqual([ids.staff]);
+
+      const before = await snapshot();
+      const dev = "device-f114y";
+      // vlasnik: insert
+      expect(insertDenied(await owner.from("categories").insert({ venue_id: V, name: "novo" })), "categories.insert").toBe(true);
+      expect(insertDenied(await owner.from("tables").insert({ venue_id: V, name: "x", number: 9 })), "tables.insert").toBe(true);
+      expect(insertDenied(await owner.from("products").insert({ venue_id: V, category_id: ids.cat, name: "novo", price: 1 })), "products.insert").toBe(true);
+      expect(insertDenied(await owner.from("orders").insert({ venue_id: V, table_id: ids.tbl, device_token: dev })), "orders.insert").toBe(true);
+      expect(insertDenied(await owner.from("order_items").insert({ order_id: ids.ord, name_snapshot: "x", price_snapshot: 1, quantity: 1 })), "order_items.insert").toBe(true);
+      expect(insertDenied(await owner.from("service_requests").insert({ venue_id: V, table_id: ids.tbl, device_token: dev, kind: "waiter" })), "service_requests.insert").toBe(true);
+      // vlasnik: update
+      expect(denied(await owner.from("categories").update({ name: "hack" }).eq("id", ids.cat).select()), "categories.update").toBe(true);
+      expect(denied(await owner.from("tables").update({ name: "hack" }).eq("id", ids.tbl).select()), "tables.update").toBe(true);
+      expect(denied(await owner.from("products").update({ name: "hack" }).eq("id", ids.prod).select()), "products.update").toBe(true);
+      expect(denied(await owner.from("orders").update({ note: "hack" }).eq("id", ids.ord).select()), "orders.update(owner)").toBe(true);
+      expect(denied(await owner.from("order_items").update({ quantity: 5 }).eq("id", ids.oi).select()), "order_items.update").toBe(true);
+      expect(denied(await owner.from("service_requests").update({ resolved_by_name: "hack" }).eq("id", ids.sr).select()), "service_requests.update(owner)").toBe(true);
+      expect(denied(await owner.from("venues").update({ name: "hack" }).eq("id", V).select()), "venues.update").toBe(true);
+      expect(denied(await owner.from("profiles").update({ display_name: "hack" }).eq("id", ids.staff).select()), "profiles.update(staff row)").toBe(true);
+      // vlasnik: delete (prazne/nezavisne stavke, da FK ne bi sam zaustavio brisanje)
+      expect(denied(await owner.from("categories").delete().eq("id", ids.cat2).select()), "categories.delete").toBe(true);
+      expect(denied(await owner.from("tables").delete().eq("id", ids.tbl2).select()), "tables.delete").toBe(true);
+      expect(denied(await owner.from("products").delete().eq("id", ids.prod).select()), "products.delete").toBe(true);
+      expect(denied(await owner.from("order_items").delete().eq("id", ids.oi).select()), "order_items.delete").toBe(true);
+      expect(denied(await owner.from("service_requests").delete().eq("id", ids.sr).select()), "service_requests.delete").toBe(true);
+      expect(denied(await owner.from("orders").delete().eq("id", ids.ord).select()), "orders.delete").toBe(true);
+      // osoblje: sve što smije dok je lokal aktivan
+      expect(denied(await staff.from("orders").update({ status: "accepted" }).eq("id", ids.ord).select()), "orders.update(staff)").toBe(true);
+      expect(denied(await staff.from("products").update({ name: "hack" }).eq("id", ids.prod).select()), "products.update(staff)").toBe(true);
+      expect(denied(await staff.from("service_requests").update({ resolved_by_name: "hack" }).eq("id", ids.sr).select()), "service_requests.update(staff)").toBe(true);
+      // stvarno stanje u bazi (admin) je nepromijenjeno
+      expect(await snapshot(), `${status}: baza nepromijenjena`).toEqual(before);
       // vlasnik i dalje smije pročitati status svog lokala (aplikacija ga treba za preusmjeravanje)
       expect((await owner.from("venues").select("status").eq("id", V).single()).data?.status).toBe(status);
       // nazad na active: pristup se vraća

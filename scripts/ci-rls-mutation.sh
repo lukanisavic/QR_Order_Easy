@@ -18,6 +18,9 @@ alter policy products_update on public.products with check ((select private.is_s
 alter policy categories_select on public.categories using ((select private.is_superadmin()) or (venue_id = (select private.app_venue_id()) and (select private.venue_is_live())));
 alter policy tables_select on public.tables using ((select private.is_superadmin()) or (venue_id = (select private.app_venue_id()) and (select private.venue_is_live())));
 alter policy products_select on public.products using ((select private.is_superadmin()) or (venue_id = (select private.app_venue_id()) and (select private.venue_is_live())));
+alter policy profiles_select on public.profiles using ((select private.is_superadmin())
+  or id = (select auth.uid())
+  or (venue_id = (select private.app_venue_id()) and (select private.app_role()) = 'owner' and (select private.venue_is_live())));
 SQL
 }
 trap restore EXIT
@@ -55,4 +58,19 @@ check categories_update categories "$G" test_AS_058_owner_A_cannot_move_own_empt
 check tables_update tables "$G" test_AS_058_owner_A_cannot_move_own_empty_table_into_venue_B
 check products_update products "$G" test_AS_058_owner_A_cannot_move_own_product_into_venue_B_with_B_category
 check products_update products tests/unit/AS-081-rls-policies.test.ts test_AS_058_owner_A_cannot_modify_or_delete_products_or_categories_of_B
+
+# F122 (AS-039): mutacija USING izraza politika (venue_is_live uklonjen) -> test neaktivnog lokala MORA pasti.
+S=tests/unit/AS-029-rls-venue-status.test.ts
+T=test_AS_039_owner_and_staff_of_disabled_venue_get_nothing_through_rest_and_regain_access_when_active
+usingmut() { # politika tabela using_izraz
+  local s2 o
+  echo "== mutacija (USING): $1 (tabela $2)"
+  psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c "alter policy $1 on public.$2 using ($3)" || exit 1
+  run "$S" "$T"; s2=$?
+  if [ $s2 -eq 1 ]; then echo "OK: test pada uz oslabljen $1"; else echo "FAIL: test nije pao uz oslabljen $1 (kod $s2)"; fail=1; fi
+  restore || exit 1
+  run "$S" "$T"; o=$?
+  if [ $o -eq 0 ]; then echo "OK: test prolazi uz originalne politike"; else echo "FAIL: ne prolazi uz original (kod $o)"; fail=1; fi
+}
+usingmut profiles_select profiles "(select private.is_superadmin()) or id = (select auth.uid()) or (venue_id = (select private.app_venue_id()) and (select private.app_role()) = 'owner')"
 exit $fail
