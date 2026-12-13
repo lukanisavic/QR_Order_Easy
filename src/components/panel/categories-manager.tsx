@@ -263,7 +263,7 @@ export function CategoriesManager({ categories, actions }: { categories: Categor
         </DialogContent>
       </Dialog>
       <Dialog open={imageFor !== null} onOpenChange={(o) => (o ? null : closeImage())}>
-        <DialogContent data-testid="category-image-dialog">
+        <DialogContent data-testid="category-image-dialog" className="max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{t("imageTitle")}</DialogTitle>
             <DialogDescription>{t("imageHelp")}</DialogDescription>
