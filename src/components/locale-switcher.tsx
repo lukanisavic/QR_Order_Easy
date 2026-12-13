@@ -24,8 +24,12 @@ export function LocaleSwitcher() {
           disabled={pending}
           onClick={() =>
             startTransition(async () => {
-              const res = await setLocale(loc);
-              if (res.ok) router.refresh();
+              try {
+                const res = await setLocale(loc);
+                if (res.ok) router.refresh();
+              } catch {
+                // Neuspjelo spremanje jezika: ostaje trenutni jezik.
+              }
             })
           }
         >
