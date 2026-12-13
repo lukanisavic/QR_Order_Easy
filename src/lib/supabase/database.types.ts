@@ -50,6 +50,151 @@ export type Database = {
           },
         ]
       }
+      order_items: {
+        Row: {
+          created_at: string
+          id: string
+          name_snapshot: string
+          note: string | null
+          order_id: string
+          price_snapshot: number
+          product_id: string | null
+          quantity: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name_snapshot: string
+          note?: string | null
+          order_id: string
+          price_snapshot: number
+          product_id?: string | null
+          quantity: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name_snapshot?: string
+          note?: string | null
+          order_id?: string
+          price_snapshot?: number
+          product_id?: string | null
+          quantity?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orders: {
+        Row: {
+          accepted_at: string | null
+          accepted_by: string | null
+          accepted_by_name: string | null
+          created_at: string
+          daily_number: number
+          device_token: string
+          id: string
+          note: string | null
+          order_day: string
+          preparing_at: string | null
+          ready_at: string | null
+          reject_reason: string | null
+          rejected_at: string | null
+          served_at: string | null
+          served_by: string | null
+          served_by_name: string | null
+          status: Database["public"]["Enums"]["order_status"]
+          table_id: string
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          accepted_by_name?: string | null
+          created_at?: string
+          daily_number?: number
+          device_token: string
+          id?: string
+          note?: string | null
+          order_day?: string
+          preparing_at?: string | null
+          ready_at?: string | null
+          reject_reason?: string | null
+          rejected_at?: string | null
+          served_at?: string | null
+          served_by?: string | null
+          served_by_name?: string | null
+          status?: Database["public"]["Enums"]["order_status"]
+          table_id: string
+          venue_id: string
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          accepted_by_name?: string | null
+          created_at?: string
+          daily_number?: number
+          device_token?: string
+          id?: string
+          note?: string | null
+          order_day?: string
+          preparing_at?: string | null
+          ready_at?: string | null
+          reject_reason?: string | null
+          rejected_at?: string | null
+          served_at?: string | null
+          served_by?: string | null
+          served_by_name?: string | null
+          status?: Database["public"]["Enums"]["order_status"]
+          table_id?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_accepted_by_fkey"
+            columns: ["accepted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_served_by_fkey"
+            columns: ["served_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_table_fk"
+            columns: ["table_id", "venue_id"]
+            isOneToOne: false
+            referencedRelation: "tables"
+            referencedColumns: ["id", "venue_id"]
+          },
+          {
+            foreignKeyName: "orders_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       products: {
         Row: {
           category_id: string
@@ -141,6 +286,104 @@ export type Database = {
           },
         ]
       }
+      service_requests: {
+        Row: {
+          created_at: string
+          device_token: string
+          id: string
+          kind: Database["public"]["Enums"]["service_request_kind"]
+          resolved_at: string | null
+          resolved_by: string | null
+          resolved_by_name: string | null
+          table_id: string
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          device_token: string
+          id?: string
+          kind: Database["public"]["Enums"]["service_request_kind"]
+          resolved_at?: string | null
+          resolved_by?: string | null
+          resolved_by_name?: string | null
+          table_id: string
+          venue_id: string
+        }
+        Update: {
+          created_at?: string
+          device_token?: string
+          id?: string
+          kind?: Database["public"]["Enums"]["service_request_kind"]
+          resolved_at?: string | null
+          resolved_by?: string | null
+          resolved_by_name?: string | null
+          table_id?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_requests_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_requests_table_fk"
+            columns: ["table_id", "venue_id"]
+            isOneToOne: false
+            referencedRelation: "tables"
+            referencedColumns: ["id", "venue_id"]
+          },
+          {
+            foreignKeyName: "service_requests_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tables: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          number: number
+          token: string
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          number: number
+          token?: string
+          venue_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          number?: number
+          token?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tables_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       venues: {
         Row: {
           brand_color: string | null
@@ -183,6 +426,14 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
+      order_status:
+        | "pending"
+        | "accepted"
+        | "preparing"
+        | "ready"
+        | "served"
+        | "rejected"
+      service_request_kind: "waiter" | "pay_card" | "pay_cash"
       user_role: "superadmin" | "owner" | "staff"
       venue_status: "pending" | "trial" | "active" | "disabled" | "rejected"
     }
@@ -312,6 +563,15 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      order_status: [
+        "pending",
+        "accepted",
+        "preparing",
+        "ready",
+        "served",
+        "rejected",
+      ],
+      service_request_kind: ["waiter", "pay_card", "pay_cash"],
       user_role: ["superadmin", "owner", "staff"],
       venue_status: ["pending", "trial", "active", "disabled", "rejected"],
     },
