@@ -42,3 +42,6 @@ AUTONOMOUS_DECISION: skipped image actions in admin editor to keep scope to cate
 
 ## Notes for the next worker
 Screenshots not captured; Playwright e2e covers the flow. Both managers render an h1 (title) in addition to the page title.
+
+## CI
+Run 49167917025 on retrigger commit: verify success, e2e success. First run (091c53d) failed only at "Start local Supabase" (infra flake); rerun API returned 403 so an empty commit retriggered it.
