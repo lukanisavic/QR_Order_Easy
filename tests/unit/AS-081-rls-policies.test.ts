@@ -63,7 +63,8 @@ describe.skipIf(!have)("F011 RLS politike (živa baza)", () => {
     const ord = (
       await admin.from("orders").insert({ venue_id: venue, table_id: tbl.id, device_token: "device-token-1" }).select().single()
     ).data!;
-    await admin.from("order_items").insert({ order_id: ord.id, name_snapshot: "Kafa", price_snapshot: 2, quantity: 1 });
+    const it = await admin.from("order_items").insert({ order_id: ord.id, name_snapshot: "Kafa", price_snapshot: 2, quantity: 1 });
+    expect(it.error).toBeNull();
     return { cat: cat.id, prod: prod.id, tbl: tbl.id, ord: ord.id };
   }
 
@@ -175,6 +176,7 @@ describe.skipIf(!have)("F011 RLS politike (živa baza)", () => {
     const row = (await admin.from("products").select("name,price,category_id").eq("id", prodA).single()).data!;
     expect(row.name).toBe("Pr A");
     expect(row.category_id).toBe(catA);
+    expect(Number((await admin.from("products").select("price").eq("id", prodA).single()).data?.price)).toBe(4);
     // dozvoljeno: nema trenutno
     const flag = await staffA.from("products").update({ is_unavailable: true }).eq("id", prodA).select();
     expect(flag.data).toHaveLength(1);

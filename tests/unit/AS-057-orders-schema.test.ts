@@ -35,7 +35,13 @@ describe.skipIf(!have)("AS-057 / AS-059 porudžbine i stolovi su izolovani po lo
   async function userClient(venue_id: string, role: "owner" | "staff", tag: string) {
     const email = `f010-${tag}-${suffix}@example.invalid`;
     const password = `Pw-${suffix}-${tag}-Aa1!`;
-    const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+    // prolazni mrežni prekid ("fetch failed") ne smije rušiti suite: do 3 pokušaja
+    let created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+    for (let i = 0; i < 2 && created.error && /fetch failed/i.test(created.error.message); i++) {
+      await new Promise((r) => setTimeout(r, 1000));
+      created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+    }
+    const { data, error } = created;
     if (error || !data.user) throw error;
     userIds.push(data.user.id);
     const ins = await admin
@@ -58,7 +64,8 @@ describe.skipIf(!have)("AS-057 / AS-059 porudžbine i stolovi su izolovani po lo
     const b = await mkVenue();
     const tb = await mkTable(b);
     const ob = (await mkOrder(b, tb.id)).data!;
-    await admin.from("order_items").insert({ order_id: ob.id, name_snapshot: "Kafa", price_snapshot: 2.5, quantity: 1 });
+    const seedItem = await admin.from("order_items").insert({ order_id: ob.id, name_snapshot: "Kafa", price_snapshot: 2.5, quantity: 1 });
+    expect(seedItem.error).toBeNull();
     const sr = await admin.from("service_requests").insert({ venue_id: b, table_id: tb.id, device_token: "device-token-1", kind: "waiter" });
     expect(sr.error).toBeNull();
     const { client: ownerA } = await userClient(a, "owner", "o");

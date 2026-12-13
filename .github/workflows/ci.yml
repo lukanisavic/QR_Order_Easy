@@ -23,7 +23,8 @@ jobs:
           cache: npm
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.6.0
+          github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Start local Supabase (applies supabase/migrations)
         run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit
       - name: Export local Supabase URL and keys
@@ -45,7 +46,8 @@ jobs:
           cache: npm
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.6.0
+          github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Start local Supabase (applies supabase/migrations)
         run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit
       - name: Export local Supabase URL and keys
