@@ -1,5 +1,5 @@
 // @vitest-environment node
-// F014: getVenueAccess / requirePanelAccess / logout protiv žive baze (prefiks test-).
+// F014: getVenueAccess / requireRole / logout protiv žive baze (prefiks test-).
 import nextEnv from "@next/env";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -21,14 +21,14 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { registerOwner } from "@/lib/auth/register-owner";
-import { getVenueAccess, requirePanelAccess } from "@/lib/auth/venue-access.server";
+import { getVenueAccess, requireRole } from "@/lib/auth/venue-access.server";
 import { logout as logoutAction } from "@/lib/auth/logout";
 
 describe("F014 server provjera (mock klijent bez prijave)", () => {
   it("test_AS_029_anonymous_user_gets_anonymous_access", async () => {
     state.client = { auth: { getUser: async () => ({ data: { user: null } }) } };
     expect((await getVenueAccess()).kind).toBe("anonymous");
-    await expect(requirePanelAccess()).rejects.toThrow("REDIRECT:/prijava");
+    await expect(requireRole("panel")).rejects.toThrow("REDIRECT:/prijava");
   });
   it("test_AS_029_user_without_profile_has_no_access", async () => {
     const q = { select: () => q, eq: () => q, maybeSingle: async () => ({ data: null }) };
@@ -85,16 +85,16 @@ describe.skipIf(!have)("F014 server provjera (živa baza)", () => {
     state.client = clients.pend;
     const a = await getVenueAccess();
     expect(a.kind).toBe("pending");
-    await expect(requirePanelAccess()).rejects.toThrow("REDIRECT:/na-cekanju");
+    await expect(requireRole("panel")).rejects.toThrow("REDIRECT:/na-cekanju");
   });
   it("test_AS_045_signed_in_rejected_owner_cannot_reach_panel", async () => {
     state.client = clients.rej;
     expect((await getVenueAccess()).kind).toBe("rejected");
-    await expect(requirePanelAccess()).rejects.toThrow("REDIRECT:/na-cekanju");
+    await expect(requireRole("panel")).rejects.toThrow("REDIRECT:/na-cekanju");
   });
   it("test_AS_029_side_effect_other_venue_owner_is_not_affected_and_data_untouched", async () => {
     state.client = clients.ok;
-    const a = await requirePanelAccess();
+    const a = await requireRole("panel");
     expect(a.kind).toBe("allowed");
     const { data } = await admin.from("venues").select("id,status").in("id", venues);
     const st = Object.fromEntries((data ?? []).map((v) => [v.id, v.status]));

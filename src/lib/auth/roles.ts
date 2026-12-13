@@ -13,7 +13,9 @@ export function homeFor(access: VenueAccess): string {
     case "superadmin":
       return AREA_PATH.admin;
     case "allowed":
-      return access.role === "staff" ? AREA_PATH.osoblje : AREA_PATH.panel;
+      if (access.role === "owner") return AREA_PATH.panel;
+      if (access.role === "staff") return AREA_PATH.osoblje;
+      return "/prijava"; // nepoznata uloga: fail closed
     case "disabled":
       return DISABLED_PATH;
     default:

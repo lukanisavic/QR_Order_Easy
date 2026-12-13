@@ -2,7 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { guardRedirect, type Area } from "./roles";
-import { panelRedirectFor, resolveVenueAccess, type VenueAccess } from "./venue-access";
+import { resolveVenueAccess, type VenueAccess } from "./venue-access";
 
 /** Čita prijavljenog korisnika, njegov profil i status lokala (RLS: samo vlastiti redovi). */
 export async function getVenueAccess(client?: Awaited<ReturnType<typeof createClient>>): Promise<VenueAccess> {
@@ -21,14 +21,6 @@ export async function getVenueAccess(client?: Awaited<ReturnType<typeof createCl
     status = venue?.status ?? null;
   }
   return resolveVenueAccess(profile, status);
-}
-
-/** Za panel (F016/F017): preusmjerava pending/rejected/disabled vlasnike na /na-cekanju. */
-export async function requirePanelAccess(): Promise<VenueAccess> {
-  const access = await getVenueAccess();
-  const to = panelRedirectFor(access);
-  if (to) redirect(to);
-  return access;
 }
 
 /** Autoritativna provjera u layoutu: pušta samo ulogu područja, ostale šalje na njihovu početnu. */

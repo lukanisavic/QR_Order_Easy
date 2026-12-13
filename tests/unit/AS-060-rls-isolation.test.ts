@@ -32,7 +32,7 @@ describe.skipIf(!have)("F012 izolacija podataka (živa baza, prefiks test-)", ()
   let ownerBId = "";
 
   async function mkVenue(tag: string) {
-    const { data, error } = await admin.from("venues").insert({ name: `test-f012 ${tag} ${suffix}` }).select().single();
+    const { data, error } = await admin.from("venues").insert({ name: `test-f012 ${tag} ${suffix}`, status: "active" }).select().single();
     if (error || !data) throw error;
     venueIds.push(data.id);
     return data.id as string;

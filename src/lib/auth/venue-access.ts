@@ -29,22 +29,14 @@ export function resolveVenueAccess(
       return { kind: "rejected", ...base };
     case "disabled":
       return { kind: "disabled", ...base };
-    default:
+    case "trial":
+    case "active":
       return { kind: "allowed", ...base };
-  }
-}
-
-/** Gdje poslati korisnika koji traži panel; null znači da smije unutra. */
-export function panelRedirectFor(access: VenueAccess): string | null {
-  switch (access.kind) {
-    case "anonymous":
-      return "/prijava";
-    case "superadmin":
-    case "allowed":
-      return null;
-    case "disabled":
-      return DISABLED_PATH;
-    default:
-      return PENDING_PATH;
+    default: {
+      // fail closed: nepoznat status nikad ne daje pristup
+      const unknown: never = venueStatus;
+      void unknown;
+      return { kind: "no-profile" };
+    }
   }
 }

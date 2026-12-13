@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import sr from "../../messages/sr.json";
 import { getSiteConfig, viberLink, whatsappLink } from "@/config/site";
 import { guardRedirect, homeFor } from "@/lib/auth/roles";
-import { panelRedirectFor, resolveVenueAccess } from "@/lib/auth/venue-access";
+import { resolveVenueAccess } from "@/lib/auth/venue-access";
 
 const access = vi.hoisted(() => ({ value: { kind: "disabled" } as { kind: string } }));
 vi.mock("next/navigation", () => ({
@@ -60,8 +60,7 @@ describe("F017 blokada isključenog lokala", () => {
   it("test_AS_039_owner_and_staff_of_disabled_venue_cannot_use_any_panel_area", () => {
     for (const p of [owner, staff]) {
       const a = resolveVenueAccess(p, "disabled");
-      expect(panelRedirectFor(a)).toBe("/iskljucen");
-      expect(homeFor(a)).toBe("/iskljucen");
+            expect(homeFor(a)).toBe("/iskljucen");
       expect(guardRedirect(a, "panel")).toBe("/iskljucen");
       expect(guardRedirect(a, "osoblje")).toBe("/iskljucen");
     }

@@ -34,7 +34,7 @@ describe.skipIf(!have)("F011 RLS politike (živa baza)", () => {
   let profileStaffAId = "";
 
   async function mkVenue(tag: string) {
-    const { data, error } = await admin.from("venues").insert({ name: `F011 ${tag} ${suffix}` }).select().single();
+    const { data, error } = await admin.from("venues").insert({ name: `F011 ${tag} ${suffix}`, status: "active" }).select().single();
     if (error || !data) throw error;
     venueIds.push(data.id);
     return data.id;
@@ -185,7 +185,7 @@ describe.skipIf(!have)("F011 RLS politike (živa baza)", () => {
   });
 
   it("failure_owner_cannot_change_venue_status_or_own_role", async () => {
-    const st = await ownerA.from("venues").update({ status: "active" }).eq("id", A).select();
+    const st = await ownerA.from("venues").update({ status: "trial" }).eq("id", A).select();
     expect(st.error).not.toBeNull();
     const name = await ownerA.from("venues").update({ name: `F011 A2 ${suffix}` }).eq("id", A).select();
     expect(name.data).toHaveLength(1);
@@ -198,6 +198,6 @@ describe.skipIf(!have)("F011 RLS politike (živa baza)", () => {
   it("side_effect_other_venue_untouched", async () => {
     const b = (await admin.from("products").select("name,price,is_unavailable").eq("id", prodB).single()).data!;
     expect(b).toEqual({ name: "Pr B", price: 3, is_unavailable: false });
-    expect((await admin.from("venues").select("status").eq("id", B).single()).data?.status).toBe("pending");
+    expect((await admin.from("venues").select("status").eq("id", B).single()).data?.status).toBe("active");
   });
 });
