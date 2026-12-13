@@ -28,6 +28,7 @@ export const addTablesSchema = z.object({
 });
 export const renameTableSchema = z.object({ id: idSchema, name: tableNameSchema });
 export const deleteTableSchema = z.object({ id: idSchema });
+export const setTableActiveSchema = z.object({ id: idSchema, active: z.boolean() });
 
 export type TableErrorKey = "nameRequired" | "nameTooLong" | "countInvalid" | "countTooMany" | "invalidInput" | "forbidden" | "notFound" | "generic";
 export type TableResult = { ok: true } | { ok: false; error: TableErrorKey };
@@ -55,6 +56,7 @@ export type TableDeps = {
   existingNumbers: (venueId: string) => Promise<number[] | null>;
   insert: (rows: TableRow[]) => Promise<{ error: unknown }>;
   rename: (venueId: string, id: string, name: string) => Promise<{ data: { id: string }[] | null; error: unknown }>;
+  setActive: (venueId: string, id: string, active: boolean) => Promise<{ data: { id: string }[] | null; error: unknown }>;
   remove: (venueId: string, id: string) => Promise<{ data: { id: string }[] | null; error: unknown }>;
 };
 
@@ -87,6 +89,18 @@ export async function deleteTable(deps: TableDeps, raw: unknown): Promise<TableR
   const actor = await deps.actor();
   if (!actor) return { ok: false, error: "forbidden" };
   const r = await deps.remove(actor.venueId, p.data.id);
+  if (r.error) return { ok: false, error: "generic" };
+  if (!r.data || r.data.length === 0) return { ok: false, error: "notFound" };
+  return { ok: true };
+}
+
+/** Uključuje/isključuje QR stola; token se ne dira (isti štampani kod ponovo radi). */
+export async function setTableActive(deps: TableDeps, raw: unknown): Promise<TableResult> {
+  const p = setTableActiveSchema.safeParse(raw);
+  if (!p.success) return { ok: false, error: "invalidInput" };
+  const actor = await deps.actor();
+  if (!actor) return { ok: false, error: "forbidden" };
+  const r = await deps.setActive(actor.venueId, p.data.id, p.data.active);
   if (r.error) return { ok: false, error: "generic" };
   if (!r.data || r.data.length === 0) return { ok: false, error: "notFound" };
   return { ok: true };

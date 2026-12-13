@@ -9,11 +9,12 @@ import { TableQr } from "@/components/panel/table-qr";
 import { Input } from "@/components/ui/input";
 import { addTablesSchema, tableErrorKey, tableNameSchema, type TableErrorKey, type TableResult } from "@/lib/tables/tables";
 
-export type TableItem = { id: string; name: string; number: number; token: string };
+export type TableItem = { id: string; name: string; number: number; token: string; isActive: boolean };
 export type TableActions = {
   add: (input: { count: number }) => Promise<TableResult>;
   rename: (input: { id: string; name: string }) => Promise<TableResult>;
   remove: (input: { id: string }) => Promise<TableResult>;
+  setActive: (input: { id: string; active: boolean }) => Promise<TableResult>;
 };
 
 export function TablesManager({ tables, actions }: { tables: TableItem[]; actions: TableActions }) {
@@ -66,6 +67,15 @@ export function TablesManager({ tables, actions }: { tables: TableItem[]; action
         toast.success(t("renamed"));
         setRenaming(null);
       } else if (r.error === "nameRequired" || r.error === "nameTooLong") setNameError(r.error);
+      else toast.error(t(`errors.${r.error}`));
+    });
+  };
+
+  const toggleActive = (item: TableItem) => {
+    const next = !item.isActive;
+    start(async () => {
+      const r = await call(() => actions.setActive({ id: item.id, active: next }));
+      if (r.ok) toast.success(t(next ? "activated" : "deactivated"));
       else toast.error(t(`errors.${r.error}`));
     });
   };
@@ -126,7 +136,13 @@ export function TablesManager({ tables, actions }: { tables: TableItem[]; action
               <span className="font-medium" data-testid="table-name">
                 {x.name}
               </span>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className={x.isActive ? "text-sm text-green-700" : "text-sm text-muted-foreground"} data-testid="table-active-status">
+                  {t(x.isActive ? "statusActive" : "statusInactive")}
+                </span>
+                <Button type="button" variant="outline" size="sm" disabled={pending} aria-pressed={x.isActive} aria-label={t(x.isActive ? "deactivateAria" : "activateAria", { name: x.name })} onClick={() => toggleActive(x)} data-testid="table-active-toggle">
+                  {t(x.isActive ? "deactivate" : "activate")}
+                </Button>
                 <Button
                   type="button"
                   variant="outline"

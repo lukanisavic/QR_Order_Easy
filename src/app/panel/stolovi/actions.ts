@@ -4,7 +4,7 @@ import * as Sentry from "@sentry/nextjs";
 import { revalidatePath } from "next/cache";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
 import { createClient } from "@/lib/supabase/server";
-import { addTables, deleteTable, renameTable, type TableDeps, type TableResult } from "@/lib/tables/tables";
+import { addTables, deleteTable, renameTable, setTableActive, type TableDeps, type TableResult } from "@/lib/tables/tables";
 
 async function run(fn: (deps: TableDeps) => Promise<TableResult>): Promise<TableResult> {
   try {
@@ -19,6 +19,10 @@ async function run(fn: (deps: TableDeps) => Promise<TableResult>): Promise<Table
       insert: async (rows) => ({ error: (await supabase.from("tables").insert(rows)).error }),
       rename: async (venueId, id, name) => {
         const r = await supabase.from("tables").update({ name }).eq("id", id).eq("venue_id", venueId).select("id");
+        return { data: r.data, error: r.error };
+      },
+      setActive: async (venueId, id, active) => {
+        const r = await supabase.from("tables").update({ is_active: active }).eq("id", id).eq("venue_id", venueId).select("id");
         return { data: r.data, error: r.error };
       },
       remove: async (venueId, id) => {
@@ -44,4 +48,7 @@ export async function renameTableAction(input: unknown): Promise<TableResult> {
 }
 export async function deleteTableAction(input: unknown): Promise<TableResult> {
   return run((d) => deleteTable(d, input));
+}
+export async function setTableActiveAction(input: unknown): Promise<TableResult> {
+  return run((d) => setTableActive(d, input));
 }

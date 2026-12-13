@@ -18,6 +18,7 @@ const deps = (insert: TableDeps["insert"]): TableDeps => ({
   existingNumbers: async () => [],
   insert,
   rename: vi.fn(),
+  setActive: vi.fn(),
   remove: vi.fn(),
 });
 

@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { addTablesAction, deleteTableAction, renameTableAction } from "@/app/panel/stolovi/actions";
+import { addTablesAction, deleteTableAction, renameTableAction, setTableActiveAction } from "@/app/panel/stolovi/actions";
 import { TablesManager, type TableItem } from "@/components/panel/tables-manager";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
 import { createClient } from "@/lib/supabase/server";
@@ -10,7 +10,7 @@ export async function TablesSection() {
   const access = await getVenueAccess();
   if (access.kind !== "allowed") return null;
   const supabase = await createClient();
-  const r = await supabase.from("tables").select("id, name, number, token").eq("venue_id", access.venueId).order("number", { ascending: true });
+  const r = await supabase.from("tables").select("id, name, number, token, is_active").eq("venue_id", access.venueId).order("number", { ascending: true });
   if (r.error) {
     return (
       <p role="alert" className="text-destructive" data-testid="tables-error">
@@ -18,6 +18,6 @@ export async function TablesSection() {
       </p>
     );
   }
-  const tables: TableItem[] = (r.data ?? []).map((x) => ({ id: x.id, name: x.name, number: x.number, token: x.token }));
-  return <TablesManager tables={tables} actions={{ add: addTablesAction, rename: renameTableAction, remove: deleteTableAction }} />;
+  const tables: TableItem[] = (r.data ?? []).map((x) => ({ id: x.id, name: x.name, number: x.number, token: x.token, isActive: x.is_active }));
+  return <TablesManager tables={tables} actions={{ add: addTablesAction, rename: renameTableAction, remove: deleteTableAction, setActive: setTableActiveAction }} />;
 }

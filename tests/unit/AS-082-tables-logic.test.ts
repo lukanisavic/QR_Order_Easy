@@ -8,6 +8,7 @@ const deps = (over: Partial<TableDeps> = {}): TableDeps => ({
   insert: vi.fn().mockResolvedValue({ error: null }),
   rename: vi.fn().mockResolvedValue({ data: [{ id: ID }], error: null }),
   remove: vi.fn().mockResolvedValue({ data: [{ id: ID }], error: null }),
+  setActive: vi.fn().mockResolvedValue({ data: [{ id: ID }], error: null }),
   ...over,
 });
 

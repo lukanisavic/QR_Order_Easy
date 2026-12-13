@@ -12,7 +12,7 @@ const m = vi.hoisted(() => ({
   eqs: [] as [string, string, unknown][],
 }));
 vi.mock("@/lib/auth/venue-access.server", () => ({ getVenueAccess: async () => m.access }));
-vi.mock("@/app/panel/stolovi/actions", () => ({ addTablesAction: vi.fn(), renameTableAction: vi.fn(), deleteTableAction: vi.fn() }));
+vi.mock("@/app/panel/stolovi/actions", () => ({ addTablesAction: vi.fn(), renameTableAction: vi.fn(), deleteTableAction: vi.fn(), setTableActiveAction: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     from: (table: string) => ({
@@ -33,8 +33,9 @@ const acts = (): TableActions => ({
   add: vi.fn().mockResolvedValue({ ok: true }),
   rename: vi.fn().mockResolvedValue({ ok: true }),
   remove: vi.fn().mockResolvedValue({ ok: true }),
+  setActive: vi.fn().mockResolvedValue({ ok: true }),
 });
-const T = (over: Partial<TableItem> = {}): TableItem => ({ id: "t1", name: "Sto 1", number: 1, token: "aaaaaaaaaaaaaaaaaaaaaa", ...over });
+const T = (over: Partial<TableItem> = {}): TableItem => ({ id: "t1", name: "Sto 1", number: 1, token: "aaaaaaaaaaaaaaaaaaaaaa", isActive: true, ...over });
 const setup = (tables: TableItem[], a: TableActions) =>
   render(
     <NextIntlClientProvider locale="sr" messages={sr}>
