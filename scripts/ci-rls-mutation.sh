@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# F121 (AS-058): dokaz mutacijom na PRIVREMENOM lokalnom Supabase steku u CI-ju (nikad na živoj bazi).
+# Za svaku politiku oslabi WITH CHECK na (true), očekuje da odgovarajući test PADNE, vrati politiku
+# pa očekuje da isti test PROĐE. Zahtijeva: lokalni stek, env iz ci-supabase-env.sh, psql.
+set -uo pipefail
+DB_URL=$(grep -E '^DB_URL=' "$RUNNER_TEMP/supabase.env" | head -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//')
+[ -n "$DB_URL" ] || { echo "Nedostaje DB_URL"; exit 1; }
+case "$DB_URL" in *127.0.0.1*|*localhost*) ;; *) echo "Odbijeno: DB_URL nije lokalni"; exit 1;; esac
+
+restore() {
+  psql "$DB_URL" -v ON_ERROR_STOP=1 -q <<'SQL'
+alter policy categories_update on public.categories with check ((select private.is_superadmin())
+  or (venue_id = (select private.app_venue_id()) and (select private.app_role()) = 'owner' and (select private.venue_is_live())));
+alter policy tables_update on public.tables with check ((select private.is_superadmin())
+  or (venue_id = (select private.app_venue_id()) and (select private.app_role()) = 'owner' and (select private.venue_is_live())));
+alter policy products_update on public.products with check ((select private.is_superadmin())
+  or (venue_id = (select private.app_venue_id()) and (select private.venue_is_live())));
+SQL
+}
+trap restore EXIT
+
+run() { npx vitest run --coverage.enabled=false "$1" -t "$2" >/dev/null 2>&1; }
+
+fail=0
+check() { # politika  tabela  fajl  test
+  echo "== mutacija: $1 WITH CHECK (true)"
+  psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c "alter policy $1 on public.$2 with check (true)" || exit 1
+  if run "$3" "$4"; then echo "FAIL: test '$4' je PROŠAO uz oslabljenu politiku $1"; fail=1; else echo "OK: test pada -> $4"; fi
+  restore || exit 1
+  if run "$3" "$4"; then echo "OK: test prolazi uz originalnu politiku"; else echo "FAIL: test '$4' pada uz originalnu politiku"; fail=1; fi
+}
+
+G=tests/unit/AS-058-rls-isolation-gaps.test.ts
+check categories_update categories "$G" test_AS_058_owner_A_cannot_move_own_empty_category_into_venue_B
+check tables_update tables "$G" test_AS_058_owner_A_cannot_move_own_empty_table_into_venue_B
+check products_update products "$G" test_AS_058_owner_A_cannot_move_own_product_into_venue_B_with_B_category
+check products_update products tests/unit/AS-081-rls-policies.test.ts test_AS_058_owner_A_cannot_modify_or_delete_products_or_categories_of_B
+exit $fail

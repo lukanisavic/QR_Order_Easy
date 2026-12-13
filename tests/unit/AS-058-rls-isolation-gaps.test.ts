@@ -16,11 +16,6 @@ const have = Boolean(url && anonKey && secret);
 type Client = SupabaseClient<any, "public", any>;
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 
-/** Operacija je odbijena: ili greška, ili nijedan red nije promijenjen. */
-function rejected(r: { error: unknown; data: unknown[] | null }) {
-  return r.error !== null || (r.data ?? []).length === 0;
-}
-
 describe.skipIf(!have)("F115 rupe u RLS izolaciji (živa baza)", () => {
   const anon = createClient(url ?? "http://localhost:54321", anonKey ?? "missing", opts);
   const admin = createClient(url ?? "http://localhost:54321", secret ?? "missing", opts);
@@ -33,7 +28,7 @@ describe.skipIf(!have)("F115 rupe u RLS izolaciji (živa baza)", () => {
   let staffA: Client;
   let ownerAId = "";
   let staffAId = "";
-  const a = { cat: "", tbl: "", prod: "", ord: "" };
+  const a = { cat: "", tbl: "", prod: "", ord: "", catEmpty: "", tblEmpty: "", prodMove: "" };
   const b = { cat: "", tbl: "", ord: "", item: "", sr: "" };
 
   const mkVenue = (...a: Parameters<typeof mkVenueRaw>) => retryNet(() => mkVenueRaw(...a));
@@ -89,6 +84,18 @@ describe.skipIf(!have)("F115 rupe u RLS izolaciji (živa baza)", () => {
           .single(),
       )
     ).id;
+    // redovi bez zavisnih redova: FK ih ne može zaustaviti, pa premještanje spriječi samo RLS WITH CHECK
+    a.catEmpty = (await must(admin.from("categories").insert({ venue_id: A, name: "Prazna kat A" }).select().single())).id;
+    a.tblEmpty = (await must(admin.from("tables").insert({ venue_id: A, name: "Prazan sto A", number: 2 }).select().single())).id;
+    a.prodMove = (
+      await must(
+        admin
+          .from("products")
+          .insert({ venue_id: A, category_id: a.cat, name: "Pr A2", description: "opis", price: 4, position: 2 })
+          .select()
+          .single(),
+      )
+    ).id;
     a.ord = (
       await must(admin.from("orders").insert({ venue_id: A, table_id: a.tbl, device_token: "device-token-1" }).select().single())
     ).id;
@@ -112,15 +119,30 @@ describe.skipIf(!have)("F115 rupe u RLS izolaciji (živa baza)", () => {
     for (const id of venueIds) await admin.from("venues").delete().eq("id", id);
   });
 
-  it("test_AS_058_owner_A_cannot_move_own_category_or_table_into_venue_B", async () => {
-    const mvCat = await ownerA.from("categories").update({ venue_id: B }).eq("id", a.cat).select();
-    expect(rejected(mvCat)).toBe(true);
-    const mvTbl = await ownerA.from("tables").update({ venue_id: B }).eq("id", a.tbl).select();
-    expect(rejected(mvTbl)).toBe(true);
-    expect((await admin.from("categories").select("venue_id").eq("id", a.cat).single()).data?.venue_id).toBe(A);
-    expect((await admin.from("tables").select("venue_id").eq("id", a.tbl).single()).data?.venue_id).toBe(A);
+  // Svaki test ispod pogađa tačno jednu politiku (WITH CHECK): red nema zavisnih redova, pa FK ne smeta.
+  it("test_AS_058_owner_A_cannot_move_own_empty_category_into_venue_B", async () => {
+    const mv = await ownerA.from("categories").update({ venue_id: B }).eq("id", a.catEmpty).select();
+    expect(mv.error?.code).toBe("42501");
+    expect((await admin.from("categories").select("venue_id").eq("id", a.catEmpty).single()).data?.venue_id).toBe(A);
     // pozitivna kontrola: izmjena u svom lokalu radi (test nije prazan)
-    expect((await ownerA.from("categories").update({ name: "Nova A" }).eq("id", a.cat).select()).data).toHaveLength(1);
+    expect((await ownerA.from("categories").update({ name: "Nova A" }).eq("id", a.catEmpty).select()).data).toHaveLength(1);
+  });
+
+  it("test_AS_058_owner_A_cannot_move_own_empty_table_into_venue_B", async () => {
+    const mv = await ownerA.from("tables").update({ venue_id: B }).eq("id", a.tblEmpty).select();
+    expect(mv.error?.code).toBe("42501");
+    expect((await admin.from("tables").select("venue_id").eq("id", a.tblEmpty).single()).data?.venue_id).toBe(A);
+    expect((await ownerA.from("tables").update({ name: "Novi sto A" }).eq("id", a.tblEmpty).select()).data).toHaveLength(1);
+  });
+
+  it("test_AS_058_owner_A_cannot_move_own_product_into_venue_B_with_B_category", async () => {
+    // category_id iz lokala B zadovoljava složeni FK (category_id, venue_id), pa samo RLS WITH CHECK preostaje
+    const mv = await ownerA.from("products").update({ venue_id: B, category_id: b.cat }).eq("id", a.prodMove).select();
+    expect(mv.error?.code).toBe("42501");
+    const row = (await admin.from("products").select("venue_id,category_id").eq("id", a.prodMove).single()).data!;
+    expect(row.venue_id).toBe(A);
+    expect(row.category_id).toBe(a.cat);
+    expect((await ownerA.from("products").update({ price: 5 }).eq("id", a.prodMove).select()).data).toHaveLength(1);
   });
 
   it("test_AS_058_owner_A_cannot_insert_category_or_table_into_venue_B", async () => {

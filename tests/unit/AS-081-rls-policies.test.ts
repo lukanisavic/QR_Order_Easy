@@ -120,9 +120,12 @@ describe.skipIf(!have)("F011 RLS politike (živa baza)", () => {
     expect(cd.data ?? []).toHaveLength(0);
     const ins = await ownerA.from("products").insert({ venue_id: B, category_id: catB, name: "x", price: 1 });
     expect(ins.error).not.toBeNull();
-    // premještanje svog proizvoda u tuđi lokal je zabranjeno
-    const mv = await ownerA.from("products").update({ venue_id: B }).eq("id", prodA).select();
-    expect(mv.error ?? (mv.data ?? []).length === 0).toBeTruthy();
+    // premještanje svog proizvoda u tuđi lokal: category_id iz B zadovoljava složeni FK, pa staje samo RLS WITH CHECK
+    const mv = await ownerA.from("products").update({ venue_id: B, category_id: catB }).eq("id", prodA).select();
+    expect(mv.error?.code).toBe("42501");
+    const moved = (await admin.from("products").select("venue_id,category_id").eq("id", prodA).single()).data!;
+    expect(moved.venue_id).toBe(A);
+    expect(moved.category_id).toBe(catA);
     const still = await admin.from("products").select("price").eq("id", prodB).single();
     expect(Number(still.data?.price)).toBe(3);
     expect((await admin.from("categories").select("name").eq("id", catB).single()).data?.name).toBe("Kat B");
