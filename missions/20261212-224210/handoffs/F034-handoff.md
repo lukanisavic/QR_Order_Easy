@@ -28,6 +28,7 @@ tests/e2e/AS-082.spec.ts
 `npx tsc --noEmit` (0)
 `npx eslint src tests` (0)
 `npx playwright test tests/e2e/AS-082.spec.ts` (0, desktop + pixel-7)
+`CI run 49154286894 on afa040b (jobs verify + e2e) success`
 
 ## Decisions made
 - No migration/RLS change: tables table and owner-only RLS already exist (F010/F011); ci-rls-mutation.sh untouched.
