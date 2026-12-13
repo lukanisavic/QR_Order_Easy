@@ -37,7 +37,7 @@ _Napisano: 2026-12-12. Verzije su provjerene pretragom interneta i komandom `npm
 - `sonner` ^2.0.8 — obavještenja (toast) u panelima.
 - `resend` ^6.44.0 — samo za kontakt formu (poruka stiže nama). Dok nema domena šalje se sa `onboarding@resend.dev` na email naloga Resend-a, što je dovoljno jer je primalac platforma.
 - `@sentry/nextjs` ^11.27.0 — praćenje grešaka (R1-24).
-- Dev: `typescript` ~6.0.3, `eslint` ^10 + `eslint-config-next` ^16.5.1, `vitest` ^5.1.2, `@vitest/coverage-v8` ^5.1.2, `@testing-library/react` ^16.3.3, `@playwright/test` ^1.66.0, `supabase` (CLI) ^3.6.0, `tsx` za skripte.
+- Dev: `typescript` ~6.0.3, `eslint` ^9.39 (ne 10: eslint-plugin-react iz eslint-config-next ga još ne podržava — F106, 2026-12-13) + `eslint-config-next` ^16.5.1, `vitest` ^5.1.2, `@vitest/coverage-v8` ^5.1.2, `@testing-library/react` ^16.3.3, `@playwright/test` ^1.66.0, `supabase` (CLI) ^3.6.0, `tsx` za skripte.
 
 ## Libraries explicitly avoided
 
