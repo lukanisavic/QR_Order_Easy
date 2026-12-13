@@ -15,6 +15,9 @@ alter policy tables_update on public.tables with check ((select private.is_super
   or (venue_id = (select private.app_venue_id()) and (select private.app_role()) = 'owner' and (select private.venue_is_live())));
 alter policy products_update on public.products with check ((select private.is_superadmin())
   or (venue_id = (select private.app_venue_id()) and (select private.venue_is_live())));
+alter policy categories_select on public.categories using ((select private.is_superadmin()) or (venue_id = (select private.app_venue_id()) and (select private.venue_is_live())));
+alter policy tables_select on public.tables using ((select private.is_superadmin()) or (venue_id = (select private.app_venue_id()) and (select private.venue_is_live())));
+alter policy products_select on public.products using ((select private.is_superadmin()) or (venue_id = (select private.app_venue_id()) and (select private.venue_is_live())));
 SQL
 }
 trap restore EXIT
@@ -30,15 +33,21 @@ run() {
 }
 
 fail=0
+# PostgREST dodaje RETURNING, pa SELECT politika odbija novi red i bez WITH CHECK (odbrana u dubini).
+# Zato prvo razvodnimo SELECT politiku (korak 1: test MORA proci, tj. sam WITH CHECK ga zaustavlja),
+# pa onda oslabimo i WITH CHECK (korak 2: test MORA pasti).
 check() { # politika tabela fajl test
-  local m o
-  echo "== mutacija: $1 WITH CHECK (true)"
+  local s1 s2 o
+  echo "== mutacija: $1 (tabela $2)"
+  psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c "alter policy $2_select on public.$2 using (true)" || exit 1
+  run "$3" "$4"; s1=$?
+  if [ $s1 -eq 0 ]; then echo "OK: uz SELECT using(true) test i dalje prolazi (WITH CHECK sam brani)"; else echo "FAIL: korak 1 (kod $s1) za $4"; fail=1; fi
   psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c "alter policy $1 on public.$2 with check (true)" || exit 1
-  run "$3" "$4"; m=$?
-  if [ $m -eq 1 ]; then echo "OK: test pada -> $4"; else echo "FAIL: test $4 nije pao uz oslabljenu politiku $1 (kod $m)"; fail=1; fi
+  run "$3" "$4"; s2=$?
+  if [ $s2 -eq 1 ]; then echo "OK: test pada uz oslabljen $1 -> $4"; else echo "FAIL: test $4 nije pao uz oslabljen $1 (kod $s2)"; fail=1; fi
   restore || exit 1
   run "$3" "$4"; o=$?
-  if [ $o -eq 0 ]; then echo "OK: test prolazi uz originalnu politiku"; else echo "FAIL: test $4 ne prolazi uz originalnu politiku (kod $o)"; fail=1; fi
+  if [ $o -eq 0 ]; then echo "OK: test prolazi uz originalne politike"; else echo "FAIL: test $4 ne prolazi uz originalne politike (kod $o)"; fail=1; fi
 }
 
 G=tests/unit/AS-058-rls-isolation-gaps.test.ts
