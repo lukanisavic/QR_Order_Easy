@@ -48,5 +48,11 @@
       "invalidCredentials": "Pogrešno korisničko ime/email ili lozinka",
       "generic": "Došlo je do greške. Pokušajte ponovo."
     }
+  },
+  "Areas": {
+    "admin": "Superadmin panel",
+    "panel": "Panel lokala",
+    "osoblje": "Panel osoblja",
+    "logout": "Odjavi se"
   }
 }

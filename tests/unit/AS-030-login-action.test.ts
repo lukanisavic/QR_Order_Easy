@@ -8,7 +8,9 @@ const m = vi.hoisted(() => ({
     throw new Error("NEXT_REDIRECT");
   }),
   capture: vi.fn(),
+  access: vi.fn(),
 }));
+vi.mock("@/lib/auth/venue-access.server", () => ({ getVenueAccess: m.access }));
 vi.mock("server-only", () => ({}));
 vi.mock("@sentry/nextjs", () => ({ captureException: m.capture }));
 vi.mock("next/navigation", () => ({ redirect: m.redirect }));
@@ -25,7 +27,10 @@ function fd(o: Record<string, string>) {
 }
 
 describe("prijava: server action", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    m.access.mockResolvedValue({ kind: "allowed", role: "owner", venueId: "v" });
+  });
   it("test_AS_030_success_redirects_to_next", async () => {
     m.login.mockResolvedValue({ ok: true, data: { next: "/panel/x" } });
     await expect(loginAction(null, fd({ identifier: "pera", password: "pw", next: "/panel/x" }))).rejects.toThrow("NEXT_REDIRECT");
@@ -42,5 +47,23 @@ describe("prijava: server action", () => {
     m.login.mockRejectedValue(new Error("network"));
     expect(await loginAction(null, fd({ identifier: "x", password: "y" }))).toEqual({ ok: false, error: "generic" });
     expect(m.capture).toHaveBeenCalled();
+  });
+  it("test_AS_034_superadmin_goes_to_admin_staff_to_osoblje_owner_to_panel", async () => {
+    m.login.mockResolvedValue({ ok: true, data: { next: "/panel" } });
+    m.access.mockResolvedValue({ kind: "superadmin" });
+    await expect(loginAction(null, fd({ identifier: "a", password: "b" }))).rejects.toThrow("NEXT_REDIRECT");
+    expect(m.redirect).toHaveBeenLastCalledWith("/admin");
+    m.access.mockResolvedValue({ kind: "allowed", role: "staff", venueId: "v" });
+    await expect(loginAction(null, fd({ identifier: "a", password: "b" }))).rejects.toThrow("NEXT_REDIRECT");
+    expect(m.redirect).toHaveBeenLastCalledWith("/osoblje");
+    m.access.mockResolvedValue({ kind: "allowed", role: "owner", venueId: "v" });
+    await expect(loginAction(null, fd({ identifier: "a", password: "b" }))).rejects.toThrow("NEXT_REDIRECT");
+    expect(m.redirect).toHaveBeenLastCalledWith("/panel");
+  });
+  it("test_AS_034_pending_owner_goes_to_waiting_screen", async () => {
+    m.login.mockResolvedValue({ ok: true, data: { next: "/panel" } });
+    m.access.mockResolvedValue({ kind: "pending", role: "owner", venueId: "v" });
+    await expect(loginAction(null, fd({ identifier: "a", password: "b" }))).rejects.toThrow("NEXT_REDIRECT");
+    expect(m.redirect).toHaveBeenLastCalledWith("/na-cekanju");
   });
 });

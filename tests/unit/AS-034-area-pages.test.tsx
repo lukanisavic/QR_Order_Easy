@@ -1,0 +1,38 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import sr from "../../messages/sr.json";
+
+vi.mock("next-intl/server", () => ({
+  getTranslations: async () => (key: string) => (sr.Areas as unknown as Record<string, string>)[key],
+}));
+vi.mock("@/lib/auth/logout", () => ({ logout: vi.fn() }));
+
+import AdminPage from "@/app/admin/page";
+import PanelPage from "@/app/panel/page";
+import OsobljePage from "@/app/osoblje/page";
+import Proizvodi from "@/app/panel/proizvodi/page";
+import Kategorije from "@/app/panel/kategorije/page";
+import Stolovi from "@/app/panel/stolovi/page";
+import Zaposleni from "@/app/panel/zaposleni/page";
+import Statistika from "@/app/panel/statistika/page";
+import Podesavanja from "@/app/panel/podesavanja/page";
+
+afterEach(cleanup);
+
+describe("početne stranice po ulozi", () => {
+  it.each([
+    ["admin", AdminPage, "Superadmin panel"],
+    ["panel", PanelPage, "Panel lokala"],
+    ["osoblje", OsobljePage, "Panel osoblja"],
+  ] as const)("test_AS_034_%s_page_shows_title_and_logout", async (_n, Page, title) => {
+    render(await Page());
+    expect(screen.getByRole("heading")).toHaveTextContent(title);
+    expect(screen.getByRole("button", { name: "Odjavi se" })).toBeInTheDocument();
+  });
+  it("test_AS_038_owner_subpages_render", () => {
+    for (const P of [Proizvodi, Kategorije, Stolovi, Zaposleni, Statistika, Podesavanja]) {
+      const { container } = render(<P />);
+      expect(container.querySelector("[data-page]")).not.toBeNull();
+    }
+  });
+});

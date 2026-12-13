@@ -6,6 +6,7 @@ export default defineConfig({
   test: {
     include: ["tests/unit/**/*.test.ts", "tests/unit/**/*.test.tsx"],
     environment: "jsdom",
+    fileParallelism: false, // živi testovi dijele bazu; serijski rad uklanja tajmaute pod opterećenjem
     testTimeout: 30000, // testovi protiv žive baze pod opterećenjem
     hookTimeout: 30000,
     setupFiles: ["tests/setup.ts"],

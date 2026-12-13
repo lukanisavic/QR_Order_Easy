@@ -1,11 +1,12 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { guardRedirect, type Area } from "./roles";
 import { panelRedirectFor, resolveVenueAccess, type VenueAccess } from "./venue-access";
 
 /** Čita prijavljenog korisnika, njegov profil i status lokala (RLS: samo vlastiti redovi). */
-export async function getVenueAccess(): Promise<VenueAccess> {
-  const supabase = await createClient();
+export async function getVenueAccess(client?: Awaited<ReturnType<typeof createClient>>): Promise<VenueAccess> {
+  const supabase = client ?? (await createClient());
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return { kind: "anonymous" };
   const { data: profile } = await supabase
@@ -26,6 +27,14 @@ export async function getVenueAccess(): Promise<VenueAccess> {
 export async function requirePanelAccess(): Promise<VenueAccess> {
   const access = await getVenueAccess();
   const to = panelRedirectFor(access);
+  if (to) redirect(to);
+  return access;
+}
+
+/** Autoritativna provjera u layoutu: pušta samo ulogu područja, ostale šalje na njihovu početnu. */
+export async function requireRole(area: Area): Promise<VenueAccess> {
+  const access = await getVenueAccess();
+  const to = guardRedirect(access, area);
   if (to) redirect(to);
   return access;
 }
