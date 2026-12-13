@@ -7,33 +7,40 @@ DB_URL=$(grep -E '^DB_URL=' "$RUNNER_TEMP/supabase.env" | head -1 | cut -d= -f2-
 [ -n "$DB_URL" ] || { echo "Nedostaje DB_URL"; exit 1; }
 case "$DB_URL" in *127.0.0.1*|*localhost*) ;; *) echo "Odbijeno: DB_URL nije lokalni"; exit 1;; esac
 
-restore() {
-  psql "$DB_URL" -v ON_ERROR_STOP=1 -q <<'SQL'
-alter policy categories_update on public.categories with check ((select private.is_superadmin())
-  or (venue_id = (select private.app_venue_id()) and (select private.app_role()) = 'owner' and (select private.venue_is_live())));
-alter policy tables_update on public.tables with check ((select private.is_superadmin())
-  or (venue_id = (select private.app_venue_id()) and (select private.app_role()) = 'owner' and (select private.venue_is_live())));
-alter policy products_update on public.products with check ((select private.is_superadmin())
-  or (venue_id = (select private.app_venue_id()) and (select private.venue_is_live())));
-alter policy categories_select on public.categories using ((select private.is_superadmin()) or (venue_id = (select private.app_venue_id()) and (select private.venue_is_live())));
-alter policy tables_select on public.tables using ((select private.is_superadmin()) or (venue_id = (select private.app_venue_id()) and (select private.venue_is_live())));
-alter policy products_select on public.products using ((select private.is_superadmin()) or (venue_id = (select private.app_venue_id()) and (select private.venue_is_live())));
-alter policy profiles_select on public.profiles using ((select private.is_superadmin())
-  or id = (select auth.uid())
-  or (venue_id = (select private.app_venue_id()) and (select private.app_role()) = 'owner' and (select private.venue_is_live())));
-SQL
-}
-trap restore EXIT
+# Tačno vraćanje: na početku (nepromijenjen stek, tek primijenjene migracije) snimimo definicije SVIH politika
+# u javnoj šemi kao "alter policy" skriptu; restore je ponovo primijeni. Na kraju se hash definicija provjerava.
+WORK=$(mktemp -d)
+POLDEF="select schemaname||'.'||tablename||'.'||policyname||' | '||coalesce(qual,'')||' | '||coalesce(with_check,'') from pg_policies where schemaname='public' order by tablename, policyname"
+psql "$DB_URL" -At -v ON_ERROR_STOP=1 -c "select format('alter policy %I on %I.%I%s%s;', policyname, schemaname, tablename,
+  case when qual is not null then ' using ('||qual||')' else '' end,
+  case when with_check is not null then ' with check ('||with_check||')' else '' end)
+  from pg_policies where schemaname='public' order by tablename, policyname" > "$WORK/restore.sql" || exit 1
+[ -s "$WORK/restore.sql" ] || { echo "Nema politika za snimanje"; exit 1; }
+HASH0=$(psql "$DB_URL" -At -c "$POLDEF" | md5sum | cut -d' ' -f1)
+restore() { psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$WORK/restore.sql"; }
+trap 'restore; rm -rf "$WORK"' EXIT
 
-# Vraca: 0 = test prosao, 1 = test pao, 2 = nejasno (preskocen / infra greska).
+# Vraca: 0 = test prosao, 1 = test pao ASSERTION-om, 2 = nejasno (preskocen / hook / mreza / infra greska).
 run() {
   local out rc
   out=$(NO_COLOR=1 FORCE_COLOR=0 npx vitest run --coverage.enabled=false "$1" -t "$2" 2>&1); rc=$?
   echo "rc=$rc"; echo "$out" | tail -8 | sed 's/^/    | /'
-  if echo "$out" | grep -qE "Tests +.*[1-9][0-9]* failed"; then return 1; fi
+  if echo "$out" | grep -qE "beforeAll|beforeEach|afterAll|ECONN|fetch failed|ENOTFOUND"; then return 2; fi
+  if echo "$out" | grep -qE "Tests +.*[1-9][0-9]* failed" && echo "$out" | grep -q "AssertionError"; then return 1; fi
   if [ $rc -eq 0 ] && echo "$out" | grep -qE "Tests +[1-9][0-9]* passed"; then return 0; fi
   return 2
 }
+
+# F125: pokrece tri testa neaktivnog lokala (pending/rejected/disabled) i vraca verdikt po testu u $WORK/verdict.txt.
+# Test se racuna kao "uhvacen" samo kad padne AssertionError-om koji sadrzi oznaku $1 (provjera koja je mutirana).
+S=tests/unit/AS-029-rls-venue-status.test.ts
+runstatus() { # oznaka
+  rm -f "$WORK/r.json"
+  NO_COLOR=1 FORCE_COLOR=0 npx vitest run --coverage.enabled=false --reporter=json --outputFile="$WORK/r.json" "$S" -t "owner_and_staff_of_" > "$WORK/vitest.log" 2>&1
+  [ -s "$WORK/r.json" ] || { echo "    nema JSON izvjestaja"; tail -5 "$WORK/vitest.log" | sed 's/^/    | /'; : > "$WORK/verdict.txt"; return; }
+  node scripts/ci-vitest-verdict.mjs "$WORK/r.json" "$1" > "$WORK/verdict.txt"
+}
+verdict_of() { grep "_of_$1_venue" "$WORK/verdict.txt" | head -1 | cut -d' ' -f1; }
 
 fail=0
 # PostgREST dodaje RETURNING, pa SELECT politika odbija novi red i bez WITH CHECK (odbrana u dubini).
@@ -59,18 +66,44 @@ check tables_update tables "$G" test_AS_058_owner_A_cannot_move_own_empty_table_
 check products_update products "$G" test_AS_058_owner_A_cannot_move_own_product_into_venue_B_with_B_category
 check products_update products tests/unit/AS-081-rls-policies.test.ts test_AS_058_owner_A_cannot_modify_or_delete_products_or_categories_of_B
 
-# F122 (AS-039): mutacija USING izraza politika (venue_is_live uklonjen) -> test neaktivnog lokala MORA pasti.
-S=tests/unit/AS-029-rls-venue-status.test.ts
-T=test_AS_039_owner_and_staff_of_disabled_venue_get_nothing_through_rest_and_regain_access_when_active
-usingmut() { # politika tabela using_izraz
-  local s2 o
-  echo "== mutacija (USING): $1 (tabela $2)"
-  psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c "alter policy $1 on public.$2 using ($3)" || exit 1
-  run "$S" "$T"; s2=$?
-  if [ $s2 -eq 1 ]; then echo "OK: test pada uz oslabljen $1"; else echo "FAIL: test nije pao uz oslabljen $1 (kod $s2)"; fail=1; fi
+# F125 (AS-029/039/045): za svaku mutaciju politike (venue_is_live uklonjen) SVA TRI testa (pending, rejected,
+# disabled) moraju pasti bas na mutiranoj provjeri; nakon vracanja politika sva tri moraju proci.
+statusmut() { # ime oznaka sql...
+  local name=$1 label=$2 st v
+  shift 2
+  echo "== mutacija (venue_is_live uklonjen): $name  (ocekivana provjera: $label)"
+  for q in "$@"; do psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c "$q" || exit 1; done
+  runstatus "$label"
+  for st in pending rejected disabled; do
+    v=$(verdict_of "$st")
+    if [ "$v" = "KILLED" ]; then echo "OK: MUTACIJA $name -> pao test test_*_of_${st}_venue na provjeri '$label'"
+    else echo "FAIL: mutacija $name nije uhvacena u testu za '$st' (verdikt: ${v:-nema})"; fail=1; fi
+  done
   restore || exit 1
-  run "$S" "$T"; o=$?
-  if [ $o -eq 0 ]; then echo "OK: test prolazi uz originalne politike"; else echo "FAIL: ne prolazi uz original (kod $o)"; fail=1; fi
+  runstatus "$label"
+  for st in pending rejected disabled; do
+    v=$(verdict_of "$st")
+    if [ "$v" = "PASSED" ]; then echo "OK: test '$st' prolazi uz originalne politike"; else echo "FAIL: test '$st' ne prolazi uz originalne politike (verdikt: ${v:-nema})"; fail=1; fi
+  done
 }
-usingmut profiles_select profiles "(select private.is_superadmin()) or id = (select auth.uid()) or (venue_id = (select private.app_venue_id()) and (select private.app_role()) = 'owner')"
+
+OWN="(venue_id = (select private.app_venue_id()) and (select private.app_role()) = 'owner')"
+for t in categories tables products orders service_requests; do
+  statusmut "${t}_insert" "$t.insert" \
+    "alter policy ${t}_insert on public.$t with check ((select private.is_superadmin()) or $OWN)"
+done
+# order_items_insert: exists() cita orders pod RLS-om, a orders_select trazi venue_is_live, pa bi sama mutacija
+# ove politike bila bez efekta (odbrana u dubini). Zato se mutiraju oba pravila zajedno.
+statusmut "order_items_insert+orders_select" "order_items.insert" \
+  "alter policy order_items_insert on public.order_items with check ((select private.is_superadmin()) or ((select private.app_role()) = 'owner' and exists (select 1 from public.orders o where o.id = order_items.order_id and o.venue_id = (select private.app_venue_id()))))" \
+  "alter policy orders_select on public.orders using ((select private.is_superadmin()) or venue_id = (select private.app_venue_id()))"
+statusmut "venues_update" "venues.update" \
+  "alter policy venues_update on public.venues using ((select private.is_superadmin()) or (id = (select private.app_venue_id()) and (select private.app_role()) = 'owner')) with check ((select private.is_superadmin()) or (id = (select private.app_venue_id()) and (select private.app_role()) = 'owner'))"
+# F122 (AS-039): profiles_select USING bez venue_is_live -> probe 'profiles' mora pasti.
+statusmut "profiles_select" "profiles" \
+  "alter policy profiles_select on public.profiles using ((select private.is_superadmin()) or id = (select auth.uid()) or (venue_id = (select private.app_venue_id()) and (select private.app_role()) = 'owner'))"
+
+# Politike su na kraju tacno kao na pocetku.
+HASH1=$(psql "$DB_URL" -At -c "$POLDEF" | md5sum | cut -d' ' -f1)
+if [ "$HASH0" = "$HASH1" ]; then echo "OK: definicije politika identicne pocetnim"; else echo "FAIL: definicije politika se razlikuju od pocetnih"; fail=1; fi
 exit $fail
