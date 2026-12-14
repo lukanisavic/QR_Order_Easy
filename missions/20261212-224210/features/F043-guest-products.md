@@ -58,3 +58,7 @@ Sve cijene prikazivati isključivo preko `formatPrice` iz `src/lib/format/price.
 
 ## Napomena orkestratora (F033, AS-072/074/075)
 Gostov meni mora filtrirati `is_hidden = false` i čitati svježe (bez keširanja), tako da promjena cijene/sakrivanja odmah važi. Dodati e2e: vlasnik promijeni cijenu i sakrije proizvod → gost odmah vidi novu cijenu i ne vidi sakriveni proizvod.
+
+## Dodatne tvrdnje (M4 scrutiny #6 — gostova polovina)
+- AS-072, AS-074, AS-075 (gost odmah vidi novu cijenu, ne vidi sakriven proizvod; bez keša). F033 e2e „gost“ provjera je cirkularna (service ključ) — zamijeniti pravom anon provjerom.
+Ove tvrdnje ostaju ne-zelene dok ovaj feature ne doda test sa stvarnom gostovom rutom (anon, bez service ključa).

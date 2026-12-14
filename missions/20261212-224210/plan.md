@@ -68,7 +68,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F130 | Odjava vlasnika poslije admin promjene lozinke (#3) [CLARIFIED] [COMPLETE] | 30 | F129 | AS-040 |
 | F131 | Test curenja pri redirectu i zaštita po stranici (#5) [CLARIFIED] [COMPLETE] | 45 | F130 | AS-037, AS-169, AS-038 |
 
-## M4 — Meni, stolovi i QR (vlasnik)
+## M4 — Meni, stolovi i QR (vlasnik)  — scrutiny FAIL (1. prolaz) → F134–F137 (+F139 u M9)
 
 | ID | Dio | Min | Zavisi od | Tvrdnje |
 |---|---|---|---|---|
@@ -88,6 +88,11 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F099 | Potvrda brisanja kategorije sa brojem proizvoda [CLARIFIED] [COMPLETE] | 15 | F028, F032 | AS-181 |
 | F100 | Zabrana brisanja stola sa aktivnom porudžbinom [CLARIFIED] [COMPLETE] | 15 | F034, F010 | AS-182 |
 | F101 | Najviše 50 stolova odjednom [CLARIFIED] [COMPLETE] | 15 | F034 | AS-183 |
+| F134 | Upload slike do 5 MB (M4 scr. #1) [CLARIFIED] [COMPLETE] | 30 | F101 | AS-067, AS-069 |
+| F135 | Orijentacija QR u PDF-u + test teksta kartice (#2) [CLARIFIED] [COMPLETE] | 30 | F134 | AS-090, AS-091 |
+| F136 | Nepromjenjiv token stola i obavezan SITE_URL (#3) [CLARIFIED] | 30 | F135 | AS-086, AS-085, AS-096 |
+| F137 | Redosljed u transakciji + svjež broj proizvoda (#4+#5) [CLARIFIED] | 30 | F136 | AS-066, AS-181 |
+| F138 | Upload slike koji radi i na Vercelu (4,5 MB limit) [CLARIFIED] | 45 | F137 | AS-067, AS-069 |
 
 ## M5 — Meni za gosta i slanje porudžbina
 
@@ -180,6 +185,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F126 | Atomski i pravedan throttle (M2 scr. 3 FU-2) [CLARIFIED] | 45 | F124 | AS-032, AS-024 |
 | F132 | Pretraga i lista lokala na serveru (M3 scr. #6) [CLARIFIED] | 45 | F112 | AS-041, AS-056, AS-053, AS-044 |
 | F133 | Ojačavanje M3 testova i opoziv tokena (M3 scr. 2) [CLARIFIED] | 45 | F132 | AS-048, AS-037, AS-038, AS-046, AS-169, AS-040 |
+| F139 | Sitne M4 popravke (M4 scr. #7) [CLARIFIED] | 45 | F133 | AS-088, AS-038, AS-182 |
 | F091 | Završna provjera objave [CLARIFIED] | 15 | F090, F007, F006 | AS-168, AS-169, AS-167 |
 
 ## Pokrivenost

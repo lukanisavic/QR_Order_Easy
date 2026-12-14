@@ -91,3 +91,6 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 22:01:38Z F099 COMPLETE (8c918e7), CI zeleni. Brisanje slike iz vlastitog foldera pri brisanju kategorije; CI retry Start local Supabase x3. Počinje F100.
 - 22:23:44Z F100 COMPLETE (60fec9e), CI zeleni. Zabrana brisanja stola sa aktivnom porudžbinom (server + DB trigger); orders.table_id ON DELETE SET NULL + table_name snimak (live). Napomene F046/F060/F062/F067. Počinje F101.
 - 22:33:56Z F101 COMPLETE (8730ef8), CI zeleni. Samo testovi (cap postojao). Sve M4 gotovo → M4 scrutiny.
+- 22:42:54Z M4 scrutiny FAIL: AS-067 (1MB limit Server Action), AS-090 (QR u PDF-u u ogledalu), AS-091 (bez testa). Follow-up F134–F137 u M4, F139 (#7 minor) u M9. #6: gostove polovine AS-066/072/074/075/092/093 vezane za F040/F042/F043/F046. Počinje F134.
+- 22:55:38Z F134 COMPLETE (cd16c2f), CI zeleni. ORKESTRATOR: web-pretraga — Vercel funkcije odbijaju tijelo >4,5 MB (413) → F138 (direktan upload u Storage + kompresija u browseru). Počinje F135.
+- 2026-12-13T23:08:52Z F135 COMPLETE (65525e0), CI zeleni. QR u PDF-u ispravljen (get(y,x)); test čita PDF i poredi module (dokazano pada na starom kodu); tekst kartice i Š/č/ć/ž/đ u PDF-u. Počinje F136.

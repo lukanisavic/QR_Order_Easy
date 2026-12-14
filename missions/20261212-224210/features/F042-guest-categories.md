@@ -56,3 +56,7 @@ AS-066: dodati test da gost vidi kategorije u redosljedu koji je vlasnik postavi
 
 ## Napomena orkestratora (F031)
 `categories.image_url` je ili Supabase Storage URL ili relativna putanja `/galerija/...` (ugrađena galerija). Prikaz gosta mora podržati oba oblika.
+
+## Dodatne tvrdnje (M4 scrutiny #6 — gostova polovina)
+- AS-066 (gost vidi kategorije u redosljedu vlasnika)
+Ove tvrdnje ostaju ne-zelene dok ovaj feature ne doda test sa stvarnom gostovom rutom (anon, bez service ključa).

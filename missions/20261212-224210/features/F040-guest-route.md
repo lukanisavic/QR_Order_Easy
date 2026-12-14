@@ -71,3 +71,8 @@ Razriješiti originalni token stola kroz rutu za goste prije isključivanja, tok
 
 ## Napomena orkestratora (F038)
 `/m/<token>` mora čitati `tables.is_active` i za neaktivan kod prikazati poruku „kod nije aktivan“ bez menija i bez mogućnosti porudžbine (AS-092). Gost (anon) nema pristup tabelama — čitanje ide kroz SECURITY DEFINER RPC sa `search_path = `, koji vraća samo ono što gost smije vidjeti.
+
+## Dodatne tvrdnje (M4 scrutiny #6 — gostova polovina)
+- AS-092 (neaktivan kod: poruka, bez menija)
+- AS-093 (ponovo aktiviran kod: isti token, meni radi)
+Ove tvrdnje ostaju ne-zelene dok ovaj feature ne doda test sa stvarnom gostovom rutom (anon, bez service ključa).

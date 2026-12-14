@@ -1,0 +1,22 @@
+# F139: Sitne M4 popravke (#7) (M4 scrutiny, follow-up #7)
+
+**Milestone:** M9 — Završna provjera i objava
+**Estimated worker time:** 45 minutes
+**Depends on:** F133
+**Follow-up of:** F034 (missions/20261212-224210/milestones/M4-scrutiny.md, follow-up #7)
+
+## Assertion IDs covered
+- AS-088
+- AS-038
+- AS-182
+
+## Follow-up scope (from M4-scrutiny.md)
+Implementirati follow-up #7 iz `missions/20261212-224210/milestones/M4-scrutiny.md` u cjelosti (sekcija sa preporukama i redovi tabele za navedene tvrdnje).
+
+Uključuje: nazivi fajlova koji kvare srpska slova, trka pri brisanju koja daje generičku grešku, zaposleni ne smije moći da isprazni table_id porudžbine, siročad slika pri brisanju iz admin editora, i pozitivna kontrola (vlasnik) u AS-038 e2e za zaposlenog. Link /panel/porudzbine rješava F062.
+
+## Clarified implementation
+Naslijeđeno od F034 (features/F034-*.md, sekcija „Clarified implementation“, i clarifications/F034-clarification.md).
+
+## Definition of done
+Naslijeđeno od F034, plus: tvrdnje koje su u M4-scrutiny.md bile FAIL ili „passing with major issues“ sada imaju test ponašanja koji bi pao kada bi ponašanje bilo pokvareno, i taj test prolazi. lint, typecheck, test (≥90%), build prolaze. e2e pokrenut lokalno. GitHub Actions run na HEAD-u zelen za OBA joba.

@@ -71,3 +71,7 @@ Sve cijene prikazivati isključivo preko `formatPrice` iz `src/lib/format/price.
 
 ## Napomena orkestratora (F100)
 Pri kreiranju porudžbine popuniti `orders.table_name` trenutnim nazivom stola (u istoj DB funkciji/triggeru koja kreira porudžbinu), da istorija ostane čitljiva i poslije brisanja stola. Test.
+
+## Dodatne tvrdnje (M4 scrutiny #6 — gostova polovina)
+- AS-092 (porudžbina na neaktivan sto se odbija na serveru)
+Ove tvrdnje ostaju ne-zelene dok ovaj feature ne doda test sa stvarnom gostovom rutom (anon, bez service ključa).
