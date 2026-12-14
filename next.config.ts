@@ -2,6 +2,11 @@ import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import createNextIntlPlugin from "next-intl/plugin";
 
+// QR kodovi stolova nose apsolutnu adresu sajta; bez nje build/start glasno pada (nema relativnih adresa u QR-u).
+if (!/^https?:\/\/[^/]+/i.test((process.env.NEXT_PUBLIC_SITE_URL ?? "").trim())) {
+  throw new Error("NEXT_PUBLIC_SITE_URL nije postavljen (npr. https://qr-order-easy.vercel.app). Postavi ga prije build/start.");
+}
+
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {

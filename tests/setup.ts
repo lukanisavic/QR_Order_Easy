@@ -10,3 +10,6 @@ if (process.env.CI) {
     throw new Error(`CI: živa baza je obavezna, nedostaju varijable: ${missing.join(", ")}`);
   }
 }
+
+// QR adrese zahtijevaju apsolutni sajt (NEXT_PUBLIC_SITE_URL); testovi dobijaju zadanu vrijednost.
+process.env.NEXT_PUBLIC_SITE_URL ||= "https://qr.example.test";

@@ -14,7 +14,9 @@ export function generateTableToken(random: (a: Uint8Array) => Uint8Array = (a) =
   return out;
 }
 
-/** Adresa u QR kodu zavisi samo od sajta i tokena (nikad od naziva, cijena ili menija). */
+/** Adresa u QR kodu zavisi samo od sajta i tokena (nikad od naziva, cijena ili menija). Bez adrese sajta baca grešku (nema relativnih adresa u QR-u). */
 export function tableUrl(token: string, site: string | undefined = process.env.NEXT_PUBLIC_SITE_URL): string {
-  return `${(site ?? "").replace(/\/+$/, "")}/m/${token}`;
+  const base = (site ?? "").trim().replace(/\/+$/, "");
+  if (!/^https?:\/\/[^/]+/i.test(base)) throw new Error("NEXT_PUBLIC_SITE_URL mora biti apsolutna adresa (http/https)");
+  return `${base}/m/${token}`;
 }
