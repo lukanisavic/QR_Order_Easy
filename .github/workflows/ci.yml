@@ -41,7 +41,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
       - run: node scripts/check-prerender-warnings.mjs
       - name: Mutation proof of RLS move tests (local stack only)
         run: bash scripts/ci-rls-mutation.sh
@@ -71,8 +71,8 @@ jobs:
       - name: Export local Supabase URL and keys
         run: bash scripts/ci-supabase-env.sh
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npx playwright test --project=desktop-chromium
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npx playwright test --project=desktop-chromium --project=desktop-safari --project=iphone
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

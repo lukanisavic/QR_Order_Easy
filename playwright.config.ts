@@ -9,6 +9,9 @@ export default defineConfig({
   projects: [
     { name: "desktop-chromium", use: { ...devices["Desktop Chrome"] } },
     { name: "pixel-7", use: { ...devices["Pixel 7"] } },
+    // Safari/WebKit (AS-067): canvas ne enkodira WebP, upload mora pasti na JPEG
+    { name: "desktop-safari", use: { ...devices["Desktop Safari"] }, testMatch: /AS-067\.spec\.ts/ },
+    { name: "iphone", use: { ...devices["iPhone 14"] }, testMatch: /AS-067\.spec\.ts/ },
   ],
   webServer: {
     command: "npm run dev",

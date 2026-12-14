@@ -3,7 +3,7 @@ import { z } from "zod";
 export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export const IMAGE_BUCKET = "venue-images";
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
-const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+export const IMAGE_EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
 export type ImageErrorKey = "imageTooLarge" | "imageBadType" | "imageRequired" | "invalidInput" | "forbidden" | "notFound" | "generic";
 export type ImageResult = { ok: true; url: string } | { ok: false; error: ImageErrorKey };
@@ -63,7 +63,7 @@ export async function confirmCategoryImage(deps: ImageDeps, categoryId: unknown,
   const bytes = await deps.download(path);
   if (!bytes) return { ok: false, error: "imageRequired" };
   const sniffed = sniffImageType(bytes);
-  const bad: ImageErrorKey | null = bytes.length > IMAGE_MAX_BYTES ? "imageTooLarge" : !sniffed || !path.endsWith(`.${EXT[sniffed]}`) ? "imageBadType" : null;
+  const bad: ImageErrorKey | null = bytes.length > IMAGE_MAX_BYTES ? "imageTooLarge" : !sniffed || !path.endsWith(`.${IMAGE_EXT[sniffed]}`) ? "imageBadType" : null;
   if (bad) {
     await deps.removeObject(path);
     return { ok: false, error: bad };

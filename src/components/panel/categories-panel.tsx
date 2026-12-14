@@ -24,8 +24,11 @@ export function CategoriesPanel({ categories, venueId }: { categories: CategoryR
           {
             compress: compressImage,
             storageUpload: async (path, blob) => {
-              const r = await createClient().storage.from(IMAGE_BUCKET).upload(path, blob, { contentType: "image/webp", upsert: false });
+              const r = await createClient().storage.from(IMAGE_BUCKET).upload(path, blob, { contentType: blob.type, upsert: false });
               return { error: r.error as { message?: string; statusCode?: string | number } | null };
+            },
+            storageRemove: async (path) => {
+              await createClient().storage.from(IMAGE_BUCKET).remove([path]);
             },
             confirm: confirmCategoryImageAction,
             newId: () => crypto.randomUUID(),

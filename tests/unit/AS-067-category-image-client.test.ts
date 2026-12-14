@@ -101,11 +101,52 @@ describe("AS-067 smanjivanje slike u browseru", () => {
   it("test_AS_067_compress_generic_error_without_canvas_or_webp_support", async () => {
     stub({ ctx: false });
     expect(await compressImage(new File(["x"], "a.png"))).toEqual({ ok: false, error: "generic" });
-    stub({ type: "image/png" });
+    stub({ type: "application/octet-stream" });
     expect(await compressImage(new File(["x"], "a.png"))).toEqual({ ok: false, error: "generic" });
     stub({ sizes: [] });
     expect(await compressImage(new File(["x"], "a.png"))).toEqual({ ok: false, error: "generic" });
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+  });
+  it("test_AS_067_safari_png_from_webp_request_falls_back_to_jpeg", async () => {
+    const calls: string[] = [];
+    vi.stubGlobal("createImageBitmap", vi.fn().mockResolvedValue({ width: 100, height: 100, close: vi.fn() }));
+    const canvas = {
+      getContext: () => ({ drawImage: vi.fn() }),
+      toBlob: (cb: (b: Blob | null) => void, type: string) => {
+        calls.push(type);
+        cb({ size: 100, type: type === "image/webp" ? "image/png" : type } as Blob);
+      },
+    };
+    vi.spyOn(document, "createElement").mockReturnValue(canvas as unknown as HTMLElement);
+    const r = await compressImage(new File(["x"], "a.png"));
+    expect(calls).toEqual(["image/webp", "image/jpeg"]);
+    expect(r.ok && r.blob.type).toBe("image/jpeg");
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+  it("test_AS_067_sends_original_when_compression_fails_and_original_is_allowed_and_small", async () => {
+    stub({ ctx: false });
+    const orig = new File(["x"], "a.png", { type: "image/png" });
+    const r = await compressImage(orig);
+    expect(r).toEqual({ ok: true, blob: orig });
+    const huge = new File(["x"], "b.png", { type: "image/png" });
+    Object.defineProperty(huge, "size", { value: 6 * 1024 * 1024 });
+    stub({ sizes: [6 * 1024 * 1024, 6 * 1024 * 1024, 6 * 1024 * 1024] });
+    expect(await compressImage(huge)).toEqual({ ok: false, error: "imageTooLarge" });
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+  it("test_AS_067_path_extension_follows_actual_blob_type_and_failed_confirm_removes_object", async () => {
+    const jpeg = mk({ compress: async () => ({ ok: true, blob: new Blob(["j"], { type: "image/jpeg" }) }), storageRemove: vi.fn(async () => {}), confirm: vi.fn(async () => ({ ok: false as const, error: "imageBadType" as const })) });
+    expect(await uploadCategoryImageDirect(jpeg, V, fd())).toEqual({ ok: false, error: "imageBadType" });
+    expect(jpeg.storageUpload).toHaveBeenCalledWith(`${V}/categories/c1-uuid.jpg`, expect.any(Blob));
+    expect(jpeg.storageRemove).toHaveBeenCalledWith(`${V}/categories/c1-uuid.jpg`);
+    const thrown = mk({ storageRemove: vi.fn(async () => { throw new Error("x"); }), confirm: vi.fn(async () => { throw new Error("net"); }) });
+    expect(await uploadCategoryImageDirect(thrown, V, fd())).toEqual({ ok: false, error: "generic" });
+    expect(thrown.storageRemove).toHaveBeenCalled();
+    const odd = mk({ compress: async () => ({ ok: true, blob: new Blob(["j"], { type: "image/gif" }) }) });
+    expect(await uploadCategoryImageDirect(odd, V, fd())).toEqual({ ok: false, error: "imageBadType" });
+    expect(odd.storageUpload).not.toHaveBeenCalled();
   });
 });

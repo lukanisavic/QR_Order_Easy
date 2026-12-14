@@ -1,10 +1,12 @@
-import { IMAGE_BUCKET, type ImageResult } from "@/lib/menu/category-image";
+import { IMAGE_BUCKET, IMAGE_EXT, type ImageResult } from "@/lib/menu/category-image";
 import { compressImage } from "@/lib/menu/image-compress";
 
 export type DirectUploadDeps = {
   compress: typeof compressImage;
   /** Direktan upload u Supabase Storage iz browsera (ne ide kroz Next.js/Vercel funkciju). */
   storageUpload: (path: string, blob: Blob) => Promise<{ error: { message?: string; statusCode?: string | number } | null }>;
+  /** Najbolji pokušaj brisanja otpremljenog objekta kad potvrda padne. */
+  storageRemove?: (path: string) => Promise<void>;
   confirm: (input: { categoryId: string; path: string }) => Promise<ImageResult>;
   newId: () => string;
 };
@@ -19,13 +21,30 @@ export async function uploadCategoryImageDirect(deps: DirectUploadDeps, venueId:
   if (typeof categoryId !== "string" || !(file instanceof Blob) || file.size === 0) return { ok: false, error: "imageRequired" };
   const c = await deps.compress(file as File);
   if (!c.ok) return c;
-  const path = `${venueId}/categories/${categoryId}-${deps.newId()}.webp`;
+  const ext = IMAGE_EXT[c.blob.type];
+  if (!ext) return { ok: false, error: "imageBadType" };
+  const path = `${venueId}/categories/${categoryId}-${deps.newId()}.${ext}`;
   const up = await deps.storageUpload(path, c.blob);
   if (up.error) {
     const denied = String(up.error.statusCode) === "403" || /row-level security|unauthorized|not authorized/i.test(up.error.message ?? "");
     return { ok: false, error: denied ? "forbidden" : "generic" };
   }
-  return deps.confirm({ categoryId, path });
+  const cleanup = async () => {
+    try {
+      await deps.storageRemove?.(path);
+    } catch {
+      // najbolji pokušaj; server čisti loše objekte
+    }
+  };
+  let res: ImageResult;
+  try {
+    res = await deps.confirm({ categoryId, path });
+  } catch {
+    await cleanup();
+    return { ok: false, error: "generic" };
+  }
+  if (!res.ok) await cleanup();
+  return res;
 }
 
 export { IMAGE_BUCKET };
