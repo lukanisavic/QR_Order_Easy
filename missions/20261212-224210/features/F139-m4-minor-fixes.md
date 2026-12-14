@@ -22,3 +22,11 @@ Naslijeđeno od F034 (features/F034-*.md, sekcija „Clarified implementation“
 
 ## Definition of done
 Naslijeđeno od F034, plus: tvrdnje koje su u M4-scrutiny.md bile FAIL ili „passing with major issues“ sada imaju test ponašanja koji bi pao kada bi ponašanje bilo pokvareno, i taj test prolazi. lint, typecheck, test (≥90%), build prolaze. e2e pokrenut lokalno. GitHub Actions run na HEAD-u zelen za OBA joba.
+
+## Dopuna (orkestrator, 2026-12-14, M4 scrutiny 3. prolaz FU-2, minor/low)
+- unique(venue_id, position) na categories (uskladiti sa reorder_categories RPC).
+- tables.token: CHECK formata base62 (22 znaka) ili trigger koji forsira default; ne samo dužina.
+- Live test: superadmin ne može da promijeni token (AS-086), uz postojeće vlasnik/service-role slučajeve.
+- Siroče u Storage pri neuspjeloj zamjeni slike: počistiti ili prijaviti (Sentry), ne progutati.
+- AS-182: trka sa DB triggerom mapirati na hasActiveOrders umjesto generičke greške.
+- AS-096 decode test odvojiti od sintakse SVG putanje biblioteke qrcode.

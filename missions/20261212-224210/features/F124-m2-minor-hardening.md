@@ -36,3 +36,4 @@ Preuzeti „Recommended follow-up“ iz `milestones/M2-scrutiny.md` (4. prolaz) 
 
 - (F039) Superadmin editor menija (`/admin/lokali/[id]/meni`) nema upload slike kategorije ni galeriju. Dodati ih (superadmin već ima storage pravo), sa testom.
 - (orkestrator, 2026-12-14) AS-092 unit test povremeno pada lokalno (prijavljeno u F142) — stabilizovati.
+- (orkestrator, 2026-12-14, M4 scrutiny 3. prolaz FU-1, major) tests/unit/AS-092-qr-deactivate.test.tsx > test_AS_092_failure_action_error_and_network_show_toast: drugi klik pogađa još onemogućeno dugme (useTransition pending) — čekati da se dugme ponovo omogući; test mora deterministički dokazati generičku poruku greške na drugom mrežnom padu.
