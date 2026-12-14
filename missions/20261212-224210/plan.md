@@ -90,9 +90,9 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F101 | Najviše 50 stolova odjednom [CLARIFIED] [COMPLETE] | 15 | F034 | AS-183 |
 | F134 | Upload slike do 5 MB (M4 scr. #1) [CLARIFIED] [COMPLETE] | 30 | F101 | AS-067, AS-069 |
 | F135 | Orijentacija QR u PDF-u + test teksta kartice (#2) [CLARIFIED] [COMPLETE] | 30 | F134 | AS-090, AS-091 |
-| F136 | Nepromjenjiv token stola i obavezan SITE_URL (#3) [CLARIFIED] | 30 | F135 | AS-086, AS-085, AS-096 |
-| F137 | Redosljed u transakciji + svjež broj proizvoda (#4+#5) [CLARIFIED] | 30 | F136 | AS-066, AS-181 |
-| F138 | Upload slike koji radi i na Vercelu (4,5 MB limit) [CLARIFIED] | 45 | F137 | AS-067, AS-069 |
+| F136 | Nepromjenjiv token stola i obavezan SITE_URL (#3) [CLARIFIED] [COMPLETE] | 30 | F135 | AS-086, AS-085, AS-096 |
+| F137 | Redosljed u transakciji + svjež broj proizvoda (#4+#5) [CLARIFIED] [COMPLETE] | 30 | F136 | AS-066, AS-181 |
+| F138 | Upload slike koji radi i na Vercelu (4,5 MB limit) [CLARIFIED] [COMPLETE] | 45 | F137 | AS-067, AS-069 |
 
 ## M5 — Meni za gosta i slanje porudžbina
 
