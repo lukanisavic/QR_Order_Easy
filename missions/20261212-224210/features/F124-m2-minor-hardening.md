@@ -35,3 +35,4 @@ Preuzeti „Recommended follow-up“ iz `milestones/M2-scrutiny.md` (4. prolaz) 
 - (M3 UX) Živa baza ima 10 zaostalih test lokala u statusu pending (nazivi „F008 test …“, „F010 test …“, „test-f15 …“, kreirani 2026-12-13 od ranijih testova). Obrisati ih (i njihove vlasnike u auth) preko admin klijenta, SAMO redove sa tim prefiksima, i popraviti testove F008/F010/F015 da uvijek čiste za sobom (cleanup u finally/afterAll).
 
 - (F039) Superadmin editor menija (`/admin/lokali/[id]/meni`) nema upload slike kategorije ni galeriju. Dodati ih (superadmin već ima storage pravo), sa testom.
+- (orkestrator, 2026-12-14) AS-092 unit test povremeno pada lokalno (prijavljeno u F142) — stabilizovati.
