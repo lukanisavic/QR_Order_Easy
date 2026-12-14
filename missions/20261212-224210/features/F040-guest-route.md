@@ -76,3 +76,6 @@ Razriješiti originalni token stola kroz rutu za goste prije isključivanja, tok
 - AS-092 (neaktivan kod: poruka, bez menija)
 - AS-093 (ponovo aktiviran kod: isti token, meni radi)
 Ove tvrdnje ostaju ne-zelene dok ovaj feature ne doda test sa stvarnom gostovom rutom (anon, bez service ključa).
+
+## Napomena (orkestrator, 2026-12-14, M4 UX)
+Gostove polovine AS-066 (redosljed kategorija), AS-072, AS-074, AS-075, AS-092 („kod nije aktivan“), AS-093 vlasnička strana je potvrđena u M4; M5 UX mora ih provjeriti kroz /m/[token]. Testovi u M5 featurima (F040/F042/F043/F046) treba da ih pokriju.

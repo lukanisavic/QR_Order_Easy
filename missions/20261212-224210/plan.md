@@ -68,7 +68,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F130 | Odjava vlasnika poslije admin promjene lozinke (#3) [CLARIFIED] [COMPLETE] | 30 | F129 | AS-040 |
 | F131 | Test curenja pri redirectu i zaštita po stranici (#5) [CLARIFIED] [COMPLETE] | 45 | F130 | AS-037, AS-169, AS-038 |
 
-## M4 — Meni, stolovi i QR (vlasnik)  — scrutiny FAIL (2. prolaz) → F140–F142 (+F139 u M9)
+## M4 — Meni, stolovi i QR (vlasnik)  — GREEN (scrutiny ✓ 3. prolaz, ux ✓; gostove polovine AS-066/072/074/075/092/093 otvorene do M5)
 
 | ID | Dio | Min | Zavisi od | Tvrdnje |
 |---|---|---|---|---|
