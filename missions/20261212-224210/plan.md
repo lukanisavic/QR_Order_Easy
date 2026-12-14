@@ -68,7 +68,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F130 | Odjava vlasnika poslije admin promjene lozinke (#3) [CLARIFIED] [COMPLETE] | 30 | F129 | AS-040 |
 | F131 | Test curenja pri redirectu i zaštita po stranici (#5) [CLARIFIED] [COMPLETE] | 45 | F130 | AS-037, AS-169, AS-038 |
 
-## M4 — Meni, stolovi i QR (vlasnik)  — scrutiny FAIL (1. prolaz) → F134–F137 (+F139 u M9)
+## M4 — Meni, stolovi i QR (vlasnik)  — scrutiny FAIL (2. prolaz) → F140–F142 (+F139 u M9)
 
 | ID | Dio | Min | Zavisi od | Tvrdnje |
 |---|---|---|---|---|
@@ -93,6 +93,9 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F136 | Nepromjenjiv token stola i obavezan SITE_URL (#3) [CLARIFIED] [COMPLETE] | 30 | F135 | AS-086, AS-085, AS-096 |
 | F137 | Redosljed u transakciji + svjež broj proizvoda (#4+#5) [CLARIFIED] [COMPLETE] | 30 | F136 | AS-066, AS-181 |
 | F138 | Upload slike koji radi i na Vercelu (4,5 MB limit) [CLARIFIED] [COMPLETE] | 45 | F137 | AS-067, AS-069 |
+| F140 | Upload slike radi u Safariju/iPhoneu (M4 scr.2 #1) [CLARIFIED] | 45 | F138 | AS-067, AS-069 |
+| F141 | Provjere unutar reorder RPC funkcije (M4 scr.2 #2) [CLARIFIED] | 30 | F140 | AS-066 |
+| F142 | Test da tekst kartice stiže u PDF (M4 scr.2 #3) [CLARIFIED] | 30 | F141 | AS-091 |
 
 ## M5 — Meni za gosta i slanje porudžbina
 

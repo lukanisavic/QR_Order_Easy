@@ -3,7 +3,7 @@
 **Milestone:** M9 — Završna provjera i objava
 **Estimated worker time:** 45 minutes
 **Depends on:** F133
-**Follow-up of:** F034 (missions/20261212-224210/milestones/M4-scrutiny.md, follow-up #7)
+**Follow-up of:** F034 (missions/20261212-224210/milestones/M4-scrutiny.md — izvještaj 1. prolaza u git commitu 2a7fd14 (`git show 2a7fd14:missions/20261212-224210/milestones/M4-scrutiny.md`), follow-up #7; plus 2. prolaz follow-up #4)
 
 ## Assertion IDs covered
 - AS-088
@@ -11,9 +11,11 @@
 - AS-182
 
 ## Follow-up scope (from M4-scrutiny.md)
-Implementirati follow-up #7 iz `missions/20261212-224210/milestones/M4-scrutiny.md` u cjelosti (sekcija sa preporukama i redovi tabele za navedene tvrdnje).
+Implementirati follow-up #7 iz izvještaja 1. prolaza (git 2a7fd14) i follow-up #4 iz trenutnog `missions/20261212-224210/milestones/M4-scrutiny.md` (2. prolaz) u cjelosti (sekcija sa preporukama i redovi tabele za navedene tvrdnje).
 
 Uključuje: nazivi fajlova koji kvare srpska slova, trka pri brisanju koja daje generičku grešku, zaposleni ne smije moći da isprazni table_id porudžbine, siročad slika pri brisanju iz admin editora, i pozitivna kontrola (vlasnik) u AS-038 e2e za zaposlenog. Link /panel/porudzbine rješava F062.
+
+2. prolaz (#4): zastarjeli broj proizvoda kad svježe čitanje padne + trka između dijaloga; tiho prazan dio PDF-a kad upit stolova padne; loš SITE_URL ruši prikaz QR-a umjesto poruke o grešci; SITE_URL mora biti https u produkciji; provjera formata tokena stola.
 
 ## Clarified implementation
 Naslijeđeno od F034 (features/F034-*.md, sekcija „Clarified implementation“, i clarifications/F034-clarification.md).

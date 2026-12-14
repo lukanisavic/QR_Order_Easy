@@ -1,125 +1,129 @@
-# M4 Scrutiny — Meni, stolovi i QR (vlasnik)
+# M4 Scrutiny — Meni, stolovi i QR (vlasnik) — pass 2
 
-Mission: 20261212-224210. Date: 2026-12-13. Reviewer: scrutiny-validator (read-only).
-Features: F027, F028, F029, F030, F031, F032, F033, F034, F035, F036, F037, F038, F039, F099, F100, F101.
-There were 14 parallel per-feature reviewers: F099 was reviewed with F028, and F101 with F034, because they share code and tests. Key findings (B1, B2, AS-086 guard) were re-verified directly.
+Mission: 20261212-224210. Date: 2026-12-14. Reviewer: scrutiny-validator (read-only).
+Scope: all M4 assertions, with a fresh per-feature review of the pass-1 follow-ups F134 (cd16c2f), F135 (65525e0), F136 (9f29e52), F137 (10c32ee) and F138 (6aaf863). Four parallel reviewers ran: F134+F138 were reviewed together because F138 replaces F134. The key findings were re-checked directly in code. Assertions whose code did not change since pass 1 (commit 2a7fd14) keep their pass-1 verdicts, which are re-stated below. F139 (the M4 minor bundle) is scheduled in M5 and is not part of this pass.
 
-**Overall verdict: FAIL.** There are 2 blockers (AS-067, AS-090) and 1 FAIL caused by missing test coverage (AS-091). 7 assertions are INCONCLUSIVE because the guest half does not exist yet (M5) and must be re-tracked.
+**Overall verdict: FAIL.** There is 1 blocker (AS-067: every image upload fails in browsers that cannot encode WebP from a canvas, i.e. Safari/iOS). There is also 1 FAIL caused by a test gap that pass 1 already asked to close (AS-091). AS-066 has a major atomicity defect. The pass-1 blockers for AS-090 (transposed QR) and the 1 MB body limit are fixed.
 
-Lint: clean. Typecheck: clean. Unit tests: 99 files / 650 tests pass. Coverage: 94.25% statements, 91.12% branches. E2E was not run by the validator.
+Lint: clean. Typecheck: clean. Unit tests: 104 files / 677 tests pass, with 0 skipped; the live-DB AS-086 test ran. Coverage: 93.95% statements, 90.42% branches. E2E (Playwright) was not run by the validator, and the gh CLI is not available to check CI runs.
 
 ## Assertion results
 
 | ID | Result | Reason |
 |---|---|---|
-| AS-038 | PASS | Server guards hold: `requireRole("panel")` in the layout, `PageGuard` on every page, and an owner check in every panel action. The AS-038-named unit tests only test the nav constant (major, test quality) |
-| AS-054 | PASS | Admin actions check superadmin on the server, with no service role. Create, rename and delete of categories and products are scoped by venue, with the composite FK as backup |
-| AS-063 | PASS | Name trimmed (1–60), venue taken from the session, RLS insert limited to own venue |
-| AS-064 | PASS | Update filtered by id+venue_id. 0 rows returns notFound |
-| AS-065 | PASS | The dialog always confirms and Cancel does not call the action. The confirm is only in the UI (minor) |
-| AS-066 | INCONCLUSIVE | Owner reorder works. No guest route exists. The e2e only checks the DB `order("position")`. Writes are non-atomic per row and there is no tie-breaker (major) |
-| AS-067 | FAIL | **blocker**: `next.config.ts` sets no `serverActions.bodySizeLimit`, so Next 16.5.1 uses a 1 MB default (`node_modules/next/dist/server/app-render/action-handler.js:513`). Uploads of 1–5 MB fail with a generic toast. The e2e uploads only a ~70-byte PNG |
-| AS-068 | PASS | Only a key is sent and resolved against the server manifest. Path traversal and URL injection are rejected and tested |
-| AS-069 | PASS | Magic-byte sniff plus declared type, inclusive 5 MiB limit, bucket limits as backup. Messages in sr/en |
-| AS-070 | PASS | Zod plus a check that the category belongs to the venue, composite FK and RLS |
-| AS-071 | PASS | Regex `^\d{1,5}([.,]\d{1,2})?$`, > 0, ≤ 99999.99. DB `numeric(10,2) check (price>0)` |
-| AS-072 | INCONCLUSIVE | Owner price change works. No guest menu exists. The e2e `guestSees` helper queries with the service role and applies its own filter, so it is circular |
-| AS-073 | PASS | Delete scoped by venue. `order_items.product_id` is ON DELETE SET NULL, so history is kept |
-| AS-074 | INCONCLUSIVE | Hide flag is saved. Nothing filters `is_hidden` for guests yet: no guest RPC, and the RLS select ignores it. Same circular e2e as AS-072 |
-| AS-075 | INCONCLUSIVE | Same as AS-074 |
-| AS-076 | PASS | `formatPrice` uses a plain ASCII space and "3,50 €". The only rendering surfaces today are panel and admin; the guest surfaces are not built yet |
-| AS-082 | PASS | `nextFreeNumbers` fills gaps by number. DB `unique(venue_id, number)` |
-| AS-083 | PASS | Bulk insert uses consecutive free numbers. Server-side schema |
-| AS-084 | PASS | Trimmed name, 1–80 characters, scoped by venue. Duplicate names allowed (minor) |
-| AS-085 | PASS | 22-character base62 CSPRNG token, unbiased, DB unique. DB default is a different 64-hex format (minor) |
-| AS-086 | PASS | App update paths only write name or is_active. **major**: no DB trigger prevents changing `tables.token`, so an owner can PATCH it via PostgREST. The AS-086 unit test is a tautology (`AS-085-table-qr.test.tsx:48-50`); only the e2e DB token comparison protects it |
-| AS-088 | PASS | Data-URL PNG download, filename and error alert tested |
-| AS-089 | PASS | The test really decodes the PNG (pngjs + jsQR) and compares it to `tableUrl` |
-| AS-090 | FAIL | **blocker**: `src/lib/qr/pdf.ts:55` `dark:(x,y)=>qr.modules.get(x,y)` while `BitMatrix.get(row,col)`, and the loop calls `dark(col,r)`, so the printed QR is transposed (a mirror image). It is not a spec-conformant symbol, though jsQR tolerates it. No test inspects PDF content (text or QR); the tests check only the header and page count |
-| AS-091 | FAIL | **major**: the text is editable, with a default, trim and empty check. But no test proves the edited text reaches `buildQrPdf` or the PDF; a component that ignored it would pass every test |
-| AS-092 | INCONCLUSIVE | Owner toggle works and the token is kept. No guest route and no "not active" message. Nothing in the DB blocks orders on inactive tables (the planned `submit_order` RPC does not list AS-092) |
-| AS-093 | INCONCLUSIVE | Reactivation keeps the token (tested). "The same printed code works again" is not owned by any future feature (F040 lists AS-092 only) |
-| AS-095 | PASS | Delete scoped by venue, confirm dialog, e2e |
-| AS-096 | PASS | Local `qrcode` library. The unit test stubs `fetch`, and grep finds no external QR API |
-| AS-170 | PASS | 16 Unsplash-License photos. Manifest matches the files exactly. IZVORI.md stays in sync. 3 photos spot-checked online |
-| AS-181 | PASS | Count shown via ICU plural, cascade via composite FK (e2e proves "2 proizvoda" and 0 remaining). **major**: the count is read at page render and can be stale; the server does not re-check. The unit tests named `test_AS_181_*` test image cleanup, not count or cascade |
-| AS-182 | PASS | DB BEFORE DELETE trigger (pending, accepted, preparing, ready). FK changed to SET NULL plus a `table_name` snapshot. Real-DB tests |
-| AS-183 | PASS | Server-side cap of 50, inclusive, tested by calling the real `addTables` |
+| AS-038 | PASS | Unchanged since pass 1: server guards hold. Test-quality majors are carried to F139 |
+| AS-054 | PASS | Admin reorder now uses the same RPC; the superadmin RLS branch permits it. Admin delete gets a fresh, server-bound product count |
+| AS-063 | PASS | Unchanged |
+| AS-064 | PASS | Unchanged |
+| AS-065 | PASS | Unchanged. The image-cleanup tests are now correctly labelled AS-065 |
+| AS-066 | FAIL | **major**: one-statement RPC, but it never RAISEs. The row-count check is in TS after the UPDATE has committed (`src/lib/menu/categories.ts:122-125`), so a mismatch returns `notFound` while the partial reorder persists. Direct RPC calls with partial or duplicate lists create duplicate positions. No real-DB test exists; unit tests mock `count = ids.length`. Guest half is still INCONCLUSIVE (F042) |
+| AS-067 | FAIL | **blocker**: `src/lib/menu/image-compress.ts:34-35` always re-encodes to WebP and returns `generic` when `canvas.toBlob` returns a non-WebP blob. Safari/WebKit (iPhone, iPad, Mac Safari) does not encode WebP from a canvas, so all uploads there fail. The unit test `AS-067-category-image-client.test.ts:101-105` makes this the expected behaviour, and `playwright.config.ts` runs Chromium only. On Chromium the flow is genuine: the e2e uploads a 4.9 MB noise PNG and proves the image bytes skip the Next server |
+| AS-068 | PASS | Gallery path unchanged and its tests pass. `pathFromUrl` still removes the old uploaded file |
+| AS-069 | PASS | Client rejects over 5 MB and wrong types with a Serbian message. Server re-downloads, sniffs magic bytes, checks size and extension and deletes bad objects (`category-image.ts:63-70`). Bucket limits remain as backstop. Minor: the e2e over-5 MB case only exercises the client check |
+| AS-070 | PASS | Unchanged |
+| AS-071 | PASS | Unchanged |
+| AS-072 | INCONCLUSIVE | Guest half not built; re-tracked to F043 |
+| AS-073 | PASS | Unchanged |
+| AS-074 | INCONCLUSIVE | Guest half not built; re-tracked to F043 |
+| AS-075 | INCONCLUSIVE | Guest half not built; re-tracked to F043 |
+| AS-076 | PASS | Unchanged (panel and admin surfaces) |
+| AS-082 | PASS | Unchanged |
+| AS-083 | PASS | Unchanged |
+| AS-084 | PASS | Unchanged |
+| AS-085 | PASS | DB default is now 22-char base62 (`private.new_table_token()`) and a unique constraint holds. Minor: a direct PostgREST insert can choose a weak token, since only `char_length>=22` is enforced |
+| AS-086 | PASS | A BEFORE UPDATE trigger rejects any token change when `auth.uid()` is set, which covers owner, staff and superadmin. A live real-DB test ran in this pass, and in CI it cannot be skipped silently because `CI_REAL_DB=1` makes setup throw |
+| AS-088 | PASS | Unchanged. Slug minor carried to F139 |
+| AS-089 | PASS | Unchanged |
+| AS-090 | PASS | Fixed: `qrMatrix` reads `get(y,x)` (`src/lib/qr/pdf.ts:55`). `AS-090-qr-pdf-content.test.tsx` rebuilds the module grid from the drawn squares in the PDF and compares each module with an asymmetry check, so a transposed or mirrored code fails. Name, text and diacritics are verified from the PDF text. Inactive tables are filtered twice |
+| AS-091 | FAIL | **major**: `buildQrPdf` correctly renders custom text, but no test proves that text typed in the UI reaches it. The UI download test (`AS-090-qr-pdf.test.tsx:88-97`) never edits the text or inspects the blob. Replacing `p.data` with `DEFAULT_CARD_TEXT` at `qr-pdf-export.tsx:48` passes every test. Pass 1 asked for this component test explicitly |
+| AS-092 | INCONCLUSIVE | Guest half not built; re-tracked to F040/F046 |
+| AS-093 | INCONCLUSIVE | Guest half not built; re-tracked to F040 |
+| AS-095 | PASS | Unchanged |
+| AS-096 | PASS | Local `qrcode` only; no external QR host is found in a grep. A new test rasterises the rendered on-screen SVG, decodes it with jsQR and compares it to a literal absolute URL. `tableUrl` throws on a missing or relative site URL, and `next.config.ts` fails the build without it |
+| AS-170 | PASS | Unchanged |
+| AS-181 | PASS | The count is re-fetched when the dialog opens, with confirm disabled while it loads (`categories-manager.tsx:166-176,361`). The cascade is covered by the FK and the `AS-063.spec.ts` e2e. Minor: if the fetch fails, the dialog silently falls back to the page-load count, and a late response can overwrite another row's count |
+| AS-182 | PASS | Unchanged. P0001 mapping minor carried to F139 |
+| AS-183 | PASS | Unchanged |
 
 ## Failures and issues by severity
 
 ### Blocker
-- **B1 (AS-067)**: Server Action body limit is 1 MB, but the promise is 5 MB. Fix: add `serverActions.bodySizeLimit` (about 6 MB) to `next.config.ts`; check the Next 16 key location in the docs. No test catches this.
-- **B2 (AS-090)**: The PDF QR is transposed (`src/lib/qr/pdf.ts:55` together with `:117`). One-line fix: `qr.modules.get(y, x)`. No test would catch it.
+- **B1 (AS-067), Safari/iOS uploads always fail.** `src/lib/menu/image-compress.ts:35`:
+  ```ts
+  if (!blob || blob.type !== "image/webp") return { ok: false, error: "generic" };
+  ```
+  WebKit's `canvas.toBlob(cb, "image/webp", q)` falls back to PNG, so every JPG, PNG or WebP upload from Safari shows a generic error. Note: the WebKit behaviour comes from the reviewer's knowledge and was not web-verified in this pass; a WebKit Playwright run settles it either way. Nothing in CI would catch it, because e2e runs only Chromium and Pixel 7 (Chrome) and the unit test locks in the failure.
 
 ### Major
-- AS-091: there is no test that the custom card text reaches the PDF.
-- AS-090: the PDF tests check structure only. Deleting the `drawText` calls or the QR loop would not fail any test.
-- AS-066: the reorder runs as N sequential UPDATEs (`src/lib/menu/categories.ts:121-124`). A partial failure leaves duplicate positions; there is no unique constraint and no ORDER BY tie-breaker.
-- AS-181: the product count in the confirmation can be stale (`categories-section.tsx:16-31`), and the server cascades whatever actually exists.
-- AS-086: `tables.token` is mutable at DB level (no guard trigger, unlike the `orders.device_token` guards).
-- QR base URL: `tableUrl` silently falls back to a relative `/m/<token>` when `NEXT_PUBLIC_SITE_URL` is missing at build time (`src/lib/qr/token.ts:18-19`), so printed codes would be unusable. No unit or e2e test decodes the SVG QR or asserts an absolute URL.
-- AS-072/074/075, AS-066, AS-092/093: guest halves have no implementation and no owning test. The F033 e2e `guestSees` is circular. AS-093 has no future owner, and AS-092's "no ordering" half is not listed on F046.
-- AS-038: the AS-038-named unit tests are nav and UI mirrors. The e2e staff loop has no positive control (it only checks that markers are absent).
+- **AS-066, non-atomic validation.**
+  - `reorder_categories` (`supabase/migrations/20261214100000_reorder_categories_rpc.sql`) does not compare `row_count` with `cardinality(p_ids)`, does not reject duplicates and does not RAISE.
+  - The TS check runs after the commit, so a reported failure can leave a partial reorder behind.
+  - No `unique(venue_id, position)` constraint exists.
+  - No automated real-DB test covers the RPC. `tests/e2e/AS-066.spec.ts` exists, but there is no evidence it ran after the change.
+- **AS-091, missing UI-to-PDF test** (see table).
+- **AS-067 tests mostly mirror the implementation.** The client and action unit tests use mocked deps and exact path strings. The e2e is the only behavioural proof, it is Chromium-only, and it does not fetch the 4.9 MB result URL.
 
 ### Minor
-- PNG filename slug breaks Serbian letters, e.g. "Šank 3" becomes `qr-s-ank-3.png` and Đ is dropped (`src/lib/qr/qr.ts:14`).
-- Table delete race: the trigger's P0001 maps to `generic` instead of `hasActiveOrders`.
-- `orders_guard` relaxation lets staff set `orders.table_id = NULL` directly. `table_name` is unguarded.
-- Admin category delete leaves orphaned storage images. The admin page has no image upload or gallery.
-- Storage `removeObject` and `currentUrl` errors are swallowed, which can leave orphaned files.
-- Category delete has no server-side confirm. Duplicate category and table names are allowed. `nextPosition` ignores DB errors.
-- PDF: a truncated name can overflow by one glyph. The object URL is revoked immediately after click.
-- Sidebar links to `/panel/porudzbine`, which does not exist (404).
-- Test named `..._read_error_on_existing_numbers_is_generic` asserts `{ok:true}`. The AS-183 locale test is too loose.
-- The token DB default (64 hex) differs from the app format (22-char base62).
+- **Orphaned Storage objects.** If `confirm` throws or the network drops after a direct upload, nothing cleans up (`category-image-client.ts:23-28`). The regex-`forbidden` path also leaves the object.
+- **Originals over 5 MB are rejected before compression**, even though compression would shrink them. This matches the assertion but is poor UX for phone photos.
+- **Empty `file.type`** (seen on some OS/browser combinations) gives `imageBadType`, with no extension fallback.
+- **AS-181 fallbacks.** Stale-count fallback with no warning, and a cross-row response race (`categories-manager.tsx:173,354-355`).
+- **Weak tokens via direct insert.** An owner inserting through PostgREST can choose a weak token; only the length is checked.
+- **Site URL handling:**
+  - `NEXT_PUBLIC_SITE_URL` must be set for each Vercel environment, or the build fails. A shared value would point preview QR codes at production.
+  - The regex accepts `http://` and odd hosts.
+  - `TableQr` calls `tableUrl` during render, so a bad value crashes the component instead of showing `qrFailed`.
+- **PDF section errors.** If the tables query fails, the section returns `null` with no message (`qr-pdf-section.tsx:14`). `revokeObjectURL` is called immediately after click.
+- **Fragile AS-096 test.** The rasteriser only parses `M/m/h` path commands, so it is coupled to the current `qrcode` SVG output.
 
 ## Recommended follow-up features
 
-1. **Allow 5 MB category image uploads through Server Actions (AS-067).** Set the Server Actions body size limit in `next.config.ts` to about 6 MB, after verifying the exact Next 16 config key in the official docs. Add an e2e test that uploads a valid JPEG or PNG of about 4.9 MB through the real panel UI and asserts that `categories.image_url` is set and the image is served. Add a unit test that reads `next.config.ts` and asserts the limit is at least 5 MB plus multipart overhead, so a regression to the 1 MB default fails CI.
+1. **Cross-browser category image upload (AS-067, blocker).** In `compressImage`, if `canvas.toBlob(..., "image/webp")` returns a non-WebP blob, fall back to `image/jpeg` (quality ladder 0.85/0.7/0.55). Alternatively, when the original is already ≤5 MB and has an allowed sniffed type, upload it unchanged. Name the Storage path with the real extension (`.jpg`, `.png` or `.webp`); the server regex and sniff already accept these. Replace the unit test that expects `generic` for a PNG blob with one that expects a successful JPEG fallback, and assert the uploaded path extension matches the blob type. Add a `webkit` Playwright project (Desktop Safari and iPhone) and run `tests/e2e/AS-067.spec.ts` on it, uploading both a ~4.9 MB JPEG and a PNG. Also fetch the resulting large image URL and assert 200 with an image content-type. Clean up the uploaded object on the client when `confirm` fails or throws.
 
-2. **Correct QR orientation and content verification in the print PDF (AS-090, AS-091).** Fix `qrMatrix` in `src/lib/qr/pdf.ts` so module (row, col) is read as `get(row, col)` and drawn non-mirrored. Add tests that load the produced PDF bytes, extract the text and assert that each active table's name and the (custom) card text appear. Also rasterize or reconstruct each card's QR from the drawn rectangles and assert it equals `QRCode.create(url).modules` in the same orientation; a mirror-image check must fail. Add a component test proving that the edited card text is what the PDF builder receives.
+2. **Self-validating reorder RPC (AS-066, major).** Change `reorder_categories` so that, inside the function, it:
+   - rejects `p_ids` with duplicates;
+   - rejects `p_ids` that do not exactly equal the venue's current category ids (checked under `FOR UPDATE` row locks);
+   - RAISEs (rolling back) when `row_count <> cardinality(p_ids)`.
 
-3. **Make the QR address robust (AS-085, AS-086, AS-089).** Make `tableUrl` (or the components that call it) fail loudly when `NEXT_PUBLIC_SITE_URL` is missing or not absolute. Show an error state instead of rendering a relative-URL QR, and report to Sentry. Add a test that decodes the on-screen SVG/PNG QR and asserts an absolute `https://…/m/<token>` URL. Add a DB migration with a BEFORE UPDATE trigger on `public.tables` that raises when `token` changes for non-service-role callers, plus a real-DB test that an owner PATCH of `token` is rejected. Align the DB default token format with the app's 22-char base62 (or make the guest route accept both).
+   Map the raised error to the existing `notFound`/`generic` keys in TS. Add a real-DB vitest test, gated like `AS-086-table-token-immutable-live.test.ts` so it cannot be skipped in CI, that calls the RPC as an owner JWT with:
+   - a partial list;
+   - a duplicate list;
+   - another venue's ids.
 
-4. **Atomic category reorder (AS-066).** Replace the per-row UPDATE loop with a single transactional RPC (e.g. `UPDATE … FROM unnest($ids) WITH ORDINALITY`), scoped to the caller's venue, that checks the affected row count. Add a secondary ORDER BY (created_at, id) wherever categories are listed. Add a real-DB test that a reorder either fully applies or changes nothing, and that a reorder affecting 0 rows does not report success.
+   Each call must leave all positions unchanged. A valid call must persist exactly the new order. Consider `unique(venue_id, position) deferrable initially deferred`.
 
-5. **Fresh product count in the category delete confirmation (AS-181).** Re-fetch the category's product count when the delete dialog opens, or pass an `expectedCount` to `deleteCategoryAction` and have the server reject on mismatch with a translated message. Replace the mislabeled `test_AS_181_*` unit tests with ones that verify the count is current and that the cascade deletes exactly those products.
+3. **Prove the edited card text reaches the PDF (AS-091, major).** In the `QrPdfExport` component test:
+   - type a custom text (e.g. "Dobrodošli");
+   - click download;
+   - capture the Blob passed to `URL.createObjectURL`;
+   - run the existing text-extraction helper from `AS-090-qr-pdf-content.test.tsx` on its bytes;
+   - assert the custom text is present and "Skeniraj i poruči" is absent.
 
-6. **Re-track guest-facing halves of M4 assertions (process, no code).** The validation contract is immutable, so the orchestrator should add these assertion IDs to the assertion lists of the later features that actually prove them:
-   - AS-066 → F042
-   - AS-072, AS-074, AS-075, AS-076 (guest surfaces) → F043
-   - AS-092 (message) and AS-093 → F040
-   - AS-092 (no ordering on inactive tables, enforced in the `submit_order` RPC) → F046
+   A regression that passes `DEFAULT_CARD_TEXT` to `buildQrPdf` must fail this test.
 
-   Each must have an e2e that opens the real guest page or calls the real guest RPC. Fixtures that query with the service role and apply their own filters are not acceptable. These assertions must remain non-GREEN until then.
-
-7. **M4 hardening bundle (minor).**
-   - Transliterate Serbian letters in PNG filenames (strip `\p{M}`, map Đ/đ to dj) and test with "Šank 3" / "Đakovo".
-   - Map the table-delete trigger's P0001 to `hasActiveOrders`.
-   - Restrict the `orders_guard` table_id→NULL relaxation to trigger context (`pg_trigger_depth() > 0`) and guard `table_name`.
-   - Delete category images on admin category delete.
-   - Log storage remove and read errors to Sentry.
-   - Add a positive owner control and a redirect/status check to the AS-038 e2e staff loop.
-   - Hide or remove the `/panel/porudzbine` nav link until that page exists.
-   - Fix the misnamed tables action test and tighten the AS-183 locale assertion to the exact message.
+4. **M4 pass-2 minor bundle (fold into F139 or a sibling).**
+   - Warn the user, or keep confirm disabled, when the fresh product-count fetch fails, and ignore responses for a row that is no longer selected.
+   - Show an inline error when the PDF tables query fails, and delay `revokeObjectURL`.
+   - Wrap `tableUrl` in `TableQr` so a bad value shows `qrFailed`.
+   - Require `https://` for `NEXT_PUBLIC_SITE_URL` in production builds and document per-environment Vercel values.
+   - Add a `CHECK` on `tables.token` (`^[0-9A-Za-z]{22}$` for new rows, or a trigger forcing the DB default on insert for non-service-role callers).
 
 ## Full lint / typecheck / test output
 
 ```
-### npm run lint (exit 0)
+### npm run lint
 
 > qr-order-easy@0.1.0 lint
 > eslint .
 
-
-### npm run typecheck (exit 0)
+exit 0
+### npm run typecheck
 
 > qr-order-easy@0.1.0 typecheck
 > tsc --noEmit
 
-
-### npm test (exit 0)
+exit 0
+### npm test
 
 > qr-order-easy@0.1.0 test
 > vitest run --coverage
@@ -129,12 +133,12 @@ Lint: clean. Typecheck: clean. Unit tests: 99 files / 650 tests pass. Coverage: 
       Coverage enabled with v8
 
 
- Test Files  99 passed (99)
-      Tests  650 passed (650)
-   Start at  23:36:36
-   Duration  270.83s (tests 57%, environment 27%, setup 8%, import 7%, worker 1%)
+ Test Files  104 passed (104)
+      Tests  677 passed (677)
+   Start at  08:51:23
+   Duration  284.16s (tests 55%, environment 28%, setup 8%, import 8%, worker 1%)
 
-Environment  jsdom was created 99 times · 69.64s total, 27% of tracked time
+Environment  jsdom was created 104 times · 74.15s total, 28% of tracked time
              create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
              learn more: https://vitest.dev/guide/improving-performance#test-environments
 
@@ -142,7 +146,7 @@ Environment  jsdom was created 99 times · 69.64s total, 27% of tracked time
 -------------------|---------|----------|---------|---------|-------------------
 File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
 -------------------|---------|----------|---------|---------|-------------------
-All files          |   94.25 |    91.12 |   92.12 |   95.31 |                   
+All files          |   93.95 |    90.42 |   92.75 |   94.89 |                   
  ...th)/na-cekanju |   92.85 |      100 |   66.66 |    90.9 |                   
   page.tsx         |   66.66 |      100 |      50 |   66.66 | 12                
  ...(auth)/prijava |   95.34 |       90 |      80 |   97.14 |                   
@@ -158,8 +162,8 @@ All files          |   94.25 |    91.12 |   92.12 |   95.31 |
   loading.tsx      |       0 |      100 |       0 |       0 | 4                 
   page.tsx         |       0 |        0 |       0 |       0 | 8-29              
   ...word-form.tsx |     100 |    94.73 |     100 |     100 | 49                
- ...kali/[id]/meni |   65.43 |       50 |   68.42 |   66.66 |                   
-  actions.ts       |   67.94 |       50 |   72.22 |   69.84 | ...10-111,125-128 
+ ...kali/[id]/meni |    57.6 |    33.33 |   66.66 |   58.66 |                   
+  actions.ts       |   59.55 |    33.33 |   70.27 |   61.11 | ...28-129,143-146 
   page.tsx         |       0 |      100 |       0 |       0 | 7-20              
  ...in/lokali/novi |   86.66 |    81.81 |   77.77 |   89.28 |                   
   actions.ts       |     100 |       60 |     100 |     100 | 14-17             
@@ -173,8 +177,9 @@ All files          |   94.25 |    91.12 |   92.12 |   95.31 |
   layout.tsx       |       0 |      100 |       0 |       0 | 5                 
  src/app/panel     |   83.33 |      100 |   66.66 |   83.33 |                   
   layout.tsx       |       0 |      100 |       0 |       0 | 5                 
- ...nel/kategorije |   87.77 |    73.91 |   84.37 |      90 |                   
-  actions.ts       |      78 |    53.84 |      75 |   80.95 | 31-39,69-72       
+ ...nel/kategorije |    89.1 |     75.8 |   93.93 |   88.76 |                   
+  actions.ts       |   83.87 |       65 |   90.47 |   82.69 | 32-40,95-99       
+  image-action.ts  |   97.36 |    95.45 |     100 |   97.22 | 77                
  ...anel/proizvodi |     100 |    92.85 |     100 |     100 |                   
   actions.ts       |     100 |    92.85 |     100 |     100 | 21                
  .../panel/stolovi |     100 |    93.75 |     100 |     100 |                   
@@ -184,11 +189,11 @@ All files          |   94.25 |    91.12 |   92.12 |   95.31 |
  ...mponents/admin |   98.96 |     84.7 |     100 |    98.9 |                   
   ...-expiring.tsx |     100 |    83.33 |     100 |     100 | 29                
   venue-card.tsx   |     100 |    92.85 |     100 |     100 | 42                
-  ...u-section.tsx |   95.23 |       70 |     100 |   93.75 | 29                
+  ...u-section.tsx |   95.23 |       70 |     100 |   93.75 | 30                
   ...s-section.tsx |     100 |       80 |     100 |     100 | 37,49-66,94       
- ...mponents/panel |   93.97 |    88.59 |   94.69 |   96.23 |                   
-  ...s-manager.tsx |   90.37 |    83.51 |   93.54 |    94.4 | ...55,170,232,265 
-  ...s-section.tsx |     100 |       90 |     100 |     100 | 30                
+ ...mponents/panel |   94.23 |    88.64 |   95.08 |    96.4 |                   
+  ...s-manager.tsx |   91.15 |    84.15 |   94.28 |   94.85 | ...59,186,248,281 
+  ...s-section.tsx |     100 |       90 |     100 |     100 | 29                
   ...s-manager.tsx |   95.32 |    91.39 |   93.33 |   97.89 | 243,330           
   ...df-export.tsx |   86.84 |    66.66 |     100 |   88.57 | 14-18             
   ...f-section.tsx |     100 |     87.5 |     100 |     100 | 15                
@@ -206,25 +211,27 @@ All files          |   94.25 |    91.12 |   92.12 |   95.31 |
   ...ess.server.ts |     100 |    91.66 |     100 |     100 | 21                
  src/lib/format    |     100 |    94.44 |     100 |     100 |                   
   price.ts         |     100 |    94.44 |     100 |     100 | 6                 
- src/lib/menu      |   98.85 |    97.68 |     100 |     100 |                   
-  ...gory-image.ts |   98.18 |    96.96 |     100 |     100 | 15,64             
+ src/lib/menu      |   98.98 |    98.34 |     100 |     100 |                   
+  ...gory-image.ts |   98.07 |    98.41 |     100 |     100 | 15                
   gallery.ts       |   92.85 |    85.71 |     100 |     100 | 32                
   products.ts      |   98.86 |    96.66 |     100 |     100 | 61,96             
  src/lib/panel     |     100 |    83.33 |     100 |     100 |                   
   nav.ts           |     100 |    83.33 |     100 |     100 | 24                
- src/lib/qr        |   90.62 |    84.61 |     100 |   94.11 |                   
+ src/lib/qr        |    90.9 |    82.92 |     100 |   94.25 |                   
   pdf.ts           |   88.75 |    79.31 |     100 |   92.85 | 97-101            
+  token.ts         |     100 |       90 |     100 |     100 | 19                
  src/lib/supabase  |   95.08 |    95.23 |    90.9 |   94.44 |                   
-  ...base.types.ts |       0 |      100 |     100 |       0 | 566               
+  ...base.types.ts |       0 |      100 |     100 |       0 | 569               
   route-guard.ts   |     100 |     90.9 |     100 |     100 | 13                
   server.ts        |   85.71 |      100 |      75 |   83.33 | 11                
   session.ts       |   96.66 |      100 |    87.5 |   96.15 | 14                
 -------------------|---------|----------|---------|---------|-------------------
 
 =============================== Coverage summary ===============================
-Statements   : 94.25% ( 1936/2054 )
-Branches     : 91.12% ( 1263/1386 )
-Functions    : 92.12% ( 456/495 )
-Lines        : 95.31% ( 1667/1749 )
+Statements   : 93.95% ( 2005/2134 )
+Branches     : 90.42% ( 1312/1451 )
+Functions    : 92.75% ( 474/511 )
+Lines        : 94.89% ( 1728/1821 )
 ================================================================================
+exit 0
 ```
