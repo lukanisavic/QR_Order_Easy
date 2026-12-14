@@ -398,5 +398,21 @@
       "textTooLong": "Tekst je predugačak (najviše 60 znakova).",
       "generic": "PDF nije moguće napraviti. Pokušajte ponovo."
     }
+  },
+  "GuestMenu": {
+    "pageTitle": "Meni",
+    "tableLabel": "Sto: {name}",
+    "basket": "Korpa",
+    "order": "Poruči",
+    "notFoundTitle": "QR kod nije pronađen",
+    "notFoundBody": "Ovaj QR kod ne postoji ili je zastario. Molimo skenirajte novi QR kod.",
+    "inactiveTitle": "QR kod nije aktivan",
+    "inactiveBody": "Ovaj QR kod je trenutno deaktiviran. Obratite se osoblju lokala.",
+    "disabledTitle": "Poručivanje trenutno nije dostupno",
+    "disabledBody": "Lokal je trenutno nedostupan za naručivanje. Pokušajte ponovo kasnije.",
+    "emptyMenu": "Meni je trenutno prazan.",
+    "loadError": "Meni se nije mogao učitati. Pokušajte ponovo.",
+    "currency": "€",
+    "unavailable": "Nije dostupno"
   }
 }

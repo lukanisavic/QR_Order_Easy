@@ -1,0 +1,26 @@
+/**
+ * Layout za gostov meni (/m/[token]).
+ *
+ * AS-116: Sav tekst interfejsa menija za gosta je na srpskom.
+ * AS-117: Meni za gosta nema prekidač jezika.
+ *
+ * Ovaj layout IGNORIRA kolačić NEXT_LOCALE i uvijek koristi srpski.
+ * NextIntlClientProvider ovdje preklapa provajder iz root layouta
+ * za sve klijentske komponente unutar /m/*.
+ */
+import { NextIntlClientProvider } from "next-intl";
+import sr from "../../../messages/sr.json";
+
+export const metadata = {
+  title: "Meni",
+};
+
+export default function GuestLayout({ children }: { children: React.ReactNode }) {
+  return (
+    // lang is already set in root layout; nested NextIntlClientProvider overrides
+    // locale context for all client components inside /m routes
+    <NextIntlClientProvider locale="sr-Latn" messages={{ GuestMenu: sr.GuestMenu }} timeZone="Europe/Podgorica">
+      {children}
+    </NextIntlClientProvider>
+  );
+}

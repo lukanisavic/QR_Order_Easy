@@ -398,5 +398,21 @@
       "textTooLong": "Text is too long (max 60 characters).",
       "generic": "Could not create the PDF. Please try again."
     }
+  },
+  "GuestMenu": {
+    "pageTitle": "Menu",
+    "tableLabel": "Table: {name}",
+    "basket": "Basket",
+    "order": "Order",
+    "notFoundTitle": "QR code not found",
+    "notFoundBody": "This QR code does not exist or has expired. Please scan a new QR code.",
+    "inactiveTitle": "QR code is not active",
+    "inactiveBody": "This QR code is currently deactivated. Please contact the venue staff.",
+    "disabledTitle": "Ordering is currently unavailable",
+    "disabledBody": "The venue is currently unavailable for ordering. Please try again later.",
+    "emptyMenu": "The menu is currently empty.",
+    "loadError": "The menu could not be loaded. Please try again.",
+    "currency": "€",
+    "unavailable": "Unavailable"
   }
 }
