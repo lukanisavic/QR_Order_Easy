@@ -13,8 +13,8 @@
 import type { Metadata } from "next";
 import { fetchGuestMenu } from "@/lib/guest/fetch";
 import { gt } from "@/lib/guest/t";
-import { formatPrice } from "@/lib/format/price";
 import { GuestHeader } from "@/components/guest/header";
+import { CategoryGrid } from "@/components/guest/category-grid";
 import { buildBrandStyle } from "@/lib/guest/branding";
 
 type Props = { params: Promise<{ token: string }> };
@@ -86,66 +86,8 @@ export default async function GuestMenuPage({ params }: Props) {
         brandColor={data.venue_brand_color}
       />
 
-      {/* Empty menu */}
-      {categories.length === 0 && (
-        <p className="text-muted-foreground" data-testid="guest-empty-menu">
-          {gt("emptyMenu")}
-        </p>
-      )}
-
-      {/* Categories + Products */}
-      {categories.map((cat) => {
-        const catProducts = products.filter((p) => p.category_id === cat.id);
-        if (catProducts.length === 0) return null;
-        return (
-          <section key={cat.id} className="mb-8" data-testid="guest-category" data-category-id={cat.id}>
-            {cat.image_url && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={cat.image_url}
-                alt={cat.name}
-                className="mb-3 h-32 w-full rounded-xl object-cover"
-                data-testid="category-image"
-              />
-            )}
-            <h2 className="mb-3 text-lg font-semibold" data-testid="category-name">
-              {cat.name}
-            </h2>
-            <ul className="space-y-3">
-              {catProducts.map((product) => (
-                <li
-                  key={product.id}
-                  className="flex items-start justify-between gap-4 rounded-lg border p-3"
-                  data-testid="guest-product"
-                  data-product-id={product.id}
-                >
-                  <div className="flex-1">
-                    <p className="font-medium" data-testid="product-name">
-                      {product.name}
-                    </p>
-                    {product.description && (
-                      <p className="mt-0.5 text-sm text-muted-foreground" data-testid="product-description">
-                        {product.description}
-                      </p>
-                    )}
-                    {product.is_unavailable && (
-                      <span
-                        className="mt-1 inline-block rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground"
-                        data-testid="product-unavailable"
-                      >
-                        {gt("unavailable")}
-                      </span>
-                    )}
-                  </div>
-                  <span className="shrink-0 font-semibold" data-testid="product-price">
-                    {formatPrice(product.price)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
+      {/* Categories + Products — AS-099, AS-101 */}
+      <CategoryGrid categories={categories} products={products} />
     </main>
   );
 }
