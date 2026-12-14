@@ -6,6 +6,7 @@
  * AS-097: Radi u browseru bez instalacije i bez naloga (anon).
  * AS-047: Prikazuje „Poručivanje trenutno nije dostupno" za isključen lokal.
  * AS-092: Prikazuje „QR kod nije aktivan" za deaktiviran token.
+ * AS-098: Prikazuje logo i glavnu boju lokala (GuestHeader + --brand-color).
  * AS-116: Sav tekst je na srpskom (gt() uvijek učitava sr.json).
  * AS-117: Nema prekidača jezika.
  */
@@ -13,6 +14,8 @@ import type { Metadata } from "next";
 import { fetchGuestMenu } from "@/lib/guest/fetch";
 import { gt } from "@/lib/guest/t";
 import { formatPrice } from "@/lib/format/price";
+import { GuestHeader } from "@/components/guest/header";
+import { buildBrandStyle } from "@/lib/guest/branding";
 
 type Props = { params: Promise<{ token: string }> };
 
@@ -70,25 +73,18 @@ export default async function GuestMenuPage({ params }: Props) {
   const { categories, products } = data;
 
   return (
-    <main className="mx-auto max-w-2xl px-4 pb-24 pt-6" data-testid="guest-menu">
-      {/* Header */}
-      <header className="mb-6">
-        {data.venue_logo_url && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={data.venue_logo_url}
-            alt={data.venue_name}
-            className="mb-3 h-12 w-auto object-contain"
-            data-testid="venue-logo"
-          />
-        )}
-        <h1 className="text-2xl font-bold" data-testid="venue-name">
-          {data.venue_name}
-        </h1>
-        <p className="text-sm text-muted-foreground" data-testid="table-name">
-          {gt("tableLabel").replace("{name}", data.table_name)}
-        </p>
-      </header>
+    <main
+      className="mx-auto max-w-2xl px-4 pb-24 pt-6"
+      data-testid="guest-menu"
+      style={buildBrandStyle(data.venue_brand_color)}
+    >
+      {/* Header — logo, venue name, table name, brand accent bar (AS-098) */}
+      <GuestHeader
+        venueName={data.venue_name}
+        tableName={data.table_name}
+        logoUrl={data.venue_logo_url}
+        brandColor={data.venue_brand_color}
+      />
 
       {/* Empty menu */}
       {categories.length === 0 && (
