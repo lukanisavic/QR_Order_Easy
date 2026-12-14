@@ -105,7 +105,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 |---|---|---|---|---|
 | F040 | Otvaranje menija preko QR tokena [CLARIFIED] [COMPLETE] | 30 | F035, F038 | AS-087, AS-094, AS-097, AS-047, AS-092, AS-116, AS-117 |
 | F041 | Logo i boja lokala na meniju [CLARIFIED] [COMPLETE] | 15 | F040 | AS-098 |
-| F042 | Kartice kategorija sa slikom [CLARIFIED] | 30 | F040 | AS-099, AS-101 |
+| F042 | Kartice kategorija sa slikom [CLARIFIED] [COMPLETE] | 30 | F040 | AS-099, AS-101 |
 | F043 | Lista proizvoda kategorije [CLARIFIED] | 30 | F042 | AS-100, AS-079, AS-076 |
 | F044 | Korpa: dodaj, količina, ukloni, čuvanje [CLARIFIED] | 30 | F043 | AS-102, AS-103, AS-104, AS-107 |
 | F045 | Napomene na stavkama i pregled korpe [CLARIFIED] | 30 | F044 | AS-105, AS-106 |
@@ -117,6 +117,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F092 | Gost vidi porudžbine iz posljednja 4 sata [CLARIFIED] | 15 | F047 | AS-171 |
 | F093 | Ponovni poziv konobara/plaćanja tek nakon 1 minute [CLARIFIED] | 15 | F049 | AS-172, AS-173 |
 | F095 | Najviše 20 komada jednog proizvoda [CLARIFIED] | 15 | F044, F046 | AS-176 |
+| F145 | Isti redosljed kategorija za gosta i vlasnika (dopuna F042) [CLARIFIED-AUTO] | 20 | F042 | AS-066 |
 
 ## M6 — Panel osoblja uživo
 
