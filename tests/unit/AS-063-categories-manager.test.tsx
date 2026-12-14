@@ -81,6 +81,34 @@ describe("CategoriesManager", () => {
     fireEvent.click(screen.getByRole("button", { name: "Da, obriši" }));
     await waitFor(() => expect(a.remove).toHaveBeenCalledWith({ id: "c1" }));
   });
+  it("test_AS_181_dialog_shows_fresh_count_read_on_open_not_stale_row_count", async () => {
+    const a = acts();
+    a.productCount = vi.fn().mockResolvedValue(7);
+    setup([{ id: "c1", name: "Pića", productCount: 5 }], a);
+    fireEvent.click(screen.getByRole("button", { name: "Obriši kategoriju Pića" }));
+    await waitFor(() => expect(screen.getByTestId("category-delete-dialog")).toHaveTextContent("7 proizvoda"));
+    expect(a.productCount).toHaveBeenCalledWith("c1");
+    expect(screen.getByTestId("category-delete-dialog")).not.toHaveTextContent("5 proizvoda");
+  });
+  it("test_AS_181_failure_fresh_count_error_falls_back_to_row_count", async () => {
+    const a = acts();
+    a.productCount = vi.fn().mockRejectedValue(new Error("net"));
+    setup([{ id: "c1", name: "Pića", productCount: 5 }], a);
+    fireEvent.click(screen.getByRole("button", { name: "Obriši kategoriju Pića" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Da, obriši" })).toBeEnabled());
+    expect(screen.getByTestId("category-delete-dialog")).toHaveTextContent("5 proizvoda");
+  });
+  it("test_AS_181_confirm_is_disabled_until_fresh_count_loaded", async () => {
+    const a = acts();
+    let resolve!: (n: number) => void;
+    a.productCount = vi.fn(() => new Promise<number | null>((r) => (resolve = r)));
+    setup([{ id: "c1", name: "Pića", productCount: 5 }], a);
+    fireEvent.click(screen.getByRole("button", { name: "Obriši kategoriju Pića" }));
+    expect(await screen.findByRole("button", { name: "Da, obriši" })).toBeDisabled();
+    resolve(2);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Da, obriši" })).toBeEnabled());
+    expect(screen.getByTestId("category-delete-dialog")).toHaveTextContent("2 proizvoda");
+  });
   it("test_AS_065_delete_confirmed_calls_action_even_without_products", async () => {
     const a = acts();
     setup([{ id: "c1", name: "Prazna", productCount: 0 }], a);

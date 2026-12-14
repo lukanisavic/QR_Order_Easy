@@ -20,7 +20,7 @@ vi.mock("next-intl/server", () => ({
 vi.mock("@/lib/auth/venue-access.server", () => ({ requireRole: m.role }));
 vi.mock("@/app/admin/lokali/[id]/meni/actions", () => {
   const f = () => vi.fn();
-  return { adminCreateCategoryAction: f(), adminCreateProductAction: f(), adminDeleteCategoryAction: f(), adminDeleteProductAction: f(), adminReorderCategoriesAction: f(), adminRenameCategoryAction: f(), adminSetProductHiddenAction: f(), adminUpdateProductAction: f(), adminUpdateProductPriceAction: f() };
+  return { adminCreateCategoryAction: f(), adminCreateProductAction: f(), adminDeleteCategoryAction: f(), adminDeleteProductAction: f(), adminReorderCategoriesAction: f(), adminCategoryProductCountAction: f(), adminRenameCategoryAction: f(), adminSetProductHiddenAction: f(), adminUpdateProductAction: f(), adminUpdateProductPriceAction: f() };
 });
 vi.mock("@/components/panel/categories-manager", () => ({ CategoriesManager: ({ categories }: { categories: unknown[] }) => <div data-testid="cm">{categories.length}</div> }));
 vi.mock("@/components/panel/products-manager", () => ({ ProductsManager: ({ products }: { products: unknown[] }) => <div data-testid="pm">{products.length}</div> }));
@@ -31,7 +31,8 @@ vi.mock("@/lib/supabase/server", () => ({
         eq: (c: string, v: unknown) => {
           m.eqs.push([table, c, v]);
           const base = table === "categories" ? m.cats : m.prods;
-          return { order: async () => base, maybeSingle: async () => m.venue };
+          const q: { order: () => unknown; maybeSingle: () => Promise<unknown>; then: (r: (v: unknown) => void) => void } = { order: () => q, maybeSingle: async () => m.venue, then: (r) => r(base) };
+          return q;
         },
       }),
     }),

@@ -11,8 +11,8 @@ export async function ProductsSection() {
   if (access.kind !== "allowed") return null;
   const supabase = await createClient();
   const [cats, prods] = await Promise.all([
-    supabase.from("categories").select("id, name").eq("venue_id", access.venueId).order("position", { ascending: true }),
-    supabase.from("products").select("id, category_id, name, description, price, is_hidden").eq("venue_id", access.venueId).order("position", { ascending: true }),
+    supabase.from("categories").select("id, name").eq("venue_id", access.venueId).order("position", { ascending: true }).order("created_at", { ascending: true }).order("id", { ascending: true }),
+    supabase.from("products").select("id, category_id, name, description, price, is_hidden").eq("venue_id", access.venueId).order("position", { ascending: true }).order("created_at", { ascending: true }).order("id", { ascending: true }),
   ]);
   if (cats.error || prods.error) {
     return (

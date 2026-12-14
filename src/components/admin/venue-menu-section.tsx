@@ -6,6 +6,7 @@ import {
   adminDeleteCategoryAction,
   adminDeleteProductAction,
   adminReorderCategoriesAction,
+  adminCategoryProductCountAction,
   adminRenameCategoryAction,
   adminSetProductHiddenAction,
   adminUpdateProductAction,
@@ -34,8 +35,8 @@ export async function VenueMenuSection({ venueId }: { venueId: string }) {
   }
   if (!venue.data) notFound();
   const [cats, prods] = await Promise.all([
-    supabase.from("categories").select("id, name, position, image_url, products(count)").eq("venue_id", venueId).order("position", { ascending: true }),
-    supabase.from("products").select("id, category_id, name, description, price, is_hidden").eq("venue_id", venueId).order("position", { ascending: true }),
+    supabase.from("categories").select("id, name, position, image_url, products(count)").eq("venue_id", venueId).order("position", { ascending: true }).order("created_at", { ascending: true }).order("id", { ascending: true }),
+    supabase.from("products").select("id, category_id, name, description, price, is_hidden").eq("venue_id", venueId).order("position", { ascending: true }).order("created_at", { ascending: true }).order("id", { ascending: true }),
   ]);
   if (cats.error || prods.error) {
     return (
@@ -66,6 +67,7 @@ export async function VenueMenuSection({ venueId }: { venueId: string }) {
             rename: adminRenameCategoryAction.bind(null, venueId),
             remove: adminDeleteCategoryAction.bind(null, venueId),
             reorder: adminReorderCategoriesAction.bind(null, venueId),
+            productCount: adminCategoryProductCountAction.bind(null, venueId),
           }}
         />
       </section>

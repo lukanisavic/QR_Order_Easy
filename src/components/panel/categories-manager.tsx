@@ -16,6 +16,8 @@ export type CategoryActions = {
   rename: (input: { id: string; name: string }) => Promise<CategoryResult>;
   remove: (input: { id: string }) => Promise<CategoryResult>;
   reorder: (input: { ids: string[] }) => Promise<CategoryResult>;
+  /** Svjež broj proizvoda kategorije (čita se kad se otvori dijalog za brisanje); null = nije uspjelo. */
+  productCount?: (id: string) => Promise<number | null>;
   uploadImage?: (formData: FormData) => Promise<ImageResult>;
   selectGalleryImage?: (input: { categoryId: string; key: string }) => Promise<ImageResult>;
 };
@@ -29,6 +31,8 @@ export function CategoriesManager({ categories, actions }: { categories: Categor
   const [name, setName] = useState("");
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<CategoryRow | null>(null);
+  const [freshCount, setFreshCount] = useState<number | null>(null);
+  const [countLoading, setCountLoading] = useState(false);
   const [imageFor, setImageFor] = useState<CategoryRow | null>(null);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -159,6 +163,18 @@ export function CategoriesManager({ categories, actions }: { categories: Categor
     });
   };
 
+  const openDelete = (row: CategoryRow) => {
+    setFreshCount(null);
+    setDeleting(row);
+    if (!actions.productCount) return;
+    setCountLoading(true);
+    actions
+      .productCount(row.id)
+      .then((n) => setFreshCount(typeof n === "number" ? n : null))
+      .catch(() => setFreshCount(null))
+      .finally(() => setCountLoading(false));
+  };
+
   const confirmDelete = () => {
     if (!deleting) return;
     const row = deleting;
@@ -221,7 +237,7 @@ export function CategoriesManager({ categories, actions }: { categories: Categor
                 <Button type="button" variant="outline" size="sm" aria-label={t("renameAria", { name: c.name })} onClick={() => openRename(c)}>
                   {t("rename")}
                 </Button>
-                <Button type="button" variant="destructive" size="sm" aria-label={t("deleteAria", { name: c.name })} onClick={() => setDeleting(c)}>
+                <Button type="button" variant="destructive" size="sm" aria-label={t("deleteAria", { name: c.name })} onClick={() => openDelete(c)}>
                   {t("delete")}
                 </Button>
               </div>
@@ -335,14 +351,14 @@ export function CategoriesManager({ categories, actions }: { categories: Categor
           <DialogHeader>
             <DialogTitle>{t("deleteTitle")}</DialogTitle>
             <DialogDescription>
-              {deleting && deleting.productCount > 0
-                ? t("deleteWithProducts", { name: deleting.name, count: deleting.productCount })
+              {deleting && (freshCount ?? deleting.productCount) > 0
+                ? t("deleteWithProducts", { name: deleting.name, count: freshCount ?? deleting.productCount })
                 : t("deleteEmpty", { name: deleting?.name ?? "" })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <DialogClose render={<Button type="button" variant="outline" />}>{t("cancel")}</DialogClose>
-            <Button type="button" variant="destructive" disabled={pending} onClick={confirmDelete}>
+            <Button type="button" variant="destructive" disabled={pending || countLoading} onClick={confirmDelete}>
               {t("deleteConfirm")}
             </Button>
           </DialogFooter>

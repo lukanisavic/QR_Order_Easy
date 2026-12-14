@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { CategoriesManager, type CategoryRow } from "@/components/panel/categories-manager";
-import { createCategoryAction, deleteCategoryAction, renameCategoryAction, reorderCategoriesAction } from "@/app/panel/kategorije/actions";
+import { categoryProductCountAction, createCategoryAction, deleteCategoryAction, renameCategoryAction, reorderCategoriesAction } from "@/app/panel/kategorije/actions";
 import { selectGalleryImageAction, uploadCategoryImageAction } from "@/app/panel/kategorije/image-action";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
 import { createClient } from "@/lib/supabase/server";
@@ -15,7 +15,7 @@ export async function CategoriesSection() {
     .from("categories")
     .select("id, name, position, image_url, products(count)")
     .eq("venue_id", access.venueId)
-    .order("position", { ascending: true });
+    .order("position", { ascending: true }).order("created_at", { ascending: true }).order("id", { ascending: true });
   if (error) {
     return (
       <p role="alert" className="text-destructive" data-testid="categories-error">
@@ -29,5 +29,5 @@ export async function CategoriesSection() {
     imageUrl: c.image_url,
     productCount: Array.isArray(c.products) ? (c.products[0]?.count ?? 0) : 0,
   }));
-  return <CategoriesManager categories={rows} actions={{ create: createCategoryAction, rename: renameCategoryAction, remove: deleteCategoryAction, reorder: reorderCategoriesAction, uploadImage: uploadCategoryImageAction, selectGalleryImage: selectGalleryImageAction }} />;
+  return <CategoriesManager categories={rows} actions={{ create: createCategoryAction, rename: renameCategoryAction, remove: deleteCategoryAction, reorder: reorderCategoriesAction, productCount: categoryProductCountAction, uploadImage: uploadCategoryImageAction, selectGalleryImage: selectGalleryImageAction }} />;
 }

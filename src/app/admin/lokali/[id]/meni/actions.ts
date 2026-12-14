@@ -2,6 +2,7 @@
 
 import * as Sentry from "@sentry/nextjs";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { adminMenuPath, resolveMenuActor } from "@/lib/admin/menu-actor";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
 import { createCategory, deleteCategory, renameCategory, reorderCategories, type CategoryDeps, type CategoryResult, type ReorderDeps } from "@/lib/menu/categories";
@@ -63,7 +64,10 @@ export async function adminReorderCategoriesAction(venueId: string, input: unkno
         const r = await supabase.from("categories").select("id").eq("venue_id", vid);
         return r.error ? null : (r.data ?? []).map((c) => c.id);
       },
-      setPosition: async (vid, id, position) => ({ error: (await supabase.from("categories").update({ position }).eq("id", id).eq("venue_id", vid)).error }),
+      applyOrder: async (vid, ids) => {
+        const r = await supabase.rpc("reorder_categories", { p_venue_id: vid, p_ids: ids });
+        return { count: typeof r.data === "number" ? r.data : null, error: r.error };
+      },
     };
     const result = await reorderCategories(deps, input);
     if (result.ok) revalidatePath(adminMenuPath(venueId));
@@ -72,6 +76,20 @@ export async function adminReorderCategoriesAction(venueId: string, input: unkno
   } catch (e) {
     Sentry.captureException(e);
     return { ok: false, error: "generic" };
+  }
+}
+
+/** Svjež broj proizvoda kategorije za dijalog brisanja (superadmin, id lokala vezan na serveru). */
+export async function adminCategoryProductCountAction(venueId: string, id: unknown): Promise<number | null> {
+  try {
+    if (typeof id !== "string" || !z.string().uuid().safeParse(id).success) return null;
+    const { supabase, actor } = await actorFor(venueId);
+    if (!actor) return null;
+    const r = await supabase.from("products").select("id", { count: "exact", head: true }).eq("category_id", id).eq("venue_id", actor.venueId);
+    return r.error ? null : (r.count ?? 0);
+  } catch (e) {
+    Sentry.captureException(e);
+    return null;
   }
 }
 

@@ -21,22 +21,26 @@ describe("moveId", () => {
 const mk = (over: Partial<ReorderDeps> = {}): ReorderDeps => ({
   actor: async () => ({ venueId: "v1" }),
   listIds: async () => [A, B, C],
-  setPosition: vi.fn(async () => ({ error: null })),
+  applyOrder: vi.fn(async (_v: string, ids: string[]) => ({ count: ids.length as number | null, error: null as unknown })),
   ...over,
 });
 
 describe("reorderCategories", () => {
-  it("test_AS_066_persists_positions_1_based_in_given_order_for_own_venue", async () => {
+  it("test_AS_066_persists_whole_order_in_one_atomic_call_for_own_venue", async () => {
     const d = mk();
     expect(await reorderCategories(d, { ids: [C, A, B] })).toEqual({ ok: true });
-    expect(d.setPosition).toHaveBeenNthCalledWith(1, "v1", C, 1);
-    expect(d.setPosition).toHaveBeenNthCalledWith(2, "v1", A, 2);
-    expect(d.setPosition).toHaveBeenNthCalledWith(3, "v1", B, 3);
+    expect(d.applyOrder).toHaveBeenCalledTimes(1);
+    expect(d.applyOrder).toHaveBeenCalledWith("v1", [C, A, B]);
+  });
+  it("test_AS_066_failure_zero_or_partial_rows_changed_is_not_success", async () => {
+    expect(await reorderCategories(mk({ applyOrder: async () => ({ count: 0, error: null }) }), { ids: [A, B, C] })).toEqual({ ok: false, error: "notFound" });
+    expect(await reorderCategories(mk({ applyOrder: async () => ({ count: 2, error: null }) }), { ids: [A, B, C] })).toEqual({ ok: false, error: "notFound" });
+    expect(await reorderCategories(mk({ applyOrder: async () => ({ count: null, error: null }) }), { ids: [A, B, C] })).toEqual({ ok: false, error: "generic" });
   });
   it("test_AS_066_failure_non_owner_forbidden_nothing_written", async () => {
     const d = mk({ actor: async () => null });
     expect(await reorderCategories(d, { ids: [A, B, C] })).toEqual({ ok: false, error: "forbidden" });
-    expect(d.setPosition).not.toHaveBeenCalled();
+    expect(d.applyOrder).not.toHaveBeenCalled();
   });
   it("test_AS_066_failure_invalid_input_duplicates_foreign_or_missing_ids", async () => {
     const d = mk();
@@ -45,10 +49,10 @@ describe("reorderCategories", () => {
     expect(await reorderCategories(d, "x")).toEqual({ ok: false, error: "invalidInput" });
     expect(await reorderCategories(d, { ids: [A, B] })).toEqual({ ok: false, error: "notFound" });
     expect(await reorderCategories(d, { ids: [A, B, "44444444-4444-4444-8444-444444444444"] })).toEqual({ ok: false, error: "notFound" });
-    expect(d.setPosition).not.toHaveBeenCalled();
+    expect(d.applyOrder).not.toHaveBeenCalled();
   });
   it("test_AS_066_failure_db_errors_are_generic", async () => {
     expect(await reorderCategories(mk({ listIds: async () => null }), { ids: [A, B, C] })).toEqual({ ok: false, error: "generic" });
-    expect(await reorderCategories(mk({ setPosition: async () => ({ error: new Error("x") }) }), { ids: [A, B, C] })).toEqual({ ok: false, error: "generic" });
+    expect(await reorderCategories(mk({ applyOrder: async () => ({ count: null, error: new Error("x") }) }), { ids: [A, B, C] })).toEqual({ ok: false, error: "generic" });
   });
 });

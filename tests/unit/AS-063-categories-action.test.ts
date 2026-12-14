@@ -25,11 +25,15 @@ vi.mock("@/lib/supabase/server", () => ({
         select: async () => ({ data: [{ id: "x" }], error: m.err }),
         order: () => q,
         limit: async () => ({ data: [{ position: 4 }], error: null }),
-        then: (res: (v: unknown) => void) => res({ data: null, error: m.err }),
+        then: (res: (v: unknown) => void) => res({ data: [{ id: "11111111-1111-4111-8111-111111111111" }, { id: "22222222-2222-4222-8222-222222222222" }], error: m.err }),
       };
       return q;
     };
     return {
+      rpc: async (fn: string, args: unknown) => {
+        m.calls.push({ op: "rpc:" + fn, arg: args, eq: [] });
+        return { data: m.err ? null : (args as { p_ids: string[] }).p_ids.length, error: m.err };
+      },
       from: () => ({
         select: (a: unknown) => chain("select", a),
         insert: (a: unknown) => chain("insert", a),
@@ -40,7 +44,7 @@ vi.mock("@/lib/supabase/server", () => ({
   },
 }));
 
-import { createCategoryAction, deleteCategoryAction, renameCategoryAction, reorderCategoriesAction } from "@/app/panel/kategorije/actions";
+import { categoryProductCountAction, createCategoryAction, deleteCategoryAction, renameCategoryAction, reorderCategoriesAction } from "@/app/panel/kategorije/actions";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 beforeEach(() => {
@@ -99,6 +103,13 @@ describe("reorder server action", () => {
     expect(m.calls.filter((c) => c.op === "update")).toHaveLength(0);
     expect(m.revalidate).not.toHaveBeenCalled();
   });
+  it("test_AS_066_owner_reorder_is_one_rpc_scoped_to_own_venue", async () => {
+    expect(await reorderCategoriesAction({ ids: [ID, ID2] })).toEqual({ ok: true });
+    const rpcs = m.calls.filter((c) => c.op.startsWith("rpc:"));
+    expect(rpcs).toHaveLength(1);
+    expect(rpcs[0]).toMatchObject({ op: "rpc:reorder_categories", arg: { p_venue_id: "v1", p_ids: [ID, ID2] } });
+    expect(m.calls.filter((c) => c.op === "update")).toHaveLength(0);
+  });
   it("test_AS_066_invalid_input_rejected_before_db", async () => {
     expect(await reorderCategoriesAction({ ids: ["bad"] })).toEqual({ ok: false, error: "invalidInput" });
     expect(m.calls).toHaveLength(0);
@@ -107,5 +118,14 @@ describe("reorder server action", () => {
     m.throwOnCreate = true;
     expect(await reorderCategoriesAction({ ids: [ID] })).toEqual({ ok: false, error: "generic" });
     expect(m.sentry).toHaveBeenCalled();
+  });
+});
+
+describe("fresh product count action", () => {
+  it("test_AS_181_count_action_rejects_non_owner_and_bad_id", async () => {
+    m.access = { kind: "allowed", role: "staff", venueId: "v1" };
+    expect(await categoryProductCountAction(ID)).toBeNull();
+    m.access = { kind: "allowed", role: "owner", venueId: "v1" };
+    expect(await categoryProductCountAction("bad")).toBeNull();
   });
 });

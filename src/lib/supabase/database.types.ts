@@ -426,7 +426,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      reorder_categories: {
+        Args: { p_venue_id: string; p_ids: string[] }
+        Returns: number
+      }
     }
     Enums: {
       order_status:

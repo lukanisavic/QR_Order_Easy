@@ -104,7 +104,8 @@ export function moveId(ids: string[], id: string, direction: "up" | "down"): str
 export type ReorderDeps = {
   actor: () => Promise<CategoryActor>;
   listIds: (venueId: string) => Promise<string[] | null>;
-  setPosition: (venueId: string, id: string, position: number) => Promise<{ error: unknown }>;
+  /** Jedna atomska operacija (RPC): postavlja position = indeks+1; vraća broj promijenjenih redova. */
+  applyOrder: (venueId: string, ids: string[]) => Promise<{ count: number | null; error: unknown }>;
 };
 
 /** Postavlja position = indeks+1 za kategorije lokala; lista mora tačno odgovarati kategorijama lokala. */
@@ -118,9 +119,9 @@ export async function reorderCategories(deps: ReorderDeps, raw: unknown): Promis
   const a = [...existing].sort().join();
   const b = [...p.data.ids].sort().join();
   if (a !== b) return { ok: false, error: "notFound" };
-  for (let i = 0; i < p.data.ids.length; i++) {
-    const r = await deps.setPosition(actor.venueId, p.data.ids[i], i + 1);
-    if (r.error) return { ok: false, error: "generic" };
-  }
+  const r = await deps.applyOrder(actor.venueId, p.data.ids);
+  if (r.error || r.count === null) return { ok: false, error: "generic" };
+  // 0 (ili manje od očekivanog) promijenjenih redova nikad nije uspjeh (npr. RLS je sakrio redove).
+  if (r.count !== p.data.ids.length) return { ok: false, error: "notFound" };
   return { ok: true };
 }

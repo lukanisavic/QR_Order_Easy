@@ -68,7 +68,7 @@ describe("categories logic", () => {
   });
 });
 
-describe("category delete orphan image (AS-181)", () => {
+describe("category delete orphan image (AS-065)", () => {
   const withImg = (url: string | null) => {
     const d = mk();
     return Object.assign(d, {
@@ -77,28 +77,28 @@ describe("category delete orphan image (AS-181)", () => {
       removeObject: vi.fn(async () => {}),
     });
   };
-  it("test_AS_181_delete_removes_own_bucket_image_file", async () => {
+  it("test_AS_065_image_cleanup_delete_removes_own_bucket_image_file", async () => {
     const d = withImg("http://x/storage/v1/object/public/venue-images/v1/categories/a.png");
     expect(await deleteCategory(d, { id: ID })).toEqual({ ok: true });
     expect(d.removeObject).toHaveBeenCalledWith("v1/categories/a.png");
   });
-  it("test_AS_181_delete_keeps_builtin_gallery_image", async () => {
+  it("test_AS_065_image_cleanup_delete_keeps_builtin_gallery_image", async () => {
     const d = withImg("/gallery/pizza.jpg");
     expect(await deleteCategory(d, { id: ID })).toEqual({ ok: true });
     expect(d.removeObject).not.toHaveBeenCalled();
   });
-  it("test_AS_181_failure_foreign_venue_path_not_removed", async () => {
+  it("test_AS_065_image_cleanup_failure_foreign_venue_path_not_removed", async () => {
     const d = withImg("http://x/venue-images/v2/categories/a.png");
     expect(await deleteCategory(d, { id: ID })).toEqual({ ok: true });
     expect(d.removeObject).not.toHaveBeenCalled();
   });
-  it("test_AS_181_failure_db_error_does_not_remove_file", async () => {
+  it("test_AS_065_image_cleanup_failure_db_error_does_not_remove_file", async () => {
     const d = withImg("http://x/venue-images/v1/categories/a.png");
     d.remove.mockResolvedValueOnce({ data: null, error: new Error("x") });
     expect(await deleteCategory(d, { id: ID })).toEqual({ ok: false, error: "generic" });
     expect(d.removeObject).not.toHaveBeenCalled();
   });
-  it("test_AS_181_storage_error_does_not_fail_delete", async () => {
+  it("test_AS_065_image_cleanup_storage_error_does_not_fail_delete", async () => {
     const d = withImg("http://x/venue-images/v1/categories/a.png");
     d.removeObject.mockRejectedValueOnce(new Error("s"));
     expect(await deleteCategory(d, { id: ID })).toEqual({ ok: true });

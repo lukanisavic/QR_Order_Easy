@@ -7,10 +7,11 @@ const m = vi.hoisted(() => ({
   access: { kind: "allowed", role: "owner", venueId: "v1" } as Record<string, unknown>,
   res: { data: [] as unknown[] | null, error: null as unknown },
   eqs: [] as [string, unknown][],
+  orders: [] as string[],
 }));
 vi.mock("next-intl/server", () => ({ getTranslations: async () => (k: string) => (sr.PanelCategories as unknown as Record<string, string>)[k] }));
 vi.mock("@/lib/auth/venue-access.server", () => ({ getVenueAccess: async () => m.access }));
-vi.mock("@/app/panel/kategorije/actions", () => ({ createCategoryAction: vi.fn(), deleteCategoryAction: vi.fn(), renameCategoryAction: vi.fn(), reorderCategoriesAction: vi.fn() }));
+vi.mock("@/app/panel/kategorije/actions", () => ({ createCategoryAction: vi.fn(), deleteCategoryAction: vi.fn(), renameCategoryAction: vi.fn(), reorderCategoriesAction: vi.fn(), categoryProductCountAction: vi.fn() }));
 vi.mock("@/app/panel/kategorije/image-action", () => ({ selectGalleryImageAction: vi.fn(), uploadCategoryImageAction: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
@@ -18,7 +19,14 @@ vi.mock("@/lib/supabase/server", () => ({
       select: () => ({
         eq: (c: string, v: unknown) => {
           m.eqs.push([c, v]);
-          return { order: async () => m.res };
+          const q: { order: (c: string) => unknown; then: (r: (v: unknown) => void) => void } = {
+            order: (c: string) => {
+              m.orders.push(c);
+              return q;
+            },
+            then: (r) => r(m.res),
+          };
+          return q;
         },
       }),
     }),
@@ -36,6 +44,7 @@ beforeEach(() => {
   m.access = { kind: "allowed", role: "owner", venueId: "v1" };
   m.res = { data: [], error: null };
   m.eqs = [];
+  m.orders = [];
 });
 afterEach(cleanup);
 
@@ -44,6 +53,8 @@ describe("CategoriesSection", () => {
     m.res = { data: [{ id: "c1", name: "Pića", position: 1, image_url: null, products: [{ count: 3 }] }, { id: "c2", name: "Hrana", position: 2, image_url: null, products: [] }], error: null };
     await show();
     expect(m.eqs).toEqual([["venue_id", "v1"]]);
+    // AS-066: stabilan redosljed — position, pa created_at, pa id kao tie-breaker
+    expect(m.orders).toEqual(["position", "created_at", "id"]);
     expect(screen.getByText("Pića")).toBeInTheDocument();
     expect(screen.getByText("Hrana")).toBeInTheDocument();
     expect(screen.getByText(/3 proizvoda/)).toBeInTheDocument();

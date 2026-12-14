@@ -21,7 +21,8 @@ vi.mock("@/lib/supabase/server", () => ({
         eq: (c: string, v: unknown) => {
           m.eqs.push([table, c, v]);
           const res = table === "categories" ? m.cats : m.prods;
-          return { order: async () => res };
+          const q: { order: () => unknown; then: (r: (v: unknown) => void) => void } = { order: () => q, then: (r) => r(res) };
+          return q;
         },
       }),
     }),

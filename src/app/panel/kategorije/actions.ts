@@ -2,6 +2,7 @@
 
 import * as Sentry from "@sentry/nextjs";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
 import { createCategory, deleteCategory, renameCategory, reorderCategories, type CategoryDeps, type CategoryResult, type ReorderDeps } from "@/lib/menu/categories";
 import { IMAGE_BUCKET } from "@/lib/menu/category-image";
@@ -69,7 +70,10 @@ export async function reorderCategoriesAction(input: unknown): Promise<CategoryR
         const r = await supabase.from("categories").select("id").eq("venue_id", venueId);
         return r.error ? null : (r.data ?? []).map((c) => c.id);
       },
-      setPosition: async (venueId, id, position) => ({ error: (await supabase.from("categories").update({ position }).eq("id", id).eq("venue_id", venueId)).error }),
+      applyOrder: async (venueId, ids) => {
+        const r = await supabase.rpc("reorder_categories", { p_venue_id: venueId, p_ids: ids });
+        return { count: typeof r.data === "number" ? r.data : null, error: r.error };
+      },
     };
     const result = await reorderCategories(deps, input);
     if (result.ok) revalidatePath("/panel/kategorije");
@@ -78,5 +82,20 @@ export async function reorderCategoriesAction(input: unknown): Promise<CategoryR
   } catch (e) {
     Sentry.captureException(e);
     return { ok: false, error: "generic" };
+  }
+}
+
+/** Svjež broj proizvoda kategorije lokala vlasnika (za dijalog brisanja); null ako nije moguće. */
+export async function categoryProductCountAction(id: unknown): Promise<number | null> {
+  try {
+    if (typeof id !== "string" || !z.string().uuid().safeParse(id).success) return null;
+    const supabase = await createClient();
+    const access = await getVenueAccess(supabase);
+    if (access.kind !== "allowed" || access.role !== "owner") return null;
+    const r = await supabase.from("products").select("id", { count: "exact", head: true }).eq("category_id", id).eq("venue_id", access.venueId);
+    return r.error ? null : (r.count ?? 0);
+  } catch (e) {
+    Sentry.captureException(e);
+    return null;
   }
 }
