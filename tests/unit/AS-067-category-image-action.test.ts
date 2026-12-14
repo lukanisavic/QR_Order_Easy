@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
-  access: { kind: "allowed", role: "owner", venueId: "v1" } as Record<string, unknown>,
+  access: { kind: "allowed", role: "owner", venueId: "22222222-2222-4222-8222-222222222222" } as Record<string, unknown>,
   revalidate: vi.fn(),
   sentry: vi.fn(),
   uploads: [] as string[],
   updates: [] as { eq: [string, unknown][] }[],
   throwOnCreate: false,
-  uploadErr: null as unknown,
+  bytes: null as Uint8Array | null,
+  removed: [] as string[][],
 }));
 vi.mock("next/cache", () => ({ revalidatePath: m.revalidate }));
 vi.mock("@sentry/nextjs", () => ({ captureMessage: m.sentry, captureException: m.sentry }));
@@ -18,13 +19,9 @@ vi.mock("@/lib/supabase/server", () => ({
     return {
       storage: {
         from: () => ({
-          upload: async (p: string) => {
-            if (m.uploadErr) return { error: m.uploadErr };
-            m.uploads.push(p);
-            return { error: null };
-          },
+          download: async () => (m.bytes ? { data: new Blob([m.bytes as BlobPart]), error: null } : { data: null, error: new Error("nema") }),
           getPublicUrl: (p: string) => ({ data: { publicUrl: `http://x/venue-images/${p}` } }),
-          remove: async () => ({}),
+          remove: async (p: string[]) => void m.removed.push(p),
         }),
       },
       from: () => ({
@@ -49,55 +46,55 @@ vi.mock("@/lib/supabase/server", () => ({
   },
 }));
 
-import { uploadCategoryImageAction } from "@/app/panel/kategorije/image-action";
+import { confirmCategoryImageAction } from "@/app/panel/kategorije/image-action";
 
+const V = "22222222-2222-4222-8222-222222222222";
 const ID = "11111111-1111-4111-8111-111111111111";
-const png = () => new File([Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0])], "a.png", { type: "image/png" });
-const fd = (f: File | null = png(), id = ID) => {
-  const x = new FormData();
-  x.set("categoryId", id);
-  if (f) x.set("file", f);
-  return x;
-};
+const U = "33333333-3333-4333-8333-333333333333";
+const PATH = `${V}/categories/${ID}-${U}.webp`;
+const WEBP = Uint8Array.from([...Buffer.from("RIFF"), 1, 0, 0, 0, ...Buffer.from("WEBP")]);
 beforeEach(() => {
   vi.clearAllMocks();
-  m.uploads = [];
   m.updates = [];
+  m.removed = [];
   m.throwOnCreate = false;
-  m.uploadErr = null;
-  m.access = { kind: "allowed", role: "owner", venueId: "v1" };
+  m.bytes = WEBP;
+  m.access = { kind: "allowed", role: "owner", venueId: V };
 });
 
-describe("AS-067 akcija upload slike kategorije", () => {
-  it("test_AS_067_owner_uploads_into_own_venue_folder_and_updates_scoped_by_venue", async () => {
-    const r = await uploadCategoryImageAction(fd());
+describe("AS-067 akcija potvrde slike kategorije (upload ide direktno u Storage)", () => {
+  it("test_AS_067_owner_confirms_own_venue_path_and_update_scoped_by_venue", async () => {
+    const r = await confirmCategoryImageAction({ categoryId: ID, path: PATH });
     expect(r.ok).toBe(true);
-    expect(m.uploads[0]).toMatch(new RegExp(`^v1/categories/${ID}-.*\\.png$`));
-    expect(m.updates[0].eq).toContainEqual(["venue_id", "v1"]);
+    expect(m.updates[0].eq).toContainEqual(["venue_id", V]);
     expect(m.revalidate).toHaveBeenCalledWith("/panel/kategorije");
   });
-  it("test_AS_067_non_owner_forbidden_nothing_uploaded", async () => {
-    for (const a of [{ kind: "allowed", role: "staff", venueId: "v1" }, { kind: "anonymous" }]) {
+  it("test_AS_067_non_owner_forbidden_nothing_written", async () => {
+    for (const a of [{ kind: "allowed", role: "staff", venueId: V }, { kind: "anonymous" }]) {
       m.access = a;
-      expect(await uploadCategoryImageAction(fd())).toEqual({ ok: false, error: "forbidden" });
+      expect(await confirmCategoryImageAction({ categoryId: ID, path: PATH })).toEqual({ ok: false, error: "forbidden" });
     }
-    expect(m.uploads).toEqual([]);
     expect(m.updates).toEqual([]);
   });
-  it("test_AS_069_oversized_and_wrong_type_rejected_without_side_effects", async () => {
-    const big = new File([new Uint8Array(5 * 1024 * 1024 + 1)], "b.png", { type: "image/png" });
-    expect(await uploadCategoryImageAction(fd(big))).toEqual({ ok: false, error: "imageTooLarge" });
-    expect(await uploadCategoryImageAction(fd(new File(["GIF89a"], "a.gif", { type: "image/gif" })))).toEqual({ ok: false, error: "imageBadType" });
-    expect(await uploadCategoryImageAction(fd(null))).toEqual({ ok: false, error: "imageRequired" });
-    expect(m.uploads).toEqual([]);
+  it("test_AS_067_path_in_other_venue_folder_is_forbidden", async () => {
+    expect(await confirmCategoryImageAction({ categoryId: ID, path: `${U}/categories/${ID}-${U}.webp` })).toEqual({ ok: false, error: "forbidden" });
+    expect(m.updates).toEqual([]);
+  });
+  it("test_AS_069_non_image_object_rejected_removed_and_nothing_saved", async () => {
+    m.bytes = Uint8Array.from([0x47, 0x49, 0x46, 0x38, 0, 0]);
+    expect(await confirmCategoryImageAction({ categoryId: ID, path: PATH })).toEqual({ ok: false, error: "imageBadType" });
+    expect(m.removed.flat()).toContain(PATH);
+    expect(m.updates).toEqual([]);
     expect(m.revalidate).not.toHaveBeenCalled();
   });
-  it("test_AS_069_storage_failure_and_network_failure_reported_to_sentry", async () => {
-    m.uploadErr = new Error("boom");
-    expect(await uploadCategoryImageAction(fd())).toEqual({ ok: false, error: "generic" });
-    m.uploadErr = null;
+  it("test_AS_069_missing_object_and_malformed_input_rejected", async () => {
+    m.bytes = null;
+    expect(await confirmCategoryImageAction({ categoryId: ID, path: PATH })).toEqual({ ok: false, error: "imageRequired" });
+    expect(await confirmCategoryImageAction(undefined as never)).toEqual({ ok: false, error: "invalidInput" });
+  });
+  it("test_AS_069_network_failure_reported_to_sentry", async () => {
     m.throwOnCreate = true;
-    expect(await uploadCategoryImageAction(fd())).toEqual({ ok: false, error: "generic" });
-    expect(m.sentry).toHaveBeenCalledTimes(2);
+    expect(await confirmCategoryImageAction({ categoryId: ID, path: PATH })).toEqual({ ok: false, error: "generic" });
+    expect(m.sentry).toHaveBeenCalledTimes(1);
   });
 });

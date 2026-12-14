@@ -26,44 +26,56 @@ export function sniffImageType(b: Uint8Array): string | null {
 
 export const categoryIdSchema = z.string().uuid("invalidInput");
 
+/** Putanja koju klijent smije poslati: samo folder tog lokala, ta kategorija, ime sa UUID-om. */
+export function categoryImagePathRegex(venueId: string, categoryId: string): RegExp {
+  return new RegExp(`^${venueId}/categories/${categoryId}-[0-9a-f-]{36}\\.(jpg|png|webp)$`);
+}
+
 export type ImageDeps = {
   actor: () => Promise<{ venueId: string } | null>;
   categoryExists: (venueId: string, id: string) => Promise<boolean | null>;
-  upload: (path: string, bytes: Uint8Array, contentType: string) => Promise<{ url: string | null; error: unknown }>;
+  /** Bajtovi objekta iz storage-a (već otpremljenog direktno iz browsera); null = ne postoji / nije čitljiv. */
+  download: (path: string) => Promise<Uint8Array | null>;
+  publicUrl: (path: string) => string;
   setImageUrl: (venueId: string, id: string, url: string) => Promise<{ data: { id: string }[] | null; error: unknown }>;
   removeObject: (path: string) => Promise<void>;
   pathFromUrl: (url: string) => string | null;
   currentUrl: (venueId: string, id: string) => Promise<string | null>;
 };
 
-export type UploadFile = { type: string; size: number; arrayBuffer: () => Promise<ArrayBuffer> };
-
-export async function uploadCategoryImage(deps: ImageDeps, categoryId: unknown, file: unknown, newId: () => string): Promise<ImageResult> {
+/**
+ * Slika ide iz browsera direktno u Supabase Storage (zaobilazi Vercel limit 4,5 MB tijela zahtjeva).
+ * Server samo prima putanju, provjerava da je u folderu lokala vlasnika i da objekat stvarno
+ * ima dozvoljen tip (magic bytes) i veličinu, pa tek onda upisuje URL u kategoriju.
+ */
+export async function confirmCategoryImage(deps: ImageDeps, categoryId: unknown, path: unknown): Promise<ImageResult> {
   const idP = categoryIdSchema.safeParse(categoryId);
-  if (!idP.success) return { ok: false, error: "invalidInput" };
-  if (!file || typeof file !== "object" || typeof (file as UploadFile).arrayBuffer !== "function") return { ok: false, error: "imageRequired" };
-  const f = file as UploadFile;
-  const meta = validateImageMeta(f);
-  if (meta) return { ok: false, error: meta };
+  if (!idP.success || typeof path !== "string") return { ok: false, error: "invalidInput" };
   const actor = await deps.actor();
   if (!actor) return { ok: false, error: "forbidden" };
+  if (!categoryImagePathRegex(actor.venueId, idP.data).test(path)) return { ok: false, error: "forbidden" };
   const exists = await deps.categoryExists(actor.venueId, idP.data);
   if (exists === null) return { ok: false, error: "generic" };
-  if (!exists) return { ok: false, error: "notFound" };
-  const bytes = new Uint8Array(await f.arrayBuffer());
-  if (bytes.length > IMAGE_MAX_BYTES) return { ok: false, error: "imageTooLarge" };
+  if (!exists) {
+    await deps.removeObject(path);
+    return { ok: false, error: "notFound" };
+  }
+  const bytes = await deps.download(path);
+  if (!bytes) return { ok: false, error: "imageRequired" };
   const sniffed = sniffImageType(bytes);
-  if (!sniffed || sniffed !== f.type) return { ok: false, error: "imageBadType" };
+  const bad: ImageErrorKey | null = bytes.length > IMAGE_MAX_BYTES ? "imageTooLarge" : !sniffed || !path.endsWith(`.${EXT[sniffed]}`) ? "imageBadType" : null;
+  if (bad) {
+    await deps.removeObject(path);
+    return { ok: false, error: bad };
+  }
   const old = await deps.currentUrl(actor.venueId, idP.data);
-  const path = `${actor.venueId}/categories/${idP.data}-${newId()}.${EXT[sniffed]}`;
-  const up = await deps.upload(path, bytes, sniffed);
-  if (up.error || !up.url) return { ok: false, error: "generic" };
-  const upd = await deps.setImageUrl(actor.venueId, idP.data, up.url);
+  const url = deps.publicUrl(path);
+  const upd = await deps.setImageUrl(actor.venueId, idP.data, url);
   if (upd.error || !upd.data || upd.data.length === 0) {
     await deps.removeObject(path);
     return { ok: false, error: upd.error ? "generic" : "notFound" };
   }
   const oldPath = old ? deps.pathFromUrl(old) : null;
   if (oldPath && oldPath !== path) await deps.removeObject(oldPath);
-  return { ok: true, url: up.url };
+  return { ok: true, url };
 }

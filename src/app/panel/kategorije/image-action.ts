@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
 import {
   IMAGE_BUCKET,
-  uploadCategoryImage,
+  confirmCategoryImage,
   type ImageDeps,
   type ImageResult,
 } from "@/lib/menu/category-image";
@@ -30,15 +30,11 @@ async function buildDeps(): Promise<ImageDeps> {
         .maybeSingle();
       return r.error ? null : r.data !== null;
     },
-    upload: async (path, bytes, contentType) => {
-      const r = await bucket.upload(path, bytes, {
-        contentType,
-        upsert: false,
-      });
-      return r.error
-        ? { url: null, error: r.error }
-        : { url: bucket.getPublicUrl(path).data.publicUrl, error: null };
+    download: async (path) => {
+      const r = await bucket.download(path);
+      return r.error || !r.data ? null : new Uint8Array(await r.data.arrayBuffer());
     },
+    publicUrl: (path) => bucket.getPublicUrl(path).data.publicUrl,
     setImageUrl: async (venueId, id, url) => {
       const r = await supabase
         .from("categories")
@@ -69,20 +65,16 @@ async function buildDeps(): Promise<ImageDeps> {
   return deps;
 }
 
-export async function uploadCategoryImageAction(
-  formData: FormData,
-): Promise<ImageResult> {
+/** Prima samo putanju već otpremljene slike (tijelo zahtjeva je mali JSON, ne slika). */
+export async function confirmCategoryImageAction(input: {
+  categoryId: string;
+  path: string;
+}): Promise<ImageResult> {
   try {
-    const deps = await buildDeps();
-    const result = await uploadCategoryImage(
-      deps,
-      formData.get("categoryId"),
-      formData.get("file"),
-      () => crypto.randomUUID(),
-    );
+    const result = await confirmCategoryImage(await buildDeps(), input?.categoryId, input?.path);
     if (result.ok) revalidatePath("/panel/kategorije");
     else if (result.error === "generic")
-      Sentry.captureMessage("category image upload failed");
+      Sentry.captureMessage("category image confirm failed");
     return result;
   } catch (e) {
     Sentry.captureException(e);

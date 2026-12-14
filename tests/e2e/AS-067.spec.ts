@@ -1,11 +1,24 @@
 import { loadEnvConfig } from "@next/env";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
+import { PNG as PngLib } from "pngjs";
 
 loadEnvConfig(process.cwd());
 
 // 1x1 PNG
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+
+// Stvarna PNG slika sa šumom (ne kompresuje se), ciljane veličine u bajtima.
+function noisePng(targetBytes: number): Buffer {
+  const side = Math.ceil(Math.sqrt(targetBytes / 4));
+  const png = new PngLib({ width: side, height: side });
+  let x = 123456789;
+  for (let i = 0; i < png.data.length; i++) {
+    x ^= x << 13; x ^= x >>> 17; x ^= x << 5; // xorshift
+    png.data[i] = x & 255;
+  }
+  return PngLib.sync.write(png, { colorType: 6, deflateLevel: 0 });
+}
 
 test.describe("F030 upload slike kategorije", () => {
   test("test_AS_067_AS_069_owner_uploads_image_and_bad_files_are_rejected", async ({ page }, info) => {
@@ -50,14 +63,34 @@ test.describe("F030 upload slike kategorije", () => {
       await expect(page.getByTestId("category-image-error")).toContainText("Slika je veća od 5 MB.");
       expect((await admin.from("categories").select("image_url").eq("id", cat).single()).data!.image_url).toBeNull();
 
-      // AS-067: ~4,9 MB (preko zadanog Server Action limita od 1 MB) uspijeva
-      const bigOk = Buffer.concat([PNG, Buffer.alloc(Math.floor(4.9 * 1024 * 1024) - PNG.length)]);
+      // AS-067: ~4,9 MB uspijeva, a zahtjevi ka Next.js serveru pri uploadu su < 1 MB (slika ide pravo u Storage)
+      const bigOk = noisePng(4.9 * 1024 * 1024);
+      expect(bigOk.length).toBeGreaterThan(4.5 * 1024 * 1024);
+      expect(bigOk.length).toBeLessThan(5 * 1024 * 1024);
+      const appPosts: number[] = [];
+      const appOrigin = new URL(page.url()).origin;
+      page.on("request", (r) => {
+        if (r.method() === "POST" && r.url().startsWith(appOrigin)) appPosts.push((r.postDataBuffer() ?? Buffer.alloc(0)).length);
+      });
+      let storagePosts = 0;
+      page.on("request", (r) => {
+        if (r.method() === "POST" && r.url().includes("/storage/v1/object/venue-images/")) storagePosts++;
+      });
       await input.setInputFiles({ name: "ok-big.png", mimeType: "image/png", buffer: bigOk });
       await expect(page.getByTestId("category-image-preview")).toBeVisible();
       await page.getByRole("button", { name: "Sačuvaj sliku" }).click();
       await expect(page.getByTestId("category-image")).toBeVisible({ timeout: 60_000 });
+      expect(storagePosts).toBe(1);
+      expect(appPosts.length).toBeGreaterThan(0);
+      expect(Math.max(...appPosts)).toBeLessThan(1024 * 1024);
       const bigUrl = (await admin.from("categories").select("image_url").eq("id", cat).single()).data!.image_url as string;
       expect(bigUrl).toContain(`/venue-images/${vid}/categories/${cat}-`);
+      // ne-slika sa tipom slike: preglednik je ne može dekodirati, srpska poruka, ništa se ne šalje
+      await page.getByRole("button", { name: "Slika kategorije Pića" }).click();
+      await input.setInputFiles({ name: "fake.png", mimeType: "image/png", buffer: Buffer.from("ovo nije slika") });
+      await page.getByRole("button", { name: "Sačuvaj sliku" }).click();
+      await expect(page.getByTestId("category-image-error")).toContainText("Dozvoljeni formati su JPG, PNG i WebP.");
+      await page.keyboard.press("Escape");
       // AS-067: validan PNG, pregled, snimanje
       await page.getByRole("button", { name: "Slika kategorije Pića" }).click();
       await input.setInputFiles({ name: "ok.png", mimeType: "image/png", buffer: PNG });

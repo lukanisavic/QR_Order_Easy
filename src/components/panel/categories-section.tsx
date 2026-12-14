@@ -1,7 +1,6 @@
 import { getTranslations } from "next-intl/server";
-import { CategoriesManager, type CategoryRow } from "@/components/panel/categories-manager";
-import { categoryProductCountAction, createCategoryAction, deleteCategoryAction, renameCategoryAction, reorderCategoriesAction } from "@/app/panel/kategorije/actions";
-import { selectGalleryImageAction, uploadCategoryImageAction } from "@/app/panel/kategorije/image-action";
+import { CategoriesPanel } from "@/components/panel/categories-panel";
+import type { CategoryRow } from "@/components/panel/categories-manager";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
 import { createClient } from "@/lib/supabase/server";
 
@@ -29,5 +28,5 @@ export async function CategoriesSection() {
     imageUrl: c.image_url,
     productCount: Array.isArray(c.products) ? (c.products[0]?.count ?? 0) : 0,
   }));
-  return <CategoriesManager categories={rows} actions={{ create: createCategoryAction, rename: renameCategoryAction, remove: deleteCategoryAction, reorder: reorderCategoriesAction, productCount: categoryProductCountAction, uploadImage: uploadCategoryImageAction, selectGalleryImage: selectGalleryImageAction }} />;
+  return <CategoriesPanel categories={rows} venueId={access.venueId} />;
 }

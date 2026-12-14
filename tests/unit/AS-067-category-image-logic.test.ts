@@ -1,17 +1,20 @@
 import { describe, expect, it, vi } from "vitest";
-import { IMAGE_MAX_BYTES, sniffImageType, uploadCategoryImage, validateImageMeta, type ImageDeps } from "@/lib/menu/category-image";
+import { IMAGE_MAX_BYTES, categoryImagePathRegex, confirmCategoryImage, sniffImageType, validateImageMeta, type ImageDeps } from "@/lib/menu/category-image";
 
 const ID = "11111111-1111-4111-8111-111111111111";
+const V = "22222222-2222-4222-8222-222222222222";
+const U = "33333333-3333-4333-8333-333333333333";
+const PATH = `${V}/categories/${ID}-${U}.webp`;
 const JPG = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
 const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0]);
 const WEBP = Uint8Array.from([...Buffer.from("RIFF"), 1, 0, 0, 0, ...Buffer.from("WEBP")]);
-const file = (bytes: Uint8Array, type: string, size = bytes.length) => ({ type, size, arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer });
 
 function deps(over: Partial<ImageDeps> = {}) {
   const d = {
-    actor: vi.fn(async () => ({ venueId: "v1" })),
+    actor: vi.fn(async () => ({ venueId: V })),
     categoryExists: vi.fn(async () => true as boolean | null),
-    upload: vi.fn(async (p: string) => ({ url: `http://x/storage/v1/object/public/venue-images/${p}`, error: null as unknown })),
+    download: vi.fn(async () => WEBP as Uint8Array | null),
+    publicUrl: (p: string) => `http://x/storage/v1/object/public/venue-images/${p}`,
     setImageUrl: vi.fn(async () => ({ data: [{ id: ID }] as { id: string }[] | null, error: null as unknown })),
     removeObject: vi.fn(async () => {}),
     pathFromUrl: (u: string) => u.split("/venue-images/")[1] ?? null,
@@ -21,14 +24,17 @@ function deps(over: Partial<ImageDeps> = {}) {
   return d as ImageDeps & typeof d;
 }
 
-describe("AS-067 upload slike kategorije (logika)", () => {
-  it("test_AS_067_accepts_jpg_png_webp_up_to_5mb", async () => {
-    for (const [b, t, ext] of [[JPG, "image/jpeg", "jpg"], [PNG, "image/png", "png"], [WEBP, "image/webp", "webp"]] as const) {
-      const d = deps();
-      const r = await uploadCategoryImage(d, ID, file(b, t), () => "n1");
-      expect(r.ok).toBe(true);
-      expect(d.upload).toHaveBeenCalledWith(`v1/categories/${ID}-n1.${ext}`, expect.anything(), t);
-      expect(d.setImageUrl).toHaveBeenCalledWith("v1", ID, expect.stringContaining(`.${ext}`));
+describe("AS-067 potvrda slike kategorije otpremljene direktno u Storage (logika)", () => {
+  it("test_AS_067_confirms_webp_in_own_venue_folder_and_stores_public_url", async () => {
+    const d = deps();
+    const r = await confirmCategoryImage(d, ID, PATH);
+    expect(r).toEqual({ ok: true, url: `http://x/storage/v1/object/public/venue-images/${PATH}` });
+    expect(d.setImageUrl).toHaveBeenCalledWith(V, ID, expect.stringContaining(PATH));
+  });
+  it("test_AS_067_accepts_jpg_png_by_matching_extension", async () => {
+    for (const [b, ext] of [[JPG, "jpg"], [PNG, "png"]] as const) {
+      const d = deps({ download: async () => b });
+      expect((await confirmCategoryImage(d, ID, `${V}/categories/${ID}-${U}.${ext}`)).ok).toBe(true);
     }
   });
   it("test_AS_067_exactly_5mb_is_allowed", () => {
@@ -36,7 +42,7 @@ describe("AS-067 upload slike kategorije (logika)", () => {
   });
   it("test_AS_067_replaces_old_image_object", async () => {
     const d = deps({ currentUrl: vi.fn(async () => "http://x/venue-images/v1/categories/old.png") });
-    await uploadCategoryImage(d, ID, file(JPG, "image/jpeg"), () => "n");
+    await confirmCategoryImage(d, ID, PATH);
     expect(d.removeObject).toHaveBeenCalledWith("v1/categories/old.png");
   });
   it("test_AS_067_sniff_types", () => {
@@ -45,42 +51,54 @@ describe("AS-067 upload slike kategorije (logika)", () => {
     expect(sniffImageType(WEBP)).toBe("image/webp");
     expect(sniffImageType(Uint8Array.from([1, 2, 3]))).toBeNull();
   });
+  it("test_AS_067_path_outside_own_venue_or_other_category_is_forbidden_and_nothing_written", async () => {
+    const bad = [
+      `${U}/categories/${ID}-${U}.webp`, // tuđi lokal
+      `${V}/categories/${U}-${U}.webp`, // druga kategorija
+      `${V}/../${V}/categories/${ID}-${U}.webp`,
+      `${V}/categories/${ID}-${U}.svg`,
+      `${V}/other/${ID}-${U}.webp`,
+    ];
+    for (const p of bad) {
+      const d = deps();
+      expect(await confirmCategoryImage(d, ID, p)).toEqual({ ok: false, error: "forbidden" });
+      expect(d.setImageUrl).not.toHaveBeenCalled();
+    }
+    expect(categoryImagePathRegex(V, ID).test(PATH)).toBe(true);
+  });
 });
 
 describe("AS-069 odbijanje velike/nepodržane slike (logika)", () => {
-  it("test_AS_069_rejects_over_5mb", async () => {
-    const d = deps();
-    const r = await uploadCategoryImage(d, ID, file(JPG, "image/jpeg", IMAGE_MAX_BYTES + 1), () => "n");
-    expect(r).toEqual({ ok: false, error: "imageTooLarge" });
-    expect(d.upload).not.toHaveBeenCalled();
-  });
-  it("test_AS_069_rejects_oversized_real_bytes_even_if_size_lies", async () => {
+  it("test_AS_069_rejects_over_5mb_object_and_removes_it", async () => {
     const big = new Uint8Array(IMAGE_MAX_BYTES + 1);
-    big.set(JPG);
-    const r = await uploadCategoryImage(deps(), ID, file(big, "image/jpeg", 10), () => "n");
-    expect(r).toEqual({ ok: false, error: "imageTooLarge" });
+    big.set(WEBP);
+    const d = deps({ download: async () => big });
+    expect(await confirmCategoryImage(d, ID, PATH)).toEqual({ ok: false, error: "imageTooLarge" });
+    expect(d.removeObject).toHaveBeenCalledWith(PATH);
+    expect(d.setImageUrl).not.toHaveBeenCalled();
   });
-  it("test_AS_069_rejects_unsupported_formats", async () => {
-    for (const t of ["image/gif", "image/svg+xml", "application/pdf", ""]) {
-      const d = deps();
-      expect(await uploadCategoryImage(d, ID, file(JPG, t), () => "n")).toEqual({ ok: false, error: "imageBadType" });
-      expect(d.upload).not.toHaveBeenCalled();
-    }
+  it("test_AS_069_rejects_non_image_content_and_removes_it", async () => {
+    const d = deps({ download: async () => Uint8Array.from([0x47, 0x49, 0x46, 0x38, 0, 0]) });
+    expect(await confirmCategoryImage(d, ID, PATH)).toEqual({ ok: false, error: "imageBadType" });
+    expect(d.removeObject).toHaveBeenCalledWith(PATH);
   });
-  it("test_AS_069_rejects_fake_type_not_matching_content", async () => {
-    const d = deps();
-    expect(await uploadCategoryImage(d, ID, file(Uint8Array.from([0x47, 0x49, 0x46, 0x38, 0, 0]), "image/png"), () => "n")).toEqual({ ok: false, error: "imageBadType" });
-    expect(d.upload).not.toHaveBeenCalled();
+  it("test_AS_069_rejects_extension_not_matching_content", async () => {
+    const d = deps({ download: async () => PNG });
+    expect(await confirmCategoryImage(d, ID, PATH)).toEqual({ ok: false, error: "imageBadType" });
   });
   it("test_AS_069_failure_branches", async () => {
-    expect(await uploadCategoryImage(deps(), "bad", file(JPG, "image/jpeg"), () => "n")).toEqual({ ok: false, error: "invalidInput" });
-    expect(await uploadCategoryImage(deps(), ID, null, () => "n")).toEqual({ ok: false, error: "imageRequired" });
-    expect(await uploadCategoryImage(deps({ actor: async () => null }), ID, file(JPG, "image/jpeg"), () => "n")).toEqual({ ok: false, error: "forbidden" });
-    expect(await uploadCategoryImage(deps({ categoryExists: async () => false }), ID, file(JPG, "image/jpeg"), () => "n")).toEqual({ ok: false, error: "notFound" });
-    expect(await uploadCategoryImage(deps({ categoryExists: async () => null }), ID, file(JPG, "image/jpeg"), () => "n")).toEqual({ ok: false, error: "generic" });
-    expect(await uploadCategoryImage(deps({ upload: async () => ({ url: null, error: new Error("net") }) }), ID, file(JPG, "image/jpeg"), () => "n")).toEqual({ ok: false, error: "generic" });
+    expect(await confirmCategoryImage(deps(), "bad", PATH)).toEqual({ ok: false, error: "invalidInput" });
+    expect(await confirmCategoryImage(deps(), ID, 5)).toEqual({ ok: false, error: "invalidInput" });
+    expect(await confirmCategoryImage(deps({ actor: async () => null }), ID, PATH)).toEqual({ ok: false, error: "forbidden" });
+    expect(await confirmCategoryImage(deps({ categoryExists: async () => null }), ID, PATH)).toEqual({ ok: false, error: "generic" });
+    const gone = deps({ categoryExists: async () => false });
+    expect(await confirmCategoryImage(gone, ID, PATH)).toEqual({ ok: false, error: "notFound" });
+    expect(gone.removeObject).toHaveBeenCalledWith(PATH);
+    expect(await confirmCategoryImage(deps({ download: async () => null }), ID, PATH)).toEqual({ ok: false, error: "imageRequired" });
     const d = deps({ setImageUrl: async () => ({ data: [], error: null }) });
-    expect(await uploadCategoryImage(d, ID, file(JPG, "image/jpeg"), () => "n")).toEqual({ ok: false, error: "notFound" });
+    expect(await confirmCategoryImage(d, ID, PATH)).toEqual({ ok: false, error: "notFound" });
     expect(d.removeObject).toHaveBeenCalled();
+    const e = deps({ setImageUrl: async () => ({ data: null, error: new Error("x") }) });
+    expect(await confirmCategoryImage(e, ID, PATH)).toEqual({ ok: false, error: "generic" });
   });
 });
