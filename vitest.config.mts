@@ -14,7 +14,15 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text", "html"],
       include: ["src/**/*.{ts,tsx}"],
-      exclude: ["src/components/ui/**", "**/*.d.ts", "**/*.config.*", "src/app/dev/**"],
+      exclude: [
+        "src/components/ui/**",
+        "**/*.d.ts",
+        "**/*.config.*",
+        "src/app/dev/**",
+        // Guest route: server components + server-only fetch cannot run in jsdom
+        "src/app/m/**",
+        "src/lib/guest/fetch.ts",
+      ],
       thresholds: { lines: 90, functions: 90, branches: 90 },
     },
   },
