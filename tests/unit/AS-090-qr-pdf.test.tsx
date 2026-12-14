@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { PDFDocument } from "pdf-lib";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import sr from "../../messages/sr.json";
+import { inspectPdf } from "../helpers/pdf-inspect";
 import { QrPdfExport } from "@/components/panel/qr-pdf-export";
 import { buildQrPdf, DEFAULT_CARD_TEXT, layoutCards, parseCardText, qrMatrix } from "@/lib/qr/pdf";
 import { tableUrl } from "@/lib/qr/token";
@@ -94,6 +95,44 @@ describe("QrPdfExport UI", () => {
     fireEvent.click(screen.getByTestId("qr-pdf-download"));
     await waitFor(() => expect(click).toHaveBeenCalled());
     expect(URL.createObjectURL).toHaveBeenCalled();
+  });
+  it("test_AS_091_custom_text_typed_in_ui_reaches_the_pdf_bytes_and_default_is_absent", async () => {
+    // This test must FAIL if qr-pdf-export.tsx passes DEFAULT_CARD_TEXT instead of p.data to buildQrPdf.
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        arrayBuffer: async () => font.buffer.slice(font.byteOffset, font.byteOffset + font.byteLength),
+      }),
+    );
+    let capturedBlob: Blob | null = null;
+    URL.createObjectURL = vi.fn((b: unknown) => {
+      capturedBlob = b as Blob;
+      return "blob:x";
+    });
+    URL.revokeObjectURL = vi.fn();
+
+    setup([{ name: "Sto 1", token: "t1" }]);
+
+    // Replace the default text with a custom value that differs from DEFAULT_CARD_TEXT
+    fireEvent.change(screen.getByLabelText("Tekst na kartici"), { target: { value: "Dobrodošli" } });
+
+    // Trigger the download
+    fireEvent.click(screen.getByTestId("qr-pdf-download"));
+    await waitFor(() => expect(click).toHaveBeenCalled());
+
+    // The blob must have been passed to createObjectURL
+    expect(capturedBlob).not.toBeNull();
+
+    // Convert the Blob to Uint8Array and inspect the actual PDF content
+    const bytes = new Uint8Array(await capturedBlob!.arrayBuffer());
+    const { texts } = await inspectPdf(bytes);
+
+    // The custom text must appear — proves the UI input was forwarded to buildQrPdf
+    expect(texts).toContain("Dobrodošli");
+    // The default text must NOT appear — proves we did not fall back to DEFAULT_CARD_TEXT
+    expect(texts).not.toContain("Skeniraj i poruči");
   });
   it("test_AS_091_failure_empty_text_shows_error_and_no_download", async () => {
     const f = vi.fn();
