@@ -95,8 +95,9 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F138 | Upload slike koji radi i na Vercelu (4,5 MB limit) [CLARIFIED] [COMPLETE] | 45 | F137 | AS-067, AS-069 |
 | F140 | Upload slike radi u Safariju/iPhoneu (M4 scr.2 #1) [CLARIFIED] [COMPLETE] | 45 | F138 | AS-067, AS-069 |
 | F141 | Provjere unutar reorder RPC funkcije (M4 scr.2 #2) [CLARIFIED] [COMPLETE] | 30 | F140 | AS-066 |
-| F142 | Test da tekst kartice stiže u PDF (M4 scr.2 #3) [CLARIFIED] | 30 | F143 | AS-091 |
+| F142 | Test da tekst kartice stiže u PDF (M4 scr.2 #3) [CLARIFIED] | 30 | F144 | AS-091 |
 | F143 | Reorder: redosljed migracija + live test (dopuna F141) [CLARIFIED] | 30 | F141 | AS-066 |
+| F144 | Vratiti imena migracija (CI pao poslije F143) [CLARIFIED] [COMPLETE] | 20 | F143 | AS-066 |
 
 ## M5 — Meni za gosta i slanje porudžbina
 

@@ -18,3 +18,6 @@ Naslijeđeno od F037 (features/F037-*.md, sekcija „Clarified implementation“
 
 ## Definition of done
 Naslijeđeno od F037, plus: tvrdnje koje su u M4-scrutiny.md (2. prolaz) bile FAIL sada imaju test ponašanja koji bi pao kada bi ponašanje bilo pokvareno, i taj test prolazi. lint, typecheck, test (≥90%), build prolaze. e2e pokrenut lokalno. GitHub Actions run na HEAD-u zelen za OBA joba.
+
+## Dodatni uslov (orkestrator, 2026-12-14, iz F144)
+CI run za F144 (49332360221) imao je verify job prekinut na koraku `npx playwright install` (mrežni zastoj, ne kod). Zato CI za HEAD ovog zadatka mora pokazati USPJEH za OBA joba, uključujući korake `check-prerender-warnings` i „Mutation proof of RLS“ u verify. Pollati GitHub API najviše jednom u 3 minute (limit 60/h bez tokena — ne iscrpiti ga). Ako je jedini pad ponovo zastoj pri `playwright install`, ponoviti jednom praznim commitom; ako opet zapne, dodati `timeout-minutes` i retry za taj korak u workflow i navesti u handoffu.
