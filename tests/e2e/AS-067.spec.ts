@@ -85,6 +85,10 @@ test.describe("F030 upload slike kategorije", () => {
       expect(Math.max(...appPosts)).toBeLessThan(1024 * 1024);
       const bigUrl = (await admin.from("categories").select("image_url").eq("id", cat).single()).data!.image_url as string;
       expect(bigUrl).toContain(`/venue-images/${vid}/categories/${cat}-`);
+      expect(bigUrl).toMatch(/\.(webp|jpg)$/);
+      const bigRes = await page.request.get(bigUrl);
+      expect(bigRes.status()).toBe(200);
+      expect(bigRes.headers()["content-type"]).toMatch(/^image\//);
       // ne-slika sa tipom slike: preglednik je ne može dekodirati, srpska poruka, ništa se ne šalje
       await page.getByRole("button", { name: "Slika kategorije Pića" }).click();
       await input.setInputFiles({ name: "fake.png", mimeType: "image/png", buffer: Buffer.from("ovo nije slika") });
