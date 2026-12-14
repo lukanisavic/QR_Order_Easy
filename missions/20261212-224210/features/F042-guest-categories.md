@@ -60,3 +60,6 @@ AS-066: dodati test da gost vidi kategorije u redosljedu koji je vlasnik postavi
 ## Dodatne tvrdnje (M4 scrutiny #6 — gostova polovina)
 - AS-066 (gost vidi kategorije u redosljedu vlasnika)
 Ove tvrdnje ostaju ne-zelene dok ovaj feature ne doda test sa stvarnom gostovom rutom (anon, bez service ključa).
+
+## Napomena (orkestrator, 2026-12-14, iz F040)
+get_guest_menu sortira kategorije po position, name; vlasnički panel (F137) koristi position, created_at, id. Uskladiti gostov redosljed sa panelom (AS-066 gostova polovina) i dodati test.

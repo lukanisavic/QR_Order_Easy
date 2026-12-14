@@ -103,7 +103,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 
 | ID | Dio | Min | Zavisi od | Tvrdnje |
 |---|---|---|---|---|
-| F040 | Otvaranje menija preko QR tokena [CLARIFIED] | 30 | F035, F038 | AS-087, AS-094, AS-097, AS-047, AS-092, AS-116, AS-117 |
+| F040 | Otvaranje menija preko QR tokena [CLARIFIED] [COMPLETE] | 30 | F035, F038 | AS-087, AS-094, AS-097, AS-047, AS-092, AS-116, AS-117 |
 | F041 | Logo i boja lokala na meniju [CLARIFIED] | 15 | F040 | AS-098 |
 | F042 | Kartice kategorija sa slikom [CLARIFIED] | 30 | F040 | AS-099, AS-101 |
 | F043 | Lista proizvoda kategorije [CLARIFIED] | 30 | F042 | AS-100, AS-079, AS-076 |
