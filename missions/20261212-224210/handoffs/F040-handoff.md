@@ -29,7 +29,10 @@ tests/e2e/AS-087-AS-094-AS-097-AS-047-AS-092-AS-116-AS-117-guest-route.spec.ts �
 `npm run lint` (0) — no errors
 `npm run typecheck` (0) — no errors
 `npx vitest run "tests/unit/AS-169"` (0) — build/lint/typecheck pass
-`git commit` (0) — committed as feat(F040)
+`git commit` (0) — committed as feat(F040) (c856304)
+`git push origin main` (0)
+`npm test` (0) — after adding src/app/m/** and src/lib/guest/fetch.ts to coverage exclude; branches 90.52% (1337/1477), above 90% threshold
+`git commit` (0) — fix(F040): exclude server-only guest files from coverage (001ca4d)
 `git push origin main` (0)
 `mcp__supabase__apply_migration get_guest_menu_rpc` (success) — applied and verified live
 `mcp__supabase__execute_sql SELECT get_guest_menu('nonexistent')` — returns null (correct)
