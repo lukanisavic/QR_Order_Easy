@@ -107,7 +107,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F041 | Logo i boja lokala na meniju [CLARIFIED] [COMPLETE] | 15 | F040 | AS-098 |
 | F042 | Kartice kategorija sa slikom [CLARIFIED] [COMPLETE] | 30 | F040 | AS-099, AS-101 |
 | F043 | Lista proizvoda kategorije [CLARIFIED] [COMPLETE] | 30 | F042 | AS-100, AS-079, AS-076 |
-| F044 | Korpa: dodaj, količina, ukloni, čuvanje [CLARIFIED] | 30 | F043 | AS-102, AS-103, AS-104, AS-107 |
+| F044 | Korpa: dodaj, količina, ukloni, čuvanje [CLARIFIED] [COMPLETE] | 30 | F043 | AS-102, AS-103, AS-104, AS-107 |
 | F045 | Napomene na stavkama i pregled korpe [CLARIFIED] | 30 | F044 | AS-105, AS-106 |
 | F046 | Slanje porudžbine (serverska provjera) [CLARIFIED] | 45 | F045, F011 | AS-108, AS-109, AS-118, AS-120, AS-121, AS-077, AS-078 |
 | F047 | Dodatne porudžbine i „moje porudžbine“ [CLARIFIED] | 30 | F046 | AS-110, AS-113, AS-060 |

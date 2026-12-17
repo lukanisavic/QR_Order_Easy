@@ -38,3 +38,5 @@ Preuzeti „Recommended follow-up“ iz `milestones/M2-scrutiny.md` (4. prolaz) 
 - (orkestrator, 2026-12-14) AS-092 unit test povremeno pada lokalno (prijavljeno u F142) — stabilizovati.
 - (orkestrator, 2026-12-14, M4 scrutiny 3. prolaz FU-1, major) tests/unit/AS-092-qr-deactivate.test.tsx > test_AS_092_failure_action_error_and_network_show_toast: drugi klik pogađa još onemogućeno dugme (useTransition pending) — čekati da se dugme ponovo omogući; test mora deterministički dokazati generičku poruku greške na drugom mrežnom padu.
 - (orkestrator, 2026-12-14, M4 UX) U fixture lokal tokom UX validacije upisani su strani redovi (sto „Sto 1“, proizvod „Coca Cola“) — istražiti izvor (paralelni e2e/seed protiv žive baze?) i osigurati da testovi ne pišu u tuđe fixture lokale.
+
+- Napomena orkestratora (2026-12-17, F044): tests/unit AS-082-tables-ui pada lokalno samo u punom npm test runu, prolazi sam — ispitati zajedno sa AS-092.
