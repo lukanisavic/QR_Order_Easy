@@ -435,6 +435,20 @@
     "orderErrVenueDisabled": "Poručivanje trenutno nije dostupno.",
     "orderErrQuantity": "Količina po proizvodu može biti najviše 20.",
     "orderErrNetwork": "Nema veze sa serverom. Pokušajte ponovo.",
-    "orderErrGeneric": "Porudžbina nije poslata. Pokušajte ponovo."
+    "orderErrGeneric": "Porudžbina nije poslata. Pokušajte ponovo.",
+    "orderAnother": "Poruči još",
+    "myOrders": "Moje porudžbine",
+    "myOrdersLoading": "Učitavanje porudžbina…",
+    "myOrdersEmpty": "Još nemate poslatih porudžbina.",
+    "myOrdersError": "Porudžbine se nisu mogle učitati. Pokušajte ponovo.",
+    "myOrdersRetry": "Pokušaj ponovo",
+    "myOrdersTable": "Sto",
+    "statusPending": "Čeka potvrdu",
+    "statusAccepted": "Prihvaćeno",
+    "statusPreparing": "Priprema se",
+    "statusReady": "Spremno",
+    "statusServed": "Posluženo",
+    "statusRejected": "Odbijeno",
+    "myOrdersRejectReason": "Razlog"
   }
 }

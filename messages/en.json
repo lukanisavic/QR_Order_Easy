@@ -435,6 +435,20 @@
     "orderErrVenueDisabled": "Ordering is currently unavailable.",
     "orderErrQuantity": "Maximum quantity per item is 20.",
     "orderErrNetwork": "Cannot reach the server. Please try again.",
-    "orderErrGeneric": "The order was not sent. Please try again."
+    "orderErrGeneric": "The order was not sent. Please try again.",
+    "orderAnother": "Order more",
+    "myOrders": "My orders",
+    "myOrdersLoading": "Loading orders…",
+    "myOrdersEmpty": "You have not sent any orders yet.",
+    "myOrdersError": "Orders could not be loaded. Please try again.",
+    "myOrdersRetry": "Try again",
+    "myOrdersTable": "Table",
+    "statusPending": "Waiting for confirmation",
+    "statusAccepted": "Accepted",
+    "statusPreparing": "Being prepared",
+    "statusReady": "Ready",
+    "statusServed": "Served",
+    "statusRejected": "Rejected",
+    "myOrdersRejectReason": "Reason"
   }
 }

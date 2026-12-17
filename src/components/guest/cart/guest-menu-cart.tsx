@@ -8,6 +8,7 @@
  * AS-107: korpa se učitava iz localStorage nakon osvježavanja.
  */
 import { useEffect, useState, useTransition } from "react";
+import { MyOrders } from "@/components/guest/my-orders";
 import { CategoryGrid } from "@/components/guest/category-grid";
 import { formatPrice } from "@/lib/format/price";
 import { gt } from "@/lib/guest/t";
@@ -38,6 +39,7 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [open, setOpen] = useState(false);
+  const [ordersOpen, setOrdersOpen] = useState(false);
   const [orderNote, setOrderNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState<number | null>(null);
@@ -102,6 +104,17 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
 
   return (
     <>
+      <div className="mb-3 flex justify-end">
+        <button
+          type="button"
+          className="rounded-full border bg-background px-4 py-2 text-sm font-medium"
+          data-testid="my-orders-button"
+          onClick={() => setOrdersOpen(true)}
+        >
+          {gt("myOrders")}
+        </button>
+      </div>
+
       <CategoryGrid
         categories={categories}
         products={products}
@@ -116,6 +129,14 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
       >
         {gt("basket")} (<span data-testid="cart-count">{count}</span>)
       </button>
+
+      {ordersOpen && token && (
+        <MyOrders
+          token={token}
+          onClose={() => setOrdersOpen(false)}
+          onOrderMore={() => setOrdersOpen(false)}
+        />
+      )}
 
       {open && (
         <div
