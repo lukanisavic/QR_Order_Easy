@@ -40,3 +40,5 @@ Preuzeti „Recommended follow-up“ iz `milestones/M2-scrutiny.md` (4. prolaz) 
 - (orkestrator, 2026-12-14, M4 UX) U fixture lokal tokom UX validacije upisani su strani redovi (sto „Sto 1“, proizvod „Coca Cola“) — istražiti izvor (paralelni e2e/seed protiv žive baze?) i osigurati da testovi ne pišu u tuđe fixture lokale.
 
 - Napomena orkestratora (2026-12-17, F044): tests/unit AS-082-tables-ui pada lokalno samo u punom npm test runu, prolazi sam — ispitati zajedno sa AS-092.
+
+- Napomena orkestratora (2026-12-17, iz F047): regenerisati src/**/database.types.ts (nedostaju RPC tipovi submit_order, get_device_orders); dev overlay 'uncached data' na /m/[token] može presresti klikove na malim ekranima u e2e.

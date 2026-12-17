@@ -48,3 +48,5 @@
 - **Manual verification:** kratak scenario od 3 koraka u handoff-u
 - **Side-effect verification:** postojeći testovi roditeljskog dijela i dalje prolaze
 - **Evidence artifact:** izlaz testova + pokrivenost (+ screenshot za ekrane) u handoff-u
+
+- Napomena orkestratora (2026-12-17, iz F047): get_device_orders (migracija 20261217120000) već filtrira posljednja 4 sata — F092 treba provjeriti granicu (tačno 4h), dodati testove sa AS-171 i ne duplirati logiku.
