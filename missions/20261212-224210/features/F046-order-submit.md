@@ -75,3 +75,5 @@ Pri kreiranju porudžbine popuniti `orders.table_name` trenutnim nazivom stola (
 ## Dodatne tvrdnje (M4 scrutiny #6 — gostova polovina)
 - AS-092 (porudžbina na neaktivan sto se odbija na serveru)
 Ove tvrdnje ostaju ne-zelene dok ovaj feature ne doda test sa stvarnom gostovom rutom (anon, bez service ključa).
+
+- Napomena orkestratora (2026-12-17, iz F045): napomena stavke ≤200 znakova sada se provjerava samo u src/lib/guest/cart.ts; u F046 uvesti dijeljenu zod šemu (forma + server) i serversku provjeru dužine.
