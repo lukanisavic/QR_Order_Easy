@@ -2,8 +2,8 @@
 /**
  * ServiceButtons — „Pozovi konobara“ (AS-114) i „Želim da platim“ → kartica / keš (AS-115).
  * Šalje zahtjev osoblju preko server akcije (RPC); gostu potvrđuje da je zahtjev poslat.
- * F093: isti zahtjev ne može ponovo prije 60 s (server je izvor istine; ovdje dugme pokazuje odbrojavanje,
- * pamti se u localStorage da preživi osvježavanje stranice).
+ * F093/F146: isti zahtjev ne može ponovo prije 60 s (server je izvor istine; ovdje dugme pokazuje odbrojavanje,
+ * kartica i keš dijele limit; pamti se u localStorage da preživi osvježavanje stranice).
  */
 import { useEffect, useState, useTransition } from "react";
 import { createServiceRequestAction } from "@/app/m/[token]/actions";
@@ -64,9 +64,11 @@ export function ServiceButtons({ token }: { token: string }) {
   function startCooldown(kind: ServiceKind, seconds: number) {
     const end = Date.now() + seconds * 1000;
     setNow(Date.now());
-    setEnds((e) => ({ ...e, [kind]: end }));
+    // F146: kartica i keš dijele isti limit (AS-173) — oba dugmeta se zaključavaju zajedno
+    const kinds: ServiceKind[] = kind === "waiter" ? ["waiter"] : ["pay_card", "pay_cash"];
+    setEnds((e) => ({ ...e, ...Object.fromEntries(kinds.map((k) => [k, end])) }));
     try {
-      window.localStorage.setItem(cdKey(token, kind), String(end));
+      for (const k of kinds) window.localStorage.setItem(cdKey(token, k), String(end));
     } catch {
       /* ignore */
     }
@@ -113,7 +115,7 @@ export function ServiceButtons({ token }: { token: string }) {
           type="button"
           className="rounded-full border bg-background px-4 py-2 text-sm font-medium disabled:opacity-60"
           data-testid="want-to-pay"
-          disabled={pending || (left("pay_card") > 0 && left("pay_cash") > 0)}
+          disabled={pending}
           onClick={() => {
             setError(null);
             setChoosing(true);

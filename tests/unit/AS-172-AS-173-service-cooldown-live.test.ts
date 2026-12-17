@@ -73,22 +73,36 @@ describe.skipIf(!have)("F093 create_service_request cooldown (živa baza)", () =
 
   it("test_AS_173_payment_request_repeat_blocked_within_a_minute_allowed_after", async () => {
     await admin.from("service_requests").delete().eq("venue_id", vid);
-    for (const kind of ["pay_card", "pay_cash"]) {
-      expect((await call(tok, kind)).data).toMatchObject({ ok: true });
-      expect((await call(tok, kind)).data).toMatchObject({ ok: false, error: "cooldown" });
-      expect(await count(kind)).toBe(1);
-    }
+    expect((await call(tok, "pay_card")).data).toMatchObject({ ok: true });
+    expect((await call(tok, "pay_card")).data).toMatchObject({ ok: false, error: "cooldown" });
+    // F146: keš odmah poslije kartice dijeli isti limit
+    const cash = await call(tok, "pay_cash");
+    expect(cash.data).toMatchObject({ ok: false, error: "cooldown" });
+    expect((cash.data as { retry_after: number }).retry_after).toBeGreaterThan(0);
+    expect(await count("pay_card")).toBe(1);
+    expect(await count("pay_cash")).toBe(0);
+    // konobar je nezavisan od plaćanja
+    expect((await call(tok, "waiter")).data).toMatchObject({ ok: true });
     await age(61);
-    for (const kind of ["pay_card", "pay_cash"]) {
-      expect((await call(tok, kind)).data).toMatchObject({ ok: true });
-      expect(await count(kind)).toBe(2);
-    }
+    expect((await call(tok, "pay_cash")).data).toMatchObject({ ok: true });
+    expect((await call(tok, "pay_card")).data).toMatchObject({ ok: false, error: "cooldown" });
+    await age(61);
+    expect((await call(tok, "pay_card")).data).toMatchObject({ ok: true });
+    expect(await count("pay_card")).toBe(2);
+    expect(await count("pay_cash")).toBe(1);
+  });
+
+  it("test_AS_173_payment_cooldown_is_per_device_and_table", async () => {
+    await admin.from("service_requests").delete().eq("venue_id", vid);
+    expect((await call(tok, "pay_card")).data).toMatchObject({ ok: true });
+    expect((await call(tok, "pay_cash", DEV2)).data).toMatchObject({ ok: true });
+    expect((await call(tok2, "pay_cash")).data).toMatchObject({ ok: true });
   });
 
   it("test_AS_172_cooldown_is_per_kind_device_and_table", async () => {
     await admin.from("service_requests").delete().eq("venue_id", vid);
     expect((await call(tok, "waiter")).data).toMatchObject({ ok: true });
-    // druga vrsta, drugi uređaj i drugi sto nisu blokirani
+    // druga vrsta (plaćanje), drugi uređaj i drugi sto nisu blokirani
     expect((await call(tok, "pay_card")).data).toMatchObject({ ok: true });
     expect((await call(tok, "waiter", DEV2)).data).toMatchObject({ ok: true });
     expect((await call(tok2, "waiter")).data).toMatchObject({ ok: true });

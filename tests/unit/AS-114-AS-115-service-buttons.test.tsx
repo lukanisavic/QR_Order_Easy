@@ -102,7 +102,7 @@ describe("F093 ograničenje ponavljanja (UI)", () => {
     expect(screen.getByTestId("call-waiter")).toHaveTextContent("Pozovi konobara");
   });
 
-  it("test_AS_173_pay_choice_disabled_with_countdown_after_request_other_kind_still_possible", async () => {
+  it("test_AS_173_both_pay_buttons_disabled_with_countdown_after_any_payment_request", async () => {
     create.mockResolvedValue({ ok: true });
     render(<ServiceButtons token={TOKEN} />);
     fireEvent.click(screen.getByTestId("want-to-pay"));
@@ -111,7 +111,10 @@ describe("F093 ograničenje ponavljanja (UI)", () => {
     fireEvent.click(screen.getByTestId("want-to-pay"));
     expect(screen.getByTestId("pay-card")).toBeDisabled();
     expect(screen.getByTestId("pay-card")).toHaveTextContent(/Poslato ✓ \(\d:\d\d\)/);
-    expect(screen.getByTestId("pay-cash")).toBeEnabled();
+    expect(screen.getByTestId("pay-cash")).toBeDisabled();
+    expect(screen.getByTestId("pay-cash")).toHaveTextContent(/Poslato ✓ \(\d:\d\d\)/);
+    fireEvent.click(screen.getByTestId("pay-cash"));
+    expect(create).toHaveBeenCalledTimes(1);
   });
 
   it("test_AS_172_server_cooldown_response_disables_button_with_server_remaining_time_no_error", async () => {

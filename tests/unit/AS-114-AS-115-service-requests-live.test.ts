@@ -55,6 +55,8 @@ describe.skipIf(!have)("F049 create_service_request (živa baza, anon)", () => {
 
   it("test_AS_115_pay_card_and_pay_cash_are_stored", async () => {
     expect((await call(tok, "pay_card")).data).toMatchObject({ ok: true });
+    // F146: kartica i keš dijele limit od 60 s — starimo zahtjev prije drugog
+    await admin.from("service_requests").update({ created_at: new Date(Date.now() - 61_000).toISOString() }).eq("venue_id", vid);
     expect((await call(tok, "pay_cash")).data).toMatchObject({ ok: true });
     const kinds = (await rows(vid)).map((r) => r.kind).sort();
     expect(kinds).toEqual(["pay_card", "pay_cash", "waiter"]);

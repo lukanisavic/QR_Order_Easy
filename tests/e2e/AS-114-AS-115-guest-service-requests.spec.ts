@@ -28,6 +28,11 @@ test("test_AS_114_AS_115_guest_service_requests_flow", async ({ page }, info) =>
     await expect(page.getByTestId("pay-cash")).toBeVisible();
     await page.getByTestId("pay-card").click();
     await expect(page.getByTestId("service-confirmation")).toHaveText("Zahtjev za plaćanje je poslat ✓", { timeout: 30_000 });
+    // F146: nakon plaćanja karticom i keš je zaključan (dijele limit); starimo zahtjev i brišemo lokalni odbrojač
+    await admin.from("service_requests").update({ created_at: new Date(Date.now() - 61_000).toISOString() }).eq("venue_id", vid!);
+    await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("qr-svc-cd:")).forEach((k) => localStorage.removeItem(k)));
+    await page.reload();
+    await expect(page.getByTestId("guest-menu")).toBeVisible({ timeout: 30_000 });
     await page.getByTestId("want-to-pay").click();
     await page.getByTestId("pay-cash").click();
     await expect.poll(kinds, { timeout: 30_000 }).toEqual(["pay_card", "pay_cash", "waiter"]);
