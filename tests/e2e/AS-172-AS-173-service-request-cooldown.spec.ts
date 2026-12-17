@@ -1,0 +1,69 @@
+import { mkdir } from "node:fs/promises";
+import { test, expect } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+
+/** F093: ponovni poziv konobara / zahtjev za plaćanje tek nakon 1 minute (AS-172, AS-173). */
+test("test_AS_172_AS_173_service_request_cooldown_flow", async ({ page }, info) => {
+  test.setTimeout(240_000);
+  test.skip(!process.env.SUPABASE_SECRET_KEY && !process.env.CI, "Nema SUPABASE_SECRET_KEY");
+  const sfx = `${Date.now().toString(36)}${info.project.name.length}`;
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
+  let vid: string | undefined;
+  try {
+    vid = (await admin.from("venues").insert({ name: `test-e2e-f93 Lokal ${sfx}`, status: "trial", trial_ends_at: new Date(Date.now() + 86_400_000 * 20).toISOString() }).select("id").single()).data!.id as string;
+    const t = (await admin.from("tables").insert({ venue_id: vid, number: 1, name: "Sto 1" }).select("token").single()).data!;
+    const count = async (kind: string) => ((await admin.from("service_requests").select("id").eq("venue_id", vid!).eq("kind", kind)).data ?? []).length;
+
+    await page.goto(`/m/${t.token}`);
+    await expect(page.getByTestId("guest-menu")).toBeVisible({ timeout: 30_000 });
+
+    // AS-172: poziv konobara -> dugme pokazuje „pozvan“ s odbrojavanjem i onemogućeno je
+    await page.getByTestId("call-waiter").click();
+    await expect(page.getByTestId("call-waiter")).toBeDisabled({ timeout: 30_000 });
+    await expect(page.getByTestId("call-waiter")).toContainText("Konobar je pozvan ✓");
+    await expect(page.getByTestId("call-waiter")).toContainText(/\(\d:\d\d\)/);
+    expect(await count("waiter")).toBe(1);
+
+    // osvježavanje ne otključava dugme
+    await page.reload();
+    await expect(page.getByTestId("guest-menu")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("call-waiter")).toBeDisabled();
+
+    // zaobilaženje klijenta (brisanje lokalnog stanja): server svejedno odbija
+    await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("qr-svc-cd:")).forEach((k) => localStorage.removeItem(k)));
+    await page.reload();
+    await expect(page.getByTestId("call-waiter")).toBeEnabled({ timeout: 30_000 });
+    await page.getByTestId("call-waiter").click();
+    await expect(page.getByTestId("call-waiter")).toBeDisabled({ timeout: 30_000 });
+    expect(await count("waiter")).toBe(1);
+
+    // AS-173: zahtjev za plaćanje karticom — isto
+    await page.getByTestId("want-to-pay").click();
+    await page.getByTestId("pay-card").click();
+    await expect(page.getByTestId("service-confirmation")).toHaveText("Zahtjev za plaćanje je poslat ✓", { timeout: 30_000 });
+    await page.getByTestId("want-to-pay").click();
+    await expect(page.getByTestId("pay-card")).toBeDisabled();
+    await expect(page.getByTestId("pay-card")).toContainText(/Poslato ✓ \(\d:\d\d\)/);
+    expect(await count("pay_card")).toBe(1);
+    await mkdir("missions/20261212-224210/handoffs/evidence", { recursive: true });
+    await page.screenshot({ path: `missions/20261212-224210/handoffs/evidence/F093-cooldown-${info.project.name}.png` });
+
+    // nakon 1 minute (postarimo redove) i čišćenja lokalnog odbrojavanja — ponovo moguće
+    await admin.from("service_requests").update({ created_at: new Date(Date.now() - 61_000).toISOString() }).eq("venue_id", vid);
+    await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("qr-svc-cd:")).forEach((k) => localStorage.removeItem(k)));
+    await page.reload();
+    await expect(page.getByTestId("call-waiter")).toBeEnabled({ timeout: 30_000 });
+    await page.getByTestId("call-waiter").click();
+    await expect(page.getByTestId("call-waiter")).toBeDisabled({ timeout: 30_000 });
+    await expect.poll(() => count("waiter"), { timeout: 30_000 }).toBe(2);
+    await page.getByTestId("want-to-pay").click();
+    await page.getByTestId("pay-card").click();
+    await expect.poll(() => count("pay_card"), { timeout: 30_000 }).toBe(2);
+  } finally {
+    if (vid) {
+      await admin.from("service_requests").delete().eq("venue_id", vid);
+      await admin.from("tables").delete().eq("venue_id", vid);
+      await admin.from("venues").delete().eq("id", vid);
+    }
+  }
+});

@@ -460,6 +460,8 @@
     "servicePaySent": "Payment request sent ✓",
     "serviceErrNetwork": "No connection to the server. Please try again.",
     "serviceErrInactive": "Sending requests is currently unavailable.",
-    "serviceErrGeneric": "Request was not sent. Please try again."
+    "serviceErrGeneric": "Request was not sent. Please try again.",
+    "serviceSentShort": "Sent ✓",
+    "serviceCooldownHint": "You can try again in"
   }
 }

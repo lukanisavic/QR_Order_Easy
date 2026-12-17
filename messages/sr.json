@@ -460,6 +460,8 @@
     "servicePaySent": "Zahtjev za plaćanje je poslat ✓",
     "serviceErrNetwork": "Nema veze sa serverom. Pokušajte ponovo.",
     "serviceErrInactive": "Slanje zahtjeva trenutno nije dostupno.",
-    "serviceErrGeneric": "Zahtjev nije poslat. Pokušajte ponovo."
+    "serviceErrGeneric": "Zahtjev nije poslat. Pokušajte ponovo.",
+    "serviceSentShort": "Poslato ✓",
+    "serviceCooldownHint": "Možete ponovo za"
   }
 }

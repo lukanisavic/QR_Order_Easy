@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
-import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, waitFor, act } from "@testing-library/react";
 
 const create = vi.fn();
 vi.mock("@/app/m/[token]/actions", () => ({ createServiceRequestAction: (i: unknown) => create(i) }));
@@ -81,5 +81,70 @@ describe("F049 logika", () => {
     expect(mapServiceRpcResult({ ok: false, error: "venue_disabled" })).toEqual({ ok: false, error: "venue_disabled" });
     expect(mapServiceRpcResult({ ok: false, error: "weird" })).toEqual({ ok: false, error: "unknown" });
     expect(mapServiceRpcResult(null)).toEqual({ ok: false, error: "unknown" });
+  });
+});
+
+describe("F093 ograničenje ponavljanja (UI)", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("test_AS_172_waiter_button_disabled_with_countdown_after_call_then_re_enabled_after_a_minute", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    create.mockResolvedValue({ ok: true });
+    render(<ServiceButtons token={TOKEN} />);
+    fireEvent.click(screen.getByTestId("call-waiter"));
+    await waitFor(() => expect(screen.getByTestId("call-waiter")).toBeDisabled());
+    expect(screen.getByTestId("call-waiter")).toHaveTextContent(/Konobar je pozvan ✓ \(1:00\)/);
+    await act(async () => { vi.advanceTimersByTime(30_000); });
+    expect(screen.getByTestId("call-waiter")).toHaveTextContent(/\(0:3\d\)|\(0:30\)/);
+    expect(screen.getByTestId("call-waiter")).toBeDisabled();
+    await act(async () => { vi.advanceTimersByTime(31_000); });
+    expect(screen.getByTestId("call-waiter")).toBeEnabled();
+    expect(screen.getByTestId("call-waiter")).toHaveTextContent("Pozovi konobara");
+  });
+
+  it("test_AS_173_pay_choice_disabled_with_countdown_after_request_other_kind_still_possible", async () => {
+    create.mockResolvedValue({ ok: true });
+    render(<ServiceButtons token={TOKEN} />);
+    fireEvent.click(screen.getByTestId("want-to-pay"));
+    fireEvent.click(screen.getByTestId("pay-card"));
+    await waitFor(() => expect(screen.getByTestId("service-confirmation")).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId("want-to-pay"));
+    expect(screen.getByTestId("pay-card")).toBeDisabled();
+    expect(screen.getByTestId("pay-card")).toHaveTextContent(/Poslato ✓ \(\d:\d\d\)/);
+    expect(screen.getByTestId("pay-cash")).toBeEnabled();
+  });
+
+  it("test_AS_172_server_cooldown_response_disables_button_with_server_remaining_time_no_error", async () => {
+    create.mockResolvedValue({ ok: false, error: "cooldown", retryAfter: 42 });
+    render(<ServiceButtons token={TOKEN} />);
+    fireEvent.click(screen.getByTestId("call-waiter"));
+    await waitFor(() => expect(screen.getByTestId("call-waiter")).toBeDisabled());
+    expect(screen.getByTestId("call-waiter")).toHaveTextContent("(0:42)");
+    expect(screen.queryByTestId("service-error")).toBeNull();
+  });
+
+  it("test_AS_172_cooldown_survives_remount_same_table", async () => {
+    create.mockResolvedValue({ ok: true });
+    const first = render(<ServiceButtons token={TOKEN} />);
+    fireEvent.click(screen.getByTestId("call-waiter"));
+    await waitFor(() => expect(screen.getByTestId("call-waiter")).toBeDisabled());
+    first.unmount();
+    render(<ServiceButtons token={TOKEN} />);
+    await waitFor(() => expect(screen.getByTestId("call-waiter")).toBeDisabled());
+    cleanup();
+    render(<ServiceButtons token={"u".repeat(22)} />);
+    expect(screen.getByTestId("call-waiter")).toBeEnabled();
+  });
+
+  it("test_AS_172_logic_cooldown_mapping_and_countdown_format", async () => {
+    const { cooldownRemaining, formatCountdown } = await import("@/lib/guest/service");
+    expect(mapServiceRpcResult({ ok: false, error: "cooldown", retry_after: 17 })).toEqual({ ok: false, error: "cooldown", retryAfter: 17 });
+    expect(mapServiceRpcResult({ ok: false, error: "cooldown", retry_after: 9999 })).toEqual({ ok: false, error: "cooldown", retryAfter: 60 });
+    expect(mapServiceRpcResult({ ok: false, error: "cooldown" })).toEqual({ ok: false, error: "cooldown", retryAfter: 60 });
+    expect(cooldownRemaining(undefined, 1000)).toBe(0);
+    expect(cooldownRemaining(1000 + 59_001, 1000)).toBe(60);
+    expect(cooldownRemaining(500, 1000)).toBe(0);
+    expect(formatCountdown(45)).toBe("0:45");
+    expect(formatCountdown(60)).toBe("1:00");
   });
 });
