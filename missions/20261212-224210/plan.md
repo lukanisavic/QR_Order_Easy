@@ -118,7 +118,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F093 | Ponovni poziv konobara/plaćanja tek nakon 1 minute [CLARIFIED] [COMPLETE] | 15 | F049 | AS-172, AS-173 |
 | F095 | Najviše 20 komada jednog proizvoda [CLARIFIED] | 15 | F044, F046 | AS-176 |
 | F145 | Isti redosljed kategorija za gosta i vlasnika (dopuna F042) [CLARIFIED-AUTO] [COMPLETE] | 20 | F042 | AS-066 |
-| F146 | Zajednički 1-min limit za plaćanje karticom i kešom (dopuna F093) [CLARIFIED-AUTO] | 20 | F093 | AS-173 |
+| F146 | Zajednički 1-min limit za plaćanje karticom i kešom (dopuna F093) [CLARIFIED-AUTO] [COMPLETE] | 20 | F093 | AS-173 |
 
 ## M6 — Panel osoblja uživo
 
