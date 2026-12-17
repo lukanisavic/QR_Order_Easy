@@ -430,6 +430,14 @@ export type Database = {
         Args: { p_venue_id: string; p_ids: string[] }
         Returns: number
       }
+      set_order_status: {
+        Args: {
+          p_new_status: Database["public"]["Enums"]["order_status"]
+          p_order_id: string
+          p_reason?: string
+        }
+        Returns: Json
+      }
     }
     Enums: {
       order_status:
