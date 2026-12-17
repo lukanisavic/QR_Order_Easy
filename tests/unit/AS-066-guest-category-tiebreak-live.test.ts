@@ -1,0 +1,53 @@
+// @vitest-environment node
+// F145: gost (anon RPC get_guest_menu) i panel (position, created_at, id) vide isti redosljed kad je position isti.
+import nextEnv from "@next/env";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+nextEnv.loadEnvConfig(process.cwd());
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+const secret = process.env.SUPABASE_SECRET_KEY;
+const have = Boolean(url && anonKey && secret);
+if (process.env.CI && !have) throw new Error("CI zahtijeva Supabase tajne za žive testove");
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Client = SupabaseClient<any, "public", any>;
+const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+
+describe.skipIf(!have)("AS-066 F145 tie-breaker kategorija (živa baza)", () => {
+  let admin: Client;
+  let vid = "";
+  let token = "";
+  beforeAll(async () => {
+    admin = createClient(url!, secret!, opts);
+    const v = await admin.from("venues").insert({ name: `test-f145 ${Date.now().toString(36)}`, status: "trial", trial_ends_at: new Date(Date.now() + 86_400_000 * 20).toISOString() }).select("id").single();
+    vid = v.data!.id as string;
+    // Abecedno: "A-druga" < "Z-prva", ali created_at je obrnut: "Z-prva" je kreirana prva.
+    const t0 = Date.now() - 60_000;
+    const c1 = await admin.from("categories").insert({ venue_id: vid, name: "Z-prva", position: 5, created_at: new Date(t0).toISOString() }).select("id").single();
+    const c2 = await admin.from("categories").insert({ venue_id: vid, name: "A-druga", position: 5, created_at: new Date(t0 + 10_000).toISOString() }).select("id").single();
+    for (const c of [c1, c2]) {
+      const p = await admin.from("products").insert({ venue_id: vid, category_id: c.data!.id, name: "P", price: 1 });
+      expect(p.error).toBeNull();
+    }
+    const tb = await admin.from("tables").insert({ venue_id: vid, number: 1, name: "Sto" }).select("token").single();
+    token = tb.data!.token as string;
+  });
+  afterAll(async () => {
+    if (!vid) return;
+    await admin.from("products").delete().eq("venue_id", vid);
+    await admin.from("categories").delete().eq("venue_id", vid);
+    await admin.from("tables").delete().eq("venue_id", vid);
+    await admin.from("venues").delete().eq("id", vid);
+  });
+
+  it("test_AS_066_guest_rpc_and_panel_order_match_when_position_ties", async () => {
+    const panel = (await admin.from("categories").select("name").eq("venue_id", vid).order("position").order("created_at").order("id")).data!.map((r) => r.name);
+    expect(panel).toEqual(["Z-prva", "A-druga"]);
+    const anon = createClient(url!, anonKey!, opts);
+    const r = await anon.rpc("get_guest_menu", { p_token: token });
+    expect(r.error).toBeNull();
+    const guest = (r.data.categories as { name: string }[]).map((c) => c.name);
+    expect(guest).toEqual(panel);
+  });
+});
