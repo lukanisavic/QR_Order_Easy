@@ -1,7 +1,7 @@
 # Handoff: F043 — Lista proizvoda kategorije
 
 ## Status
-COMPLETE
+PARTIAL
 
 ## Assertions covered
 AS-100: PASS — ProductList prikazuje naziv, opis, cijenu; CategoryGrid prikazuje samo proizvode svoje kategorije (unit + e2e).
@@ -31,7 +31,10 @@ tests/e2e/AS-100-AS-079-guest-products.spec.ts (new)
 - Korpa (sljedeći feature) treba proslijediti onAdd; CategoryGrid je server komponenta pa treba klijentski omotač.
 
 ## Blockers
-(none)
+BLOCKER: GitHub CI job `e2e` is red on commits af02ea2, the empty re-run commit, and a935d64 (job `verify` not confirmed separately); cause unknown because job logs need admin rights and auto mode denied use of the stored git credential to download them.
+TRIED: New e2e spec passes locally on desktop-chromium against the real Supabase project (1 passed). Fixed a plausible bulk-insert null-column issue (a935d64). Full vitest suite green (112 files, 761 tests). Previous CI run (F145) was green, so the break comes from this feature's changes (new spec or ProductList/CategoryGrid DOM).
+NEEDED: Read the e2e job log (needs repo admin/token) to see which spec fails.
+SUGGESTED FOLLOWUP: Open the failing GitHub Actions e2e log for the run on commit a935d64, identify the failing Playwright test (suspect tests/e2e/AS-100-AS-079-guest-products.spec.ts under local Supabase in CI, or parallel-worker interference with another spec), fix it, push and confirm both verify and e2e are green.
 
 ## Autonomous decisions
 AUTONOMOUS_DECISION: Kategorija ostaje uvijek raširena (bez toggle-a) jer je to već ponašanje F042 pokriveno testovima.
