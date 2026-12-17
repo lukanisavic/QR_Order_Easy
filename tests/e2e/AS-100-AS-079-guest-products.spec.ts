@@ -24,9 +24,9 @@ test("test_AS_100_AS_079_AS_076_guest_sees_products_unavailable_and_prices", asy
     const cat = (await admin.from("categories").insert({ venue_id: vid, name: "Pića", position: 1 }).select("id").single()).data!.id as string;
     const otherCat = (await admin.from("categories").insert({ venue_id: otherId, name: "Tuđa", position: 1 }).select("id").single()).data!.id as string;
     await admin.from("products").insert([
-      { venue_id: vid, category_id: cat, name: "Espresso", description: "Jaka kafa", price: 1.5, is_hidden: false },
+      { venue_id: vid, category_id: cat, name: "Espresso", description: "Jaka kafa", price: 1.5, is_hidden: false, is_unavailable: false },
       { venue_id: vid, category_id: cat, name: "Sok", description: "Cijeđen", price: 3.5, is_hidden: false, is_unavailable: true },
-      { venue_id: vid, category_id: cat, name: "Skriveno", price: 9, is_hidden: true },
+      { venue_id: vid, category_id: cat, name: "Skriveno", description: null, price: 9, is_hidden: true, is_unavailable: false },
     ]);
     await admin.from("products").insert({ venue_id: otherId, category_id: otherCat, name: "NeštoTuđe", price: 1 });
     const token = (await admin.from("tables").insert({ venue_id: vid, number: 1, name: "Sto 1" }).select("token").single()).data!.token as string;
