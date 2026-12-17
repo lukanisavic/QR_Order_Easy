@@ -9,11 +9,13 @@
  * AS-098: Prikazuje logo i glavnu boju lokala (GuestHeader + --brand-color).
  * AS-116: Sav tekst je na srpskom (gt() uvijek učitava sr.json).
  * AS-117: Nema prekidača jezika.
+ * AS-114/AS-115: Dugmad „Pozovi konobara“ i „Želim da platim“.
  */
 import type { Metadata } from "next";
 import { fetchGuestMenu } from "@/lib/guest/fetch";
 import { gt } from "@/lib/guest/t";
 import { GuestHeader } from "@/components/guest/header";
+import { ServiceButtons } from "@/components/guest/service-buttons";
 import { GuestMenuCart } from "@/components/guest/cart/guest-menu-cart";
 import { buildBrandStyle } from "@/lib/guest/branding";
 
@@ -85,6 +87,9 @@ export default async function GuestMenuPage({ params }: Props) {
         logoUrl={data.venue_logo_url}
         brandColor={data.venue_brand_color}
       />
+
+      {/* Pozovi konobara / Želim da platim — AS-114, AS-115 */}
+      <ServiceButtons token={token} />
 
       {/* Categories + Products — AS-099, AS-101 */}
       <GuestMenuCart token={token} tableId={data.table_id} categories={categories} products={products} />

@@ -449,6 +449,17 @@
     "statusReady": "Ready",
     "statusServed": "Served",
     "statusRejected": "Rejected",
-    "myOrdersRejectReason": "Reason"
+    "myOrdersRejectReason": "Reason",
+    "serviceWaiter": "Call the waiter",
+    "servicePay": "I want to pay",
+    "servicePayCard": "By card",
+    "servicePayCash": "By cash",
+    "servicePayCancel": "Cancel",
+    "servicePayChoose": "How would you like to pay?",
+    "serviceWaiterSent": "Waiter has been called ✓",
+    "servicePaySent": "Payment request sent ✓",
+    "serviceErrNetwork": "No connection to the server. Please try again.",
+    "serviceErrInactive": "Sending requests is currently unavailable.",
+    "serviceErrGeneric": "Request was not sent. Please try again."
   }
 }

@@ -449,6 +449,17 @@
     "statusReady": "Spremno",
     "statusServed": "Posluženo",
     "statusRejected": "Odbijeno",
-    "myOrdersRejectReason": "Razlog"
+    "myOrdersRejectReason": "Razlog",
+    "serviceWaiter": "Pozovi konobara",
+    "servicePay": "Želim da platim",
+    "servicePayCard": "Karticom",
+    "servicePayCash": "Kešom",
+    "servicePayCancel": "Odustani",
+    "servicePayChoose": "Kako želite da platite?",
+    "serviceWaiterSent": "Konobar je pozvan ✓",
+    "servicePaySent": "Zahtjev za plaćanje je poslat ✓",
+    "serviceErrNetwork": "Nema veze sa serverom. Pokušajte ponovo.",
+    "serviceErrInactive": "Slanje zahtjeva trenutno nije dostupno.",
+    "serviceErrGeneric": "Zahtjev nije poslat. Pokušajte ponovo."
   }
 }

@@ -5,6 +5,7 @@ import { getPublicSupabaseEnv } from "@/lib/supabase/env";
 import { z } from "zod";
 import { mapDeviceOrders, type DeviceOrdersResult } from "@/lib/guest/device";
 import { mapRpcResult, validateSubmitInput, type SubmitOrderResult } from "@/lib/guest/order";
+import { mapServiceRpcResult, serviceRequestSchema, type ServiceRequestResult } from "@/lib/guest/service";
 
 const deviceOrdersSchema = z.object({ token: z.string().min(22).max(200), deviceToken: z.string().min(8).max(200) });
 
@@ -61,6 +62,34 @@ export async function getDeviceOrdersAction(input: unknown): Promise<DeviceOrder
     return { ok: true, orders: mapDeviceOrders(data) };
   } catch (e) {
     Sentry.captureException(e, { extra: { rpc: "get_device_orders" } });
+    return { ok: false, error: "network" };
+  }
+}
+
+/**
+ * Zahtjev gosta osoblju („Pozovi konobara“, „Želim da platim“) preko RPC `create_service_request`.
+ * Baza validira token stola i lokal; anon nema direktan pristup tabeli (AS-114, AS-115).
+ */
+export async function createServiceRequestAction(input: unknown): Promise<ServiceRequestResult> {
+  const parsed = serviceRequestSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "invalid_input" };
+  try {
+    const { url, publishableKey } = getPublicSupabaseEnv();
+    const supabase = createClient(url, publishableKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data, error } = await supabase.rpc("create_service_request", {
+      p_table_token: parsed.data.token,
+      p_device_token: parsed.data.deviceToken,
+      p_kind: parsed.data.kind,
+    });
+    if (error) {
+      Sentry.captureException(error, { extra: { rpc: "create_service_request" } });
+      return { ok: false, error: "unknown" };
+    }
+    return mapServiceRpcResult(data);
+  } catch (e) {
+    Sentry.captureException(e, { extra: { rpc: "create_service_request" } });
     return { ok: false, error: "network" };
   }
 }
