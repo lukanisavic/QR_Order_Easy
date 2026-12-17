@@ -414,6 +414,13 @@
     "loadError": "The menu could not be loaded. Please try again.",
     "currency": "€",
     "unavailable": "Unavailable",
-    "add": "Add"
+    "add": "Add",
+    "cartEmpty": "Your basket is empty. Add something from the menu.",
+    "cartBackToMenu": "Back to menu",
+    "cartTotal": "Total",
+    "cartRemove": "Remove",
+    "cartIncrease": "Increase quantity",
+    "cartDecrease": "Decrease quantity",
+    "cartClose": "Close"
   }
 }

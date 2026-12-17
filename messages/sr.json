@@ -414,6 +414,13 @@
     "loadError": "Meni se nije mogao učitati. Pokušajte ponovo.",
     "currency": "€",
     "unavailable": "Nije dostupno",
-    "add": "Dodaj"
+    "add": "Dodaj",
+    "cartEmpty": "Korpa je prazna. Dodajte nešto iz menija.",
+    "cartBackToMenu": "Nazad na meni",
+    "cartTotal": "Ukupno",
+    "cartRemove": "Ukloni",
+    "cartIncrease": "Povećaj količinu",
+    "cartDecrease": "Smanji količinu",
+    "cartClose": "Zatvori"
   }
 }

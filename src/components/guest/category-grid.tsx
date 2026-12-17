@@ -19,9 +19,10 @@ import type { GuestCategory, GuestProduct } from "@/lib/guest/resolve";
 type CategoryGridProps = {
   categories: GuestCategory[];
   products: GuestProduct[];
+  onAdd?: (product: GuestProduct) => void;
 };
 
-export function CategoryGrid({ categories, products }: CategoryGridProps) {
+export function CategoryGrid({ categories, products, onAdd }: CategoryGridProps) {
   const visibleCategories = getVisibleCategories(categories, products);
 
   if (visibleCategories.length === 0) {
@@ -65,7 +66,7 @@ export function CategoryGrid({ categories, products }: CategoryGridProps) {
                 {cat.name}
               </h2>
 
-              <ProductList products={catProducts} />
+              <ProductList products={catProducts} onAdd={onAdd} />
             </div>
           </section>
         );

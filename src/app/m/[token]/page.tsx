@@ -14,7 +14,7 @@ import type { Metadata } from "next";
 import { fetchGuestMenu } from "@/lib/guest/fetch";
 import { gt } from "@/lib/guest/t";
 import { GuestHeader } from "@/components/guest/header";
-import { CategoryGrid } from "@/components/guest/category-grid";
+import { GuestMenuCart } from "@/components/guest/cart/guest-menu-cart";
 import { buildBrandStyle } from "@/lib/guest/branding";
 
 type Props = { params: Promise<{ token: string }> };
@@ -87,7 +87,7 @@ export default async function GuestMenuPage({ params }: Props) {
       />
 
       {/* Categories + Products — AS-099, AS-101 */}
-      <CategoryGrid categories={categories} products={products} />
+      <GuestMenuCart tableId={data.table_id} categories={categories} products={products} />
     </main>
   );
 }
