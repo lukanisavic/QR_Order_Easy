@@ -61,7 +61,7 @@ describe("AS-103 promjena količine", () => {
     const items = addToCart([], mk());
     expect(setQuantity(items, "p1", 0)).toEqual([]);
     expect(setQuantity(items, "p1", NaN)).toEqual([]);
-    expect(setQuantity(items, "p1", 5000)[0].quantity).toBe(99);
+    expect(setQuantity(items, "p1", 5000)[0].quantity).toBe(20);
   });
 });
 

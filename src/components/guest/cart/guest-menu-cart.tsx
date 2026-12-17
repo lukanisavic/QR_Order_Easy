@@ -23,6 +23,7 @@ import {
   saveCart,
   setNote,
   MAX_NOTE_LENGTH,
+  MAX_QUANTITY,
   setQuantity,
   type CartItem,
 } from "@/lib/guest/cart";
@@ -221,8 +222,9 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
                         </span>
                         <button
                           type="button"
-                          className="h-8 w-8 rounded-md border"
+                          className="h-8 w-8 rounded-md border disabled:opacity-40"
                           aria-label={gt("cartIncrease")}
+                          disabled={item.quantity >= MAX_QUANTITY}
                           data-testid="cart-increase"
                           onClick={() => setItems((cur) => setQuantity(cur, item.productId, item.quantity + 1))}
                         >

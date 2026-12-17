@@ -15,7 +15,7 @@ export type CartItem = {
   note?: string;
 };
 
-export const MAX_QUANTITY = 99;
+export const MAX_QUANTITY = 20;
 export const MAX_NOTE_LENGTH = 200;
 
 /** Skraćuje napomenu na MAX_NOTE_LENGTH znakova. */
