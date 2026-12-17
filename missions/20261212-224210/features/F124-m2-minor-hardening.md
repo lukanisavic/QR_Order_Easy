@@ -42,3 +42,5 @@ Preuzeti „Recommended follow-up“ iz `milestones/M2-scrutiny.md` (4. prolaz) 
 - Napomena orkestratora (2026-12-17, F044): tests/unit AS-082-tables-ui pada lokalno samo u punom npm test runu, prolazi sam — ispitati zajedno sa AS-092.
 
 - Napomena orkestratora (2026-12-17, iz F047): regenerisati src/**/database.types.ts (nedostaju RPC tipovi submit_order, get_device_orders); dev overlay 'uncached data' na /m/[token] može presresti klikove na malim ekranima u e2e.
+
+- Napomena orkestratora (2026-12-17, iz F044–F092): lokalni puni npm test povremeno pada na live testovima pod opterećenjem (AS-024, AS-058, AS-068-storage-venue-live, AS-120-submit-order-live: hook timeout 30–60 s). CI zelen. Ispitati paralelizam/timeout live suite-a.
