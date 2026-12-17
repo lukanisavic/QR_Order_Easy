@@ -111,7 +111,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F045 | Napomene na stavkama i pregled korpe [CLARIFIED] [COMPLETE] | 30 | F044 | AS-105, AS-106 |
 | F046 | Slanje porudžbine (serverska provjera) [CLARIFIED] [COMPLETE] | 45 | F045, F011 | AS-108, AS-109, AS-118, AS-120, AS-121, AS-077, AS-078 |
 | F047 | Dodatne porudžbine i „moje porudžbine“ [CLARIFIED] [COMPLETE] | 30 | F046 | AS-110, AS-113, AS-060 |
-| F048 | Status porudžbine uživo za gosta [CLARIFIED] | 30 | F047 | AS-111, AS-112 |
+| F048 | Status porudžbine uživo za gosta [CLARIFIED] [COMPLETE] | 30 | F047 | AS-111, AS-112 |
 | F049 | Pozovi konobara i „Želim da platim“ [CLARIFIED] | 30 | F040, F010 | AS-114, AS-115 |
 | F050 | Pravila promjene statusa na serveru [CLARIFIED] | 30 | F010 | AS-131, AS-061, AS-130 |
 | F092 | Gost vidi porudžbine iz posljednja 4 sata [CLARIFIED] | 15 | F047 | AS-171 |
