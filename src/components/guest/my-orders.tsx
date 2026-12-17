@@ -19,24 +19,55 @@ const STATUS_KEY = {
   rejected: "statusRejected",
 } as const satisfies Record<DeviceOrderStatus, Parameters<typeof gt>[0]>;
 
+export const MY_ORDERS_POLL_MS = 3000;
+
 type State = { kind: "loading" } | { kind: "error" } | { kind: "ready"; orders: DeviceOrder[] };
 
 export function MyOrders({ token, onClose, onOrderMore }: { token: string; onClose: () => void; onOrderMore: () => void }) {
   const [state, setState] = useState<State>({ kind: "loading" });
 
-  const load = useCallback(async () => {
-    setState({ kind: "loading" });
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setState({ kind: "loading" });
     try {
       const res = await getDeviceOrdersAction({ token, deviceToken: getDeviceToken() });
-      setState(res.ok ? { kind: "ready", orders: res.orders } : { kind: "error" });
+      if (res.ok) setState({ kind: "ready", orders: res.orders });
+      else if (!silent) setState({ kind: "error" });
     } catch {
-      setState({ kind: "error" });
+      // tihi poll: zadrži posljednje prikazane podatke; samo prvo učitavanje/retry prikazuje grešku
+      if (!silent) setState({ kind: "error" });
     }
   }, [token]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
+  }, [load]);
+
+  // AS-111/AS-112: status uživo — RPC poll svakih 3 s dok je tab vidljiv (anon nema Realtime pristup tabelama).
+  useEffect(() => {
+    let timer: ReturnType<typeof setInterval> | null = null;
+    const start = () => {
+      if (timer === null) timer = setInterval(() => void load(true), MY_ORDERS_POLL_MS);
+    };
+    const stop = () => {
+      if (timer !== null) {
+        clearInterval(timer);
+        timer = null;
+      }
+    };
+    const onVisibility = () => {
+      if (document.hidden) stop();
+      else {
+        void load(true);
+        start();
+      }
+    };
+    if (!document.hidden) start();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      stop();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [load]);
 
   return (
