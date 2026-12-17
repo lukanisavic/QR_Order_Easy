@@ -423,6 +423,18 @@
     "cartNotePlaceholder": "e.g. no salad",
     "cartIncrease": "Increase quantity",
     "cartDecrease": "Decrease quantity",
-    "cartClose": "Close"
+    "cartClose": "Close",
+    "orderSubmit": "Send order",
+    "orderSent": "Your order has been sent. Thank you!",
+    "orderNumber": "Order number",
+    "orderNoteLabel": "Order note",
+    "orderErrEmpty": "Your cart is empty. Add something before sending.",
+    "orderErrProductNamed": "\"{name}\" is currently unavailable. Remove it from your cart.",
+    "orderErrProductUnknown": "An item in your cart is no longer available. Refresh the menu.",
+    "orderErrTableInactive": "This table is not accepting orders. Please ask the staff.",
+    "orderErrVenueDisabled": "Ordering is currently unavailable.",
+    "orderErrQuantity": "Maximum quantity per item is 20.",
+    "orderErrNetwork": "Cannot reach the server. Please try again.",
+    "orderErrGeneric": "The order was not sent. Please try again."
   }
 }

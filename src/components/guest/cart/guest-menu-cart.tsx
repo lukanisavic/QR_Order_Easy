@@ -7,10 +7,12 @@
  * AS-104: stavka se uklanja dugmetom „Ukloni“.
  * AS-107: korpa se učitava iz localStorage nakon osvježavanja.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { CategoryGrid } from "@/components/guest/category-grid";
 import { formatPrice } from "@/lib/format/price";
 import { gt } from "@/lib/guest/t";
+import { submitOrderAction } from "@/app/m/[token]/actions";
+import { getDeviceToken, toOrderItems, MAX_ORDER_NOTE_LENGTH, type SubmitOrderError } from "@/lib/guest/order";
 import {
   addToCart,
   cartCount,
@@ -26,15 +28,20 @@ import {
 import type { GuestCategory, GuestProduct } from "@/lib/guest/resolve";
 
 type Props = {
+  token?: string;
   tableId: string;
   categories: GuestCategory[];
   products: GuestProduct[];
 };
 
-export function GuestMenuCart({ tableId, categories, products }: Props) {
+export function GuestMenuCart({ token, tableId, categories, products }: Props) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [open, setOpen] = useState(false);
+  const [orderNote, setOrderNote] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [confirmed, setConfirmed] = useState<number | null>(null);
+  const [pending, startTransition] = useTransition();
 
   // Učitavanje nakon montiranja (izbjegava hydration mismatch).
   useEffect(() => {
@@ -48,6 +55,50 @@ export function GuestMenuCart({ tableId, categories, products }: Props) {
   }, [items, loaded, tableId]);
 
   const count = cartCount(items);
+
+  function errorText(code: SubmitOrderError, productName?: string): string {
+    if (code === "product_unavailable") {
+      return productName ? gt("orderErrProductNamed").replace("{name}", productName) : gt("orderErrProductUnknown");
+    }
+    const map: Partial<Record<SubmitOrderError, Parameters<typeof gt>[0]>> = {
+      empty_cart: "orderErrEmpty",
+      table_inactive: "orderErrTableInactive",
+      venue_disabled: "orderErrVenueDisabled",
+      table_not_found: "orderErrTableInactive",
+      invalid_quantity: "orderErrQuantity",
+      network: "orderErrNetwork",
+    };
+    return gt(map[code] ?? "orderErrGeneric");
+  }
+
+  function submit() {
+    setError(null);
+    if (items.length === 0) {
+      setError(gt("orderErrEmpty"));
+      return;
+    }
+    startTransition(async () => {
+      let res;
+      try {
+        res = await submitOrderAction({
+          token: token ?? "",
+          deviceToken: getDeviceToken(),
+          items: toOrderItems(items),
+          note: orderNote.trim() || undefined,
+        });
+      } catch {
+        setError(gt("orderErrNetwork"));
+        return;
+      }
+      if (res.ok) {
+        setConfirmed(res.data.dailyNumber);
+        setItems([]);
+        setOrderNote("");
+      } else {
+        setError(errorText(res.error, res.productName));
+      }
+    });
+  }
 
   return (
     <>
@@ -86,7 +137,25 @@ export function GuestMenuCart({ tableId, categories, products }: Props) {
               </button>
             </div>
 
-            {items.length === 0 ? (
+            {confirmed !== null ? (
+              <div data-testid="order-confirmation">
+                <p className="mb-1 text-lg font-semibold">{gt("orderSent")}</p>
+                <p className="mb-3" data-testid="order-number">
+                  {gt("orderNumber")} #{confirmed}
+                </p>
+                <button
+                  type="button"
+                  className="rounded-md border px-3 py-2 text-sm"
+                  data-testid="order-done"
+                  onClick={() => {
+                    setConfirmed(null);
+                    setOpen(false);
+                  }}
+                >
+                  {gt("cartBackToMenu")}
+                </button>
+              </div>
+            ) : items.length === 0 ? (
               <div data-testid="cart-empty">
                 <p className="mb-3 text-muted-foreground">{gt("cartEmpty")}</p>
                 <button
@@ -176,6 +245,34 @@ export function GuestMenuCart({ tableId, categories, products }: Props) {
                 <p className="mt-4 text-right font-semibold" data-testid="cart-total">
                   {gt("cartTotal")}: {formatPrice(cartTotal(items))}
                 </p>
+                <div className="mt-4">
+                  <label className="text-sm text-muted-foreground" htmlFor="order-note">
+                    {gt("orderNoteLabel")}
+                  </label>
+                  <input
+                    id="order-note"
+                    type="text"
+                    maxLength={MAX_ORDER_NOTE_LENGTH}
+                    className="mt-1 w-full rounded-md border px-2 py-1 text-sm focus-visible:outline focus-visible:outline-2"
+                    data-testid="order-note-input"
+                    value={orderNote}
+                    onChange={(e) => setOrderNote(e.target.value)}
+                  />
+                </div>
+                {error && (
+                  <p role="alert" className="mt-3 text-sm text-destructive" data-testid="order-error">
+                    {error}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  className="mt-4 w-full rounded-full bg-primary px-5 py-3 font-medium text-primary-foreground disabled:opacity-60"
+                  data-testid="order-submit"
+                  disabled={pending}
+                  onClick={submit}
+                >
+                  {gt("orderSubmit")}
+                </button>
               </>
             )}
           </div>

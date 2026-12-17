@@ -87,7 +87,7 @@ export default async function GuestMenuPage({ params }: Props) {
       />
 
       {/* Categories + Products — AS-099, AS-101 */}
-      <GuestMenuCart tableId={data.table_id} categories={categories} products={products} />
+      <GuestMenuCart token={token} tableId={data.table_id} categories={categories} products={products} />
     </main>
   );
 }

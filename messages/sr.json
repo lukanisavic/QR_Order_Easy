@@ -423,6 +423,18 @@
     "cartNotePlaceholder": "npr. bez salate",
     "cartIncrease": "Povećaj količinu",
     "cartDecrease": "Smanji količinu",
-    "cartClose": "Zatvori"
+    "cartClose": "Zatvori",
+    "orderSubmit": "Pošalji porudžbinu",
+    "orderSent": "Porudžbina je poslata. Hvala!",
+    "orderNumber": "Broj porudžbine",
+    "orderNoteLabel": "Napomena uz porudžbinu",
+    "orderErrEmpty": "Korpa je prazna. Dodajte nešto prije slanja.",
+    "orderErrProductNamed": "Proizvod „{name}“ trenutno nije dostupan. Uklonite ga iz korpe.",
+    "orderErrProductUnknown": "Neki proizvod iz korpe više nije dostupan. Osvježite meni.",
+    "orderErrTableInactive": "Ovaj sto trenutno ne prima porudžbine. Obratite se osoblju.",
+    "orderErrVenueDisabled": "Poručivanje trenutno nije dostupno.",
+    "orderErrQuantity": "Količina po proizvodu može biti najviše 20.",
+    "orderErrNetwork": "Nema veze sa serverom. Pokušajte ponovo.",
+    "orderErrGeneric": "Porudžbina nije poslata. Pokušajte ponovo."
   }
 }
