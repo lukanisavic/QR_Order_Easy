@@ -11,7 +11,7 @@
  *   built-in gallery relative paths (/galerija/...).
  * - Products are listed inline under each category card.
  */
-import { formatPrice } from "@/lib/format/price";
+import { ProductList } from "@/components/guest/product-list";
 import { getVisibleCategories, getCategoryProducts } from "@/lib/guest/categories";
 import { gt } from "@/lib/guest/t";
 import type { GuestCategory, GuestProduct } from "@/lib/guest/resolve";
@@ -65,44 +65,7 @@ export function CategoryGrid({ categories, products }: CategoryGridProps) {
                 {cat.name}
               </h2>
 
-              <ul className="space-y-3">
-                {catProducts.map((product) => (
-                  <li
-                    key={product.id}
-                    className="flex items-start justify-between gap-4"
-                    data-testid="guest-product"
-                    data-product-id={product.id}
-                  >
-                    <div className="flex-1">
-                      <p className="font-medium" data-testid="product-name">
-                        {product.name}
-                      </p>
-                      {product.description && (
-                        <p
-                          className="mt-0.5 text-sm text-muted-foreground"
-                          data-testid="product-description"
-                        >
-                          {product.description}
-                        </p>
-                      )}
-                      {product.is_unavailable && (
-                        <span
-                          className="mt-1 inline-block rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground"
-                          data-testid="product-unavailable"
-                        >
-                          {gt("unavailable")}
-                        </span>
-                      )}
-                    </div>
-                    <span
-                      className="shrink-0 font-semibold"
-                      data-testid="product-price"
-                    >
-                      {formatPrice(product.price)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <ProductList products={catProducts} />
             </div>
           </section>
         );

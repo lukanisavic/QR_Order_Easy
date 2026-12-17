@@ -413,6 +413,7 @@
     "emptyMenu": "Meni je trenutno prazan.",
     "loadError": "Meni se nije mogao učitati. Pokušajte ponovo.",
     "currency": "€",
-    "unavailable": "Nije dostupno"
+    "unavailable": "Nije dostupno",
+    "add": "Dodaj"
   }
 }

@@ -413,6 +413,7 @@
     "emptyMenu": "The menu is currently empty.",
     "loadError": "The menu could not be loaded. Please try again.",
     "currency": "€",
-    "unavailable": "Unavailable"
+    "unavailable": "Unavailable",
+    "add": "Add"
   }
 }
