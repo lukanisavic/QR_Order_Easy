@@ -419,6 +419,8 @@
     "cartBackToMenu": "Nazad na meni",
     "cartTotal": "Ukupno",
     "cartRemove": "Ukloni",
+    "cartNoteLabel": "Napomena",
+    "cartNotePlaceholder": "npr. bez salate",
     "cartIncrease": "Povećaj količinu",
     "cartDecrease": "Smanji količinu",
     "cartClose": "Zatvori"

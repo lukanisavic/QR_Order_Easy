@@ -419,6 +419,8 @@
     "cartBackToMenu": "Back to menu",
     "cartTotal": "Total",
     "cartRemove": "Remove",
+    "cartNoteLabel": "Note",
+    "cartNotePlaceholder": "e.g. no salad",
     "cartIncrease": "Increase quantity",
     "cartDecrease": "Decrease quantity",
     "cartClose": "Close"

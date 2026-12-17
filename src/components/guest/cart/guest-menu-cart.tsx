@@ -18,6 +18,8 @@ import {
   loadCart,
   removeFromCart,
   saveCart,
+  setNote,
+  MAX_NOTE_LENGTH,
   setQuantity,
   type CartItem,
 } from "@/lib/guest/cart";
@@ -102,7 +104,7 @@ export function GuestMenuCart({ tableId, categories, products }: Props) {
                   {items.map((item) => (
                     <li
                       key={item.productId}
-                      className="flex items-center justify-between gap-3"
+                      className="flex flex-wrap items-center justify-between gap-3"
                       data-testid="cart-item"
                       data-product-id={item.productId}
                     >
@@ -144,6 +146,29 @@ export function GuestMenuCart({ tableId, categories, products }: Props) {
                         >
                           {gt("cartRemove")}
                         </button>
+                      </div>
+                      <div className="w-full">
+                        <label className="text-sm text-muted-foreground" htmlFor={`note-${item.productId}`}>
+                          {gt("cartNoteLabel")}
+                        </label>
+                        <input
+                          id={`note-${item.productId}`}
+                          type="text"
+                          maxLength={MAX_NOTE_LENGTH}
+                          placeholder={gt("cartNotePlaceholder")}
+                          className="mt-1 w-full rounded-md border px-2 py-1 text-sm focus-visible:outline focus-visible:outline-2"
+                          data-testid="cart-item-note-input"
+                          value={item.note ?? ""}
+                          onChange={(e) => setItems((cur) => setNote(cur, item.productId, e.target.value))}
+                        />
+                        <p className="text-right text-xs text-muted-foreground" data-testid="cart-item-note-counter">
+                          {(item.note ?? "").length}/{MAX_NOTE_LENGTH}
+                        </p>
+                        {item.note && (
+                          <p className="text-sm italic" data-testid="cart-item-note">
+                            {item.note}
+                          </p>
+                        )}
                       </div>
                     </li>
                   ))}

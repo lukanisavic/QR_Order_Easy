@@ -11,9 +11,27 @@ export type CartItem = {
   name: string;
   price: number;
   quantity: number;
+  /** AS-105: napomena (npr. „bez salate“), najviše MAX_NOTE_LENGTH znakova. */
+  note?: string;
 };
 
 export const MAX_QUANTITY = 99;
+export const MAX_NOTE_LENGTH = 200;
+
+/** Skraćuje napomenu na MAX_NOTE_LENGTH znakova. */
+export function normalizeNote(note: string): string {
+  return Array.from(note).slice(0, MAX_NOTE_LENGTH).join("");
+}
+
+export function setNote(items: CartItem[], productId: string, note: string): CartItem[] {
+  const n = normalizeNote(note);
+  return items.map((i) => {
+    if (i.productId !== productId) return i;
+    const { note: _old, ...rest } = i;
+    void _old;
+    return n.trim() === "" ? rest : { ...rest, note: n };
+  });
+}
 
 export function cartStorageKey(tableId: string): string {
   return `qr-cart:${tableId}`;
@@ -63,8 +81,9 @@ export function parseCart(raw: string | null): CartItem[] {
         typeof i.price === "number" &&
         Number.isInteger(i.quantity) &&
         i.quantity > 0 &&
-        i.quantity <= MAX_QUANTITY,
-    );
+        i.quantity <= MAX_QUANTITY &&
+        (i.note === undefined || typeof i.note === "string"),
+    ).map((i) => (i.note === undefined ? i : { ...i, note: normalizeNote(i.note) }));
   } catch {
     return [];
   }
