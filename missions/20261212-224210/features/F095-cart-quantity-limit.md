@@ -46,3 +46,5 @@
 - **Manual verification:** kratak scenario od 3 koraka u handoff-u
 - **Side-effect verification:** postojeći testovi roditeljskog dijela i dalje prolaze
 - **Evidence artifact:** izlaz testova + pokrivenost (+ screenshot za ekrane) u handoff-u
+
+- Napomena orkestratora (2026-12-17, iz F046): submit_order već odbija količinu >20 na serveru. Klijent: src/lib/guest/cart.ts MAX_QUANTITY je 99 → spustiti na 20 i ažurirati F044 test (tests/unit/AS-102-AS-103-AS-104-AS-107-cart.test.tsx) koji očekuje 99.
