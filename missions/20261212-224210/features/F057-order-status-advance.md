@@ -53,3 +53,5 @@ src/components/staff/order-actions.tsx
 
 ## Pravilo (M3 scrutiny #5)
 Svaka stranica pod /panel, /osoblje ili /admin koja učitava podatke MORA sama pozvati requireRole ili biti omotana u `PageGuard` (src/components/auth/page-guard.tsx, F131); test `tests/unit/AS-037-page-guards.test.ts` to provjerava za svaki page.tsx.
+
+- Napomena orkestratora (2026-12-17, iz F050): promjene statusa ISKLJUČIVO preko rpc public.set_order_status(order_id, new_status, reason) (migracija 20261217140000; trigger odbija preskakanje/vraćanje/izlaz iz završenog statusa; odbijanje traži razlog 1–300 znakova). Mapirati ključeve grešaka (npr. not_found) u srpski tekst. Pravila u src/lib/orders/status.ts.
