@@ -27,3 +27,9 @@ Naslijeđeno od F046 i F151; gdje se razlikuju, važi ovaj fajl.
 - Živi test: isti UUID velikim/malim slovima, zbir 21 → invalid_quantity, ništa upisano.
 - UI testovi: izgubljen odgovor + reload → isti ključ; uspjeh pa ista korpa → novi ključ; istekao ključ → novi; bez randomUUID slanje radi; blokiran storage.
 - lint, typecheck, `npm test` (pokrivenost ≥90%) zeleni; CI oba joba (verify, e2e) zelena na push-ovanom commitu.
+
+## Dopuna orkestratora (2026-12-19, poslije F153): dva nestabilna testa
+U punom `npm test` povremeno padaju, sami prolaze:
+- tests/unit/AS-108-AS-120-AS-121-AS-176-submit-robustness-ui.test.tsx > test_AS_108_retry_after_lost_response_reuses_key_and_new_attempt_gets_new_key: poslije `order-error` odmah klikće `order-submit` (oko linije 66) bez čekanja da se dugme omogući; isti uzrok kao F156. Ostali testovi u fajlu već čekaju.
+- tests/unit/AS-114-AS-115-service-buttons.test.tsx, jedan od AS-173 testova (koji tačno nije zabilježeno): utvrditi uzrok, pa popraviti.
+Pravila iz F156: bez dužeg timeout-a, retry opcije, preskakanja ili slabljenja tvrdnji. DoD: oba fajla 10 uzastopnih prolaza i puni `npm test` zelen iz prvog pokušaja (ako padne, navesti koji test i zašto).
