@@ -1,8 +1,11 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
-import { render, screen, within, fireEvent, cleanup, waitFor } from "@testing-library/react";
+import { render, screen, within, fireEvent, cleanup, waitFor, configure } from "@testing-library/react";
 import type { GuestCategory, GuestProduct } from "@/lib/guest/resolve";
 import { validateSubmitInput } from "@/lib/guest/order";
 
+// CI je sporiji pod opterećenjem: duži limiti za asinhrona čekanja.
+configure({ asyncUtilTimeout: 8000 });
+vi.setConfig({ testTimeout: 30_000 });
 const action = vi.fn();
 vi.mock("@/app/m/[token]/actions", () => ({ submitOrderAction: (i: unknown) => action(i) }));
 import { GuestMenuCart } from "@/components/guest/cart/guest-menu-cart";

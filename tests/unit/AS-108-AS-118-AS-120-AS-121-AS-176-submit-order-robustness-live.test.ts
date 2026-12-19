@@ -2,7 +2,7 @@
 // F151: živi RPC submit_order — zaključavanje proizvoda, idempotencija, zbir količina, očekivane cijene.
 import nextEnv from "@next/env";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -12,6 +12,7 @@ const have = Boolean(url && anonKey && secret);
 if (process.env.CI && !have) throw new Error("CI zahtijeva Supabase tajne za žive testove");
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Client = SupabaseClient<any, "public", any>;
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 
 describe.skipIf(!have)("F151 submit_order robustnost (živa baza)", () => {
