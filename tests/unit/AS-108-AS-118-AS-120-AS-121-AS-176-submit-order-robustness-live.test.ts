@@ -60,6 +60,13 @@ describe.skipIf(!have)("F151 submit_order robustnost (živa baza)", () => {
     expect((await submit([{ product_id: a, quantity: 10 }, { product_id: a, quantity: 10 }])).data).toMatchObject({ ok: true });
   });
 
+  it("test_AS_176_same_uuid_in_upper_and_lower_case_is_one_product_sum_21_rejected", async () => {
+    const before = await count();
+    const r = await submit([{ product_id: a, quantity: 11 }, { product_id: a.toUpperCase(), quantity: 10 }]);
+    expect(r.data).toMatchObject({ ok: false, error: "invalid_quantity" });
+    expect(await count()).toBe(before);
+  });
+
   it("test_AS_176_single_line_over_20_rejected", async () => {
     expect((await submit([{ product_id: a, quantity: 21 }])).data).toMatchObject({ ok: false, error: "invalid_quantity" });
   });

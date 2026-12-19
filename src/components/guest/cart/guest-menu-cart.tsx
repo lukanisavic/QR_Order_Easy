@@ -7,13 +7,13 @@
  * AS-104: stavka se uklanja dugmetom „Ukloni“.
  * AS-107: korpa se učitava iz localStorage nakon osvježavanja.
  */
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { MyOrders } from "@/components/guest/my-orders";
 import { CategoryGrid } from "@/components/guest/category-grid";
 import { formatPrice } from "@/lib/format/price";
 import { gt } from "@/lib/guest/t";
 import { submitOrderAction } from "@/app/m/[token]/actions";
-import { getDeviceToken, toExpectedPrices, toOrderItems, MAX_ORDER_NOTE_LENGTH, type SubmitOrderError } from "@/lib/guest/order";
+import { clearAttemptKey, getAttemptKey, getDeviceToken, toExpectedPrices, toOrderItems, MAX_ORDER_NOTE_LENGTH, type SubmitOrderError } from "@/lib/guest/order";
 import {
   addToCart,
   cartCount,
@@ -50,10 +50,9 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState<number | null>(null);
   const [pending, startTransition] = useTransition();
-  // Ključ idempotencije po pokušaju slanja; isti sadržaj => isti ključ (ponavljanje poslije izgubljenog odgovora).
+  // Ključ idempotencije živi u localStorage po stolu (vidi getAttemptKey): isti sadržaj => isti ključ, i poslije osvježavanja.
   // Cijene koje je server prijavio (price_changed) i koje meni na stranici još ne zna.
   const [serverPrices, setServerPrices] = useState<Record<string, number>>({});
-  const attempt = useRef<{ key: string; fingerprint: string } | null>(null);
 
   // Učitavanje nakon montiranja (izbjegava hydration mismatch).
   useEffect(() => {
@@ -121,10 +120,7 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
     }
     const sent = items;
     const fingerprint = JSON.stringify([toOrderItems(items), orderNote.trim()]);
-    if (attempt.current?.fingerprint !== fingerprint) {
-      attempt.current = { key: `k-${crypto.randomUUID()}`, fingerprint };
-    }
-    const idempotencyKey = attempt.current.key;
+    const idempotencyKey = getAttemptKey(tableId, fingerprint);
     startTransition(async () => {
       let res;
       try {
@@ -141,13 +137,13 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
         return;
       }
       if (res.ok) {
-        attempt.current = null;
+        clearAttemptKey(tableId);
         setConfirmed(res.data.dailyNumber);
         setItems((cur) => removeSent(cur, sent));
         setOrderNote("");
       } else if (res.error === "price_changed" && res.changes?.length) {
         // Server nije upisao ništa: prikaži nove cijene, gost potvrđuje ponovo.
-        attempt.current = null;
+        clearAttemptKey(tableId);
         const changed = res.changes;
         setServerPrices((cur) => ({ ...cur, ...Object.fromEntries(changed.map((c) => [c.productId, c.price])) }));
         setItems((cur) =>
@@ -163,7 +159,7 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
           ),
         );
       } else {
-        if (res.error !== "network" && res.error !== "unknown") attempt.current = null;
+        if (res.error !== "network" && res.error !== "unknown") clearAttemptKey(tableId);
         setError(errorText(res.error, res.productName, res.productId));
       }
     });

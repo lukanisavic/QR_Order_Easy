@@ -113,6 +113,7 @@ describe("F093 ograničenje ponavljanja (UI)", () => {
     fireEvent.click(screen.getByTestId("want-to-pay"));
     fireEvent.click(screen.getByTestId("pay-card"));
     await waitFor(() => expect(screen.getByTestId("service-confirmation")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId("want-to-pay")).toBeEnabled());
     fireEvent.click(screen.getByTestId("want-to-pay"));
     expect(screen.getByTestId("pay-card")).toBeDisabled();
     expect(screen.getByTestId("pay-card")).toHaveTextContent(/Poslato ✓ \(\d:\d\d\)/);
@@ -170,6 +171,7 @@ describe("F152 tačne poruke", () => {
     expect(msg).toHaveTextContent("već poslat");
     expect(msg).toHaveTextContent("0:42");
     expect(msg).not.toHaveTextContent("Zahtjev za plaćanje je poslat ✓");
+    await waitFor(() => expect(screen.getByTestId("want-to-pay")).toBeEnabled());
     fireEvent.click(screen.getByTestId("want-to-pay"));
     expect(screen.getByTestId("pay-cash")).not.toHaveTextContent("Poslato");
     expect(screen.getByTestId("pay-card")).not.toHaveTextContent("Poslato");
@@ -185,6 +187,7 @@ describe("F152 tačne poruke", () => {
     fireEvent.click(screen.getByTestId("pay-cash"));
     await waitFor(() => expect(create).toHaveBeenCalled());
     await waitFor(() => expect(screen.getByTestId("service-confirmation")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId("want-to-pay")).toBeEnabled());
     fireEvent.click(screen.getByTestId("want-to-pay"));
     expect(screen.getByTestId("pay-card")).toHaveTextContent("Poslato ✓");
     expect(screen.getByTestId("pay-cash")).not.toHaveTextContent("Poslato");
@@ -198,6 +201,7 @@ describe("F152 tačne poruke", () => {
     fireEvent.click(screen.getByTestId("want-to-pay"));
     fireEvent.click(screen.getByTestId("pay-card"));
     await waitFor(() => expect(screen.getByTestId("service-confirmation")).toHaveTextContent("poslat ✓"));
+    await waitFor(() => expect(screen.getByTestId("call-waiter")).toBeEnabled());
     fireEvent.click(screen.getByTestId("call-waiter"));
     await waitFor(() => expect(screen.queryByTestId("service-confirmation")).toBeNull());
     release({ ok: true });

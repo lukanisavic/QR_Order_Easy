@@ -40,8 +40,10 @@ export const submitOrderSchema = z
     // AS-176: isti proizvod u više redova — zbir količina ne smije preći limit.
     const sums = new Map<string, number>();
     v.items.forEach((i, idx) => {
-      const total = (sums.get(i.productId) ?? 0) + i.quantity;
-      sums.set(i.productId, total);
+      // UUID velikim i malim slovima je isti proizvod (kao ::uuid u bazi).
+      const id = i.productId.toLowerCase();
+      const total = (sums.get(id) ?? 0) + i.quantity;
+      sums.set(id, total);
       if (total > MAX_ITEM_QUANTITY) ctx.addIssue({ code: "custom", path: ["items", idx, "quantity"], message: "invalid_quantity" });
     });
   });
@@ -142,6 +144,63 @@ export function validateSubmitInput(input: unknown): { ok: true; data: z.output<
 
 const DEVICE_KEY = "qr-device-token";
 
+/** Nasumični UUID v4; crypto.randomUUID postoji samo na https/localhost, pa rezerva ide na getRandomValues. */
+export function newId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const b = new Uint8Array(16);
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") crypto.getRandomValues(b);
+  else for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+const ATTEMPT_TTL_MS = 10 * 60 * 1000;
+const attemptKey = (tableId: string) => `qr-order-attempt:${tableId}`;
+/** Rezerva u memoriji samo kad je skladište blokirano. */
+const memoryAttempts = new Map<string, { key: string; fingerprint: string; at: number }>();
+
+function readAttempt(tableId: string): { key: string; fingerprint: string; at: number } | null {
+  try {
+    const raw = window.localStorage.getItem(attemptKey(tableId));
+    if (!raw) return null;
+    const v = JSON.parse(raw) as Record<string, unknown>;
+    if (typeof v?.key === "string" && typeof v.fingerprint === "string" && typeof v.at === "number") {
+      return { key: v.key, fingerprint: v.fingerprint, at: v.at };
+    }
+    return null;
+  } catch {
+    return memoryAttempts.get(tableId) ?? null;
+  }
+}
+
+/**
+ * Ključ idempotencije za slanje: ista korpa (otisak) na istom stolu koristi isti ključ do potvrđenog
+ * odgovora (i poslije osvježavanja stranice), najduže 10 minuta. Blokiran storage ne ruši slanje.
+ */
+export function getAttemptKey(tableId: string, fingerprint: string, now: number = Date.now()): string {
+  const cur = readAttempt(tableId);
+  if (cur && cur.fingerprint === fingerprint && now - cur.at >= 0 && now - cur.at < ATTEMPT_TTL_MS) return cur.key;
+  const fresh = { key: `k-${newId()}`, fingerprint, at: now };
+  try {
+    window.localStorage.setItem(attemptKey(tableId), JSON.stringify(fresh));
+  } catch {
+    memoryAttempts.set(tableId, fresh);
+  }
+  return fresh.key;
+}
+
+/** Briše ključ poslije konačnog odgovora, da namjerno ista porudžbina dobije novi ključ. */
+export function clearAttemptKey(tableId: string): void {
+  memoryAttempts.delete(tableId);
+  try {
+    window.localStorage.removeItem(attemptKey(tableId));
+  } catch {
+    /* storage blokiran: memorija je već očišćena */
+  }
+}
+
 /** Rezervni token u memoriji kad je skladište browsera blokirano — isti za cijelu sesiju (AS-113). */
 let memoryDeviceToken: string | null = null;
 
@@ -150,12 +209,12 @@ export function getDeviceToken(): string {
   try {
     const existing = window.localStorage.getItem(DEVICE_KEY);
     if (existing && existing.length >= 8) return existing;
-    const fresh = memoryDeviceToken ?? `d-${crypto.randomUUID()}`;
+    const fresh = memoryDeviceToken ?? `d-${newId()}`;
     window.localStorage.setItem(DEVICE_KEY, fresh);
     memoryDeviceToken = fresh;
     return fresh;
   } catch {
-    memoryDeviceToken ??= `d-${crypto.randomUUID()}`;
+    memoryDeviceToken ??= `d-${newId()}`;
     return memoryDeviceToken;
   }
 }
