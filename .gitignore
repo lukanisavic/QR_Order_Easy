@@ -43,3 +43,4 @@ test-results/
 # Vercel CLI appends .env*; the template stays tracked.
 .env*
 !.env.example
+playwright-results.json

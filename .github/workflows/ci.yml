@@ -72,7 +72,13 @@ jobs:
         run: bash scripts/ci-supabase-env.sh
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit
-      - run: npx playwright test --project=desktop-chromium --project=desktop-safari --project=iphone
+      - name: Playwright (desktop-chromium, pixel-7 samo testovi gosta, safari i iphone samo AS-067)
+        run: npx playwright test --project=desktop-chromium --project=pixel-7 --project=desktop-safari --project=iphone --reporter=list,json
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-results.json
+      - name: Dokaz da su testovi gosta stvarno prosli na desktop-chromium i pixel-7
+        if: always()
+        run: node scripts/check-e2e-projects.mjs playwright-results.json
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
