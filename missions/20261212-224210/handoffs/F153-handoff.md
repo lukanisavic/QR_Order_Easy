@@ -21,7 +21,7 @@ tests/unit/AS-087-AS-094-guest-load-error.test.tsx
 `npm run lint` (0)
 `npm run build` (0)
 `npm test` (0) on third full run: 899 passed, branches 90.56%. The first two runs each had one unrelated UI test fail under load (AS-108 UI, AS-173 service-buttons); both pass alone, and the AS-108 file also passes with my changes stashed.
-CI status: see Notes (pushed after this handoff was written).
+CI status: pushed commit d7e7c67, CI run 50544680892 completed success, jobs verify and e2e both success.
 
 ## Decisions made
 - New `error` kind in GuestMenuState; pure `resolveRpcResult(result, report)` in resolve.ts (covered by tests) so fetch.ts stays a thin, still-excluded wrapper and no new coverage exclusions were added.
