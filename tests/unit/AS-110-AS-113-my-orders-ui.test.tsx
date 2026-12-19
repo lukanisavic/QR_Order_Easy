@@ -9,6 +9,7 @@ vi.mock("@/app/m/[token]/actions", () => ({
 }));
 import { MyOrders } from "@/components/guest/my-orders";
 import { GuestMenuCart } from "@/components/guest/cart/guest-menu-cart";
+import { openFirstCategory } from "./open-category-helper";
 
 const TOKEN = "t".repeat(22);
 const order = (id: string, n: number, status = "pending") => ({
@@ -54,7 +55,7 @@ describe("F047 Moje porudžbine (UI)", () => {
     const U1 = "123e4567-e89b-42d3-a456-426614174001";
     render(<GuestMenuCart token={TOKEN} tableId="t1" categories={[{ id: "c1", name: "Pića", position: 1, image_url: null }]}
       products={[{ id: U1, category_id: "c1", name: "Espresso", description: null, price: 1.5, is_unavailable: false, position: 1 }]} />);
-    const add = () => fireEvent.click(screen.getByTestId("product-add"));
+    const add = () => { openFirstCategory(); fireEvent.click(screen.getByTestId("product-add")); };
     add();
     fireEvent.click(screen.getByTestId("cart-button"));
     fireEvent.click(screen.getByTestId("order-submit"));

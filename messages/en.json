@@ -411,6 +411,7 @@
     "disabledTitle": "Ordering is currently unavailable",
     "disabledBody": "The venue is currently unavailable for ordering. Please try again later.",
     "emptyMenu": "The menu is currently empty.",
+    "backToCategories": "Back to categories",
     "loadError": "The menu could not be loaded. Please try again.",
     "currency": "€",
     "unavailable": "Unavailable",

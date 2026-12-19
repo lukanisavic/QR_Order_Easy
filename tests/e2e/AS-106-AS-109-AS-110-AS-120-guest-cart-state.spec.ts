@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
+import { openCategory } from "../helpers/open-category";
 
 /** F148: dvije uzastopne porudžbine sa zatvaranjem preko „Zatvori“ (AS-109, AS-110); svježa cijena (AS-106). */
 test("test_AS_109_AS_110_AS_106_two_consecutive_orders_closing_with_close_button", async ({ page }, info) => {
@@ -20,6 +21,7 @@ test("test_AS_109_AS_110_AS_106_two_consecutive_orders_closing_with_close_button
 
     await page.goto(`/m/${t.token}`);
     await expect(page.getByTestId("guest-menu")).toBeVisible({ timeout: 30_000 });
+    await openCategory(page);
     const prod = (n: string) => page.locator('[data-testid="guest-product"]', { hasText: n });
 
     await prod("Espresso").getByTestId("product-add").click();
@@ -37,6 +39,7 @@ test("test_AS_109_AS_110_AS_106_two_consecutive_orders_closing_with_close_button
     await admin.from("products").update({ price: 4 }).eq("name", "Sok").eq("venue_id", vid);
     await page.reload();
     await expect(page.getByTestId("guest-menu")).toBeVisible({ timeout: 30_000 });
+    await openCategory(page);
     await page.getByTestId("cart-button").click();
     await expect(page.getByTestId("cart-total")).toContainText(/4[,.]00/);
     await page.getByTestId("order-submit").click();
@@ -49,6 +52,7 @@ test("test_AS_109_AS_110_AS_106_two_consecutive_orders_closing_with_close_button
     await admin.from("products").delete().eq("id", espId);
     await page.reload();
     await expect(page.getByTestId("guest-menu")).toBeVisible({ timeout: 30_000 });
+    await openCategory(page);
     await page.getByTestId("cart-button").click();
     await expect(page.getByTestId("cart-item-unavailable")).toBeVisible();
     await page.getByTestId("order-submit").click();

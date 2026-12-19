@@ -1,0 +1,12 @@
+import { expect, type Page } from "@playwright/test";
+
+/** Otvara prvu karticu kategorije na gostovom meniju (F149); ponavlja klik dok React ne hidrira stranicu. */
+export async function openCategory(page: Page, name?: string) {
+  const card = name
+    ? page.getByTestId("guest-category").filter({ hasText: name })
+    : page.getByTestId("guest-category").first();
+  await expect(async () => {
+    await card.click({ timeout: 2_000 });
+    await expect(page.getByTestId("category-back")).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+}

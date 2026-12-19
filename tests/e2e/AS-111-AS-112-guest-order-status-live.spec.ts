@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
+import { openCategory } from "../helpers/open-category";
 
 /** F048: gost vidi promjenu statusa bez osvježavanja (AS-111) i „Odbijeno“ + razlog (AS-112). */
 test("test_AS_111_AS_112_guest_order_status_live_flow", async ({ page }, info) => {
@@ -17,6 +18,7 @@ test("test_AS_111_AS_112_guest_order_status_live_flow", async ({ page }, info) =
 
     await page.goto(`/m/${t.token}`);
     await expect(page.getByTestId("guest-menu")).toBeVisible({ timeout: 30_000 });
+    await openCategory(page);
     await page.locator('[data-testid="guest-product"]', { hasText: "Espresso" }).getByTestId("product-add").click();
     await expect(page.getByTestId("cart-count")).toHaveText("1");
     await page.getByTestId("cart-button").click();

@@ -7,7 +7,7 @@
  *         redosljed koji je vlasnik postavio (position).
  */
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { CategoryGrid } from "@/components/guest/category-grid";
 import { getVisibleCategories, getCategoryProducts } from "@/lib/guest/categories";
 import type { GuestCategory, GuestProduct } from "@/lib/guest/resolve";
@@ -179,7 +179,8 @@ describe("test_AS_099_CategoryGrid_shows_categories_as_cards_with_image", () => 
       makeProduct({ id: "p2", category_id: "c1", name: "Sok", price: 2.5 }),
     ];
     render(<CategoryGrid categories={categories} products={products} />);
-    const card = screen.getByTestId("guest-category");
+    fireEvent.click(screen.getByTestId("guest-category"));
+    const card = screen.getByTestId("category-products");
     const names = within(card).getAllByTestId("product-name");
     expect(names.map((n) => n.textContent)).toContain("Voda");
     expect(names.map((n) => n.textContent)).toContain("Sok");
@@ -189,6 +190,7 @@ describe("test_AS_099_CategoryGrid_shows_categories_as_cards_with_image", () => 
     const categories = [makeCategory({ id: "c1" })];
     const products = [makeProduct({ id: "p1", category_id: "c1", price: 3.5 })];
     render(<CategoryGrid categories={categories} products={products} />);
+    fireEvent.click(screen.getByTestId("guest-category"));
     expect(screen.getByTestId("product-price")).toHaveTextContent("3,50 €");
   });
 
@@ -196,6 +198,7 @@ describe("test_AS_099_CategoryGrid_shows_categories_as_cards_with_image", () => 
     const categories = [makeCategory({ id: "c1" })];
     const products = [makeProduct({ id: "p1", category_id: "c1", is_unavailable: true })];
     render(<CategoryGrid categories={categories} products={products} />);
+    fireEvent.click(screen.getByTestId("guest-category"));
     expect(screen.getByTestId("product-unavailable")).toBeInTheDocument();
   });
 
@@ -203,6 +206,7 @@ describe("test_AS_099_CategoryGrid_shows_categories_as_cards_with_image", () => 
     const categories = [makeCategory({ id: "c1" })];
     const products = [makeProduct({ id: "p1", category_id: "c1", is_unavailable: false })];
     render(<CategoryGrid categories={categories} products={products} />);
+    fireEvent.click(screen.getByTestId("guest-category"));
     expect(screen.queryByTestId("product-unavailable")).not.toBeInTheDocument();
   });
 
@@ -210,6 +214,7 @@ describe("test_AS_099_CategoryGrid_shows_categories_as_cards_with_image", () => 
     const categories = [makeCategory({ id: "c1" })];
     const products = [makeProduct({ id: "p1", category_id: "c1", description: "Svježe cijeđen" })];
     render(<CategoryGrid categories={categories} products={products} />);
+    fireEvent.click(screen.getByTestId("guest-category"));
     expect(screen.getByTestId("product-description")).toHaveTextContent("Svježe cijeđen");
   });
 
@@ -217,6 +222,7 @@ describe("test_AS_099_CategoryGrid_shows_categories_as_cards_with_image", () => 
     const categories = [makeCategory({ id: "c1" })];
     const products = [makeProduct({ id: "p1", category_id: "c1", description: null })];
     render(<CategoryGrid categories={categories} products={products} />);
+    fireEvent.click(screen.getByTestId("guest-category"));
     expect(screen.queryByTestId("product-description")).not.toBeInTheDocument();
   });
 });
@@ -327,5 +333,56 @@ describe("test_AS_099_AS_101_no_other_tables_or_pages_affected", () => {
     );
     expect(screen.getByTestId("category-name")).toHaveTextContent("Lokal B");
     expect(screen.queryByText("Lokal A")).not.toBeInTheDocument();
+  });
+});
+
+// ── F149: klik na kategoriju (AS-100) ─────────────────────────────────────
+
+describe("test_AS_100_click_on_category_shows_only_its_products", () => {
+  const categories = [
+    makeCategory({ id: "c1", name: "Pića" }),
+    makeCategory({ id: "c2", name: "Hrana", position: 2 }),
+  ];
+  const products = [
+    makeProduct({ id: "p1", category_id: "c1", name: "Voda", description: "Hladna", price: 1 }),
+    makeProduct({ id: "p2", category_id: "c2", name: "Pita", description: "Sa sirom", price: 4 }),
+  ];
+
+  it("initially shows category cards and no products", () => {
+    render(<CategoryGrid categories={categories} products={products} />);
+    expect(screen.getAllByTestId("guest-category")).toHaveLength(2);
+    expect(screen.queryByTestId("guest-product")).not.toBeInTheDocument();
+  });
+
+  it("card is a keyboard-reachable button", () => {
+    render(<CategoryGrid categories={categories} products={products} />);
+    expect(screen.getAllByRole("button", { name: /Pića|Hrana/ })).toHaveLength(2);
+  });
+
+  it("click shows name, description and price of only that category", () => {
+    render(<CategoryGrid categories={categories} products={products} />);
+    fireEvent.click(screen.getAllByTestId("guest-category")[1]);
+    expect(screen.getAllByTestId("guest-product")).toHaveLength(1);
+    expect(screen.getByTestId("product-name")).toHaveTextContent("Pita");
+    expect(screen.getByTestId("product-description")).toHaveTextContent("Sa sirom");
+    expect(screen.getByTestId("product-price")).toHaveTextContent("4,00 €");
+    expect(screen.queryByText("Voda")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("guest-category")).not.toBeInTheDocument();
+  });
+
+  it("back button returns to the category cards", async () => {
+    render(<CategoryGrid categories={categories} products={products} />);
+    fireEvent.click(screen.getAllByTestId("guest-category")[0]);
+    fireEvent.click(screen.getByTestId("category-back"));
+    expect(await screen.findAllByTestId("guest-category")).toHaveLength(2);
+    expect(screen.queryByTestId("guest-product")).not.toBeInTheDocument();
+  });
+
+  it("browser back (popstate) returns to the category cards", () => {
+    render(<CategoryGrid categories={categories} products={products} />);
+    fireEvent.click(screen.getAllByTestId("guest-category")[0]);
+    expect(screen.getByTestId("guest-product")).toBeInTheDocument();
+    fireEvent(window, new PopStateEvent("popstate"));
+    expect(screen.getAllByTestId("guest-category")).toHaveLength(2);
   });
 });

@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
+import { openCategory } from "../helpers/open-category";
 
 /** F045: napomena na stavci (AS-105) i pregled korpe (AS-106). */
 test("test_AS_105_AS_106_guest_cart_notes_flow", async ({ page }, info) => {
@@ -21,6 +22,7 @@ test("test_AS_105_AS_106_guest_cart_notes_flow", async ({ page }, info) => {
 
     await page.goto(`/m/${token}`);
     await expect(page.getByTestId("guest-menu")).toBeVisible({ timeout: 30_000 });
+    await openCategory(page);
     const esp = page.locator('[data-testid="guest-product"]', { hasText: "Espresso" });
     await esp.getByTestId("product-add").click();
     await esp.getByTestId("product-add").click();

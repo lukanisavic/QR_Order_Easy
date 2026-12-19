@@ -7,6 +7,7 @@ import { mapRpcResult } from "@/lib/guest/order";
 const action = vi.fn();
 vi.mock("@/app/m/[token]/actions", () => ({ submitOrderAction: (i: unknown) => action(i) }));
 import { GuestMenuCart } from "@/components/guest/cart/guest-menu-cart";
+import { openFirstCategory } from "./open-category-helper";
 
 const U1 = "123e4567-e89b-42d3-a456-426614174001";
 const U2 = "123e4567-e89b-42d3-a456-426614174002";
@@ -18,7 +19,7 @@ const prods = [mk(U1, "Espresso", 1.5), mk(U2, "Sok", 3.5)];
 const ui = (products: GuestProduct[]) => (
   <GuestMenuCart token={"t".repeat(22)} tableId="t1" categories={cats} products={products} />
 );
-const add = (name: string) => fireEvent.click(within(screen.getByText(name).closest("li")!).getByTestId("product-add"));
+const add = (name: string) => { openFirstCategory(); fireEvent.click(within(screen.getByText(name).closest("li")!).getByTestId("product-add")); };
 const KEY = "qr-cart:t1";
 
 beforeEach(() => { window.localStorage.clear(); action.mockReset(); });

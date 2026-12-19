@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, within, fireEvent, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { ProductList } from "@/components/guest/product-list";
 import { CategoryGrid } from "@/components/guest/category-grid";
 import type { GuestProduct } from "@/lib/guest/resolve";
@@ -28,9 +28,9 @@ describe("AS-100 proizvodi kategorije", () => {
         products={[mk(), mk({ id: "p2", category_id: "c2", name: "Pivo" })]}
       />,
     );
-    const cards = screen.getAllByTestId("guest-category");
-    expect(within(cards[0]).queryByText("Pivo")).toBeNull();
-    expect(within(cards[1]).getByText("Pivo")).toBeInTheDocument();
+    fireEvent.click(screen.getAllByTestId("guest-category")[0]);
+    expect(screen.getByText("Espresso")).toBeInTheDocument();
+    expect(screen.queryByText("Pivo")).toBeNull();
   });
   it("test_AS_100_empty_list_renders_no_items", () => {
     render(<ProductList products={[]} />);

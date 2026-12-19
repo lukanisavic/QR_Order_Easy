@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
+import { openCategory } from "../helpers/open-category";
 
 /** F044: korpa gosta — dodaj (AS-102), količina (AS-103), ukloni (AS-104), osvježavanje (AS-107). */
 test("test_AS_102_AS_103_AS_104_AS_107_guest_cart_flow", async ({ page }, info) => {
@@ -20,6 +21,7 @@ test("test_AS_102_AS_103_AS_104_AS_107_guest_cart_flow", async ({ page }, info) 
 
     await page.goto(`/m/${token}`);
     await expect(page.getByTestId("guest-menu")).toBeVisible({ timeout: 30_000 });
+    await openCategory(page);
     await expect(page.getByTestId("cart-count")).toHaveText("0");
     const esp = page.locator('[data-testid="guest-product"]', { hasText: "Espresso" });
     await esp.getByTestId("product-add").click();

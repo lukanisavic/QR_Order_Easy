@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
+import { openCategory } from "../helpers/open-category";
 
 /** F046: gost šalje porudžbinu (AS-109), nedostupan proizvod (AS-120), neaktivan sto (AS-092), bez plaćanja (AS-118). */
 test("test_AS_108_AS_109_AS_118_AS_120_AS_092_guest_order_submit_flow", async ({ page }, info) => {
@@ -28,6 +29,7 @@ test("test_AS_108_AS_109_AS_118_AS_120_AS_092_guest_order_submit_flow", async ({
     await expect(page.getByTestId("order-submit")).toHaveCount(0);
     await page.getByTestId("cart-close").click();
 
+    await openCategory(page);
     const esp = page.locator('[data-testid="guest-product"]', { hasText: "Espresso" });
     await esp.getByTestId("product-add").click();
     await esp.getByTestId("product-add").click();

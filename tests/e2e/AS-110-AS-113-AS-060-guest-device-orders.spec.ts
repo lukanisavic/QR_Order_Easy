@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
+import { openCategory } from "../helpers/open-category";
 
 /** F047: dodatna porudžbina (AS-110), „Moje porudžbine“ samo sa ovog uređaja (AS-113), bez čitanja tuđih (AS-060). */
 test("test_AS_110_AS_113_AS_060_guest_device_orders_flow", async ({ page, browser }, info) => {
@@ -26,6 +27,7 @@ test("test_AS_110_AS_113_AS_060_guest_device_orders_flow", async ({ page, browse
     await expect(page.getByTestId("my-orders-empty")).toBeVisible({ timeout: 30_000 });
     await page.getByTestId("my-orders-order").click();
 
+    await openCategory(page);
     const send = async (name: string) => {
       await page.locator('[data-testid="guest-product"]', { hasText: name }).getByTestId("product-add").click();
       await expect(page.getByTestId("cart-count")).toHaveText("1");
@@ -46,6 +48,7 @@ test("test_AS_110_AS_113_AS_060_guest_device_orders_flow", async ({ page, browse
     const op = await other.newPage();
     await op.goto(`/m/${t.token}`);
     await expect(op.getByTestId("guest-menu")).toBeVisible({ timeout: 30_000 });
+    await openCategory(op);
     // klik se ponavlja dok React ne hidrira stranicu (novi kontekst, dev server)
     await expect(async () => {
       await op.locator('[data-testid="guest-product"]', { hasText: "Sok" }).getByTestId("product-add").click();

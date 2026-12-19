@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
+import { openCategory } from "../helpers/open-category";
 
 /**
  * F043: gost (anon, bez prijave) vidi proizvode kategorije sa nazivom, opisom i cijenom
@@ -33,6 +34,10 @@ test("test_AS_100_AS_079_AS_076_guest_sees_products_unavailable_and_prices", asy
 
     await page.goto(`/m/${token}`);
     await expect(page.getByTestId("guest-menu")).toBeVisible({ timeout: 30_000 });
+    // F149: početni prikaz su kartice kategorija; klik otvara samo proizvode te kategorije
+    await expect(page.getByTestId("guest-product")).toHaveCount(0);
+    await openCategory(page);
+    await expect(page.getByTestId("guest-category")).toHaveCount(0);
     const sok = page.locator('[data-testid="guest-product"]', { hasText: "Sok" });
     await expect(sok).toContainText("Cijeđen");
     await expect(sok.getByTestId("product-price")).toHaveText(/^3,50\s€$/);
@@ -42,10 +47,14 @@ test("test_AS_100_AS_079_AS_076_guest_sees_products_unavailable_and_prices", asy
     await expect(esp).toContainText("Jaka kafa");
     await expect(page.getByText("Skriveno")).toHaveCount(0);
     await expect(page.getByText("NeštoTuđe")).toHaveCount(0);
+    await page.goBack(); // dugme nazad u browseru vraća na kategorije
+    await expect(page.getByTestId("guest-category")).toHaveCount(1);
+    await openCategory(page);
 
     // promjena cijene odmah važi (bez keša)
     await admin.from("products").update({ price: 2.25 }).eq("venue_id", vid).eq("name", "Espresso");
     await page.reload();
+    await openCategory(page);
     await expect(esp.getByTestId("product-price")).toHaveText(/^2,25\s€$/);
   } finally {
     for (const id of venueIds) {

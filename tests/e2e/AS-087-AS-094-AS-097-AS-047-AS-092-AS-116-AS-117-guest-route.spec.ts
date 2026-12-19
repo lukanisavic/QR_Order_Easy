@@ -12,6 +12,7 @@
 import { loadEnvConfig } from "@next/env";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
+import { openCategory } from "../helpers/open-category";
 
 loadEnvConfig(process.cwd());
 
@@ -64,6 +65,8 @@ test.describe("F040 guest route /m/[token]", () => {
       await expect(page.getByTestId("table-name")).toContainText("Sto 1");
       // Categories + products visible
       await expect(page.getByTestId("guest-category")).toHaveCount(1);
+      await expect(page.getByTestId("guest-product")).toHaveCount(0); // F149: proizvodi tek poslije klika
+      await openCategory(page);
       await expect(page.getByTestId("guest-product")).toHaveCount(1);
       await expect(page.getByTestId("product-name")).toContainText("Sok narančada");
       await expect(page.getByTestId("product-price")).toContainText("2,50 €");

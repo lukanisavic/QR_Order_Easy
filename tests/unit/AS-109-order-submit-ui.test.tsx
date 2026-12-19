@@ -5,6 +5,7 @@ import type { GuestCategory, GuestProduct } from "@/lib/guest/resolve";
 const action = vi.fn();
 vi.mock("@/app/m/[token]/actions", () => ({ submitOrderAction: (i: unknown) => action(i) }));
 import { GuestMenuCart } from "@/components/guest/cart/guest-menu-cart";
+import { openFirstCategory } from "./open-category-helper";
 
 const U1 = "123e4567-e89b-42d3-a456-426614174001";
 const cats: GuestCategory[] = [{ id: "c1", name: "Pića", position: 1, image_url: null }];
@@ -12,7 +13,7 @@ const prods: GuestProduct[] = [
   { id: U1, category_id: "c1", name: "Espresso", description: null, price: 1.5, is_unavailable: false, position: 1 },
 ];
 const setup = () => render(<GuestMenuCart token={"t".repeat(22)} tableId="t1" categories={cats} products={prods} />);
-const addEsp = () => fireEvent.click(within(screen.getByText("Espresso").closest("li")!).getByTestId("product-add"));
+const addEsp = () => { openFirstCategory(); fireEvent.click(within(screen.getByText("Espresso").closest("li")!).getByTestId("product-add")); };
 
 beforeEach(() => { window.localStorage.clear(); action.mockReset(); });
 afterEach(cleanup);

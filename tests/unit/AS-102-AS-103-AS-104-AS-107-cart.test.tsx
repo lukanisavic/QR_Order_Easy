@@ -11,6 +11,7 @@ import {
   cartStorageKey as cartKey,
 } from "@/lib/guest/cart";
 import type { GuestCategory, GuestProduct } from "@/lib/guest/resolve";
+import { openFirstCategory } from "./open-category-helper";
 
 const cats: GuestCategory[] = [{ id: "c1", name: "Pića", position: 1, image_url: null }];
 const mk = (o: Partial<GuestProduct> = {}): GuestProduct => ({
@@ -21,8 +22,10 @@ const prods = [mk(), mk({ id: "p2", name: "Sok", price: 3.5, position: 2 })];
 
 const renderCart = (tableId = "t1") =>
   render(<GuestMenuCart tableId={tableId} categories={cats} products={prods} />);
-const add = (name: string) =>
+const add = (name: string) => {
+  openFirstCategory();
   fireEvent.click(within(screen.getByText(name).closest("li")!).getByTestId("product-add"));
+};
 const count = () => screen.getByTestId("cart-count").textContent;
 
 beforeEach(() => window.localStorage.clear());

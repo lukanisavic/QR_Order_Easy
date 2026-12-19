@@ -411,6 +411,7 @@
     "disabledTitle": "Poručivanje trenutno nije dostupno",
     "disabledBody": "Lokal je trenutno nedostupan za naručivanje. Pokušajte ponovo kasnije.",
     "emptyMenu": "Meni je trenutno prazan.",
+    "backToCategories": "Nazad na kategorije",
     "loadError": "Meni se nije mogao učitati. Pokušajte ponovo.",
     "currency": "€",
     "unavailable": "Nije dostupno",
