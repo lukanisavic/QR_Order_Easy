@@ -18,7 +18,7 @@ Supabase MCP apply_migration reject_reason_whitespace (success); list_migrations
 `npm run lint` (0)
 `npm run typecheck` (0)
 `npm test` (0) 130 files, 869 tests passed
-CI (verify, e2e) on the pushed commit: not verified by me, see Notes.
+GitHub API: CI workflow run for a4e65ad completed with conclusion success (verify and e2e jobs are in that run; I did not list jobs separately).
 
 ## Decisions made
 - Used create or replace for the trigger function and set_order_status; the regex is inlined (no private helper) because the invoker role may lack USAGE on schema private.
