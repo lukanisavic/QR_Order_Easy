@@ -16,7 +16,7 @@ const deviceOrdersSchema = z.object({ token: z.string().min(22).max(200), device
 export async function submitOrderAction(input: unknown): Promise<SubmitOrderResult> {
   const v = validateSubmitInput(input);
   if (!v.ok) return { ok: false, error: v.error };
-  const { token, deviceToken, items, note } = v.data;
+  const { token, deviceToken, items, note, idempotencyKey, expectedPrices } = v.data;
   try {
     const { url, publishableKey } = getPublicSupabaseEnv();
     const supabase = createClient(url, publishableKey, {
@@ -27,6 +27,8 @@ export async function submitOrderAction(input: unknown): Promise<SubmitOrderResu
       p_device_token: deviceToken,
       p_items: items.map((i) => ({ product_id: i.productId, quantity: i.quantity, ...(i.note ? { note: i.note } : {}) })),
       p_note: note?.trim() ? note.trim() : undefined,
+      ...(idempotencyKey ? { p_idempotency_key: idempotencyKey } : {}),
+      ...(expectedPrices ? { p_expected_prices: expectedPrices } : {}),
     });
     if (error) {
       Sentry.captureException(error, { extra: { rpc: "submit_order" } });

@@ -436,6 +436,7 @@
     "orderErrTableInactive": "Ovaj sto trenutno ne prima porudžbine. Obratite se osoblju.",
     "orderErrVenueDisabled": "Poručivanje trenutno nije dostupno.",
     "orderErrQuantity": "Količina po proizvodu može biti najviše 20.",
+    "orderErrPriceChanged": "Cijena se promijenila: {changes}. Provjerite korpu i potvrdite porudžbinu ponovo.",
     "orderErrNetwork": "Nema veze sa serverom. Pokušajte ponovo.",
     "orderErrGeneric": "Porudžbina nije poslata. Pokušajte ponovo.",
     "orderAnother": "Poruči još",

@@ -436,6 +436,7 @@
     "orderErrTableInactive": "This table is not accepting orders. Please ask the staff.",
     "orderErrVenueDisabled": "Ordering is currently unavailable.",
     "orderErrQuantity": "Maximum quantity per item is 20.",
+    "orderErrPriceChanged": "The price changed: {changes}. Check your cart and confirm the order again.",
     "orderErrNetwork": "Cannot reach the server. Please try again.",
     "orderErrGeneric": "The order was not sent. Please try again.",
     "orderAnother": "Order more",

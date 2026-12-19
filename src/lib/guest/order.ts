@@ -25,12 +25,26 @@ export const orderItemSchema = z
   })
   .strict();
 
-export const submitOrderSchema = z.object({
-  token: z.string().min(22).max(200),
-  deviceToken: z.string().min(8).max(200),
-  items: z.array(orderItemSchema).min(1, "empty_cart").max(MAX_ORDER_ITEMS, "too_many_items"),
-  note: noteSchema.optional(),
-});
+export const submitOrderSchema = z
+  .object({
+    token: z.string().min(22).max(200),
+    deviceToken: z.string().min(8).max(200),
+    items: z.array(orderItemSchema).min(1, "empty_cart").max(MAX_ORDER_ITEMS, "too_many_items"),
+    note: noteSchema.optional(),
+    /** Ključ idempotencije po pokušaju slanja: ponavljanje istog zahtjeva vraća istu porudžbinu. */
+    idempotencyKey: z.string().min(8).max(100).optional(),
+    /** Cijene koje gost vidi (samo za poređenje; server ih nikad ne upisuje). */
+    expectedPrices: z.record(z.string().uuid(), z.number().min(0)).optional(),
+  })
+  .superRefine((v, ctx) => {
+    // AS-176: isti proizvod u više redova — zbir količina ne smije preći limit.
+    const sums = new Map<string, number>();
+    v.items.forEach((i, idx) => {
+      const total = (sums.get(i.productId) ?? 0) + i.quantity;
+      sums.set(i.productId, total);
+      if (total > MAX_ITEM_QUANTITY) ctx.addIssue({ code: "custom", path: ["items", idx, "quantity"], message: "invalid_quantity" });
+    });
+  });
 
 export type SubmitOrderInput = z.input<typeof submitOrderSchema>;
 
@@ -45,17 +59,31 @@ export type SubmitOrderError =
   | "table_inactive"
   | "venue_disabled"
   | "product_unavailable"
+  | "price_changed"
   | "network"
   | "unknown";
 
 export type SubmitOrderResult =
   | { ok: true; data: { id: string; dailyNumber: number } }
-  | { ok: false; error: SubmitOrderError; productName?: string; productId?: string };
+  | {
+      ok: false;
+      error: SubmitOrderError;
+      productName?: string;
+      productId?: string;
+      /** Samo uz price_changed: nove cijene iz baze. */
+      changes?: { productId: string; name: string; price: number }[];
+    };
 
 const KNOWN: readonly SubmitOrderError[] = [
   "empty_cart", "too_many_items", "invalid_items", "invalid_quantity", "note_too_long",
   "invalid_device", "table_not_found", "table_inactive", "venue_disabled", "product_unavailable",
+  "price_changed",
 ];
+
+/** Cijene koje gost vidi, po proizvodu (za poređenje na serveru). */
+export function toExpectedPrices(items: CartItem[]): Record<string, number> {
+  return Object.fromEntries(items.map((i) => [i.productId, i.price]));
+}
 
 /** Stavke korpe → samo ono što server smije primiti (bez cijene i naziva). */
 export function toOrderItems(items: CartItem[]): { productId: string; quantity: number; note?: string }[] {
@@ -76,11 +104,22 @@ export function mapRpcResult(raw: unknown): SubmitOrderResult {
   if (!err) return { ok: false, error: "unknown" };
   const productName = typeof r.product_name === "string" ? r.product_name : undefined;
   const productId = typeof r.product_id === "string" ? r.product_id : undefined;
+  let changes: { productId: string; name: string; price: number }[] | undefined;
+  if (err === "price_changed") {
+    changes = (Array.isArray(r.changes) ? r.changes : []).flatMap((c: unknown) => {
+      const o = c as Record<string, unknown>;
+      const price = typeof o?.price === "number" ? o.price : Number(o?.price);
+      return typeof o?.product_id === "string" && Number.isFinite(price)
+        ? [{ productId: o.product_id, name: typeof o.name === "string" ? o.name : "", price }]
+        : [];
+    });
+  }
   return {
     ok: false,
     error: err,
     ...(productName ? { productName } : {}),
     ...(productId ? { productId } : {}),
+    ...(changes ? { changes } : {}),
   };
 }
 

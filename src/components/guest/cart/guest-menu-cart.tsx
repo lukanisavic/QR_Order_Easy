@@ -7,13 +7,13 @@
  * AS-104: stavka se uklanja dugmetom „Ukloni“.
  * AS-107: korpa se učitava iz localStorage nakon osvježavanja.
  */
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { MyOrders } from "@/components/guest/my-orders";
 import { CategoryGrid } from "@/components/guest/category-grid";
 import { formatPrice } from "@/lib/format/price";
 import { gt } from "@/lib/guest/t";
 import { submitOrderAction } from "@/app/m/[token]/actions";
-import { getDeviceToken, toOrderItems, MAX_ORDER_NOTE_LENGTH, type SubmitOrderError } from "@/lib/guest/order";
+import { getDeviceToken, toExpectedPrices, toOrderItems, MAX_ORDER_NOTE_LENGTH, type SubmitOrderError } from "@/lib/guest/order";
 import {
   addToCart,
   cartCount,
@@ -50,6 +50,10 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState<number | null>(null);
   const [pending, startTransition] = useTransition();
+  // Ključ idempotencije po pokušaju slanja; isti sadržaj => isti ključ (ponavljanje poslije izgubljenog odgovora).
+  // Cijene koje je server prijavio (price_changed) i koje meni na stranici još ne zna.
+  const [serverPrices, setServerPrices] = useState<Record<string, number>>({});
+  const attempt = useRef<{ key: string; fingerprint: string } | null>(null);
 
   // Učitavanje nakon montiranja (izbjegava hydration mismatch).
   useEffect(() => {
@@ -66,8 +70,10 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
   useEffect(() => {
     if (!loaded) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setItems((cur) => refreshFromMenu(cur, products));
-  }, [products, loaded, items]);
+    setItems((cur) =>
+      refreshFromMenu(cur, products.map((p) => (p.id in serverPrices ? { ...p, price: serverPrices[p.id] } : p))),
+    );
+  }, [products, loaded, items, serverPrices]);
 
   // Sinhronizacija tabova: promjena korpe u drugom tabu.
   useEffect(() => {
@@ -114,6 +120,11 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
       return;
     }
     const sent = items;
+    const fingerprint = JSON.stringify([toOrderItems(items), orderNote.trim()]);
+    if (attempt.current?.fingerprint !== fingerprint) {
+      attempt.current = { key: `k-${crypto.randomUUID()}`, fingerprint };
+    }
+    const idempotencyKey = attempt.current.key;
     startTransition(async () => {
       let res;
       try {
@@ -122,16 +133,37 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
           deviceToken: getDeviceToken(),
           items: toOrderItems(items),
           note: orderNote.trim() || undefined,
+          idempotencyKey,
+          expectedPrices: toExpectedPrices(items),
         });
       } catch {
         setError(gt("orderErrNetwork"));
         return;
       }
       if (res.ok) {
+        attempt.current = null;
         setConfirmed(res.data.dailyNumber);
         setItems((cur) => removeSent(cur, sent));
         setOrderNote("");
+      } else if (res.error === "price_changed" && res.changes?.length) {
+        // Server nije upisao ništa: prikaži nove cijene, gost potvrđuje ponovo.
+        attempt.current = null;
+        const changed = res.changes;
+        setServerPrices((cur) => ({ ...cur, ...Object.fromEntries(changed.map((c) => [c.productId, c.price])) }));
+        setItems((cur) =>
+          cur.map((c) => {
+            const ch = changed.find((x) => x.productId === c.productId);
+            return ch ? { ...c, price: ch.price } : c;
+          }),
+        );
+        setError(
+          gt("orderErrPriceChanged").replace(
+            "{changes}",
+            changed.map((c) => `${c.name} — ${formatPrice(c.price)}`).join(", "),
+          ),
+        );
       } else {
+        if (res.error !== "network" && res.error !== "unknown") attempt.current = null;
         setError(errorText(res.error, res.productName, res.productId));
       }
     });
