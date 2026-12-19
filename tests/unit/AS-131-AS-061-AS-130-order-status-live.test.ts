@@ -143,6 +143,46 @@ describe.skipIf(!have)("F050 pravila statusa porudžbine (živa baza)", () => {
     expect((await setStatus(staffA, id, "accepted")).data).toEqual({ ok: false, error: "invalid_transition" });
   });
 
+  const BLANKS: Record<string, string> = {
+    tab: "\t\t", newline: "\n\r\n", nbsp: "\u00a0\u00a0", mixed: " \t\n\u00a0 ", zeroWidth: "\u200b\ufeff",
+  };
+
+  it("test_AS_130_whitespace_only_reason_is_rejected_via_rpc_for_every_kind_of_blank", async () => {
+    for (const [kind, bad] of Object.entries(BLANKS)) {
+      const id = await mkOrder(A, tblA);
+      expect((await setStatus(staffA, id, "rejected", bad)).data, kind).toEqual({ ok: false, error: "reason_required" });
+      expect((await row(id)).status, kind).toBe("pending");
+    }
+  });
+
+  it("test_AS_130_whitespace_only_reason_is_rejected_via_direct_update_for_every_kind_of_blank", async () => {
+    for (const [kind, bad] of Object.entries(BLANKS)) {
+      const id = await mkOrder(A, tblA);
+      const res = await staffA.from("orders").update({ status: "rejected", reject_reason: bad }).eq("id", id).select();
+      expect(res.error, kind).not.toBeNull();
+      expect((await row(id)).status, kind).toBe("pending");
+    }
+  });
+
+  it("test_AS_130_valid_reason_is_trimmed_of_all_whitespace_via_rpc_and_direct_update", async () => {
+    const a = await mkOrder(A, tblA);
+    expect((await setStatus(staffA, a, "rejected", "\t\u00a0 Nema artikla \n")).data).toEqual({ ok: true, status: "rejected" });
+    expect((await row(a)).reject_reason).toBe("Nema artikla");
+    const b = await mkOrder(A, tblA);
+    const res = await staffA.from("orders").update({ status: "rejected", reject_reason: "\n\u00a0Zatvoreno\t" }).eq("id", b).select();
+    expect(res.error).toBeNull();
+    expect((await row(b)).reject_reason).toBe("Zatvoreno");
+  });
+
+  it("test_AS_139_client_cannot_set_staff_names_on_insert", async () => {
+    const forgedAccepted = await staffA.from("orders").insert({ venue_id: A, table_id: tblA, device_token: "dev-f150-aaaaaaaa", accepted_by_name: "Lažni" });
+    expect(forgedAccepted.error?.message).toContain("čekanju");
+    const forgedServed = await staffA.from("orders").insert({ venue_id: A, table_id: tblA, device_token: "dev-f150-aaaaaaaa", served_by_name: "Lažni" });
+    expect(forgedServed.error?.message).toContain("čekanju");
+    const none = await admin.from("orders").select("id").eq("venue_id", A).or("accepted_by_name.eq.Lažni,served_by_name.eq.Lažni");
+    expect(none.data ?? []).toHaveLength(0);
+  });
+
   it("test_AS_061_guest_cannot_change_status_directly_or_via_rpc", async () => {
     const id = await mkOrder(A, tblA);
     const upd = await anon.from("orders").update({ status: "accepted" }).eq("id", id).select();
