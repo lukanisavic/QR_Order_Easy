@@ -129,6 +129,8 @@ describe("ProductsManager", () => {
     fireEvent.change(screen.getByLabelText("Cijena (€)"), { target: { value: "2" } });
     fireEvent.click(screen.getByRole("button", { name: "Sačuvaj" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Nemate dozvolu za ovu radnju."));
+    // Prvi ishod stiže dok je tranzicija još u toku (dugme onemogućeno); čekamo da se oslobodi, inače je sljedeći klik izgubljen.
+    await waitFor(() => expect(screen.getByRole("button", { name: "Sačuvaj" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "Sačuvaj" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Došlo je do greške. Pokušajte ponovo."));
     expect(screen.getByTestId("product-dialog")).toBeInTheDocument();

@@ -87,6 +87,8 @@ describe("TablesManager", () => {
     fireEvent.change(screen.getByLabelText("Broj stolova (1–50)"), { target: { value: "5" } });
     fireEvent.click(screen.getByRole("button", { name: "Dodaj stolove" }));
     await waitFor(() => expect(screen.getByTestId("tables-count-error")).toHaveTextContent("Najviše 50"));
+    // Prvi ishod stiže dok je tranzicija još u toku (dugme onemogućeno); čekamo da se oslobodi, inače je sljedeći klik izgubljen.
+    await waitFor(() => expect(screen.getByRole("button", { name: "Dodaj jedan sto" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "Dodaj jedan sto" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Došlo je do greške. Pokušajte ponovo."));
   });

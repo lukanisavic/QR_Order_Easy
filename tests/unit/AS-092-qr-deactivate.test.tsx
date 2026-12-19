@@ -131,6 +131,8 @@ describe("TablesManager active toggle", () => {
     setup([T()], a);
     fireEvent.click(screen.getByTestId("table-active-toggle"));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Nemate dozvolu za ovu radnju."));
+    // Prvi toast stiže dok je tranzicija još u toku (dugme onemogućeno); čekamo da se oslobodi, inače je drugi klik izgubljen.
+    await waitFor(() => expect(screen.getByTestId("table-active-toggle")).toBeEnabled());
     fireEvent.click(screen.getByTestId("table-active-toggle"));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Došlo je do greške. Pokušajte ponovo."));
     expect(toast.success).not.toHaveBeenCalled();

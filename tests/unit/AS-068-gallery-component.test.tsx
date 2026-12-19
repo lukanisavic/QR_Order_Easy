@@ -54,6 +54,8 @@ describe("Galerija u dijalogu kategorije", () => {
     open();
     fireEvent.click(await screen.findByRole("button", { name: "Izaberi sliku: Kafa" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Nemate dozvolu za ovu radnju."));
+    // Prvi ishod stiže dok je tranzicija još u toku (dugme onemogućeno); čekamo da se oslobodi, inače je sljedeći klik izgubljen.
+    await waitFor(() => expect(screen.getByRole("button", { name: "Izaberi sliku: Kafa" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "Izaberi sliku: Kafa" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Došlo je do greške. Pokušajte ponovo."));
     expect(screen.getByTestId("category-image-dialog")).toBeTruthy();
