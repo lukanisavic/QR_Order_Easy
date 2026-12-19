@@ -30,3 +30,7 @@ Naslijeđeno od F040, F042, F043 (clarifications/<ID>-clarification.md) i clarif
 ## Definition of done
 - CI e2e pokazuje testove gosta na desktop-chromium i pixel-7, zeleno.
 - lint, typecheck, `npm test` zeleni; CI oba joba (verify, e2e) zelena na push-ovanom commitu.
+
+## Dopuna orkestratora (2026-12-19, poslije F149)
+- F149 handoff tvrdi da je pixel-7 provjeren u CI — nije: `.github/workflows/ci.yml` pokreće samo desktop-chromium, desktop-safari i iphone (posljednja dva samo AS-067). Ovdje uključiti pixel-7 za testove gosta i potvrditi iz CI-ja da su se stvarno izvršili.
+- AS-100 e2e proširiti na lokal sa najmanje DVIJE kategorije: klik na jednu prikazuje samo njene proizvode, proizvodi druge se ne vide. Sada e2e ima samo jednu kategoriju (dvije pokriva samo unit test).

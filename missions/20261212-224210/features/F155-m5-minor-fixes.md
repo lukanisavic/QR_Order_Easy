@@ -28,3 +28,6 @@ Naslijeđeno od F041, F047, F048 (clarifications/<ID>-clarification.md) i clarif
 ## Definition of done
 - Test za svaku izmjenu.
 - lint, typecheck, `npm test` zeleni; CI oba joba (verify, e2e) zelena na push-ovanom commitu.
+
+## Dopuna orkestratora (2026-12-19, poslije F149)
+- category-grid.tsx: poslije reload-a unutar otvorene kategorije prikazuju se kartice, ali u istoriji browsera ostaje stavka viška (prvo „nazad“ ne radi ništa). Vratiti kategoriju iz history.state ili očistiti stavku.
