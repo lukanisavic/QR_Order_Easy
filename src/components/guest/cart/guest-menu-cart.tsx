@@ -17,8 +17,13 @@ import { getDeviceToken, toOrderItems, MAX_ORDER_NOTE_LENGTH, type SubmitOrderEr
 import {
   addToCart,
   cartCount,
-  cartTotal,
+  cartStorageKey,
+  lineStatus,
   loadCart,
+  orderableTotal,
+  parseCart,
+  refreshFromMenu,
+  removeSent,
   removeFromCart,
   saveCart,
   setNote,
@@ -57,10 +62,33 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
     if (loaded) saveCart(tableId, items);
   }, [items, loaded, tableId]);
 
+  // AS-106: naziv i cijena stavki uvijek iz trenutnog menija (pri učitavanju i promjeni `products`).
+  useEffect(() => {
+    if (!loaded) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setItems((cur) => refreshFromMenu(cur, products));
+  }, [products, loaded, items]);
+
+  // Sinhronizacija tabova: promjena korpe u drugom tabu.
+  useEffect(() => {
+    function onStorage(e: StorageEvent) {
+      if (e.key !== cartStorageKey(tableId)) return;
+      setItems(parseCart(e.newValue));
+    }
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [tableId]);
+
+  function closeCart() {
+    setConfirmed(null);
+    setOpen(false);
+  }
+
   const count = cartCount(items);
 
-  function errorText(code: SubmitOrderError, productName?: string): string {
+  function errorText(code: SubmitOrderError, productName?: string, productId?: string): string {
     if (code === "product_unavailable") {
+      productName ??= productId ? items.find((i) => i.productId === productId)?.name : undefined;
       return productName ? gt("orderErrProductNamed").replace("{name}", productName) : gt("orderErrProductUnknown");
     }
     const map: Partial<Record<SubmitOrderError, Parameters<typeof gt>[0]>> = {
@@ -80,6 +108,12 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
       setError(gt("orderErrEmpty"));
       return;
     }
+    const bad = items.find((i) => lineStatus(i, products) !== "ok");
+    if (bad) {
+      setError(errorText("product_unavailable", bad.name));
+      return;
+    }
+    const sent = items;
     startTransition(async () => {
       let res;
       try {
@@ -95,10 +129,10 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
       }
       if (res.ok) {
         setConfirmed(res.data.dailyNumber);
-        setItems([]);
+        setItems((cur) => removeSent(cur, sent));
         setOrderNote("");
       } else {
-        setError(errorText(res.error, res.productName));
+        setError(errorText(res.error, res.productName, res.productId));
       }
     });
   }
@@ -119,7 +153,10 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
       <CategoryGrid
         categories={categories}
         products={products}
-        onAdd={(p) => setItems((cur) => addToCart(cur, p))}
+        onAdd={(p) => {
+          setConfirmed(null);
+          setItems((cur) => addToCart(cur, p));
+        }}
       />
 
       <button
@@ -153,7 +190,7 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
                 type="button"
                 className="rounded-md border px-3 py-1 text-sm"
                 data-testid="cart-close"
-                onClick={() => setOpen(false)}
+                onClick={closeCart}
               >
                 {gt("cartClose")}
               </button>
@@ -169,10 +206,7 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
                   type="button"
                   className="rounded-md border px-3 py-2 text-sm"
                   data-testid="order-done"
-                  onClick={() => {
-                    setConfirmed(null);
-                    setOpen(false);
-                  }}
+                  onClick={closeCart}
                 >
                   {gt("cartBackToMenu")}
                 </button>
@@ -184,7 +218,7 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
                   type="button"
                   className="rounded-md border px-3 py-2 text-sm"
                   data-testid="cart-back-to-menu"
-                  onClick={() => setOpen(false)}
+                  onClick={closeCart}
                 >
                   {gt("cartBackToMenu")}
                 </button>
@@ -206,6 +240,11 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
                         <p className="text-sm text-muted-foreground" data-testid="cart-item-price">
                           {formatPrice(item.price * item.quantity)}
                         </p>
+                        {lineStatus(item, products) !== "ok" && (
+                          <p className="text-sm font-medium text-destructive" data-testid="cart-item-unavailable">
+                            {gt("cartLineUnavailable")}
+                          </p>
+                        )}
                       </div>
                       <div className="flex items-center gap-2">
                         <button
@@ -266,7 +305,7 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
                   ))}
                 </ul>
                 <p className="mt-4 text-right font-semibold" data-testid="cart-total">
-                  {gt("cartTotal")}: {formatPrice(cartTotal(items))}
+                  {gt("cartTotal")}: {formatPrice(orderableTotal(items, products))}
                 </p>
                 <div className="mt-4">
                   <label className="text-sm text-muted-foreground" htmlFor="order-note">

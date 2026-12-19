@@ -431,6 +431,7 @@
     "orderErrEmpty": "Korpa je prazna. Dodajte nešto prije slanja.",
     "orderErrProductNamed": "Proizvod „{name}“ trenutno nije dostupan. Uklonite ga iz korpe.",
     "orderErrProductUnknown": "Neki proizvod iz korpe više nije dostupan. Osvježite meni.",
+    "cartLineUnavailable": "Nije dostupno",
     "orderErrTableInactive": "Ovaj sto trenutno ne prima porudžbine. Obratite se osoblju.",
     "orderErrVenueDisabled": "Poručivanje trenutno nije dostupno.",
     "orderErrQuantity": "Količina po proizvodu može biti najviše 20.",

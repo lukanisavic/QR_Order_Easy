@@ -50,7 +50,7 @@ export type SubmitOrderError =
 
 export type SubmitOrderResult =
   | { ok: true; data: { id: string; dailyNumber: number } }
-  | { ok: false; error: SubmitOrderError; productName?: string };
+  | { ok: false; error: SubmitOrderError; productName?: string; productId?: string };
 
 const KNOWN: readonly SubmitOrderError[] = [
   "empty_cart", "too_many_items", "invalid_items", "invalid_quantity", "note_too_long",
@@ -75,7 +75,13 @@ export function mapRpcResult(raw: unknown): SubmitOrderResult {
   const err = KNOWN.find((k) => k === r.error);
   if (!err) return { ok: false, error: "unknown" };
   const productName = typeof r.product_name === "string" ? r.product_name : undefined;
-  return productName ? { ok: false, error: err, productName } : { ok: false, error: err };
+  const productId = typeof r.product_id === "string" ? r.product_id : undefined;
+  return {
+    ok: false,
+    error: err,
+    ...(productName ? { productName } : {}),
+    ...(productId ? { productId } : {}),
+  };
 }
 
 /** Validacija ulaza prije poziva baze; vraća prvu grešku kao ključ. */

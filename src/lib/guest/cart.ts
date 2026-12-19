@@ -81,9 +81,12 @@ export function parseCart(raw: string | null): CartItem[] {
         typeof i.price === "number" &&
         Number.isInteger(i.quantity) &&
         i.quantity > 0 &&
-        i.quantity <= MAX_QUANTITY &&
         (i.note === undefined || typeof i.note === "string"),
-    ).map((i) => (i.note === undefined ? i : { ...i, note: normalizeNote(i.note) }));
+    ).map((i) => {
+      const q = Math.min(MAX_QUANTITY, i.quantity);
+      const base = q === i.quantity ? i : { ...i, quantity: q };
+      return base.note === undefined ? base : { ...base, note: normalizeNote(base.note) };
+    });
   } catch {
     return [];
   }
@@ -103,4 +106,43 @@ export function saveCart(tableId: string, items: CartItem[]): void {
   } catch {
     // localStorage nedostupan (privatni mod/pun): korpa ostaje samo u memoriji
   }
+}
+
+/** Stanje stavke korpe u odnosu na trenutni meni. */
+export type LineStatus = "ok" | "unavailable" | "missing";
+
+export function lineStatus(item: CartItem, products: GuestProduct[]): LineStatus {
+  const p = products.find((x) => x.id === item.productId);
+  if (!p) return "missing";
+  return p.is_unavailable ? "unavailable" : "ok";
+}
+
+/**
+ * AS-106: osvježava naziv i cijenu svake stavke iz trenutnog menija.
+ * Vraća isti niz (ista referenca) kad se ništa ne mijenja; nestale proizvode ne dira.
+ */
+export function refreshFromMenu(items: CartItem[], products: GuestProduct[]): CartItem[] {
+  let changed = false;
+  const next = items.map((i) => {
+    const p = products.find((x) => x.id === i.productId);
+    if (!p || (p.name === i.name && p.price === i.price)) return i;
+    changed = true;
+    return { ...i, name: p.name, price: p.price };
+  });
+  return changed ? next : items;
+}
+
+/** Zbir samo stavki koje se mogu naručiti (dostupni proizvodi). */
+export function orderableTotal(items: CartItem[], products: GuestProduct[]): number {
+  return cartTotal(items.filter((i) => lineStatus(i, products) === "ok"));
+}
+
+/** AS-109/AS-110: uklanja iz korpe samo ono što je poslato; ostatak (dodato tokom slanja) ostaje. */
+export function removeSent(current: CartItem[], sent: CartItem[]): CartItem[] {
+  return current
+    .map((c) => {
+      const s = sent.find((x) => x.productId === c.productId);
+      return s ? { ...c, quantity: c.quantity - s.quantity } : c;
+    })
+    .filter((c) => c.quantity > 0);
 }

@@ -431,6 +431,7 @@
     "orderErrEmpty": "Your cart is empty. Add something before sending.",
     "orderErrProductNamed": "\"{name}\" is currently unavailable. Remove it from your cart.",
     "orderErrProductUnknown": "An item in your cart is no longer available. Refresh the menu.",
+    "cartLineUnavailable": "Unavailable",
     "orderErrTableInactive": "This table is not accepting orders. Please ask the staff.",
     "orderErrVenueDisabled": "Ordering is currently unavailable.",
     "orderErrQuantity": "Maximum quantity per item is 20.",
