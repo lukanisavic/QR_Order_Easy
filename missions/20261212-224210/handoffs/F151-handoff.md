@@ -44,3 +44,5 @@ AUTONOMOUS_DECISION: price_changed ne briše stavke; samo ažurira cijene u korp
 
 ## Notes for the next worker
 - Verifikacija na živoj bazi kroz testove (anon RPC). Live migracija ima MCP-ov timestamp, fajl u repou 20261220100000.
+- CI: prvi push (e61afc5) pao na npm test jer je ukupna pokrivenost grana pala na 89,67% (prag 90%); dodati testovi za mapiranje price_changed i ključ; na 6f8ddf5 workflow CI (verify + e2e) je success (provjereno preko GitHub API-ja). Lokalno `npm test` (891 test, pokrivenost grana 90,5%) exit 0.
+- Lokalno se jednom pojavio nepovezan pad AS-172 (tajmer, test AS-114-AS-115-service-buttons) pod opterećenjem; u ponovljenom pokretanju prošao.
