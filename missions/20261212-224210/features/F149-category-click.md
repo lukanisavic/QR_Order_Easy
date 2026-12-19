@@ -2,7 +2,7 @@
 
 **Milestone:** M5 — Meni za gosta i slanje porudžbina
 **Estimated worker time:** 30 minutes
-**Depends on:** F148
+**Depends on:** F156
 **Follow-up of:** F042, F043 (milestones/M5-scrutiny.md, 1. prolaz)
 
 ## Assertion IDs covered
