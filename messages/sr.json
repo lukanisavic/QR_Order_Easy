@@ -413,6 +413,7 @@
     "emptyMenu": "Meni je trenutno prazan.",
     "backToCategories": "Nazad na kategorije",
     "loadError": "Meni se nije mogao učitati. Pokušajte ponovo.",
+    "retry": "Pokušaj ponovo",
     "currency": "€",
     "unavailable": "Nije dostupno",
     "add": "Dodaj",

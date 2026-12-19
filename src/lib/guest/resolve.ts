@@ -35,6 +35,7 @@ export type GuestMenuData = {
 
 export type GuestMenuState =
   | { kind: "not_found" }
+  | { kind: "error" }
   | { kind: "inactive" }
   | { kind: "disabled"; venue_name: string }
   | { kind: "menu"; data: GuestMenuData };
@@ -51,4 +52,20 @@ export function resolveState(raw: unknown): GuestMenuState {
     return { kind: "disabled", venue_name: d.venue_name };
   }
   return { kind: "menu", data: d };
+}
+
+/**
+ * Interprets the RPC outcome: a database/network error is a load error
+ * (never "not found"); a null result is the real "not found".
+ * `report` receives the error for monitoring (must not carry guest data).
+ */
+export function resolveRpcResult(
+  result: { data: unknown; error: unknown },
+  report: (error: unknown) => void,
+): GuestMenuState {
+  if (result.error) {
+    report(result.error);
+    return { kind: "error" };
+  }
+  return resolveState(result.data);
 }

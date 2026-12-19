@@ -413,6 +413,7 @@
     "emptyMenu": "The menu is currently empty.",
     "backToCategories": "Back to categories",
     "loadError": "The menu could not be loaded. Please try again.",
+    "retry": "Try again",
     "currency": "€",
     "unavailable": "Unavailable",
     "add": "Add",

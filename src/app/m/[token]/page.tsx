@@ -17,6 +17,7 @@ import { gt } from "@/lib/guest/t";
 import { GuestHeader } from "@/components/guest/header";
 import { ServiceButtons } from "@/components/guest/service-buttons";
 import { GuestMenuCart } from "@/components/guest/cart/guest-menu-cart";
+import { GuestLoadError } from "@/components/guest/load-error";
 import { buildBrandStyle } from "@/lib/guest/branding";
 
 type Props = { params: Promise<{ token: string }> };
@@ -35,6 +36,10 @@ export default async function GuestMenuPage({ params }: Props) {
   const state = await fetchGuestMenu(token);
 
   // ── Error states ─────────────────────────────────────────────────────────
+
+  if (state.kind === "error") {
+    return <GuestLoadError />;
+  }
 
   if (state.kind === "not_found") {
     return (
