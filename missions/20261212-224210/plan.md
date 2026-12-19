@@ -121,7 +121,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F146 | Zajednički 1-min limit za plaćanje karticom i kešom (dopuna F093) [CLARIFIED-AUTO] [COMPLETE] | 20 | F093 | AS-173 |
 | F147 | Testovi cooldown-a nezavisni od sata računara (M5 scr. FU-9) [CLARIFIED-AUTO] [COMPLETE] | 30 | F146 | AS-114, AS-115, AS-172, AS-173 |
 | F148 | Korpa: stara potvrda, svježe cijene, obrisan proizvod (M5 scr. FU-1) [CLARIFIED-AUTO] [COMPLETE] | 45 | F147 | AS-106, AS-107, AS-109, AS-110, AS-120 |
-| F156 | Stabilni UI testovi sa toast porukama (CI) [CLARIFIED-AUTO] | 30 | F148 | AS-070, AS-082, AS-083, AS-092 |
+| F156 | Stabilni UI testovi sa toast porukama (CI) [CLARIFIED-AUTO] [COMPLETE] | 30 | F148 | AS-070, AS-082, AS-083, AS-092 |
 | F149 | Klik na kategoriju prikazuje njene proizvode (M5 scr. FU-2) [CLARIFIED-AUTO] | 30 | F156 | AS-100, AS-099, AS-101 |
 | F150 | Razlog odbijanja ne može biti samo praznina (M5 scr. FU-3) [CLARIFIED-AUTO] | 30 | F149 | AS-130, AS-139 |
 | F151 | Pouzdano slanje porudžbine (M5 scr. FU-4) [CLARIFIED-AUTO] | 45 | F150 | AS-108, AS-118, AS-120, AS-121, AS-176 |
