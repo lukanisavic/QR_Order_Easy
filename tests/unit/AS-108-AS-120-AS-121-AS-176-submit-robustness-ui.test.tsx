@@ -83,4 +83,25 @@ describe("F151 robusno slanje (UI i šema)", () => {
     fireEvent.click(screen.getByTestId("order-submit"));
     await waitFor(() => expect(screen.getByTestId("order-error")).toHaveTextContent("Espresso"));
   });
+
+  it("test_AS_121_price_changed_without_details_falls_back_to_generic_error", async () => {
+    action.mockResolvedValue({ ok: false, error: "price_changed", changes: [] });
+    setup(); addEsp(); openCart();
+    fireEvent.click(screen.getByTestId("order-submit"));
+    await waitFor(() => expect(screen.getByTestId("order-error")).toBeTruthy());
+    expect(screen.getByTestId("order-error").textContent).not.toMatch(/Cijena se promijenila/);
+    expect(screen.getByTestId("cart-count")).toHaveTextContent("1");
+  });
+
+  it("test_AS_108_definitive_server_error_does_not_reuse_key_for_next_attempt", async () => {
+    action.mockResolvedValueOnce({ ok: false, error: "table_inactive" });
+    setup(); addEsp(); openCart();
+    fireEvent.click(screen.getByTestId("order-submit"));
+    await waitFor(() => expect(screen.getByTestId("order-error")).toBeTruthy());
+    await waitFor(() => expect((screen.getByTestId("order-submit") as HTMLButtonElement).disabled).toBe(false));
+    action.mockResolvedValueOnce({ ok: true, data: { id: "x", dailyNumber: 5 } });
+    fireEvent.click(screen.getByTestId("order-submit"));
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(2));
+    expect(action.mock.calls[1][0].idempotencyKey).not.toBe(action.mock.calls[0][0].idempotencyKey);
+  });
 });
