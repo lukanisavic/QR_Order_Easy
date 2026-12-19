@@ -54,12 +54,17 @@ describe.skipIf(!have)("F049 create_service_request (živa baza, anon)", () => {
   });
 
   it("test_AS_115_pay_card_and_pay_cash_are_stored", async () => {
+    await admin.from("service_requests").delete().eq("venue_id", vid); // nezavisan od prethodnog testa
     expect((await call(tok, "pay_card")).data).toMatchObject({ ok: true });
-    // F146: kartica i keš dijele limit od 60 s — starimo zahtjev prije drugog
-    await admin.from("service_requests").update({ created_at: new Date(Date.now() - 61_000).toISOString() }).eq("venue_id", vid);
+    // F146: kartica i keš dijele limit od 60 s — starimo zahtjev prije drugog, iz created_at samog reda (sat baze)
+    const { data: made } = await admin.from("service_requests").select("id, created_at").eq("venue_id", vid);
+    for (const r of made ?? []) {
+      const t = new Date(new Date(r.created_at).getTime() - 61_000).toISOString();
+      await admin.from("service_requests").update({ created_at: t }).eq("id", r.id);
+    }
     expect((await call(tok, "pay_cash")).data).toMatchObject({ ok: true });
     const kinds = (await rows(vid)).map((r) => r.kind).sort();
-    expect(kinds).toEqual(["pay_card", "pay_cash", "waiter"]);
+    expect(kinds).toEqual(["pay_card", "pay_cash"]);
   });
 
   it("test_AS_114_invalid_inputs_are_rejected_and_nothing_stored", async () => {
@@ -75,6 +80,7 @@ describe.skipIf(!have)("F049 create_service_request (živa baza, anon)", () => {
 
   it("test_AS_114_side_effect_other_venue_untouched_and_anon_has_no_direct_access", async () => {
     expect((await rows(otherVid)).length).toBe(0);
+    const vidBefore = (await rows(vid)).length;
     const ins = await anon.from("service_requests").insert({ venue_id: vid, table_id: tableId, device_token: DEV, kind: "waiter" });
     expect(ins.error).not.toBeNull();
     const sel = await anon.from("service_requests").select("id");
@@ -82,6 +88,6 @@ describe.skipIf(!have)("F049 create_service_request (živa baza, anon)", () => {
     // zahtjev za sto jednog lokala ne pojavljuje se u drugom
     await call(tokOther, "waiter");
     expect((await rows(otherVid)).length).toBe(1);
-    expect((await rows(vid)).length).toBe(3);
+    expect((await rows(vid)).length).toBe(vidBefore);
   });
 });

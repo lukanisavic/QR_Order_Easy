@@ -25,10 +25,13 @@ describe.skipIf(!have)("F093 create_service_request cooldown (živa baza)", () =
     anon.rpc("create_service_request", { p_table_token: token, p_device_token: dev, p_kind: kind });
   const count = async (kind: string, table = tableId, dev = DEV) =>
     (await admin.from("service_requests").select("id").eq("table_id", table).eq("device_token", dev).eq("kind", kind)).data?.length ?? 0;
-  /** Postarivanje svih zahtjeva tog uređaja za `seconds` sekundi. */
+  /** Postarivanje svih zahtjeva za `seconds` sekundi, računato iz created_at samog reda (sat baze), ne iz lokalnog sata. */
   const age = async (seconds: number) => {
-    const t = new Date(Date.now() - seconds * 1000).toISOString();
-    await admin.from("service_requests").update({ created_at: t }).eq("venue_id", vid);
+    const { data } = await admin.from("service_requests").select("id, created_at").eq("venue_id", vid);
+    for (const r of data ?? []) {
+      const t = new Date(new Date(r.created_at).getTime() - seconds * 1000).toISOString();
+      await admin.from("service_requests").update({ created_at: t }).eq("id", r.id);
+    }
   };
 
   beforeAll(async () => {
@@ -62,13 +65,22 @@ describe.skipIf(!have)("F093 create_service_request cooldown (živa baza)", () =
   });
 
   it("test_AS_172_boundary_59_seconds_old_still_blocked", async () => {
-    await admin.from("service_requests").delete().eq("venue_id", vid);
-    expect((await call(tok, "waiter")).data).toMatchObject({ ok: true });
-    await age(59);
-    const r = await call(tok, "waiter");
-    expect(r.data).toMatchObject({ ok: false, error: "cooldown" });
-    expect((r.data as { retry_after: number }).retry_after).toBeLessThanOrEqual(2);
-    expect(await count("waiter")).toBe(1);
+    // Red je 59 s star u trenutku poziva; ako mreža/opterećenje potroše >0,8 s između starenja i poziva
+    // (monotoni sat, ne zidni, mjeren od stvaranja reda), granica se ne može pošteno provjeriti pa ponavljamo.
+    let verified = false;
+    for (let attempt = 0; attempt < 5 && !verified; attempt++) {
+      await admin.from("service_requests").delete().eq("venue_id", vid);
+      const t0 = performance.now(); // od stvaranja reda do poziva
+      expect((await call(tok, "waiter")).data).toMatchObject({ ok: true });
+      await age(59);
+      const r = await call(tok, "waiter");
+      if (performance.now() - t0 > 800) continue;
+      expect(r.data).toMatchObject({ ok: false, error: "cooldown" });
+      expect((r.data as { retry_after: number }).retry_after).toBeLessThanOrEqual(2);
+      expect(await count("waiter")).toBe(1);
+      verified = true;
+    }
+    expect(verified).toBe(true);
   });
 
   it("test_AS_173_payment_request_repeat_blocked_within_a_minute_allowed_after", async () => {
