@@ -26,8 +26,8 @@ tests/e2e/ (guest specs: AS-087..., AS-100, AS-102, AS-105, AS-106, AS-108, AS-1
 ## Commands run
 `npm run lint` (0)
 `npm run typecheck` (0)
-`npm test` (see Notes for final result)
-CI verify + e2e: see Notes
+`npm test` (0) - 130 files, 865 tests passed
+CI on 5d83e55 (verify, e2e): success
 
 ## Decisions made
 - Selected category is local state in CategoryGrid; cart state lives in the parent so it is untouched.
