@@ -465,6 +465,8 @@
     "serviceErrInactive": "Slanje zahtjeva trenutno nije dostupno.",
     "serviceErrGeneric": "Zahtjev nije poslat. Pokušajte ponovo.",
     "serviceSentShort": "Poslato ✓",
+    "servicePayAlready": "Zahtjev za plaćanje je već poslat. Ponovo možete za {time}.",
+    "servicePayBlocked": "Već poslat zahtjev",
     "serviceCooldownHint": "Možete ponovo za"
   }
 }

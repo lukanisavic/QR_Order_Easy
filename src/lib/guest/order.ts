@@ -142,15 +142,20 @@ export function validateSubmitInput(input: unknown): { ok: true; data: z.output<
 
 const DEVICE_KEY = "qr-device-token";
 
+/** Rezervni token u memoriji kad je skladište browsera blokirano — isti za cijelu sesiju (AS-113). */
+let memoryDeviceToken: string | null = null;
+
 /** Anonimni token uređaja (localStorage); stabilan između porudžbina. */
 export function getDeviceToken(): string {
   try {
     const existing = window.localStorage.getItem(DEVICE_KEY);
     if (existing && existing.length >= 8) return existing;
-    const fresh = `d-${crypto.randomUUID()}`;
+    const fresh = memoryDeviceToken ?? `d-${crypto.randomUUID()}`;
     window.localStorage.setItem(DEVICE_KEY, fresh);
+    memoryDeviceToken = fresh;
     return fresh;
   } catch {
-    return `d-${crypto.randomUUID()}`;
+    memoryDeviceToken ??= `d-${crypto.randomUUID()}`;
+    return memoryDeviceToken;
   }
 }

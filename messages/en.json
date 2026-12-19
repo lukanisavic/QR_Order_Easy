@@ -465,6 +465,8 @@
     "serviceErrInactive": "Sending requests is currently unavailable.",
     "serviceErrGeneric": "Request was not sent. Please try again.",
     "serviceSentShort": "Sent ✓",
+    "servicePayAlready": "A payment request was already sent. You can send again in {time}.",
+    "servicePayBlocked": "Request already sent",
     "serviceCooldownHint": "You can try again in"
   }
 }

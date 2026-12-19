@@ -44,15 +44,20 @@ test("test_AS_172_AS_173_service_request_cooldown_flow", async ({ page }, info) 
     await page.getByTestId("want-to-pay").click();
     await expect(page.getByTestId("pay-card")).toBeDisabled();
     await expect(page.getByTestId("pay-card")).toContainText(/Poslato ✓ \(\d:\d\d\)/);
-    // F146: i keš je zaključan (zajednički limit), a server odbija i kad se klijent zaobiđe
+    // F146/F152: i keš je zaključan (zajednički limit), ali nije označen kao poslat
     await expect(page.getByTestId("pay-cash")).toBeDisabled();
-    await expect(page.getByTestId("pay-cash")).toContainText(/Poslato ✓ \(\d:\d\d\)/);
+    await expect(page.getByTestId("pay-cash")).toContainText(/Već poslat zahtjev \(\d:\d\d\)/);
     await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("qr-svc-cd:")).forEach((k) => localStorage.removeItem(k)));
     await page.reload();
     await expect(page.getByTestId("guest-menu")).toBeVisible({ timeout: 30_000 });
     await page.getByTestId("want-to-pay").click();
     await page.getByTestId("pay-cash").click();
-    await expect(page.getByTestId("pay-cash")).toBeDisabled({ timeout: 30_000 });
+    // dugmad nestaju čim server odbije (izbor se zatvara) — čekamo poruku, pa ponovo otvorimo izbor
+    await expect(page.getByTestId("service-confirmation")).toContainText("već poslat", { timeout: 30_000 });
+    await expect(page.getByTestId("service-confirmation")).not.toContainText("poslat ✓");
+    await page.getByTestId("want-to-pay").click();
+    await expect(page.getByTestId("pay-cash")).toBeDisabled();
+    await expect(page.getByTestId("pay-cash")).not.toContainText("Poslato");
     await expect(page.getByTestId("pay-card")).toBeDisabled();
     expect(await count("pay_cash")).toBe(0);
     expect(await count("pay_card")).toBe(1);

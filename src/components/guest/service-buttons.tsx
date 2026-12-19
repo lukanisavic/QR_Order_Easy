@@ -18,6 +18,7 @@ import {
 } from "@/lib/guest/service";
 
 type Ends = Partial<Record<ServiceKind, number>>;
+const kindKey = (token: string) => `qr-svc-paykind:${token}`;
 const cdKey = (token: string, kind: ServiceKind) => `qr-svc-cd:${token}:${kind}`;
 
 function loadEnds(token: string): Ends {
@@ -33,6 +34,15 @@ function loadEnds(token: string): Ends {
   return out;
 }
 
+function loadPayKind(token: string): ServiceKind | null {
+  try {
+    const v = window.localStorage.getItem(kindKey(token));
+    return v === "pay_card" || v === "pay_cash" ? v : null;
+  } catch {
+    return null;
+  }
+}
+
 function errorText(e: ServiceRequestError): string {
   if (e === "network") return gt("serviceErrNetwork");
   if (e === "table_inactive" || e === "venue_disabled" || e === "table_not_found") return gt("serviceErrInactive");
@@ -41,7 +51,9 @@ function errorText(e: ServiceRequestError): string {
 
 export function ServiceButtons({ token }: { token: string }) {
   const [choosing, setChoosing] = useState(false);
-  const [sent, setSent] = useState<"waiter" | "pay" | null>(null);
+  const [sent, setSent] = useState<"waiter" | "pay" | "payAlready" | null>(null);
+  // koja je metoda plaćanja zaista poslata (druga je samo zaključana zajedničkim limitom)
+  const [payKind, setPayKind] = useState<ServiceKind | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [ends, setEnds] = useState<Ends>({});
@@ -50,6 +62,7 @@ export function ServiceButtons({ token }: { token: string }) {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage je dostupan tek nakon montiranja (SSR)
     setEnds(loadEnds(token));
+    setPayKind(loadPayKind(token));
   }, [token]);
 
   const anyActive = Object.values(ends).some((e) => cooldownRemaining(e, now) > 0);
@@ -74,8 +87,15 @@ export function ServiceButtons({ token }: { token: string }) {
     }
   }
 
+  function payLabel(k: "pay_card" | "pay_cash", idle: string) {
+    if (left(k) <= 0) return idle;
+    const head = payKind === k ? gt("serviceSentShort") : gt("servicePayBlocked");
+    return `${head} (${formatCountdown(left(k))})`;
+  }
+
   function send(kind: ServiceKind) {
     setError(null);
+    setSent(null); // stara potvrda se briše pri svakom slanju
     startTransition(async () => {
       let res;
       try {
@@ -87,11 +107,20 @@ export function ServiceButtons({ token }: { token: string }) {
       if (res.ok) {
         setSent(kind === "waiter" ? "waiter" : "pay");
         setChoosing(false);
+        if (kind !== "waiter") {
+          setPayKind(kind);
+          try {
+            window.localStorage.setItem(kindKey(token), kind);
+          } catch {
+            /* ignore */
+          }
+        }
         startCooldown(kind, SERVICE_COOLDOWN_SECONDS);
       } else if (res.error === "cooldown") {
         startCooldown(kind, res.retryAfter ?? SERVICE_COOLDOWN_SECONDS);
         setChoosing(false);
-        setSent(kind === "waiter" ? "waiter" : "pay");
+        // neposlata metoda se ne označava kao poslata: gost samo saznaje da je zahtjev već poslat
+        setSent(kind === "waiter" ? "waiter" : "payAlready");
       } else {
         setError(errorText(res.error));
       }
@@ -136,7 +165,7 @@ export function ServiceButtons({ token }: { token: string }) {
               disabled={pending || left("pay_card") > 0}
               onClick={() => send("pay_card")}
             >
-              {left("pay_card") > 0 ? `${gt("serviceSentShort")} (${formatCountdown(left("pay_card"))})` : gt("servicePayCard")}
+              {payLabel("pay_card", gt("servicePayCard"))}
             </button>
             <button
               type="button"
@@ -145,7 +174,7 @@ export function ServiceButtons({ token }: { token: string }) {
               disabled={pending || left("pay_cash") > 0}
               onClick={() => send("pay_cash")}
             >
-              {left("pay_cash") > 0 ? `${gt("serviceSentShort")} (${formatCountdown(left("pay_cash"))})` : gt("servicePayCash")}
+              {payLabel("pay_cash", gt("servicePayCash"))}
             </button>
             <button
               type="button"
@@ -161,7 +190,11 @@ export function ServiceButtons({ token }: { token: string }) {
 
       {sent && (
         <p role="status" className="mt-2 text-sm font-medium" data-testid="service-confirmation">
-          {sent === "waiter" ? gt("serviceWaiterSent") : gt("servicePaySent")}
+          {sent === "waiter"
+            ? gt("serviceWaiterSent")
+            : sent === "pay"
+              ? gt("servicePaySent")
+              : gt("servicePayAlready").replace("{time}", formatCountdown(Math.max(left("pay_card"), left("pay_cash"))))}
         </p>
       )}
       {error && (
