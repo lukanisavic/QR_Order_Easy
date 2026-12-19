@@ -119,6 +119,14 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F095 | Najviše 20 komada jednog proizvoda [CLARIFIED] [COMPLETE] | 15 | F044, F046 | AS-176 |
 | F145 | Isti redosljed kategorija za gosta i vlasnika (dopuna F042) [CLARIFIED-AUTO] [COMPLETE] | 20 | F042 | AS-066 |
 | F146 | Zajednički 1-min limit za plaćanje karticom i kešom (dopuna F093) [CLARIFIED-AUTO] [COMPLETE] | 20 | F093 | AS-173 |
+| F147 | Testovi cooldown-a nezavisni od sata računara (M5 scr. FU-9) [CLARIFIED-AUTO] | 30 | F146 | AS-114, AS-115, AS-172, AS-173 |
+| F148 | Korpa: stara potvrda, svježe cijene, obrisan proizvod (M5 scr. FU-1) [CLARIFIED-AUTO] | 45 | F147 | AS-106, AS-107, AS-109, AS-110, AS-120 |
+| F149 | Klik na kategoriju prikazuje njene proizvode (M5 scr. FU-2) [CLARIFIED-AUTO] | 30 | F148 | AS-100, AS-099, AS-101 |
+| F150 | Razlog odbijanja ne može biti samo praznina (M5 scr. FU-3) [CLARIFIED-AUTO] | 30 | F149 | AS-130, AS-139 |
+| F151 | Pouzdano slanje porudžbine (M5 scr. FU-4) [CLARIFIED-AUTO] | 45 | F150 | AS-108, AS-118, AS-120, AS-121, AS-176 |
+| F152 | Tačne poruke za poziv i plaćanje (M5 scr. FU-5) [CLARIFIED-AUTO] | 30 | F151 | AS-113, AS-114, AS-115, AS-172, AS-173 |
+| F153 | Posebna poruka kad se meni ne učita (M5 scr. FU-6) [CLARIFIED-AUTO] | 20 | F152 | AS-087, AS-094 |
+| F154 | Pravi e2e testovi stranice gosta, i na mobilnom (M5 scr. FU-7) [CLARIFIED-AUTO] | 45 | F153 | AS-048, AS-066, AS-075, AS-093, AS-099, AS-101, AS-116, AS-117 |
 
 ## M6 — Panel osoblja uživo
 
@@ -193,6 +201,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F132 | Pretraga i lista lokala na serveru (M3 scr. #6) [CLARIFIED] | 45 | F112 | AS-041, AS-056, AS-053, AS-044 |
 | F133 | Ojačavanje M3 testova i opoziv tokena (M3 scr. 2) [CLARIFIED] | 45 | F132 | AS-048, AS-037, AS-038, AS-046, AS-169, AS-040 |
 | F139 | Sitne M4 popravke (M4 scr. #7) [CLARIFIED] | 45 | F133 | AS-088, AS-038, AS-182 |
+| F155 | Sitne M5 popravke (M5 scr. FU-8) [CLARIFIED-AUTO] | 45 | F139, F154 | AS-060, AS-070, AS-098, AS-111, AS-113, AS-116 |
 | F091 | Završna provjera objave [CLARIFIED] | 15 | F090, F007, F006 | AS-168, AS-169, AS-167 |
 
 ## Pokrivenost
