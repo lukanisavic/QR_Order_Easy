@@ -71,6 +71,9 @@ export async function tableToken(admin: SupabaseClient, venueId: string, number 
 }
 
 export async function openGuest(page: Page, token: string): Promise<void> {
+  // F162: goto na isti URL zadrži history.state pa stranica sama vrati ranije otvorenu kategoriju.
+  // Svježi unos u istoriji (preko about:blank) daje uvijek prikaz kartica kategorija.
+  await page.goto("about:blank");
   await page.goto(`/m/${token}`);
 }
 

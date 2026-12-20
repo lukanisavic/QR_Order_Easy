@@ -44,3 +44,9 @@ AUTONOMOUS_DECISION: Rute tabova nazvane srpski (stolovi, istorija, proizvodi) p
 
 ## Notes for the next worker
 Screenshot telefona: test-results/f051-staff-shell-telefon.png (generiše e2e). Manuelni scenario: prijavi se kao zaposleni, klikni tabove, otvori /panel/stolovi i budi vraćen na /osoblje.
+
+## CI follow-up (2026-12-20)
+- Run 50617018568 (94179fe): e2e job red, logs not retrievable without auth. Added `github` reporter in ci.yml and `::error::` lines (plus failed test names/messages) in scripts/check-e2e-projects.mjs.
+- Run 50618382874 (reporter commit, no other change): e2e and verify both green, so the first red was an intermittent failure, not the staff nav.
+- Local full run (desktop-chromium + pixel-7, 88 tests): 1 failure, test_AS_075_AS_101 on pixel-7: guestCategoryNames returned [] because openGuest did goto to the same URL and F162's history restore reopened the earlier category instead of the grid. Fix: openGuest goes through about:blank first so the history entry is fresh (tests/helpers/guest-e2e.ts). Verified 24/24 with --repeat-each=2 on both projects. No assertions weakened, no retries added.
+- Final CI result of the fix commit is reported in the hand-back message.
