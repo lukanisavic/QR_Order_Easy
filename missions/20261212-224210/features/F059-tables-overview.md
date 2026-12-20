@@ -53,3 +53,12 @@ src/components/staff/tables-grid.tsx
 
 ## Pravilo (M3 scrutiny #5)
 Svaka stranica pod /panel, /osoblje ili /admin koja učitava podatke MORA sama pozvati requireRole ili biti omotana u `PageGuard` (src/components/auth/page-guard.tsx, F131); test `tests/unit/AS-037-page-guards.test.ts` to provjerava za svaki page.tsx.
+
+## Dopuna orkestratora (2026-12-20, iz pregleda F058)
+- **Prvo ispraviti** (`staff-orders-provider.tsx`, `reload`): porudžbine i zahtjevi se čitaju zajedno (`Promise.all`), pa neuspjeh čitanja zahtjeva zaustavi i osvježavanje porudžbina (i obrnuto). Svaka lista mora da se osvježi nezavisno; neuspjeh bilo koje i dalje se broji za oznaku „Veza prekinuta“. Test za oba smjera.
+- Pregled stolova ide na postojeću stranicu /osoblje/stolovi i koristi StaffOrdersProvider iz layout-a (bez druge Realtime pretplate), pa se mijenja uživo i sam oslobađa sto.
+- Porudžbine i zahtjevi se vežu za sto preko `table_id`, NE preko naziva (naziv je snimak i sto može biti preimenovan, dva stola mogu imati isti naziv). StaffOrder i StaffRequest sada nemaju `table_id` — dodati ga u upit i tip. Porudžbina čiji je sto obrisan ne smije srušiti prikaz.
+- Stolovi se sortiraju po broju. Sto sa porudžbinom i pozivom istovremeno pokazuje oba. Oznaka ne smije biti samo boja (tekst uz boju).
+- Spisak stolova dodat/preimenovan/deaktiviran u panelu vlasnika pojavljuje se najkasnije uz rezervno osvježavanje ili ponovno otvaranje stranice. Deaktiviran sto bez aktivnosti se ne prikazuje, sa aktivnošću da.
+- Ručno oslobađanje je F060; ovdje ga ne raditi.
+- Pokrivenost grana je tik iznad praga (90,49%): nove grane pokriti testovima prije slanja.
