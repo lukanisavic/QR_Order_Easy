@@ -55,3 +55,12 @@ src/app/osoblje/proizvodi/page.tsx
 
 ## Pravilo (M3 scrutiny #5)
 Svaka stranica pod /panel, /osoblje ili /admin koja učitava podatke MORA sama pozvati requireRole ili biti omotana u `PageGuard` (src/components/auth/page-guard.tsx, F131); test `tests/unit/AS-037-page-guards.test.ts` to provjerava za svaki page.tsx.
+
+## Dopuna orkestratora (2026-12-20, iz pregleda F060)
+- Živa baza (provjereno): `private.products_guard` zaposlenom dozvoljava izmjenu samo `is_unavailable`; brisanje i dodavanje su samo za vlasnika. Za AS-081 dovoljan je živi test za SVAKO zabranjeno polje (naziv, cijena, kategorija, opis, is_hidden, position, venue_id) i brisanje; bazu mijenjati samo ako test nađe rupu.
+- Akcija šalje izričitu vrijednost (nema / ima), ne „obrni“, da dva zaposlena ne ponište jedno drugo. Prikaz se vraća na staro ako izmjena ne uspije. Dvoklik šalje jednu izmjenu. Nula izmijenjenih redova nije uspjeh.
+- Proizvodi grupisani po kategorijama istim redosljedom kao na meniju, sa pretragom po nazivu (meni može biti dug; č/ć/š/ž/đ i velika slova ne smiju smetati). Sakriveni proizvodi se ne prikazuju. Stanje je tekst, ne samo boja.
+- Next (cacheComponents) čuva stanje ekrana pri odlasku i povratku (vidi HistoryList iz F060): lista mora pri povratku pokazati svježe stanje.
+- Gostova strana (AS-079): e2e u kojem zaposleni označi proizvod, a gost poslije otvaranja/osvježavanja menija vidi „trenutno nema“ bez dugmeta za dodavanje; ako je već bio u korpi, slanje je odbijeno jasnom porukom. Zatim vraćanje (AS-080) i gost ga opet može dodati. Provjeriti da gostova stranica nije zastarjela iz keša.
+- `.vitest/` (izvještaj testova) dodati u .gitignore.
+- E2E pokretanja koja se prekinu ostavljaju test lokale u živoj bazi (F060 je ostavio 4 lokala i 2 korisnika). Poslije rada provjeriti da tvoja pokretanja nisu ostavila ništa; obrisati samo redove koje je napravilo tvoje pokretanje, po tačnom id-u.
