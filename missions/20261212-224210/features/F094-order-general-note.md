@@ -55,3 +55,12 @@
 
 ## Pravilo (M3 scrutiny #5)
 Svaka stranica pod /panel, /osoblje ili /admin koja učitava podatke MORA sama pozvati requireRole ili biti omotana u `PageGuard` (src/components/auth/page-guard.tsx, F131); test `tests/unit/AS-037-page-guards.test.ts` to provjerava za svaki page.tsx.
+
+## Dopuna orkestratora (2026-12-20)
+- Veći dio već postoji, NE praviti ponovo: kolona `orders.note` (CHECK ≤200), `submit_order(p_note)` sa `note_too_long`, polje `order-note-input` u korpi (guest-menu-cart.tsx), čuvanje po stolu, prikaz na kartici (order-board.tsx), u istoriji i kod gosta (my-orders.tsx). Provjeriti svaki dio, dopuniti samo što nedostaje. Migracija samo ako se nađe stvarna rupa.
+- Nijedan test trenutno ne nosi oznake AS-174 / AS-175. Obavezno:
+  - živi test submit_order: tačno 200 znakova prolazi, 201 odbijen i porudžbina nije upisana; znakovi sa kvačicama i emoji broje se isto u formi i u bazi; samo razmaci → bez napomene;
+  - forma: ne da više od 200, brojač/poruka je jasna, napomena ostaje u polju kad slanje ne uspije, briše se poslije uspjeha;
+  - e2e (gost, oba projekta): gost upiše napomenu za cijelu porudžbinu i napomenu na stavci → osoblje uživo vidi obje, svaku na svom mjestu; porudžbina bez napomene ne prikazuje prazno polje;
+  - napomena sa HTML-om i prelomom reda prikazuje se kao običan tekst, a duga riječ bez razmaka ne širi karticu na 375 px.
+- Novi gostov e2e dodati u REQUIRED_SPECS.

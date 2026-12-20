@@ -48,3 +48,4 @@ Preuzeti „Recommended follow-up“ iz `milestones/M2-scrutiny.md` (4. prolaz) 
 
 ## Dopuna orkestratora (2026-12-20): ostaci prekinutih e2e pokretanja iz F060
 Lokali (0 porudžbina, prefiks `test-e2e-f154`): 9b3a0300-fbbd-4bff-98fb-418724ead38d, 77695566-de7c-4a45-b497-7eca8e6d5717, b0fd5a76-8540-4083-b0c6-2ef971c7deab, 2f40e6c5-2ada-474f-941b-109e1fde1785. Korisnici: dd24c2f7-d575-4e24-aace-5c838b83e8e0, 72cc5655-26e7-42f1-aa57-a5888952251a. Obrisati zajedno sa ostalima, po id-u, uz provjeru prefiksa.
+- Dodatno iz rada na F062 (prekinut postojeći test, 0 porudžbina, prefiks `test-f031`): lokali a97f1d32-e92a-4f4e-b194-89f7f994fc2d, 5750f10b-e82b-472b-97cb-d5ca42e7b51f; korisnik b3680119-b5f4-4a04-a519-ca5adb3fdc2a.
