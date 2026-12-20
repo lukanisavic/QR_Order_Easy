@@ -118,21 +118,26 @@ describe.skipIf(!have)("F057 pomjeranje statusa (živa baza)", () => {
     const { data: sess } = await watcher.auth.getSession();
     await watcher.realtime.setAuth(sess.session!.access_token);
     let seenAt = 0;
+    let dbReady = false; // Realtime javlja sistemskom porukom kad je pretplata na promjene baze stvarno aktivna
     const ch = watcher
       .channel(`f057-${sfx}`)
+      .on("system", {}, (p: { extension?: string; status?: string }) => {
+        if (p.extension === "postgres_changes" && p.status === "ok") dbReady = true;
+      })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders", filter: `venue_id=eq.${A}` }, (p) => {
         if ((p.new as { id?: string; status?: string }).id === id && (p.new as { status?: string }).status === "accepted") seenAt = Date.now();
       });
     await new Promise<void>((res, rej) => {
-      const t = setTimeout(() => rej(new Error("pretplata nije uspjela")), 15_000);
+      const t = setTimeout(() => rej(new Error("pretplata nije uspjela")), 30_000);
       ch.subscribe((st) => {
         if (st === "SUBSCRIBED") { clearTimeout(t); res(); }
       });
     });
-    await new Promise((r) => setTimeout(r, 2_500)); // pretplata na promjene baze se aktivira kratko poslije SUBSCRIBED
+    await vi.waitFor(() => expect(dbReady).toBe(true), { timeout: 30_000, interval: 100 });
+    await new Promise((r) => setTimeout(r, 1_000));
     const sentAt = Date.now();
     expect((await setStatus(staffA, id, "accepted")).data).toMatchObject({ ok: true });
-    await vi.waitFor(() => expect(seenAt).toBeGreaterThan(0), { timeout: 5_000, interval: 50 });
+    await vi.waitFor(() => expect(seenAt).toBeGreaterThan(0), { timeout: 10_000, interval: 50 });
     expect(seenAt - sentAt).toBeLessThan(2_000);
     await watcher.removeChannel(ch);
   }, 60_000);
