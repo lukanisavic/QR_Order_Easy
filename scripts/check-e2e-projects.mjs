@@ -21,6 +21,7 @@ export const REQUIRED_SPECS = {
   "AS-111-AS-112-guest-order-status-live.spec.ts": 1,
   "AS-114-AS-115-guest-service-requests.spec.ts": 1,
   "AS-172-AS-173-service-request-cooldown.spec.ts": 1,
+  "AS-079-AS-080-AS-081-guest-staff-products.spec.ts": 1,
 };
 
 /** Vraća listu grešaka (prazna = dokaz je potpun). */

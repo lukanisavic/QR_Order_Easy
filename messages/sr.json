@@ -562,6 +562,28 @@
     "orderNote": "Napomena",
     "total": "Ukupno"
   },
+  "StaffProducts": {
+    "title": "Proizvodi",
+    "subtitle": "Označite šta trenutno nema. Gosti to vide odmah.",
+    "search": "Pretraži proizvode",
+    "empty": "Nema proizvoda za prikaz. Vlasnik ih dodaje u panelu lokala.",
+    "noMatch": "Nijedan proizvod ne odgovara pretrazi.",
+    "loadError": "Proizvodi se nisu učitali.",
+    "retry": "Pokušaj ponovo",
+    "available": "Ima",
+    "unavailable": "Trenutno nema",
+    "markUnavailable": "Označi da nema",
+    "markAvailable": "Vrati u ponudu",
+    "savedUnavailable": "Proizvod je označen kao „trenutno nema“.",
+    "savedAvailable": "Proizvod je ponovo dostupan.",
+    "errors": {
+      "invalid_input": "Neispravan zahtjev.",
+      "forbidden": "Nemate pravo da mijenjate proizvode.",
+      "not_found": "Proizvod više ne postoji.",
+      "generic": "Izmjena nije uspjela. Pokušajte ponovo.",
+      "network": "Nema veze sa serverom. Pokušajte ponovo."
+    }
+  },
   "StaffTables": {
     "title": "Stolovi",
     "empty": "Nema stolova za prikaz. Vlasnik ih dodaje u panelu lokala.",

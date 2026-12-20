@@ -44,3 +44,6 @@ test-results/
 .env*
 !.env.example
 playwright-results.json
+
+# --- VITEST ---
+.vitest/

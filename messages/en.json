@@ -562,6 +562,28 @@
     "orderNote": "Note",
     "total": "Total"
   },
+  "StaffProducts": {
+    "title": "Products",
+    "subtitle": "Mark what is out right now. Guests see it immediately.",
+    "search": "Search products",
+    "empty": "No products to show. The owner adds them in the venue panel.",
+    "noMatch": "No product matches the search.",
+    "loadError": "Products failed to load.",
+    "retry": "Try again",
+    "available": "Available",
+    "unavailable": "Currently out",
+    "markUnavailable": "Mark as out",
+    "markAvailable": "Put back on the menu",
+    "savedUnavailable": "Product marked as currently out.",
+    "savedAvailable": "Product is available again.",
+    "errors": {
+      "invalid_input": "Invalid request.",
+      "forbidden": "You are not allowed to change products.",
+      "not_found": "The product no longer exists.",
+      "generic": "The change failed. Try again.",
+      "network": "No connection to the server. Try again."
+    }
+  },
   "StaffTables": {
     "title": "Tables",
     "empty": "No tables to show. The owner adds them in the venue panel.",

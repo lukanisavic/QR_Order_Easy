@@ -6,6 +6,7 @@ import { getVenueAccess } from "@/lib/auth/venue-access.server";
 import { acceptOrder, advanceOrder, rejectOrder, type OrderActionDeps, type OrderActionResult } from "@/lib/staff/order-actions";
 import { fetchOrderById } from "@/lib/staff/orders-query";
 import { resolveRequest, type RequestActionDeps, type RequestActionResult } from "@/lib/staff/request-actions";
+import { setAvailability, type AvailabilityDeps, type AvailabilityResult } from "@/lib/staff/products";
 import { fetchRequestById } from "@/lib/staff/requests-query";
 import { createClient } from "@/lib/supabase/server";
 
@@ -67,6 +68,31 @@ export async function resolveRequestAction(requestId: string): Promise<RequestAc
     const result = await resolveRequest(deps, { requestId });
     if (result.ok) revalidatePath("/osoblje");
     else if (result.error === "generic") Sentry.captureMessage("service request resolve failed");
+    return result;
+  } catch (e) {
+    Sentry.captureException(e);
+    return { ok: false, error: "generic" };
+  }
+}
+
+/** F061: zaposleni označava proizvod „trenutno nema“ / „ima“ (izričita vrijednost). Mijenja se samo is_unavailable. */
+export async function setProductUnavailableAction(productId: string, unavailable: boolean): Promise<AvailabilityResult> {
+  try {
+    const supabase = await createClient();
+    const access = await getVenueAccess(supabase);
+    const deps: AvailabilityDeps = {
+      actor: async () =>
+        access.kind === "allowed" && (access.role === "staff" || access.role === "owner") ? { venueId: access.venueId } : null,
+      update: async (venueId, id, value) => {
+        const r = await supabase.from("products").update({ is_unavailable: value }).eq("id", id).eq("venue_id", venueId).select("id");
+        return { count: r.data?.length ?? 0, error: r.error };
+      },
+    };
+    const result = await setAvailability(deps, { productId, unavailable });
+    if (result.ok) {
+      revalidatePath("/osoblje/proizvodi");
+      revalidatePath("/m/[token]", "page");
+    } else if (result.error === "generic") Sentry.captureMessage("product availability change failed");
     return result;
   } catch (e) {
     Sentry.captureException(e);

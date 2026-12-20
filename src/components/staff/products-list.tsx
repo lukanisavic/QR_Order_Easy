@@ -1,0 +1,175 @@
+"use client";
+/**
+ * F061: lista proizvoda sa prekidačem „trenutno nema“ (AS-079, AS-080). Grupisano po kategorijama kao na meniju,
+ * pretraga po nazivu. Izmjena šalje izričitu vrijednost; prikaz se vraća na staro ako ne uspije.
+ * Ruter čuva stanje ekrana pri povratku (Activity), pa se pri ponovnom prikazivanju lista učitava iznova.
+ */
+import * as Sentry from "@sentry/nextjs";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { toast } from "sonner";
+import { setProductUnavailableAction } from "@/app/osoblje/actions";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { applyAvailability, groupProducts, type StaffCategory, type StaffProduct } from "@/lib/staff/products";
+import { fetchStaffMenu, type StaffMenu } from "@/lib/staff/products-query";
+import { createClient } from "@/lib/supabase/client";
+
+export function ProductsList({ venueId, initial }: { venueId: string; initial: StaffMenu | null }) {
+  const t = useTranslations("StaffProducts");
+  const [categories, setCategories] = useState<StaffCategory[]>(initial?.categories ?? []);
+  const [products, setProducts] = useState<StaffProduct[]>(initial?.products ?? []);
+  const [loaded, setLoaded] = useState(initial !== null);
+  const [loading, setLoading] = useState(false);
+  const [query, setQuery] = useState("");
+  const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
+  const locks = useRef(new Set<string>());
+  const clientRef = useRef<ReturnType<typeof createClient> | null>(null);
+  const seenRef = useRef(false);
+  const groups = useMemo(() => groupProducts(categories, products, query), [categories, products, query]);
+
+  async function load(): Promise<boolean> {
+    try {
+      clientRef.current ??= createClient();
+      const menu = await fetchStaffMenu(clientRef.current, venueId);
+      setCategories(menu.categories);
+      setProducts(menu.products);
+      setLoaded(true);
+      return true;
+    } catch (e) {
+      Sentry.captureException(e);
+      return false;
+    }
+  }
+
+  useEffect(() => {
+    if (!seenRef.current) {
+      seenRef.current = true;
+      return;
+    }
+    // ponovni prikaz ekrana: svježe stanje (neuspjeh ostavlja prikazano)
+    void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [venueId]);
+
+  async function retry() {
+    setLoading(true);
+    await load();
+    setLoading(false);
+  }
+
+  async function toggle(product: StaffProduct) {
+    if (locks.current.has(product.id)) return;
+    locks.current.add(product.id);
+    const next = !product.is_unavailable;
+    setPending(new Set(locks.current));
+    setProducts((cur) => applyAvailability(cur, product.id, next));
+    const revert = () => setProducts((cur) => applyAvailability(cur, product.id, !next));
+    try {
+      const r = await setProductUnavailableAction(product.id, next);
+      if (r.ok) {
+        toast.success(t(next ? "savedUnavailable" : "savedAvailable"));
+      } else {
+        revert();
+        toast.error(t(`errors.${r.error}`));
+      }
+    } catch (e) {
+      Sentry.captureException(e);
+      revert();
+      toast.error(t("errors.network"));
+    } finally {
+      locks.current.delete(product.id);
+      setPending(new Set(locks.current));
+    }
+  }
+
+  return (
+    <section className="w-full max-w-3xl p-4 text-left" data-testid="staff-products" aria-label={t("title")}>
+      <h1 className="mb-1 text-xl font-semibold">{t("title")}</h1>
+      <p className="mb-3 text-sm text-muted-foreground">{t("subtitle")}</p>
+      {loading && (
+        <div className="space-y-2" data-testid="products-loading" aria-busy="true">
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+        </div>
+      )}
+      {!loaded && !loading && (
+        <div role="alert" className="space-y-2" data-testid="products-error">
+          <p>{t("loadError")}</p>
+          <Button type="button" className="min-h-11" onClick={() => void retry()}>
+            {t("retry")}
+          </Button>
+        </div>
+      )}
+      {loaded && (
+        <>
+          {products.length > 0 && (
+            <div className="mb-4">
+              <label htmlFor="products-search" className="mb-1 block text-sm font-medium">
+                {t("search")}
+              </label>
+              <input
+                id="products-search"
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="min-h-11 w-full rounded-md border bg-background px-3 text-base focus-visible:outline-2"
+                data-testid="products-search"
+              />
+            </div>
+          )}
+          {products.length === 0 && (
+            <p className="text-center text-muted-foreground" data-testid="products-empty">
+              {t("empty")}
+            </p>
+          )}
+          {products.length > 0 && groups.length === 0 && (
+            <p className="text-center text-muted-foreground" data-testid="products-no-match">
+              {t("noMatch")}
+            </p>
+          )}
+          {groups.map((g) => (
+            <div key={g.category.id} className="mb-5" data-testid="products-group">
+              <h2 className="mb-2 text-lg font-semibold" data-testid="products-category">
+                {g.category.name}
+              </h2>
+              <ul className="space-y-2">
+                {g.products.map((p) => (
+                  <li
+                    key={p.id}
+                    className="flex items-center justify-between gap-3 rounded-md border p-3"
+                    data-testid="staff-product"
+                    data-product-id={p.id}
+                    data-unavailable={p.is_unavailable ? "true" : "false"}
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-medium" data-testid="staff-product-name">
+                        {p.name}
+                      </p>
+                      <p className={`text-sm ${p.is_unavailable ? "font-semibold text-destructive" : "text-muted-foreground"}`} data-testid="staff-product-state">
+                        {p.is_unavailable ? t("unavailable") : t("available")}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant={p.is_unavailable ? "default" : "outline"}
+                      className="min-h-11 shrink-0"
+                      disabled={pending.has(p.id)}
+                      aria-pressed={p.is_unavailable}
+                      aria-label={`${p.is_unavailable ? t("markAvailable") : t("markUnavailable")}: ${p.name}`}
+                      onClick={() => void toggle(p)}
+                      data-testid="staff-product-toggle"
+                    >
+                      {p.is_unavailable ? t("markAvailable") : t("markUnavailable")}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </>
+      )}
+    </section>
+  );
+}
