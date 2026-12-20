@@ -87,7 +87,7 @@ export function HistoryList({ venueId, cutoff: initialCutoff, initial, showWho =
       {orders.length > 0 && (
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="history-list">
           {orders.map((o) => (
-            <li key={o.id} className="rounded-md border p-3 text-left" data-testid="history-card" data-order-id={o.id}>
+            <li key={o.id} className="min-w-0 rounded-md border p-3 text-left" data-testid="history-card" data-order-id={o.id}>
               <div className="flex items-baseline justify-between gap-2">
                 <h2 className="text-lg font-semibold" data-testid="history-table">
                   {o.table_name ?? t("noTable")}
@@ -117,7 +117,7 @@ export function HistoryList({ venueId, cutoff: initialCutoff, initial, showWho =
                       {i.quantity}× {i.name_snapshot}
                     </span>
                     {i.note && (
-                      <p className="text-sm italic text-muted-foreground" data-testid="history-item-note">
+                      <p className="whitespace-pre-line text-sm italic text-muted-foreground [overflow-wrap:anywhere]" data-testid="history-item-note">
                         {i.note}
                       </p>
                     )}
@@ -125,7 +125,7 @@ export function HistoryList({ venueId, cutoff: initialCutoff, initial, showWho =
                 ))}
               </ul>
               {o.note && (
-                <p className="mt-2 rounded bg-muted px-2 py-1 text-sm" data-testid="history-note">
+                <p className="mt-2 whitespace-pre-line rounded bg-muted px-2 py-1 text-sm [overflow-wrap:anywhere]" data-testid="history-note">
                   {t("orderNote")}: {o.note}
                 </p>
               )}

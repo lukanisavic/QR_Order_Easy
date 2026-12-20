@@ -47,7 +47,7 @@ export function OrderBoard({ showWho = false }: { showWho?: boolean } = {}) {
       {load.kind === "ready" && orders.length > 0 && (
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="order-list">
           {orders.map((o) => (
-            <li key={o.id} className="rounded-md border p-3 text-left" data-testid="order-card" data-order-id={o.id}>
+            <li key={o.id} className="min-w-0 rounded-md border p-3 text-left" data-testid="order-card" data-order-id={o.id}>
               <div className="flex items-baseline justify-between gap-2">
                 <h2 className="text-lg font-semibold" data-testid="order-table">
                   {o.table_name ?? t("noTable")}
@@ -72,7 +72,7 @@ export function OrderBoard({ showWho = false }: { showWho?: boolean } = {}) {
                       <span data-testid="item-quantity">{i.quantity}×</span> <span data-testid="item-name">{i.name_snapshot}</span>
                     </span>
                     {i.note && (
-                      <p className="text-sm italic text-muted-foreground" data-testid="item-note">
+                      <p className="whitespace-pre-line text-sm italic text-muted-foreground [overflow-wrap:anywhere]" data-testid="item-note">
                         {i.note}
                       </p>
                     )}
@@ -80,7 +80,7 @@ export function OrderBoard({ showWho = false }: { showWho?: boolean } = {}) {
                 ))}
               </ul>
               {o.note && (
-                <p className="mt-2 rounded bg-muted px-2 py-1 text-sm" data-testid="order-note">
+                <p className="mt-2 whitespace-pre-line rounded bg-muted px-2 py-1 text-sm [overflow-wrap:anywhere]" data-testid="order-note">
                   {t("orderNote")}: {o.note}
                 </p>
               )}

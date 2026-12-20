@@ -30,6 +30,7 @@ import {
   saveOrderNote,
   setNote,
   MAX_NOTE_LENGTH,
+  normalizeNote,
   MAX_QUANTITY,
   setQuantity,
   type CartItem,
@@ -62,7 +63,7 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setItems(loadCart(tableId));
-    setOrderNote(loadOrderNote(tableId));
+    setOrderNote(normalizeNote(loadOrderNote(tableId)));
     setLoaded(true);
   }, [tableId]);
 
@@ -361,12 +362,15 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
                   <input
                     id="order-note"
                     type="text"
-                    maxLength={MAX_ORDER_NOTE_LENGTH}
                     className="mt-1 w-full rounded-md border px-2 py-1 text-sm focus-visible:outline focus-visible:outline-2"
                     data-testid="order-note-input"
                     value={orderNote}
-                    onChange={(e) => setOrderNote(e.target.value)}
+                    // Broji tačke koda (kao baza), pa emoji i slova sa kvačicama važe po jedan znak.
+                    onChange={(e) => setOrderNote(normalizeNote(e.target.value))}
                   />
+                  <p className="text-right text-xs text-muted-foreground" data-testid="order-note-counter">
+                    {Array.from(orderNote).length}/{MAX_ORDER_NOTE_LENGTH}
+                  </p>
                 </div>
                 {error && (
                   <p role="alert" className="mt-3 text-sm text-destructive" data-testid="order-error">
