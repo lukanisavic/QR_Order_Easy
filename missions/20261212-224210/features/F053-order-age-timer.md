@@ -50,3 +50,7 @@ src/components/staff/time-ago.tsx
 
 ## Pravilo (M3 scrutiny #5)
 Svaka stranica pod /panel, /osoblje ili /admin koja učitava podatke MORA sama pozvati requireRole ili biti omotana u `PageGuard` (src/components/auth/page-guard.tsx, F131); test `tests/unit/AS-037-page-guards.test.ts` to provjerava za svaki page.tsx.
+
+## Dopuna orkestratora (2026-12-20)
+- Sat uređaja može žuriti ili kasniti: nikad negativan broj minuta. Koristiti jedan zajednički brojač za cijelu listu. Vrijeme se osvježava i odmah pri povratku taba iz pozadine. Tekst na sr i en (pravilan oblik: 1 minut, 2 minuta, sat).
+- Ugradnja u karticu: src/components/staff/order-board.tsx (F052).
