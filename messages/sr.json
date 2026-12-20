@@ -470,5 +470,15 @@
     "servicePayAlready": "Zahtjev za plaćanje je već poslat. Ponovo možete za {time}.",
     "servicePayBlocked": "Već poslat zahtjev",
     "serviceCooldownHint": "Možete ponovo za"
+  },
+  "StaffNav": {
+    "label": "Navigacija osoblja",
+    "active": "Aktivne",
+    "tables": "Stolovi",
+    "history": "Istorija",
+    "products": "Proizvodi",
+    "account": "Moj nalog",
+    "emptyActive": "Nema aktivnih porudžbina.",
+    "emptyTab": "Uskoro."
   }
 }

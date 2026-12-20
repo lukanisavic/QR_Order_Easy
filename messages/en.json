@@ -470,5 +470,15 @@
     "servicePayAlready": "A payment request was already sent. You can send again in {time}.",
     "servicePayBlocked": "Request already sent",
     "serviceCooldownHint": "You can try again in"
+  },
+  "StaffNav": {
+    "label": "Staff navigation",
+    "active": "Active",
+    "tables": "Tables",
+    "history": "History",
+    "products": "Products",
+    "account": "My account",
+    "emptyActive": "No active orders.",
+    "emptyTab": "Coming soon."
   }
 }

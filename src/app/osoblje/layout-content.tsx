@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { PanelLanguageSwitch } from "@/components/panel/language-switch";
+import { StaffNav } from "@/components/staff/staff-nav";
 import { requireRole } from "@/lib/auth/venue-access.server";
 
 export async function OsobljeLayoutContent({ children }: { children: React.ReactNode }) {
@@ -9,7 +10,8 @@ export async function OsobljeLayoutContent({ children }: { children: React.React
   return (
     <>
       <PanelLanguageSwitch />
-      {children}
+      <StaffNav />
+      <div className="flex min-w-0 flex-1 flex-col">{children}</div>
     </>
   );
 }
