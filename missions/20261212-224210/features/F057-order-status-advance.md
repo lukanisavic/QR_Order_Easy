@@ -59,6 +59,6 @@ Svaka stranica pod /panel, /osoblje ili /admin koja učitava podatke MORA sama p
 ## Dopuna orkestratora (2026-12-20, M5 UX)
 - Serverska pravila su već potvrđena (razlog odbijanja obavezan; nema preskakanja ni vraćanja statusa). Ovdje pokriti stranu osoblja u ekranu za AS-130/AS-131, uključujući poruku kad server odbije jer je drugi zaposleni već promijenio status.
 
-## Dopuna orkestratora (2026-12-20, iz pregleda F052) — pouzdanost liste u order-board.tsx
+## Dopuna orkestratora (2026-12-20, iz pregleda F052) — pouzdanost liste u staff-orders-provider.tsx (od F054 stanje i pretplata su tamo)
 - Trka 1: `reload` koji je krenuo prije nove porudžbine a završio poslije nje prepiše listu i porudžbina nestane s ekrana do sljedećeg događaja. Trka 2: dva `fetchOrderById` za istu porudžbinu mogu stići obrnutim redom pa stariji status prepiše noviji. Riješiti (npr. redni broj zahtjeva / ponovno učitavanje kad je tokom reload-a stigao događaj) i pokriti testom oba redosljeda.
 - Rezervno tiho učitavanje liste (na 30 s dok je tab vidljiv), da porudžbina stigne i kad Realtime tiho prestane da radi. Tiho učitavanje koje više puta uzastopno ne uspije mora prikazati oznaku o prekidu veze.

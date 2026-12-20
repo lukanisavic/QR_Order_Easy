@@ -53,3 +53,9 @@ src/components/staff/sound-settings.tsx
 
 ## Pravilo (M3 scrutiny #5)
 Svaka stranica pod /panel, /osoblje ili /admin koja učitava podatke MORA sama pozvati requireRole ili biti omotana u `PageGuard` (src/components/auth/page-guard.tsx, F131); test `tests/unit/AS-037-page-guards.test.ts` to provjerava za svaki page.tsx.
+
+## Dopuna orkestratora (2026-12-20, iz pregleda F054)
+- src/lib/sound/engine.ts: `isActive()` gleda samo stanje AudioContext-a. Ako se zvučni fajl ne učita, panel kaže da je zvuk uključen a ništa se ne čuje. Aktivan = context running I zvuk učitan; inače prikazati da nije aktivan i dozvoliti ponovni pokušaj.
+- Jačina preko jednog GainNode koji će koristiti i zvuk poziva konobara (F097). Promjena jačine pušta kratak probni zvuk (poslije puštanja klizača, ne neprekidno).
+- Razlikovati tri stanja: zvuk radi; zaposleni ga je sam isključio (pamti se, jasno označeno); browser ga blokira (dugme „Uključi zvuk“). Isključen zvuk ostaje isključen poslije osvježavanja.
+- Neispravna vrijednost u localStorage ili blokirano skladište ne smiju srušiti panel (podrazumijevano: uključen, puna ili visoka jačina).
