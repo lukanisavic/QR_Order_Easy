@@ -55,3 +55,11 @@ src/lib/sound/*, public/zvuk/*
 
 ## Pravilo (M3 scrutiny #5)
 Svaka stranica pod /panel, /osoblje ili /admin koja učitava podatke MORA sama pozvati requireRole ili biti omotana u `PageGuard` (src/components/auth/page-guard.tsx, F131); test `tests/unit/AS-037-page-guards.test.ts` to provjerava za svaki page.tsx.
+
+## Dopuna orkestratora (2026-12-20)
+- Zvuk mora raditi na SVIM tabovima panela osoblja (Aktivne, Stolovi, Istorija, Proizvodi), ne samo na /osoblje: slušanje i zvuk smjestiti u layout osoblja (klijentska komponenta/provider). StaffNav sada koristi `<a href>` (puno učitavanje gasi aktivaciju zvuka) — preći na next/link da layout i AudioContext prežive promjenu taba. Izbjeći dvije pretplate sa istim nazivom kanala; najbolje jedna zajednička pretplata koju koristi i lista porudžbina.
+- Zvuk se pušta jednom za svaku novu porudžbinu u statusu pending, i kad je pronađena ponovnim učitavanjem poslije prekida veze ili povratka taba. Ne pušta se za porudžbine zatečene pri prvom otvaranju, za promjene statusa, ni dvaput za istu. Više porudžbina odjednom = jedan signal.
+- „Zvuk nije aktivan“ se prikazuje kad god AudioContext nije u stanju running (i poslije osvježavanja stranice ili kad ga telefon uspava), ne samo prije prvog klika. Klik na dugme pusti kratak probni zvuk.
+- Ne implementirati još isključivanje i jačinu (F055) ni zvuk poziva konobara (F097), ali omogućiti da se lako dodaju.
+- Sitno iz F053: `useNow` računa Date.now() i na serveru i u browseru, pa tekst vremena može dati hydration upozorenje; popraviti.
+- Testovi: unit za pravila kad se zvuk pušta, i e2e sa dva konteksta gdje je zaposleni na tabu „Stolovi“.
