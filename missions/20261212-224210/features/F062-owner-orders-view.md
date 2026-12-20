@@ -62,3 +62,11 @@ Link „Porudžbine“ u bočnoj navigaciji vodi na `/panel/porudzbine` koja jo�
 
 ## Dopuna orkestratora (2026-12-20, M5 scrutiny 2. prolaz, FU-15)
 - AS-139: promjenu display_name zatvara F056 (potvrđeno 2026-12-20). Ovdje test mora provjeriti i stvarnu vrijednost served_by_name.
+
+## Dopuna orkestratora (2026-12-20, iz pregleda F061)
+- **Prvo ispraviti** (`src/components/staff/products-list.tsx`): (a) kad izmjena vrati `not_found` (vlasnik je u međuvremenu sakrio/obrisao proizvod), lista se mora osvježiti, inače proizvod ostaje prikazan i svaki klik ponavlja grešku; (b) `load()` pokrenut prije izmjene a završen poslije nje prepiše noviju vrijednost starom. Test za oba.
+- AS-138: vlasnik iz svog panela (`/panel/porudzbine`) dolazi do sva četiri ekrana: aktivne (sa prihvatanjem, odbijanjem, pomjeranjem statusa, pozivima i zvukom), stolovi, istorija, dostupnost proizvoda. Koristiti postojeće komponente i Server Actions, bez kopiranja koda. Navigacija vlasnika ne smije nestati niti ga tabovi smiju izbaciti iz njegovog panela; linkovi u StaffNav su sada upisani na /osoblje pa ih treba učiniti podesivim.
+- StaffOrdersProvider samo jednom po ekranu (jedna Realtime pretplata, jedan zvuk); preživljava promjenu taba unutar odjeljka.
+- Stranice vlasnika ostaju zabranjene zaposlenom (AS-038), uključujući i nove podstranice: test.
+- AS-139: ime ko je prihvatio i ko je poslužio u pogledu vlasnika, na aktivnim (prihvatio) i u istoriji (oba), iz snimljenih kolona accepted_by_name / served_by_name, da ostane tačno i kad je zaposleni preimenovan ili obrisan. Bez imena → jasna oznaka, ne prazno. Test sa dva različita zaposlena (jedan prihvati, drugi posluži) na pravim vrijednostima iz baze.
+- Prikaz i na 375 px.
