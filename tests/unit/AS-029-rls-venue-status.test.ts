@@ -25,7 +25,7 @@ describe.skipIf(!have)("F114 status lokala u RLS-u (živa baza, prefiks test-)",
   let V = "";
   let owner: Client;
   let staff: Client;
-  type Ids = { cat: string; cat2: string; tbl: string; tbl2: string; ord: string; prod: string; oi: string; sr: string; staff: string; owner: string; insNum: number };
+  type Ids = { cat: string; cat2: string; tbl: string; tbl2: string; ord: string; prod: string; oi: string; sr: string; sr2: string; staff: string; owner: string; insNum: number };
   let ids: Ids;
 
   // Svaki red se pravi kroz admina. `n` razdvaja brojeve stolova između kompleta. Porudžbina je stara 36h
@@ -43,9 +43,11 @@ describe.skipIf(!have)("F114 status lokala u RLS-u (živa baza, prefiks test-)",
     expect(oi.error).toBeNull();
     const sr = await admin.from("service_requests").insert({ venue_id: V, table_id: tbl.id, device_token: "device-f114x", kind: "waiter" }).select().single();
     expect(sr.error).toBeNull();
+    const sr2 = await admin.from("service_requests").insert({ venue_id: V, table_id: tbl.id, device_token: "device-f114z", kind: "pay_cash" }).select().single();
+    expect(sr2.error).toBeNull();
     return {
       cat: cat.id, cat2: cat2.id, tbl: tbl.id, tbl2: tbl2.id, ord: ord.id,
-      prod: prod.data!.id, oi: oi.data!.id, sr: sr.data!.id, staff: "", owner: "", insNum: 9 + n * 10,
+      prod: prod.data!.id, oi: oi.data!.id, sr: sr.data!.id, sr2: sr2.data!.id, staff: "", owner: "", insNum: 9 + n * 10,
     };
   }
 
@@ -120,11 +122,11 @@ describe.skipIf(!have)("F114 status lokala u RLS-u (živa baza, prefiks test-)",
     { label: "products.update", kind: "write", as: "owner", run: (i) => owner.from("products").update({ name: "hack" }).eq("id", i.prod).select() },
     { label: "orders.update(owner)", kind: "write", as: "owner", run: (i) => owner.from("orders").update({ status: "accepted" }).eq("id", i.ord).select() },
     { label: "order_items.update", kind: "write", as: "owner", run: (i) => owner.from("order_items").update({ quantity: 5 }).eq("id", i.oi).select() },
-    { label: "service_requests.update(owner)", kind: "write", as: "owner", run: (i) => owner.from("service_requests").update({ resolved_by_name: "hack" }).eq("id", i.sr).select() },
+    { label: "service_requests.update(owner)", kind: "write", as: "owner", run: (i) => owner.from("service_requests").update({ resolved_at: new Date().toISOString() }).eq("id", i.sr).select() },
     { label: "venues.update", kind: "write", as: "owner", run: () => owner.from("venues").update({ name: "hack" }).eq("id", V).select() },
     { label: "orders.update(staff)", kind: "write", as: "staff", run: (i) => staff.from("orders").update({ status: "preparing" }).eq("id", i.ord).select() },
     { label: "products.update(staff)", kind: "write", as: "staff", run: (i) => staff.from("products").update({ is_unavailable: true }).eq("id", i.prod).select() },
-    { label: "service_requests.update(staff)", kind: "write", as: "staff", run: (i) => staff.from("service_requests").update({ resolved_by_name: "hack" }).eq("id", i.sr).select() },
+    { label: "service_requests.update(staff)", kind: "write", as: "staff", run: (i) => staff.from("service_requests").update({ resolved_at: new Date().toISOString() }).eq("id", i.sr2).select() },
     // brisanja posljednja (prazne/nezavisne stavke, da FK ne bi sam zaustavio brisanje)
     { label: "categories.delete", kind: "write", as: "owner", run: (i) => owner.from("categories").delete().eq("id", i.cat2).select() },
     { label: "tables.delete", kind: "write", as: "owner", run: (i) => owner.from("tables").delete().eq("id", i.tbl2).select() },

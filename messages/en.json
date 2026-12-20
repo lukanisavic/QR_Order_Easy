@@ -534,5 +534,20 @@
       "generic": "Something went wrong. Please try again.",
       "network": "No connection to the server. Please try again."
     }
+  },
+  "StaffRequests": {
+    "title": "Calls and payment",
+    "noTable": "No table",
+    "resolve": "Resolved",
+    "resolvedToast": "Marked as resolved.",
+    "kind": { "waiter": "Waiter call", "pay_card": "Pay by card", "pay_cash": "Pay with cash" },
+    "errors": {
+      "already_resolved": "Someone else has already resolved this.",
+      "not_found": "This request no longer exists or someone else already resolved it.",
+      "forbidden": "You are not allowed to do this.",
+      "invalid_input": "Invalid request.",
+      "generic": "Something went wrong. Please try again.",
+      "network": "No connection to the server. Please try again."
+    }
   }
 }

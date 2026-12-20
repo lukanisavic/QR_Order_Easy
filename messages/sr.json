@@ -534,5 +534,20 @@
       "generic": "Nešto je pošlo naopako. Pokušaj ponovo.",
       "network": "Nema veze sa serverom. Pokušaj ponovo."
     }
+  },
+  "StaffRequests": {
+    "title": "Pozivi i plaćanje",
+    "noTable": "Bez stola",
+    "resolve": "Riješeno",
+    "resolvedToast": "Označeno kao riješeno.",
+    "kind": { "waiter": "Poziv konobara", "pay_card": "Plaćanje karticom", "pay_cash": "Plaćanje gotovinom" },
+    "errors": {
+      "already_resolved": "Ovo je već riješio neko drugi.",
+      "not_found": "Ovaj zahtjev više ne postoji ili ga je već riješio neko drugi.",
+      "forbidden": "Nemaš dozvolu za ovu radnju.",
+      "invalid_input": "Neispravan zahtjev.",
+      "generic": "Nešto je pošlo naopako. Pokušaj ponovo.",
+      "network": "Nema veze sa serverom. Pokušaj ponovo."
+    }
   }
 }

@@ -8,6 +8,7 @@ import { formatPrice } from "@/lib/format/price";
 import { orderTotal } from "@/lib/staff/orders";
 import { TimeAgo, useNow } from "@/components/staff/time-ago";
 import { OrderActions, OrderAdvance } from "@/components/staff/order-actions";
+import { ServiceRequestList } from "@/components/staff/service-request-card";
 import { useStaffOrders } from "@/components/staff/staff-orders-provider";
 
 export function OrderBoard() {
@@ -22,6 +23,7 @@ export function OrderBoard() {
           {t("connectionLost")}
         </p>
       )}
+      <ServiceRequestList now={now} />
       {load.kind === "loading" && (
         <div className="space-y-3" data-testid="orders-loading" aria-busy="true">
           <div className="h-24 animate-pulse rounded-md bg-muted" />

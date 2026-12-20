@@ -2,6 +2,9 @@
 // pa se AudioContext pravi i pokreće u activate(). „Aktivan“ je samo dok je context u stanju running.
 export const NEW_ORDER_SOUND_URL = "/zvuk/nova-porudzbina.wav";
 
+/** F058: vrsta signala; zvuk se bira po vrsti (poseban zvuk poziva radi F097, plaćanja F098 — do tada isti signal). */
+export type SoundKind = "order" | "waiter" | "pay_card" | "pay_cash";
+
 type ContextLike = {
   state: string;
   destination: unknown;
@@ -30,7 +33,7 @@ export type SoundEngine = {
   /** Poziva se iz klika: pokreće context, učitava zvuk i pušta kratak probni signal. Vraća da li je zvuk aktivan. */
   activate: () => Promise<boolean>;
   /** Pušta signal nove porudžbine; ne radi ništa dok zvuk nije aktivan. Vraća da li je pušten. */
-  play: () => boolean;
+  play: (kind?: SoundKind) => boolean;
   subscribe: (cb: () => void) => () => void;
   dispose: () => void;
 };

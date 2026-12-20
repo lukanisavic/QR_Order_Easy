@@ -31,7 +31,8 @@ export function OrderActions({ orderId }: { orderId: string }) {
   }, [open]);
   useEffect(
     () => () => {
-      if (openRef.current && !selfDone.current) toast.error(t("errors.invalid_transition"));
+      // Dok je naš zahtjev u toku (lock), ishod javlja sam zahtjev: Realtime je mogao stići prije odgovora.
+      if (openRef.current && !selfDone.current && !lock.current) toast.error(t("errors.invalid_transition"));
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- samo pri uklanjanju kartice
     [],

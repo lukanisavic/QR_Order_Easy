@@ -107,16 +107,40 @@ export function noteOrder(seen: SeenRanks, o: Pick<StaffOrder, "id" | "status">)
   return true;
 }
 
-/** Porudžbina nestala sa servera (posluženo/obrisano): svaki raniji podatak je zastario. */
+/** Porudžbina nestala sa servera (obrisano): svaki raniji podatak je zastario, trajno. */
 export function noteGone(seen: SeenRanks, id: string): void {
   seen.set(id, Number.MAX_SAFE_INTEGER);
 }
 
+/**
+ * Privremeno nestala: pojedinačno čitanje je vratilo null (RLS vraća 0 redova bez greške i kad je sesija
+ * trenutno neispravna ili lokal privremeno nije aktivan). Odgovori učitavanja liste koja je počela ranije
+ * je ne smiju oživjeti, ali lista koja je POČELA poslije mora (vidi mergeFetched).
+ */
+export type SoftGone = Map<string, number>;
+
+export function noteMissing(seen: SeenRanks, soft: SoftGone, id: string, loadsStarted: number): void {
+  seen.set(id, Number.MAX_SAFE_INTEGER);
+  soft.set(id, loadsStarted);
+}
+
+/** Je li lista čije je učitavanje počelo kao startedSeq-to (redni broj) smije vratiti privremeno nestali red. */
+export function reviveIfNewer(seen: SeenRanks, soft: SoftGone | undefined, id: string, startedSeq: number | undefined): boolean {
+  const at = soft?.get(id);
+  if (at === undefined || startedSeq === undefined || startedSeq <= at) return false;
+  soft!.delete(id);
+  seen.delete(id);
+  return true;
+}
+
+export type MergeOpts = { soft?: SoftGone; startedSeq?: number };
+
 /** Lista sa servera spojena sa tekućom: zastarjeli redovi zadržavaju tekuću (noviju) verziju. */
-export function mergeFetched(current: readonly StaffOrder[], fetched: readonly StaffOrder[], seen: SeenRanks): StaffOrder[] {
+export function mergeFetched(current: readonly StaffOrder[], fetched: readonly StaffOrder[], seen: SeenRanks, opts: MergeOpts = {}): StaffOrder[] {
   const byId = new Map(current.map((o) => [o.id, o]));
   const out: StaffOrder[] = [];
   for (const o of fetched) {
+    reviveIfNewer(seen, opts.soft, o.id, opts.startedSeq);
     if (noteOrder(seen, o)) out.push(o);
     else {
       const keep = byId.get(o.id);

@@ -10,6 +10,8 @@ export type OrdersChannelHandlers = {
   /** Svaki put kad kanal postane aktivan (prvi put i poslije prekida): pozivalac ponovo učitava listu. */
   onConnected: () => void;
   onState: (s: ConnectionState) => void;
+  /** F058: promjene u service_requests (pozivi i plaćanje) na istom kanalu; izostavljeno = ne prati se. */
+  requests?: { onChange: (id: string) => void; onDelete: (id: string) => void };
 };
 
 /** Mapira status kanala u stanje veze; nepoznati statusi se ignorišu (null). */
@@ -24,8 +26,20 @@ export function subscribeToVenueOrders(
   venueId: string,
   h: OrdersChannelHandlers,
 ): { unsubscribe: () => void } {
-  const channel: RealtimeChannel = client
-    .channel(`staff-orders-${venueId}`)
+  let builder = client.channel(`staff-orders-${venueId}`);
+  const req = h.requests;
+  if (req) {
+    builder = builder.on("postgres_changes", { event: "*", schema: "public", table: "service_requests", filter: `venue_id=eq.${venueId}` }, (p) => {
+      if (p.eventType === "DELETE") {
+        const id = (p.old as { id?: string }).id;
+        if (id) req.onDelete(id);
+        return;
+      }
+      const id = (p.new as { id?: string }).id;
+      if (id) req.onChange(id);
+    });
+  }
+  const channel: RealtimeChannel = builder
     .on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: `venue_id=eq.${venueId}` }, (p) => {
       if (p.eventType === "DELETE") {
         const id = (p.old as { id?: string }).id;

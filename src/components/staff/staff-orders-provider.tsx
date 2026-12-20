@@ -12,7 +12,9 @@ import { DEFAULT_SOUND_SETTINGS, loadSoundSettings, saveSoundSettings, type Soun
 import { createBrowserSoundEngine, type SoundEngine } from "@/lib/sound/engine";
 import { createClient } from "@/lib/supabase/client";
 import { fetchActiveOrders, fetchOrderById } from "@/lib/staff/orders-query";
-import { mergeFetched, noteGone, noteOrder, normalizeOrders, removeOrder, upsertOrder, type SeenRanks, type StaffOrder } from "@/lib/staff/orders";
+import { mergeFetched, noteGone, noteMissing, noteOrder, normalizeOrders, removeOrder, upsertOrder, type SeenRanks, type SoftGone, type StaffOrder } from "@/lib/staff/orders";
+import { fetchOpenRequests, fetchRequestById } from "@/lib/staff/requests-query";
+import { mergeFetchedRequests, noteRequest, noteResolved, normalizeRequests, removeRequest, upsertRequest, type StaffRequest } from "@/lib/staff/requests";
 
 /** Rezervno tiho učitavanje liste dok je tab vidljiv (ako Realtime tiho prestane da radi). */
 export const FALLBACK_POLL_MS = 30_000;
@@ -23,6 +25,10 @@ export type Load = { kind: "loading" } | { kind: "error" } | { kind: "ready" };
 
 type Ctx = {
   orders: StaffOrder[];
+  /** F058: otvoreni pozivi konobara i zahtjevi za plaćanje (prazno ako se ne prate). */
+  requests: StaffRequest[];
+  /** F058: odmah primjenjuje zahtjev iz odgovora akcije. */
+  applyRequest: (request: StaffRequest) => void;
   load: Load;
   conn: ConnectionState;
   reload: (silent: boolean) => Promise<void>;
@@ -54,13 +60,20 @@ export function useStaffOrdersOptional(): Ctx | null {
 export function StaffOrdersProvider({
   venueId,
   initialOrders,
+  initialRequests,
   children,
 }: {
   venueId: string;
   initialOrders: StaffOrder[] | null;
+  /** F058: undefined = pozivi se ne prate; null = početno učitavanje nije uspjelo (oporavlja se rezervnim učitavanjem). */
+  initialRequests?: StaffRequest[] | null;
   children: React.ReactNode;
 }) {
   const [orders, setOrders] = useState<StaffOrder[]>(() => normalizeOrders(initialOrders ?? []));
+  const trackRequests = initialRequests !== undefined;
+  const [requests, setRequests] = useState<StaffRequest[]>(() => normalizeRequests(initialRequests ?? []));
+  const [requestsReady, setRequestsReady] = useState(initialRequests !== null);
+  const requestTrackerRef = useRef(createAlertTracker());
   const [load, setLoad] = useState<Load>(initialOrders ? { kind: "ready" } : { kind: "error" });
   const [conn, setConn] = useState<ConnectionState>("connected");
   const clientRef = useRef<ReturnType<typeof createClient> | null>(null);
@@ -117,15 +130,31 @@ export function StaffOrdersProvider({
   // Pravilo zvuka (AS-125): tek kad je lista pouzdano učitana; prvo učitavanje samo pamti zatečene.
   useEffect(() => {
     if (load.kind !== "ready") return;
-    if (trackerRef.current.observe(orders)) engineRef.current?.play();
+    if (trackerRef.current.observe(orders)) engineRef.current?.play("order");
   }, [orders, load.kind]);
+
+  // F058: zatečeni zahtjevi ne sviraju; svaki novi svira tačno jednom (po vrsti). Prvo opažanje samo pamti zatečene.
+  useEffect(() => {
+    if (!trackRequests || !requestsReady || load.kind !== "ready") return;
+    const open = requests.map((r) => ({ id: r.id, status: "pending" as const }));
+    if (!requestTrackerRef.current.observe(open)) return;
+    const newest = requests.find((r) => !requestPlayed.current.has(r.id));
+    for (const r of requests) requestPlayed.current.add(r.id);
+    engineRef.current?.play(newest?.kind ?? "waiter");
+  }, [requests, load.kind, trackRequests, requestsReady]);
+
+  const requestPlayed = useRef<Set<string>>(new Set(initialRequests?.map((r) => r.id)));
 
   // F057: najviši viđeni status po porudžbini; stariji podatak (Realtime, reload, odgovor akcije) ga ne prepisuje.
   const [seen] = useState<SeenRanks>(() => {
     const m: SeenRanks = new Map();
     for (const o of initialOrders ?? []) noteOrder(m, o);
+    for (const r of initialRequests ?? []) noteRequest(m, r);
     return m;
   });
+  // Privremeno nestali (null iz pojedinačnog čitanja): oživljava ih lista čije je učitavanje počelo poslije.
+  const [soft] = useState<SoftGone>(() => new Map());
+  const loadsStarted = useRef(0);
   // Brojač događaja: ako je tokom reload-a stigao događaj, lista se učitava još jednom.
   const eventSeq = useRef(0);
   const failRef = useRef(0);
@@ -136,9 +165,17 @@ export function StaffOrdersProvider({
       if (!silent) setLoad({ kind: "loading" });
       for (let attempt = 0; attempt < 3; attempt++) {
         const startSeq = eventSeq.current;
+        const startedSeq = ++loadsStarted.current;
         try {
-          const list = await fetchActiveOrders(getClient(), venueId);
-          setOrders((cur) => mergeFetched(cur, list, seen));
+          const [list, reqList] = await Promise.all([
+            fetchActiveOrders(getClient(), venueId),
+            trackRequests ? fetchOpenRequests(getClient(), venueId) : Promise.resolve(null),
+          ]);
+          setOrders((cur) => mergeFetched(cur, list, seen, { soft, startedSeq }));
+          if (reqList) {
+            setRequests((cur) => mergeFetchedRequests(cur, reqList, seen, { soft, startedSeq }));
+            setRequestsReady(true);
+          }
           setLoad({ kind: "ready" });
           failRef.current = 0;
           setPollFailed(false);
@@ -152,13 +189,19 @@ export function StaffOrdersProvider({
         if (eventSeq.current === startSeq) return;
       }
     },
-    [venueId, seen],
+    [venueId, seen, soft, trackRequests],
   );
 
   const applyOrder = useCallback((o: StaffOrder) => {
     eventSeq.current += 1;
     if (!noteOrder(seen, o)) return;
     setOrders((cur) => upsertOrder(cur, o));
+  }, [seen]);
+
+  const applyRequest = useCallback((r: StaffRequest) => {
+    eventSeq.current += 1;
+    if (!noteRequest(seen, r)) return;
+    setRequests((cur) => upsertRequest(cur, r));
   }, [seen]);
 
   // Rezervno učitavanje na 30 s dok je tab vidljiv.
@@ -192,7 +235,7 @@ export function StaffOrdersProvider({
               if (!alive) return;
               eventSeq.current += 1;
               if (!o) {
-                noteGone(seen, id);
+                noteMissing(seen, soft, id, loadsStarted.current);
                 setOrders((cur) => removeOrder(cur, id));
                 return;
               }
@@ -211,6 +254,34 @@ export function StaffOrdersProvider({
         },
         onConnected: () => void reload(true),
         onState: setConn,
+        requests: trackRequests
+          ? {
+              onChange: (id) => {
+                eventSeq.current += 1;
+                void fetchRequestById(client, venueId, id)
+                  .then((r) => {
+                    if (!alive) return;
+                    eventSeq.current += 1;
+                    if (!r) {
+                      noteMissing(seen, soft, id, loadsStarted.current);
+                      setRequests((cur) => removeRequest(cur, id));
+                      return;
+                    }
+                    if (!noteRequest(seen, r)) return;
+                    setRequests((cur) => upsertRequest(cur, r));
+                  })
+                  .catch((e) => {
+                    Sentry.captureException(e);
+                    void reload(true);
+                  });
+              },
+              onDelete: (id) => {
+                eventSeq.current += 1;
+                noteResolved(seen, id);
+                setRequests((cur) => removeRequest(cur, id));
+              },
+            }
+          : undefined,
       });
     })();
     const onVisible = () => {
@@ -223,11 +294,11 @@ export function StaffOrdersProvider({
       document.removeEventListener("visibilitychange", onVisible);
       sub?.unsubscribe();
     };
-  }, [venueId, reload, seen]);
+  }, [venueId, reload, seen, soft, trackRequests]);
 
   const value = useMemo<Ctx>(
-    () => ({ orders, load, conn: pollFailed ? "disconnected" : conn, reload, applyOrder, soundActive, activateSound, soundSettings, setSoundMuted, setSoundVolume, previewSound }),
-    [orders, load, conn, pollFailed, reload, applyOrder, soundActive, activateSound, soundSettings, setSoundMuted, setSoundVolume, previewSound],
+    () => ({ orders, requests, applyRequest, load, conn: pollFailed ? "disconnected" : conn, reload, applyOrder, soundActive, activateSound, soundSettings, setSoundMuted, setSoundVolume, previewSound }),
+    [orders, requests, applyRequest, load, conn, pollFailed, reload, applyOrder, soundActive, activateSound, soundSettings, setSoundMuted, setSoundVolume, previewSound],
   );
   return <StaffOrdersContext.Provider value={value}>{children}</StaffOrdersContext.Provider>;
 }
