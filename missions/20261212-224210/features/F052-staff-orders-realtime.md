@@ -55,3 +55,10 @@ src/components/staff/order-board.tsx, src/lib/realtime/*
 
 ## Pravilo (M3 scrutiny #5)
 Svaka stranica pod /panel, /osoblje ili /admin koja učitava podatke MORA sama pozvati requireRole ili biti omotana u `PageGuard` (src/components/auth/page-guard.tsx, F131); test `tests/unit/AS-037-page-guards.test.ts` to provjerava za svaki page.tsx.
+
+## Dopuna orkestratora (2026-12-20)
+- Osnovu panela (tabovi) je napravio F051; tab „Aktivne“ je /osoblje. Odjava mora ostati dostupna i kad ima porudžbina.
+- Razmjena sesije: Realtime mora raditi i poslije osvježavanja tokena (dug rad panela), i pri povratku taba iz pozadine ponovo učitati listu.
+- Porudžbina stiže sa svim stavkama (nikad kartica bez stavki); lista bez duplikata i najstarija čeka prva, osim ako FUNKCIONALNE-ODLUKE.md kaže drugačije.
+- e2e mjeri stvarno vrijeme od potvrde gostu do pojave kartice (< 2 s) i provjerava da zaposleni drugog lokala ne vidi ništa.
+- U CI se pali e2e testovi sada vide u javnim anotacijama (`/check-runs/<job id>/annotations`).
