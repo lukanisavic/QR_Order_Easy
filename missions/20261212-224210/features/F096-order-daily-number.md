@@ -54,3 +54,8 @@
 
 ## Pravilo (M3 scrutiny #5)
 Svaka stranica pod /panel, /osoblje ili /admin koja učitava podatke MORA sama pozvati requireRole ili biti omotana u `PageGuard` (src/components/auth/page-guard.tsx, F131); test `tests/unit/AS-037-page-guards.test.ts` to provjerava za svaki page.tsx.
+
+## Dopuna orkestratora (2026-12-21)
+- Već postoji, NE praviti ponovo: kolone `order_day` / `daily_number`, okidač sa `pg_advisory_xact_lock` koji dodjeljuje max+1 po lokalu i danu (Europe/Podgorica, po `created_at`), jedinstveni indeks (venue_id, order_day, daily_number), zaštita od izmjene broja, `submit_order` vraća `daily_number` (i pri ponovljenom slanju istim ključem isti broj), prikaz „#N“ na kartici osoblja i u istoriji. Provjeriti live kroz MCP i dopuniti samo što nedostaje.
+- Provjeriti prikaz kod GOSTA (potvrda poslije slanja i „Moje porudžbine“): ako „#N“ ne piše tamo, dodati.
+- Testovi sa oznakama AS-177 / AS-178 (sada ih nema): živi test da dva lokala istog dana imaju svoje brojeve od 1; da istovremena slanja (npr. 10 paralelnih) dobiju 1..10 bez duplikata i rupa; da ponovljeno slanje istim ključem ne troši novi broj; da broj kreće od 1 poslije ponoći po Europe/Podgorica (porudžbina u 23:59 i 00:01 lokalnog vremena, uključujući dan promjene ljetnog/zimskog vremena) — vrijeme postaviti kroz admin klijent ili čistu funkciju, ne čekati sat; da zaposleni i vlasnik ne mogu promijeniti broj. E2E: gost i osoblje vide isti „#N“.

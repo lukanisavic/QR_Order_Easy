@@ -41,3 +41,6 @@ Naslijeđeno od F041, F047, F048 (clarifications/<ID>-clarification.md) i clarif
 - Kategorija bez slike prikazuje praznu sivu traku: ukloniti traku ili staviti smislen prikaz.
 - Na /m/[token] html lang mora biti sr i sa engleskim kolačićem.
 - Ispitati Next.js poruku „encountered uncached data during prerendering“ na /m/[token] (dev server); ukloniti uzrok ako utiče na brzinu (AS-119).
+
+## Dopuna orkestratora (2026-12-21, iz pregleda F094)
+- Napomena na STAVCI još koristi HTML maxLength i brojač u UTF-16 jedinicama (emoji se broji kao 2, pa staje samo 100 emojija), a baza broji znakove. Uskladiti sa opštom napomenom (`normalizeNote`, brojanje po znaku) i prilagoditi postojeći AS-105 test koji provjerava atribut maxlength.
