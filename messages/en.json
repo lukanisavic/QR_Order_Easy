@@ -497,6 +497,11 @@
       "ready": "Ready",
       "served": "Served",
       "rejected": "Rejected"
+    },
+    "timeAgo": {
+      "now": "just now",
+      "minutes": "{count, plural, one {# minute} other {# minutes}} ago",
+      "hours": "{count, plural, one {# hour} other {# hours}} ago"
     }
   }
 }

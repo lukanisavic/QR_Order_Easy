@@ -497,6 +497,11 @@
       "ready": "Spremno",
       "served": "Posluženo",
       "rejected": "Odbijeno"
+    },
+    "timeAgo": {
+      "now": "upravo sada",
+      "minutes": "prije {count, plural, one {# minut} few {# minuta} other {# minuta}}",
+      "hours": "prije {count, plural, =1 {sat vremena} one {# sat} few {# sata} other {# sati}}"
     }
   }
 }

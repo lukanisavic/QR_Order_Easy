@@ -11,12 +11,14 @@ import { formatPrice } from "@/lib/format/price";
 import { subscribeToVenueOrders, type ConnectionState } from "@/lib/realtime/orders-channel";
 import { createClient } from "@/lib/supabase/client";
 import { removeOrder, normalizeOrders, orderTotal, upsertOrder, type StaffOrder } from "@/lib/staff/orders";
+import { TimeAgo, useNow } from "@/components/staff/time-ago";
 import { fetchActiveOrders, fetchOrderById } from "@/lib/staff/orders-query";
 
 type Load = { kind: "loading" } | { kind: "error" } | { kind: "ready" };
 
 export function OrderBoard({ venueId, initialOrders }: { venueId: string; initialOrders: StaffOrder[] | null }) {
   const t = useTranslations("StaffOrders");
+  const now = useNow();
   const [orders, setOrders] = useState<StaffOrder[]>(() => normalizeOrders(initialOrders ?? []));
   const [load, setLoad] = useState<Load>(initialOrders ? { kind: "ready" } : { kind: "error" });
   const [conn, setConn] = useState<ConnectionState>("connected");
@@ -120,6 +122,7 @@ export function OrderBoard({ venueId, initialOrders }: { venueId: string; initia
                   #{o.daily_number}
                 </span>
               </div>
+              <TimeAgo createdAt={o.created_at} now={now} />
               <p className="text-xs text-muted-foreground" data-testid="order-status">
                 {t(`status.${o.status}`)}
               </p>
