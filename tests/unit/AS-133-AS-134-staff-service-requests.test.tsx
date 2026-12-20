@@ -345,3 +345,59 @@ describe("regresija F057 (AS-130, AS-132)", () => {
     expect(screen.queryByTestId("order-card")).toBeNull();
   });
 });
+
+describe("AS-133 provider: rubni slučajevi zahtjeva", () => {
+  it("test_AS_133_failed_initial_request_load_recovers_on_connect_and_stays_silent_for_existing", async () => {
+    h.fetchReqs.mockResolvedValue([mkReq(R1)]);
+    render(ui([], null));
+    await waitFor(() => expect(h.handlers.current).not.toBeNull());
+    expect(screen.queryByTestId("service-request-card")).toBeNull();
+    await act(async () => h.handlers.current!.onConnected());
+    await waitFor(() => expect(screen.getAllByTestId("service-request-card")).toHaveLength(1));
+    expect(h.plays).toEqual([]); // zatečeni (tek učitani) ne sviraju
+  });
+  it("test_AS_133_failed_single_read_triggers_reload_and_missing_request_is_removed", async () => {
+    render(ui([], [mkReq(R1), mkReq(R2, { created_at: "2026-12-20T10:01:00Z" })]));
+    await waitFor(() => expect(h.handlers.current).not.toBeNull());
+    h.fetchReq.mockRejectedValueOnce(new Error("net"));
+    h.fetchReqs.mockResolvedValue([mkReq(R1), mkReq(R2, { created_at: "2026-12-20T10:01:00Z" })]);
+    await act(async () => h.handlers.current!.requests!.onChange(R1));
+    await waitFor(() => expect(h.fetchReqs).toHaveBeenCalled());
+    h.fetchReq.mockResolvedValue(null);
+    await act(async () => h.handlers.current!.requests!.onChange(R2));
+    await waitFor(() => expect(screen.getAllByTestId("service-request-card")).toHaveLength(1));
+  });
+  it("test_AS_133_deleted_request_disappears_and_stays_gone", async () => {
+    render(ui([], [mkReq(R1)]));
+    await waitFor(() => expect(h.handlers.current).not.toBeNull());
+    await act(async () => h.handlers.current!.requests!.onDelete(R1));
+    expect(screen.queryByTestId("service-request-card")).toBeNull();
+    h.fetchReqs.mockResolvedValue([mkReq(R1)]);
+    await act(async () => h.handlers.current!.onConnected());
+    expect(screen.queryByTestId("service-request-card")).toBeNull();
+  });
+  it("test_AS_133_older_open_response_of_request_resolved_by_own_click_is_ignored", async () => {
+    h.resolve.mockResolvedValue({ ok: true, request: mkReq(R1, { resolved_at: "2026-12-20T10:05:00Z" }) });
+    render(ui([], [mkReq(R1)]));
+    await waitFor(() => expect(h.handlers.current).not.toBeNull());
+    fireEvent.click(screen.getByTestId("request-resolve"));
+    await waitFor(() => expect(screen.queryByTestId("service-request-card")).toBeNull());
+    h.fetchReq.mockResolvedValue(mkReq(R1)); // zakašnjeli odgovor sa otvorenim stanjem
+    await act(async () => h.handlers.current!.requests!.onChange(R1));
+    expect(screen.queryByTestId("service-request-card")).toBeNull();
+  });
+  it("test_AS_133_table_without_name_shows_placeholder_and_unknown_error_key_is_generic", async () => {
+    h.resolve.mockResolvedValue({ ok: false, error: "generic" });
+    render(ui([], [mkReq(R1, { table_name: null })]));
+    expect(screen.getByTestId("request-table")).toHaveTextContent("Bez stola");
+    fireEvent.click(screen.getByTestId("request-resolve"));
+    await waitFor(() => expect(h.toastErr).toHaveBeenCalledWith("Nešto je pošlo naopako. Pokušaj ponovo."));
+  });
+  it("test_AS_133_not_found_on_resolve_informs_and_reloads", async () => {
+    h.resolve.mockResolvedValue({ ok: false, error: "not_found" });
+    render(ui([], [mkReq(R1)]));
+    fireEvent.click(screen.getByTestId("request-resolve"));
+    await waitFor(() => expect(h.toastInfo).toHaveBeenCalledWith("Ovaj zahtjev više ne postoji ili ga je već riješio neko drugi."));
+    await waitFor(() => expect(h.fetchReqs).toHaveBeenCalled());
+  });
+});
