@@ -8,6 +8,7 @@ import * as Sentry from "@sentry/nextjs";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { subscribeToVenueOrders, type ConnectionState } from "@/lib/realtime/orders-channel";
 import { createAlertTracker } from "@/lib/sound/new-order-alert";
+import { DEFAULT_SOUND_SETTINGS, loadSoundSettings, saveSoundSettings, type SoundSettings } from "@/lib/sound/settings";
 import { createBrowserSoundEngine, type SoundEngine } from "@/lib/sound/engine";
 import { createClient } from "@/lib/supabase/client";
 import { fetchActiveOrders, fetchOrderById } from "@/lib/staff/orders-query";
@@ -22,6 +23,12 @@ type Ctx = {
   reload: (silent: boolean) => Promise<void>;
   soundActive: boolean;
   activateSound: () => void;
+  /** F055: podešavanje zvuka (pamti se na uređaju). */
+  soundSettings: SoundSettings;
+  setSoundMuted: (muted: boolean) => void;
+  /** Mijenja jačinu odmah; probni zvuk se pušta zasebno (previewSound) poslije puštanja klizača. */
+  setSoundVolume: (volume: number) => void;
+  previewSound: () => void;
 };
 
 const StaffOrdersContext = createContext<Ctx | null>(null);
@@ -63,6 +70,36 @@ export function StaffOrdersProvider({
     () => false,
   );
   const activateSound = useCallback(() => void getEngine().activate(), []);
+
+  const [soundSettings, setSoundSettings] = useState<SoundSettings>(DEFAULT_SOUND_SETTINGS);
+  const settingsRef = useRef<SoundSettings>(DEFAULT_SOUND_SETTINGS);
+  const applySettings = useCallback((s: SoundSettings) => {
+    settingsRef.current = s;
+    setSoundSettings(s);
+    getEngine().setMuted(s.muted);
+    getEngine().setVolume(s.volume);
+  }, []);
+  // Čita se tek u browseru (izbjegava hydration razliku); neispravno/blokirano skladište daje podrazumijevano.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- jednokratno čitanje localStorage poslije prvog crtanja
+    applySettings(loadSoundSettings());
+  }, [applySettings]);
+  const setSoundMuted = useCallback(
+    (muted: boolean) => {
+      applySettings({ ...settingsRef.current, muted });
+      saveSoundSettings(settingsRef.current);
+      if (!muted) void getEngine().activate();
+    },
+    [applySettings],
+  );
+  const setSoundVolume = useCallback(
+    (volume: number) => {
+      applySettings({ ...settingsRef.current, volume });
+      saveSoundSettings(settingsRef.current);
+    },
+    [applySettings],
+  );
+  const previewSound = useCallback(() => void getEngine().preview(), []);
 
   // Telefon može uspavati AudioContext; engine javlja promjenu stanja (statechange) pa dugme odmah pokaže „nije aktivan“.
   useEffect(() => {
@@ -136,8 +173,8 @@ export function StaffOrdersProvider({
   }, [venueId, reload]);
 
   const value = useMemo<Ctx>(
-    () => ({ orders, load, conn, reload, soundActive, activateSound }),
-    [orders, load, conn, reload, soundActive, activateSound],
+    () => ({ orders, load, conn, reload, soundActive, activateSound, soundSettings, setSoundMuted, setSoundVolume, previewSound }),
+    [orders, load, conn, reload, soundActive, activateSound, soundSettings, setSoundMuted, setSoundVolume, previewSound],
   );
   return <StaffOrdersContext.Provider value={value}>{children}</StaffOrdersContext.Provider>;
 }

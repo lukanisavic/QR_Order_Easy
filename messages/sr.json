@@ -507,6 +507,9 @@
   "StaffSound": {
     "off": "Zvuk nije aktivan",
     "enable": "Uključi zvuk",
-    "on": "Zvuk je uključen"
+    "on": "Zvuk je uključen",
+    "muted": "Zvuk je isključen",
+    "mute": "Isključi zvuk",
+    "volume": "Jačina zvuka"
   }
 }

@@ -1,32 +1,63 @@
 "use client";
-/** F054: dugme za zvuk (AS-128). Jasno pokazuje kad zvuk nije aktivan; klik pušta probni zvuk. */
+/**
+ * F054/F055: kontrola zvuka (AS-126, AS-127, AS-128). Tri jasna stanja:
+ * zvuk radi (isključi + jačina), zaposleni ga je isključio (pamti se), browser ga blokira (dugme „Uključi zvuk“).
+ */
 import { Volume2, VolumeX } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useStaffOrdersOptional } from "@/components/staff/staff-orders-provider";
+
+const btn = "min-h-11 rounded-md border bg-background px-4 text-sm font-medium focus-visible:outline-2";
 
 export function SoundControl() {
   const t = useTranslations("StaffSound");
   const ctx = useStaffOrdersOptional();
   if (!ctx) return null;
-  const { soundActive, activateSound } = ctx;
-  if (soundActive) {
+  const { soundActive, activateSound, soundSettings, setSoundMuted, setSoundVolume, previewSound } = ctx;
+
+  if (soundSettings.muted) {
     return (
-      <p role="status" data-testid="sound-status" data-sound="on" className="flex items-center gap-2 border-b px-3 py-2 text-sm text-muted-foreground">
+      <div role="status" data-testid="sound-status" data-sound="muted" className="flex flex-wrap items-center gap-2 border-b bg-muted px-3 py-2 text-sm">
+        <VolumeX aria-hidden className="size-4 text-destructive" />
+        <span>{t("muted")}</span>
+        <button type="button" data-testid="sound-unmute" onClick={() => setSoundMuted(false)} className={btn}>
+          {t("enable")}
+        </button>
+      </div>
+    );
+  }
+  if (soundActive) {
+    const commit = () => previewSound();
+    return (
+      <div role="status" data-testid="sound-status" data-sound="on" className="flex flex-wrap items-center gap-3 border-b px-3 py-2 text-sm text-muted-foreground">
         <Volume2 aria-hidden className="size-4" />
-        {t("on")}
-      </p>
+        <span>{t("on")}</span>
+        <button type="button" data-testid="sound-mute" onClick={() => setSoundMuted(true)} className={btn}>
+          {t("mute")}
+        </button>
+        <label className="flex items-center gap-2">
+          <span>{t("volume")}</span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={5}
+            data-testid="sound-volume"
+            value={Math.round(soundSettings.volume * 100)}
+            onChange={(e) => setSoundVolume(Number(e.target.value) / 100)}
+            onPointerUp={commit}
+            onKeyUp={commit}
+            className="h-11 w-32 focus-visible:outline-2"
+          />
+        </label>
+      </div>
     );
   }
   return (
     <div role="status" data-testid="sound-status" data-sound="off" className="flex flex-wrap items-center gap-2 border-b bg-muted px-3 py-2 text-sm">
       <VolumeX aria-hidden className="size-4 text-destructive" />
       <span>{t("off")}</span>
-      <button
-        type="button"
-        data-testid="sound-enable"
-        onClick={activateSound}
-        className="min-h-11 rounded-md border bg-background px-4 text-sm font-medium focus-visible:outline-2"
-      >
+      <button type="button" data-testid="sound-enable" onClick={activateSound} className={btn}>
         {t("enable")}
       </button>
     </div>

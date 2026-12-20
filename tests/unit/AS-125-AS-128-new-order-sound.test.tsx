@@ -63,6 +63,9 @@ vi.mock("@/lib/sound/engine", async (orig) => {
           e.listeners.add(cb);
           return () => void e.listeners.delete(cb);
         },
+        setVolume: () => {},
+        setMuted: () => {},
+        preview: () => true,
         dispose: () => {},
       };
     },
@@ -168,7 +171,8 @@ describe("AS-128 zvučni engine", () => {
   it("test_AS_128_failure_to_load_sound_does_not_throw_and_stays_inactive_or_silent", async () => {
     const ctx = fakeContext();
     const e = createSoundEngine({ createContext: () => ctx, loadSound: async () => Promise.reject(new Error("mreža")) });
-    await expect(e.activate()).resolves.toBe(true); // context radi, ali nema zvuka
+    await expect(e.activate()).resolves.toBe(false); // F055: bez učitanog zvuka nije aktivan, nego nudi ponovni pokušaj
+    expect(e.isActive()).toBe(false);
     expect(e.play()).toBe(false);
   });
   it("test_AS_128_browser_without_audio_support_stays_inactive", async () => {

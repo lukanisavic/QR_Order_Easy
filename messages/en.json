@@ -507,6 +507,9 @@
   "StaffSound": {
     "off": "Sound is off",
     "enable": "Turn on sound",
-    "on": "Sound is on"
+    "on": "Sound is on",
+    "muted": "Sound is muted",
+    "mute": "Mute sound",
+    "volume": "Volume"
   }
 }

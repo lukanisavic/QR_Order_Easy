@@ -9,6 +9,7 @@ type ContextLike = {
   close?: () => Promise<void>;
   decodeAudioData: (data: ArrayBuffer) => Promise<unknown>;
   createBufferSource: () => { buffer: unknown; connect: (d: unknown) => void; start: (when?: number) => void };
+  createGain?: () => { gain: { value: number }; connect: (d: unknown) => void };
   onstatechange: (() => void) | null;
 };
 
@@ -18,7 +19,14 @@ export type SoundEngineDeps = {
 };
 
 export type SoundEngine = {
+  /** Aktivan = context running I zvuk učitan (inače se ništa ne bi čulo). */
   isActive: () => boolean;
+  /** Jačina 0..1 preko jednog GainNode-a (dijele je svi zvuci panela). */
+  setVolume: (v: number) => void;
+  /** Zaposleni isključio zvuk: play() i probni zvuk ne rade. */
+  setMuted: (m: boolean) => void;
+  /** Kratak probni zvuk (poslije promjene jačine). */
+  preview: () => boolean;
   /** Poziva se iz klika: pokreće context, učitava zvuk i pušta kratak probni signal. Vraća da li je zvuk aktivan. */
   activate: () => Promise<boolean>;
   /** Pušta signal nove porudžbine; ne radi ništa dok zvuk nije aktivan. Vraća da li je pušten. */
@@ -30,20 +38,36 @@ export type SoundEngine = {
 export function createSoundEngine(deps: SoundEngineDeps): SoundEngine {
   let ctx: ContextLike | null = null;
   let buffer: unknown = null;
+  let gain: { gain: { value: number }; connect: (d: unknown) => void } | null = null;
+  let volume = 1;
+  let muted = false;
   const listeners = new Set<() => void>();
   const emit = () => listeners.forEach((l) => l());
 
   const playBuffer = () => {
-    if (!ctx || !buffer || ctx.state !== "running") return false;
+    if (muted || !ctx || !buffer || ctx.state !== "running") return false;
+    if (!gain && ctx.createGain) {
+      gain = ctx.createGain();
+      gain.connect(ctx.destination);
+    }
+    if (gain) gain.gain.value = volume;
     const src = ctx.createBufferSource();
     src.buffer = buffer;
-    src.connect(ctx.destination);
+    src.connect(gain ?? ctx.destination);
     src.start();
     return true;
   };
 
   return {
-    isActive: () => ctx?.state === "running",
+    isActive: () => ctx?.state === "running" && buffer !== null,
+    setVolume(v) {
+      volume = Math.min(1, Math.max(0, Number.isFinite(v) ? v : 1));
+      if (gain) gain.gain.value = volume;
+    },
+    setMuted(m) {
+      muted = m;
+    },
+    preview: playBuffer,
     async activate() {
       try {
         if (!ctx) {
@@ -58,7 +82,7 @@ export function createSoundEngine(deps: SoundEngineDeps): SoundEngine {
         // zvuk je dodatak; kvar ne smije rušiti panel
       }
       emit();
-      return ctx?.state === "running";
+      return ctx?.state === "running" && buffer !== null;
     },
     play: playBuffer,
     subscribe(cb) {
@@ -72,6 +96,7 @@ export function createSoundEngine(deps: SoundEngineDeps): SoundEngine {
       }
       ctx = null;
       buffer = null;
+      gain = null;
     },
   };
 }
