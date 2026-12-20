@@ -80,8 +80,10 @@ jobs:
         if: always()
         run: node scripts/check-e2e-projects.mjs playwright-results.json
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: always() && failure()
         with:
           name: playwright-report
-          path: playwright-report/
+          path: |
+            playwright-report/
+            playwright-results.json
           retention-days: 7

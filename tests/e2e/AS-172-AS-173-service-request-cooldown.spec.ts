@@ -14,11 +14,19 @@ test("test_AS_172_AS_173_service_request_cooldown_flow", async ({ page }, info) 
     const t = (await admin.from("tables").insert({ venue_id: vid, number: 1, name: "Sto 1" }).select("token").single()).data!;
     const count = async (kind: string) => ((await admin.from("service_requests").select("id").eq("venue_id", vid!).eq("kind", kind)).data ?? []).length;
 
+    // F161: broji se tek kad server odgovori na akciju (inače brojanje može proći prije nego što upis uopšte stigne)
+    const serverAnswer = () => page.waitForResponse((r) => r.request().method() === "POST" && "next-action" in r.request().headers(), { timeout: 30_000 });
+    const clickAndWait = async (testId: string) => {
+      const answered = serverAnswer();
+      await page.getByTestId(testId).click();
+      await answered;
+    };
+
     await page.goto(`/m/${t.token}`);
     await expect(page.getByTestId("guest-menu")).toBeVisible({ timeout: 30_000 });
 
     // AS-172: poziv konobara -> dugme pokazuje „pozvan“ s odbrojavanjem i onemogućeno je
-    await page.getByTestId("call-waiter").click();
+    await clickAndWait("call-waiter");
     await expect(page.getByTestId("call-waiter")).toBeDisabled({ timeout: 30_000 });
     await expect(page.getByTestId("call-waiter")).toContainText("Konobar je pozvan ✓");
     await expect(page.getByTestId("call-waiter")).toContainText(/\(\d:\d\d\)/);
@@ -33,13 +41,13 @@ test("test_AS_172_AS_173_service_request_cooldown_flow", async ({ page }, info) 
     await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("qr-svc-cd:")).forEach((k) => localStorage.removeItem(k)));
     await page.reload();
     await expect(page.getByTestId("call-waiter")).toBeEnabled({ timeout: 30_000 });
-    await page.getByTestId("call-waiter").click();
+    await clickAndWait("call-waiter");
     await expect(page.getByTestId("call-waiter")).toBeDisabled({ timeout: 30_000 });
     expect(await count("waiter")).toBe(1);
 
     // AS-173: zahtjev za plaćanje karticom — isto
     await page.getByTestId("want-to-pay").click();
-    await page.getByTestId("pay-card").click();
+    await clickAndWait("pay-card");
     await expect(page.getByTestId("service-confirmation")).toHaveText("Zahtjev za plaćanje je poslat ✓", { timeout: 30_000 });
     await page.getByTestId("want-to-pay").click();
     await expect(page.getByTestId("pay-card")).toBeDisabled();
@@ -51,7 +59,7 @@ test("test_AS_172_AS_173_service_request_cooldown_flow", async ({ page }, info) 
     await page.reload();
     await expect(page.getByTestId("guest-menu")).toBeVisible({ timeout: 30_000 });
     await page.getByTestId("want-to-pay").click();
-    await page.getByTestId("pay-cash").click();
+    await clickAndWait("pay-cash");
     // dugmad nestaju čim server odbije (izbor se zatvara) — čekamo poruku, pa ponovo otvorimo izbor
     await expect(page.getByTestId("service-confirmation")).toContainText("već poslat", { timeout: 30_000 });
     await expect(page.getByTestId("service-confirmation")).not.toContainText("poslat ✓");
@@ -76,11 +84,11 @@ test("test_AS_172_AS_173_service_request_cooldown_flow", async ({ page }, info) 
     await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("qr-svc-cd:")).forEach((k) => localStorage.removeItem(k)));
     await page.reload();
     await expect(page.getByTestId("call-waiter")).toBeEnabled({ timeout: 30_000 });
-    await page.getByTestId("call-waiter").click();
+    await clickAndWait("call-waiter");
     await expect(page.getByTestId("call-waiter")).toBeDisabled({ timeout: 30_000 });
     await expect.poll(() => count("waiter"), { timeout: 30_000 }).toBe(2);
     await page.getByTestId("want-to-pay").click();
-    await page.getByTestId("pay-card").click();
+    await clickAndWait("pay-card");
     await expect.poll(() => count("pay_card"), { timeout: 30_000 }).toBe(2);
   } finally {
     if (vid) {
