@@ -56,3 +56,8 @@ U stvarnu navigaciju panela dodati link „Moj nalog“ ka /nalog (promjena lozi
 
 ## Pravilo (M3 scrutiny #5)
 Svaka stranica pod /panel, /osoblje ili /admin koja učitava podatke MORA sama pozvati requireRole ili biti omotana u `PageGuard` (src/components/auth/page-guard.tsx, F131); test `tests/unit/AS-037-page-guards.test.ts` to provjerava za svaki page.tsx.
+
+## Dopuna orkestratora (2026-12-20, CI run 50617018568 pao)
+- Stavka nije gotova dok e2e job nije zelen. Run 169 (0ed0d84) je pao iz poznatog razloga (popravljen u a140254), pa nije dokaz da je ovaj pad slučajan.
+- U CI uključiti i Playwright `github` reporter (uz postojeće), a `scripts/check-e2e-projects.mjs` da greške ispisuje i kao `::error::`, da se naziv palog testa i poruka vide u javnim anotacijama (`/check-runs/<job id>/annotations`).
+- Naći i popraviti stvarni uzrok; bez slabljenja testova, bez dodavanja retry-a da sakrije pad.
