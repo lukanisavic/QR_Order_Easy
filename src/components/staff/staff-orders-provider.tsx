@@ -166,26 +166,37 @@ export function StaffOrdersProvider({
       for (let attempt = 0; attempt < 3; attempt++) {
         const startSeq = eventSeq.current;
         const startedSeq = ++loadsStarted.current;
-        try {
-          const [list, reqList] = await Promise.all([
-            fetchActiveOrders(getClient(), venueId),
-            trackRequests ? fetchOpenRequests(getClient(), venueId) : Promise.resolve(null),
-          ]);
-          setOrders((cur) => mergeFetched(cur, list, seen, { soft, startedSeq }));
+        // F059: obje liste se čitaju nezavisno; neuspjeh jedne ne smije zaustaviti osvježavanje druge.
+        const [ordersRes, reqRes] = await Promise.allSettled([
+          fetchActiveOrders(getClient(), venueId),
+          trackRequests ? fetchOpenRequests(getClient(), venueId) : Promise.resolve(null),
+        ]);
+        let failed = false;
+        if (ordersRes.status === "fulfilled") {
+          setOrders((cur) => mergeFetched(cur, ordersRes.value, seen, { soft, startedSeq }));
+          setLoad({ kind: "ready" });
+        } else {
+          failed = true;
+          Sentry.captureException(ordersRes.reason);
+          if (!silent) setLoad({ kind: "error" });
+        }
+        if (reqRes.status === "fulfilled") {
+          const reqList = reqRes.value;
           if (reqList) {
             setRequests((cur) => mergeFetchedRequests(cur, reqList, seen, { soft, startedSeq }));
             setRequestsReady(true);
           }
-          setLoad({ kind: "ready" });
-          failRef.current = 0;
-          setPollFailed(false);
-        } catch (e) {
-          Sentry.captureException(e);
+        } else {
+          failed = true;
+          Sentry.captureException(reqRes.reason);
+        }
+        if (failed) {
           failRef.current += 1;
           if (failRef.current >= SILENT_FAILURES_BEFORE_WARNING) setPollFailed(true);
-          if (!silent) setLoad({ kind: "error" });
           return;
         }
+        failRef.current = 0;
+        setPollFailed(false);
         if (eventSeq.current === startSeq) return;
       }
     },

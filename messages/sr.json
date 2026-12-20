@@ -549,5 +549,16 @@
       "generic": "Nešto je pošlo naopako. Pokušaj ponovo.",
       "network": "Nema veze sa serverom. Pokušaj ponovo."
     }
+  },
+  "StaffTables": {
+    "title": "Stolovi",
+    "empty": "Nema stolova za prikaz. Vlasnik ih dodaje u panelu lokala.",
+    "loadError": "Stolovi se nisu učitali.",
+    "retry": "Pokušaj ponovo",
+    "connectionLost": "Veza prekinuta",
+    "free": "Slobodan",
+    "inactive": "Neaktivan sto",
+    "orders": "{count, plural, one {# porudžbina} few {# porudžbine} other {# porudžbina}}",
+    "request": { "waiter": "Poziv konobara", "pay_card": "Plaćanje karticom", "pay_cash": "Plaćanje gotovinom" }
   }
 }

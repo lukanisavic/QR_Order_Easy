@@ -4,7 +4,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import { ACTIVE_STATUSES, normalizeOrders, toStaffOrder, type StaffOrder } from "./orders";
 
 const COLUMNS =
-  "id, venue_id, table_name, daily_number, status, note, created_at, order_items(id, name_snapshot, quantity, price_snapshot, note, created_at)";
+  "id, venue_id, table_id, table_name, daily_number, status, note, created_at, order_items(id, name_snapshot, quantity, price_snapshot, note, created_at)";
 
 type Client = SupabaseClient<Database>;
 

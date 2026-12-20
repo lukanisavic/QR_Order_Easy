@@ -50,6 +50,7 @@ const ID2 = "22222222-2222-4222-8222-222222222222";
 const mk = (id: string, over: Partial<StaffOrder> = {}): StaffOrder => ({
   id,
   venue_id: "v1",
+  table_id: null,
   table_name: "Sto 3",
   daily_number: 1,
   status: "accepted",

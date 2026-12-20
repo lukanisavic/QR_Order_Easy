@@ -7,6 +7,8 @@ export const REQUEST_KINDS: readonly RequestKind[] = ["waiter", "pay_card", "pay
 export type StaffRequest = {
   id: string;
   venue_id: string;
+  /** F059: veza za pregled stolova. */
+  table_id: string | null;
   table_name: string | null;
   kind: RequestKind;
   created_at: string;
@@ -42,6 +44,7 @@ export function normalizeRequests(rows: readonly StaffRequest[]): StaffRequest[]
 type RawRequestRow = {
   id: string;
   venue_id: string;
+  table_id?: string | null;
   kind: RequestKind;
   created_at: string;
   resolved_at: string | null;
@@ -53,6 +56,7 @@ export function toStaffRequest(row: RawRequestRow): StaffRequest {
   return {
     id: row.id,
     venue_id: row.venue_id,
+    table_id: row.table_id ?? null,
     table_name: t?.name?.trim() ? t.name : t?.number != null ? String(t.number) : null,
     kind: row.kind,
     created_at: row.created_at,

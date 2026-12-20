@@ -79,6 +79,7 @@ import { StaffOrdersProvider } from "@/components/staff/staff-orders-provider";
 const mk = (id: string, over: Partial<StaffOrder> = {}): StaffOrder => ({
   id,
   venue_id: "v1",
+  table_id: null,
   table_name: "Sto 1",
   daily_number: 1,
   status: "pending",

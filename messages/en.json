@@ -549,5 +549,16 @@
       "generic": "Something went wrong. Please try again.",
       "network": "No connection to the server. Please try again."
     }
+  },
+  "StaffTables": {
+    "title": "Tables",
+    "empty": "No tables to show. The owner adds them in the venue panel.",
+    "loadError": "Tables could not be loaded.",
+    "retry": "Try again",
+    "connectionLost": "Connection lost",
+    "free": "Free",
+    "inactive": "Inactive table",
+    "orders": "{count, plural, one {# order} other {# orders}}",
+    "request": { "waiter": "Waiter call", "pay_card": "Pay by card", "pay_cash": "Pay with cash" }
   }
 }

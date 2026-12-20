@@ -12,6 +12,8 @@ export type StaffOrderItem = {
 export type StaffOrder = {
   id: string;
   venue_id: string;
+  /** F059: veza za pregled stolova (naziv je samo snimak); null ako je sto obrisan. */
+  table_id: string | null;
   table_name: string | null;
   daily_number: number;
   status: OrderStatus;
@@ -77,6 +79,7 @@ export function toStaffOrder(row: RawOrderRow & { order_items?: (RawItem & { cre
   return {
     id: row.id,
     venue_id: row.venue_id,
+    table_id: row.table_id ?? null,
     table_name: row.table_name,
     daily_number: row.daily_number,
     status: row.status,

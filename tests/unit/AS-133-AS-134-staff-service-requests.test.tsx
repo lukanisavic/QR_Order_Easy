@@ -88,6 +88,7 @@ const O1 = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const mkReq = (id: string, over: Partial<StaffRequest> = {}): StaffRequest => ({
   id,
   venue_id: "v1",
+  table_id: null,
   table_name: "Sto 7",
   kind: "waiter",
   created_at: "2026-12-20T10:00:00Z",
@@ -97,6 +98,7 @@ const mkReq = (id: string, over: Partial<StaffRequest> = {}): StaffRequest => ({
 const mkOrder = (id: string, over: Partial<StaffOrder> = {}): StaffOrder => ({
   id,
   venue_id: "v1",
+  table_id: null,
   table_name: "Sto 3",
   daily_number: 1,
   status: "pending",

@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { normalizeRequests, toStaffRequest, type StaffRequest } from "./requests";
 
-const COLUMNS = "id, venue_id, kind, created_at, resolved_at, tables!service_requests_table_fk(name, number)";
+const COLUMNS = "id, venue_id, table_id, kind, created_at, resolved_at, tables!service_requests_table_fk(name, number)";
 
 type Client = SupabaseClient<Database>;
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { fetchActiveOrders, fetchOrderById } from "@/lib/staff/orders-query";
 import type { StaffOrder } from "@/lib/staff/orders";
 
-const mk = (id: string): StaffOrder => ({ id, venue_id: "v1", table_name: "Sto 3", daily_number: 1, status: "pending", note: null, created_at: "2026-12-20T10:00:00Z", items: [] });
+const mk = (id: string): StaffOrder => ({ id, venue_id: "v1", table_id: null, table_name: "Sto 3", daily_number: 1, status: "pending", note: null, created_at: "2026-12-20T10:00:00Z", items: [] });
 
 describe("upiti za aktivne porudžbine", () => {
   const chain = (result: { data: unknown; error: unknown }, single = false) => {
