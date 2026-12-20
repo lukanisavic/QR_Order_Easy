@@ -522,6 +522,8 @@
     "confirmReject": "Odbij porudžbinu",
     "accepted": "Porudžbina je prihvaćena.",
     "rejected": "Porudžbina je odbijena.",
+    "advance": { "preparing": "Počni pripremu", "ready": "Spremno", "served": "Posluženo" },
+    "advanced": { "preparing": "Porudžbina je u pripremi.", "ready": "Porudžbina je spremna.", "served": "Porudžbina je poslužena." },
     "errors": {
       "reason_required": "Unesi razlog odbijanja.",
       "reason_too_long": "Razlog je predug (najviše 300 znakova).",

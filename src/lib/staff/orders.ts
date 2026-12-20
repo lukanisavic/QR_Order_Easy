@@ -85,3 +85,43 @@ export function toStaffOrder(row: RawOrderRow & { order_items?: (RawItem & { cre
     items,
   };
 }
+
+// F057: redosljed statusa; stariji podatak nikad ne prepisuje noviji (Realtime, reload i odgovor akcije mogu stići obrnutim redom).
+const STATUS_RANK: Record<OrderStatus, number> = { pending: 0, accepted: 1, preparing: 2, ready: 3, served: 4, rejected: 4 };
+
+export function statusRank(status: OrderStatus): number {
+  return STATUS_RANK[status] ?? 0;
+}
+
+export type SeenRanks = Map<string, number>;
+
+/** Je li podatak stariji od najnovijeg viđenog za tu porudžbinu. */
+export function isStaleOrder(seen: ReadonlyMap<string, number>, o: Pick<StaffOrder, "id" | "status">): boolean {
+  return (seen.get(o.id) ?? -1) > statusRank(o.status);
+}
+
+/** Pamti najviši viđeni rang; vraća false ako je podatak zastario (tada ga treba odbaciti). */
+export function noteOrder(seen: SeenRanks, o: Pick<StaffOrder, "id" | "status">): boolean {
+  if (isStaleOrder(seen, o)) return false;
+  seen.set(o.id, statusRank(o.status));
+  return true;
+}
+
+/** Porudžbina nestala sa servera (posluženo/obrisano): svaki raniji podatak je zastario. */
+export function noteGone(seen: SeenRanks, id: string): void {
+  seen.set(id, Number.MAX_SAFE_INTEGER);
+}
+
+/** Lista sa servera spojena sa tekućom: zastarjeli redovi zadržavaju tekuću (noviju) verziju. */
+export function mergeFetched(current: readonly StaffOrder[], fetched: readonly StaffOrder[], seen: SeenRanks): StaffOrder[] {
+  const byId = new Map(current.map((o) => [o.id, o]));
+  const out: StaffOrder[] = [];
+  for (const o of fetched) {
+    if (noteOrder(seen, o)) out.push(o);
+    else {
+      const keep = byId.get(o.id);
+      if (keep) out.push(keep);
+    }
+  }
+  return normalizeOrders(out);
+}

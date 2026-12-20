@@ -3,7 +3,7 @@
 import * as Sentry from "@sentry/nextjs";
 import { revalidatePath } from "next/cache";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
-import { acceptOrder, rejectOrder, type OrderActionDeps, type OrderActionResult } from "@/lib/staff/order-actions";
+import { acceptOrder, advanceOrder, rejectOrder, type OrderActionDeps, type OrderActionResult } from "@/lib/staff/order-actions";
 import { fetchOrderById } from "@/lib/staff/orders-query";
 import { createClient } from "@/lib/supabase/server";
 
@@ -36,4 +36,8 @@ export async function acceptOrderAction(orderId: string): Promise<OrderActionRes
 
 export async function rejectOrderAction(orderId: string, reason: string): Promise<OrderActionResult> {
   return withDeps((d) => rejectOrder(d, { orderId, reason }));
+}
+
+export async function advanceOrderAction(orderId: string, to: string): Promise<OrderActionResult> {
+  return withDeps((d) => advanceOrder(d, { orderId, to }));
 }

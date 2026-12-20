@@ -37,16 +37,27 @@ export function reasonError(input: string): "reason_required" | "reason_too_long
   return v.ok ? null : v.error;
 }
 
+/** F057: koraci poslije prihvatanja (jedno dugme za sljedeći status). */
+export const ADVANCE_STATUSES = ["preparing", "ready", "served"] as const;
+export type AdvanceStatus = (typeof ADVANCE_STATUSES)[number];
+
+export const advanceOrderSchema = z.object({ orderId: orderIdSchema, to: z.enum(ADVANCE_STATUSES) });
+
+/** Sljedeći korak za dugme na kartici; null kad nema dugmeta (pending ima Prihvati/Odbij). */
+export function nextAdvance(status: string): AdvanceStatus | null {
+  return status === "accepted" ? "preparing" : status === "preparing" ? "ready" : status === "ready" ? "served" : null;
+}
+
 export type OrderActionDeps = {
   /** Uloga i lokal iz sesije; null ako korisnik nije zaposleni/vlasnik aktivnog lokala. */
   actor: () => Promise<{ venueId: string } | null>;
   /** rpc public.set_order_status; vraća odgovor funkcije ili grešku transporta. */
-  setStatus: (orderId: string, status: "accepted" | "rejected", reason: string | null) => Promise<{ data: unknown; error: unknown }>;
+  setStatus: (orderId: string, status: "accepted" | "rejected" | AdvanceStatus, reason: string | null) => Promise<{ data: unknown; error: unknown }>;
   /** Ponovno čitanje porudžbine (u lokalu aktera) da kartica odmah bude tačna. */
   fetchOrder: (venueId: string, orderId: string) => Promise<StaffOrder | null>;
 };
 
-async function run(deps: OrderActionDeps, orderId: string, status: "accepted" | "rejected", reason: string | null): Promise<OrderActionResult> {
+async function run(deps: OrderActionDeps, orderId: string, status: "accepted" | "rejected" | AdvanceStatus, reason: string | null): Promise<OrderActionResult> {
   const actor = await deps.actor();
   if (!actor) return { ok: false, error: "forbidden" };
   const res = await deps.setStatus(orderId, status, reason);
@@ -77,4 +88,11 @@ export async function rejectOrder(deps: OrderActionDeps, raw: unknown): Promise<
     return { ok: false, error: "invalid_input" };
   }
   return run(deps, p.data.orderId, "rejected", p.data.reason);
+}
+
+/** F057: pomjera porudžbinu na sljedeći status; baza odbija preskakanje i vraćanje (invalid_transition). */
+export async function advanceOrder(deps: OrderActionDeps, raw: unknown): Promise<OrderActionResult> {
+  const p = advanceOrderSchema.safeParse(raw);
+  if (!p.success) return { ok: false, error: "invalid_input" };
+  return run(deps, p.data.orderId, p.data.to, null);
 }

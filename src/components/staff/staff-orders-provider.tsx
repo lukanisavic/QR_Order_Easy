@@ -12,7 +12,12 @@ import { DEFAULT_SOUND_SETTINGS, loadSoundSettings, saveSoundSettings, type Soun
 import { createBrowserSoundEngine, type SoundEngine } from "@/lib/sound/engine";
 import { createClient } from "@/lib/supabase/client";
 import { fetchActiveOrders, fetchOrderById } from "@/lib/staff/orders-query";
-import { normalizeOrders, removeOrder, upsertOrder, type StaffOrder } from "@/lib/staff/orders";
+import { mergeFetched, noteGone, noteOrder, normalizeOrders, removeOrder, upsertOrder, type SeenRanks, type StaffOrder } from "@/lib/staff/orders";
+
+/** Rezervno tiho učitavanje liste dok je tab vidljiv (ako Realtime tiho prestane da radi). */
+export const FALLBACK_POLL_MS = 30_000;
+/** Toliko uzastopnih neuspjelih tihih učitavanja pokazuje oznaku o prekidu veze. */
+export const SILENT_FAILURES_BEFORE_WARNING = 2;
 
 export type Load = { kind: "loading" } | { kind: "error" } | { kind: "ready" };
 
@@ -115,22 +120,54 @@ export function StaffOrdersProvider({
     if (trackerRef.current.observe(orders)) engineRef.current?.play();
   }, [orders, load.kind]);
 
+  // F057: najviši viđeni status po porudžbini; stariji podatak (Realtime, reload, odgovor akcije) ga ne prepisuje.
+  const [seen] = useState<SeenRanks>(() => {
+    const m: SeenRanks = new Map();
+    for (const o of initialOrders ?? []) noteOrder(m, o);
+    return m;
+  });
+  // Brojač događaja: ako je tokom reload-a stigao događaj, lista se učitava još jednom.
+  const eventSeq = useRef(0);
+  const failRef = useRef(0);
+  const [pollFailed, setPollFailed] = useState(false);
+
   const reload = useCallback(
     async (silent: boolean) => {
       if (!silent) setLoad({ kind: "loading" });
-      try {
-        const list = await fetchActiveOrders(getClient(), venueId);
-        setOrders(list);
-        setLoad({ kind: "ready" });
-      } catch (e) {
-        Sentry.captureException(e);
-        if (!silent) setLoad({ kind: "error" });
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const startSeq = eventSeq.current;
+        try {
+          const list = await fetchActiveOrders(getClient(), venueId);
+          setOrders((cur) => mergeFetched(cur, list, seen));
+          setLoad({ kind: "ready" });
+          failRef.current = 0;
+          setPollFailed(false);
+        } catch (e) {
+          Sentry.captureException(e);
+          failRef.current += 1;
+          if (failRef.current >= SILENT_FAILURES_BEFORE_WARNING) setPollFailed(true);
+          if (!silent) setLoad({ kind: "error" });
+          return;
+        }
+        if (eventSeq.current === startSeq) return;
       }
     },
-    [venueId],
+    [venueId, seen],
   );
 
-  const applyOrder = useCallback((o: StaffOrder) => setOrders((cur) => upsertOrder(cur, o)), []);
+  const applyOrder = useCallback((o: StaffOrder) => {
+    eventSeq.current += 1;
+    if (!noteOrder(seen, o)) return;
+    setOrders((cur) => upsertOrder(cur, o));
+  }, [seen]);
+
+  // Rezervno učitavanje na 30 s dok je tab vidljiv.
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (!document.hidden) void reload(true);
+    }, FALLBACK_POLL_MS);
+    return () => clearInterval(id);
+  }, [reload]);
 
   useEffect(() => {
     const client = getClient();
@@ -149,17 +186,29 @@ export function StaffOrdersProvider({
       if (!alive) return;
       sub = subscribeToVenueOrders(client, venueId, {
         onChange: (id) => {
+          eventSeq.current += 1;
           void fetchOrderById(client, venueId, id)
             .then((o) => {
               if (!alive) return;
-              setOrders((cur) => (o ? upsertOrder(cur, o) : removeOrder(cur, id)));
+              eventSeq.current += 1;
+              if (!o) {
+                noteGone(seen, id);
+                setOrders((cur) => removeOrder(cur, id));
+                return;
+              }
+              if (!noteOrder(seen, o)) return; // stariji odgovor stigao poslije novijeg
+              setOrders((cur) => upsertOrder(cur, o));
             })
             .catch((e) => {
               Sentry.captureException(e);
               void reload(true);
             });
         },
-        onDelete: (id) => setOrders((cur) => removeOrder(cur, id)),
+        onDelete: (id) => {
+          eventSeq.current += 1;
+          noteGone(seen, id);
+          setOrders((cur) => removeOrder(cur, id));
+        },
         onConnected: () => void reload(true),
         onState: setConn,
       });
@@ -174,11 +223,11 @@ export function StaffOrdersProvider({
       document.removeEventListener("visibilitychange", onVisible);
       sub?.unsubscribe();
     };
-  }, [venueId, reload]);
+  }, [venueId, reload, seen]);
 
   const value = useMemo<Ctx>(
-    () => ({ orders, load, conn, reload, applyOrder, soundActive, activateSound, soundSettings, setSoundMuted, setSoundVolume, previewSound }),
-    [orders, load, conn, reload, applyOrder, soundActive, activateSound, soundSettings, setSoundMuted, setSoundVolume, previewSound],
+    () => ({ orders, load, conn: pollFailed ? "disconnected" : conn, reload, applyOrder, soundActive, activateSound, soundSettings, setSoundMuted, setSoundVolume, previewSound }),
+    [orders, load, conn, pollFailed, reload, applyOrder, soundActive, activateSound, soundSettings, setSoundMuted, setSoundVolume, previewSound],
   );
   return <StaffOrdersContext.Provider value={value}>{children}</StaffOrdersContext.Provider>;
 }

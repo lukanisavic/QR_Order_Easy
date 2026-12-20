@@ -4,15 +4,15 @@
  * Izmjene idu preko Server Actions; dok traje zahtjev dugmad kartice su zaključana; razlog se ne gubi pri grešci.
  */
 import * as Sentry from "@sentry/nextjs";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { acceptOrderAction, rejectOrderAction } from "@/app/osoblje/actions";
+import { acceptOrderAction, advanceOrderAction, rejectOrderAction } from "@/app/osoblje/actions";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useStaffOrders } from "@/components/staff/staff-orders-provider";
 import { REJECT_REASON_MAX } from "@/lib/orders/status";
-import { reasonError, type OrderActionResult } from "@/lib/staff/order-actions";
+import { nextAdvance, reasonError, type AdvanceStatus, type OrderActionResult } from "@/lib/staff/order-actions";
 
 export function OrderActions({ orderId }: { orderId: string }) {
   const t = useTranslations("StaffOrderActions");
@@ -23,6 +23,20 @@ export function OrderActions({ orderId }: { orderId: string }) {
   const [reason, setReason] = useState("");
   const [fieldError, setFieldError] = useState<string | null>(null);
 
+  // Ako drugi zaposleni obradi porudžbinu dok je dijalog otvoren, kartica (a s njom dijalog) nestane: objasni zašto.
+  const openRef = useRef(false);
+  const selfDone = useRef(false);
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
+  useEffect(
+    () => () => {
+      if (openRef.current && !selfDone.current) toast.error(t("errors.invalid_transition"));
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- samo pri uklanjanju kartice
+    [],
+  );
+
   async function run(call: () => Promise<OrderActionResult>, successKey: string): Promise<boolean> {
     if (lock.current) return false;
     lock.current = true;
@@ -30,6 +44,7 @@ export function OrderActions({ orderId }: { orderId: string }) {
     try {
       const r = await call();
       if (r.ok) {
+        selfDone.current = true;
         if (r.order) applyOrder(r.order);
         else void reload(true);
         toast.success(t(successKey));
@@ -118,6 +133,47 @@ export function OrderActions({ orderId }: { orderId: string }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+/** F057: jedno dugme za sljedeći status (Počni pripremu -> Spremno -> Posluženo); nema vraćanja unazad. */
+export function OrderAdvance({ orderId, status }: { orderId: string; status: string }) {
+  const t = useTranslations("StaffOrderActions");
+  const { applyOrder, reload } = useStaffOrders();
+  const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
+  const next: AdvanceStatus | null = nextAdvance(status);
+  if (!next) return null;
+
+  async function go(to: AdvanceStatus) {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    try {
+      const r = await advanceOrderAction(orderId, to);
+      if (r.ok) {
+        if (r.order) applyOrder(r.order);
+        else void reload(true);
+        toast.success(t(`advanced.${to}`));
+        return;
+      }
+      toast.error(t(`errors.${r.error}`));
+      if (r.error === "invalid_transition" || r.error === "not_found") void reload(true);
+    } catch (e) {
+      Sentry.captureException(e);
+      toast.error(t("errors.network"));
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-3" data-testid="order-advance-wrap">
+      <Button type="button" className="min-h-11 w-full" disabled={busy} onClick={() => void go(next)} data-testid="order-advance">
+        {t(`advance.${next}`)}
+      </Button>
     </div>
   );
 }

@@ -522,6 +522,8 @@
     "confirmReject": "Reject order",
     "accepted": "Order accepted.",
     "rejected": "Order rejected.",
+    "advance": { "preparing": "Start preparing", "ready": "Mark ready", "served": "Mark served" },
+    "advanced": { "preparing": "Order is being prepared.", "ready": "Order is ready.", "served": "Order served." },
     "errors": {
       "reason_required": "Enter a rejection reason.",
       "reason_too_long": "The reason is too long (max 300 characters).",

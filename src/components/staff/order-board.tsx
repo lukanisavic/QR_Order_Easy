@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { formatPrice } from "@/lib/format/price";
 import { orderTotal } from "@/lib/staff/orders";
 import { TimeAgo, useNow } from "@/components/staff/time-ago";
-import { OrderActions } from "@/components/staff/order-actions";
+import { OrderActions, OrderAdvance } from "@/components/staff/order-actions";
 import { useStaffOrders } from "@/components/staff/staff-orders-provider";
 
 export function OrderBoard() {
@@ -80,6 +80,7 @@ export function OrderBoard() {
                 {t("total")}: {formatPrice(orderTotal(o.items))}
               </p>
               {o.status === "pending" && <OrderActions orderId={o.id} />}
+              <OrderAdvance orderId={o.id} status={o.status} />
             </li>
           ))}
         </ul>
