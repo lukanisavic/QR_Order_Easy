@@ -160,3 +160,4 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-20T12:33:49Z F053 COMPLETE (0b07d47), CI 50624652809 uspješan (orkestrator provjerio, diff pregledan). ODLUKA: zvuk (F054) radi na svim tabovima panela, pretplata u layoutu. Počinje F054.
 - 2026-12-20T13:03:39Z F054 COMPLETE (ddceef1), CI 50627859763 uspješan (orkestrator provjerio, kod pregledan). Nađeno: 'zvuk uključen' i kad se zvučni fajl ne učita → F055. Počinje F055.
 - 2026-12-20T13:27:48Z F055 COMPLETE (e7ed449), CI 50630437986 uspješan (orkestrator provjerio, kod pregledan). Pregled žive baze: role/venue_id/username zaštićeni triggerom; display_name NIJE → zatvara F056 (premješteno iz F062). Počinje F056.
+- 2026-12-20T13:52:21Z F056 COMPLETE (2aa649b), CI 50632828510 uspješan. Orkestrator provjerio live: profiles_guard štiti display_name, snimak imena koristi username za prazno ime; 0 zaostalih test podataka. Počinje F057.

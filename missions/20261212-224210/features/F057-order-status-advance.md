@@ -62,3 +62,8 @@ Svaka stranica pod /panel, /osoblje ili /admin koja učitava podatke MORA sama p
 ## Dopuna orkestratora (2026-12-20, iz pregleda F052) — pouzdanost liste u staff-orders-provider.tsx (od F054 stanje i pretplata su tamo)
 - Trka 1: `reload` koji je krenuo prije nove porudžbine a završio poslije nje prepiše listu i porudžbina nestane s ekrana do sljedećeg događaja. Trka 2: dva `fetchOrderById` za istu porudžbinu mogu stići obrnutim redom pa stariji status prepiše noviji. Riješiti (npr. redni broj zahtjeva / ponovno učitavanje kad je tokom reload-a stigao događaj) i pokriti testom oba redosljeda.
 - Rezervno tiho učitavanje liste (na 30 s dok je tab vidljiv), da porudžbina stigne i kad Realtime tiho prestane da radi. Tiho učitavanje koje više puta uzastopno ne uspije mora prikazati oznaku o prekidu veze.
+
+## Dopuna orkestratora (2026-12-20, iz pregleda F056)
+- `applyOrder` (odgovor akcije) ulazi u isto pravilo redosljeda kao Realtime i reload: stariji podatak nikad ne prepisuje noviji status. Status ide samo naprijed, pa se može porediti i po redu statusa.
+- Ako drugi zaposleni obradi porudžbinu dok je kod ovog otvoren dijalog za odbijanje, dijalog sada nestane bez objašnjenja (OrderActions se ukloni). Prikazati poruku da je porudžbinu već obradio neko drugi.
+- Proširiti postojeće src/lib/staff/order-actions.ts i src/app/osoblje/actions.ts; ne praviti drugi put do set_order_status. Provjeriti i served_by/served_by_name pri „Posluženo“.
