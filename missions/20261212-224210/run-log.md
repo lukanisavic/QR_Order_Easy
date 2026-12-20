@@ -152,3 +152,4 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-20T09:15:20Z F159 COMPLETE (37fd42f), CI 50605529224 oba joba + korak dokaza zeleni (orkestrator provjerio i pregledao diff). 921 test. Počinje F160.
 - 2026-12-20T09:38:11Z F160 COMPLETE (c2141ef), CI run 167 (50607272215) uspješan u cjelini (orkestrator pročitao sa web stranice jer je API ograničen; diff pregledan). 926 testova. Počinje F161. Napomena: CI provjeravati rjeđe (API 60 upita/h).
 - 2026-12-20T10:01:54Z F161 COMPLETE (824dc4c), CI run 168 uspješan u cjelini (sa web stranice; diff skripte i workflow-a pregledan). 949 testova, grane 90,97%. Počinje F162.
+- 2026-12-20T10:36:39Z F162 COMPLETE (0ed0d84 + a140254). CI run 169 pao (e2e helper nije očekivao vraćenu kategoriju poslije reload-a), run 170 uspješan. Diff pregledan; živa baza: 0 novih lokala/korisnika. M5 sve stavke gotove, scrutiny PASS (2. prolaz); dopune F159–F162 pregledao orkestrator. Počinje M5 UX validacija.
