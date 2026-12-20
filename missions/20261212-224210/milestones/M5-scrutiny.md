@@ -1,3 +1,301 @@
+# M5 Scrutiny — Meni za gosta i slanje porudžbina — pass 2
+
+Mission: 20261212-224210. Date: 2026-12-20. Reviewer: scrutiny-validator (code read-only).
+Code under review: 4be87b7 (bef5bce changes only mission files). Pass 1 is kept below.
+
+**Overall verdict: PASS, no blockers. 40 PASS, 1 INCONCLUSIVE (AS-079, staff half is F061 in M6).**
+The five pass-1 blockers (AS-100, 106, 110, 120, 130) are fixed and tested. Six majors remain; fix FU-10 and FU-11 before M5 closes.
+
+How it was reviewed: 9 parallel reviewers covered the 11 follow-up features (F147+F158 and F151+F157 were paired) and got
+only assertion text and file lists. The 16 original features were not given new reviewers: rows marked (p1) keep the pass-1
+code review, backed only by today's full test run. REPRODUCED means shown by a throwaway component test outside the repo, with a passing
+control. Everything else is from reading code. Reviewers also ran read-only queries on the live database.
+
+## Assertion results
+
+| ID | Result | Severity | Reason |
+|---|---|---|---|
+| AS-047 | PASS (p1) | - | Disabled page e2e; RPC refuses submit |
+| AS-060 | PASS (p1) | minor | RLS holds; some checks would also pass on a network error (F155) |
+| AS-061 | PASS (p1) | - | Live test: row unchanged |
+| AS-066 | PASS | - | Real owner UI reorder, then guest page (e2e) |
+| AS-076 | PASS (p1) | minor | formatPrice everywhere; format untested in "Moje porudžbine" |
+| AS-077 | PASS (p1) | - | Snapshot price, live test |
+| AS-078 | PASS (p1) | - | Snapshot survives delete, live test |
+| AS-079 | INCONCLUSIVE | - | Guest half passes. Staff UI does not exist yet (F061, M6) |
+| AS-087 | PASS | major | Works, but no test covers the error wiring in fetch.ts / page.tsx: the old "not found during an outage" bug could return unnoticed |
+| AS-092 | PASS | - | Owner UI, guest page and RPC refusal all tested |
+| AS-094 | PASS | major | Same untested wiring as AS-087 |
+| AS-097 | PASS (p1) | - | anon e2e |
+| AS-098 | PASS (p1) | minor | No broken-logo fallback (F155) |
+| AS-099 | PASS | minor | e2e checks a gallery image really loads; uploaded images not checked. No image set gives a grey strip |
+| AS-100 | PASS | major | Click shows only that category, unit + e2e. Keyboard focus is lost on open and back |
+| AS-101 | PASS | - | All-hidden and empty categories absent (e2e) |
+| AS-102 | PASS (p1) | minor | No feedback when "Dodaj" is tapped at 20 |
+| AS-103 | PASS (p1) | - | Unit + e2e |
+| AS-104 | PASS (p1) | - | Unit + e2e |
+| AS-105 | PASS (p1) | minor | UI counts emoji as 2 |
+| AS-106 | PASS | major | Current prices shown. REPRODUCED: two tabs with different menu versions rewrite the cart endlessly, so price and total flicker |
+| AS-107 | PASS | major | Items, quantities and item notes survive. The general order note is lost on reload, which causes the AS-110 duplicate |
+| AS-108 | PASS | minor | Empty cart refused at every layer. The "no partial order" live test only asserts more than 0 items |
+| AS-109 | PASS | minor | Closing the cart while sending can hide the confirmation |
+| AS-110 | PASS | major | Normal second order works. REPRODUCED: after a lost response the key logic can duplicate or swallow an order (FU-10) |
+| AS-111 | PASS (p1) | minor | No "not updated" hint when polling fails |
+| AS-112 | PASS (p1) | minor | Status and reason shown |
+| AS-113 | PASS | minor | Filtered by device and venue. Blocked storage plus reload loses own history |
+| AS-114 | PASS | minor | Row stored. No staff screen reads it yet (AS-133, M6), so "Konobar je pozvan" is not yet true in practice |
+| AS-115 | PASS | major | Row stored, but see AS-173 |
+| AS-116 | PASS | minor | Visible text is from sr.json. The English check covers 11 of 63 strings; html lang can be "en" |
+| AS-117 | PASS | minor | No switcher; a flag-only button would escape the test |
+| AS-118 | PASS | minor | No payment code; tests inspect only cart and menu |
+| AS-120 | PASS | minor | Unavailable, hidden and deleted products are named. Old error text stays after the item is removed |
+| AS-121 | PASS | minor | DB price stored. No test covers actions.ts passing expected prices and key to the RPC |
+| AS-130 | PASS | minor | Tabs, newlines, NBSP and zero-width refused. Other invisible characters (U+200E, U+00AD, U+2800, U+3164) still accepted |
+| AS-131 | PASS | minor | Trigger enforces order; some skips (accepted to served) have no live test |
+| AS-171 | PASS (p1) | minor | 3h59 / 4h01 live tests |
+| AS-172 | PASS | minor | Server lock + countdown. If the phone clock moves back, the button stays locked too long |
+| AS-173 | PASS | major | Shared limit holds. REPRODUCED: the wrong method can show "Poslato ✓". No UI test shows pay buttons unlocking |
+| AS-176 | PASS | - | Capped in cart, zod, RPC and table, including split rows |
+
+Carried over from earlier milestones, all now closed on the guest side:
+
+| ID | Result | Reason |
+|---|---|---|
+| AS-048 | PASS | Superadmin UI off/on, same token reopened (e2e) |
+| AS-072 | PASS | New price on the menu and in the cart |
+| AS-074 | PASS | Hidden through the owner UI, absent for the guest (e2e) |
+| AS-075 | PASS | Unhidden through the owner UI, visible again (e2e) |
+| AS-093 | PASS | Reactivated through the owner UI, same token works (e2e) |
+
+Partly reviewed, belongs to M6: AS-139. Staff can set their own display_name to empty or to a colleague's name before accepting
+(inferred, not executed), and no test asserts served_by_name.
+
+## Recommended follow-ups
+
+**FU-10 (major; AS-106, AS-107, AS-110): order retry and tab sync.** (a) The general order note is only in React state but is part
+of the idempotency fingerprint (guest-menu-cart.tsx:49,122). Reproduced: note, send, response lost, reload, send gives a new key,
+so a second order is stored. Persist the note with the cart. (b) The key is not cleared when the cart is emptied. Reproduced: send,
+response lost, remove the item, add it again within 10 minutes: same key, so the RPC returns the old order and the guest sees
+"sent" although nothing new was stored. After a network error, check get_device_orders and tell the guest if the order did arrive;
+clear the key when the cart becomes empty. (c) Tabs: apply menu names and prices at display time only, or do not save a refresh that
+was triggered by a storage event. (d) Clear the old error when the cart changes, and use the in-memory key when storage is
+readable but not writable. Tests for each sequence.
+
+**FU-11 (major; AS-115, AS-173): payment label.** service-buttons.tsx:119-123 never clears payKind on cooldown. Reproduced: card
+succeeds, a minute later cash is sent and the response is lost, retry returns cooldown, and "Karticom" shows "Poslato ✓". Clear
+payKind and its stored key on cooldown, or have the RPC return the stored kind. Remove the confirmation when the countdown ends (it
+now stays at "0:00") and cap the stored end time at 60 s. Tests: this sequence, and both pay buttons unlocking after a minute.
+
+**FU-12 (major; tests for AS-087, AS-094, AS-121, AS-108, AS-173, AS-172): tests that miss real regressions.** Test fetchGuestMenu and
+the page with an RPC error; submitOrderAction passing the key and expected prices; a partial-order test requiring all items; a
+parallel card + cash live test; in the cooldown e2e, wait for the server's answer before counting rows.
+
+**FU-13 (major; CI proof): check-e2e-projects.mjs.** It accepts 20 passed pixel-7 tests and 1 guest test on desktop. There are 26, so
+all 6 F154 tests could vanish and it would still pass (a reviewer confirmed this with a synthetic report). Require the spec files by
+name on both projects. Upload playwright-results.json on failure.
+
+**FU-14 (major; AS-100): keyboard focus.** Move focus to the category heading on open and back to the card on return. Handle reload
+and browser Forward inside a category.
+
+**FU-15 (minor, can join F155 or M6):** require a visible character in reject reasons; validate display_name and assert
+served_by_name (AS-139, before F-features that show names); English check against all en.json strings; Serbian label for the toast
+region; html lang.
+
+## CI (GitHub API)
+
+Run 50601332879 (4be87b7, reviewed code): verify success, e2e success, guest proof step success.
+Playwright was not run locally; all e2e evidence is from CI. CI runs it against `npm run dev`, not the production build.
+
+## Full output
+
+`npm test`: 134 files, 907 tests passed, 0 failed. Lines 95.38%, branches 90.68%, functions 93.62%, statements 94.59%.
+
+### npm run lint
+```
+
+> qr-order-easy@0.1.0 lint
+> eslint .
+
+exit 0
+```
+
+### npm run typecheck
+```
+
+> qr-order-easy@0.1.0 typecheck
+> tsc --noEmit
+
+exit 0
+```
+
+### npm test
+```
+
+> qr-order-easy@0.1.0 test
+> vitest run --coverage
+
+
+ RUN  v5.1.2 C:/Users/Korisnik/Desktop/QR_Order_Easy/exexutor/QR_Order_Easy
+      Coverage enabled with v8
+
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+
+ Test Files  134 passed (134)
+      Tests  907 passed (907)
+   Start at  09:31:09
+   Duration  521.72s (tests 59%, environment 26%, setup 8%, import 6%, worker 1%)
+
+Environment  jsdom was created 134 times · 127.85s total, 26% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   94.59 |    90.68 |   93.62 |   95.38 |                   
+ ...th)/na-cekanju |   92.85 |      100 |   66.66 |    90.9 |                   
+  page.tsx         |   66.66 |      100 |      50 |   66.66 | 12                
+ ...(auth)/prijava |   95.34 |       90 |      80 |   97.14 |                   
+  actions.ts       |   96.55 |    85.71 |   83.33 |     100 | 25                
+  content.tsx      |     100 |     87.5 |     100 |     100 | 11                
+  page.tsx         |   66.66 |      100 |      50 |   66.66 | 12                
+ src/app/admin     |   88.88 |      100 |      75 |   88.88 |                   
+  layout.tsx       |       0 |      100 |       0 |       0 | 5                 
+ ...in/lokali/[id] |   94.11 |      100 |     100 |   94.11 |                   
+  actions.ts       |   94.11 |      100 |     100 |   94.11 | 66-67             
+ ...i/[id]/lozinka |   78.26 |    66.66 |   78.57 |   81.96 |                   
+  actions.ts       |   94.73 |    66.66 |     100 |     100 | 20,34             
+  loading.tsx      |       0 |      100 |       0 |       0 | 4                 
+  page.tsx         |       0 |        0 |       0 |       0 | 8-29              
+  ...word-form.tsx |     100 |    94.73 |     100 |     100 | 49                
+ ...kali/[id]/meni |    57.6 |    33.33 |   66.66 |   58.66 |                   
+  actions.ts       |   59.55 |    33.33 |   70.27 |   61.11 | ...28-129,143-146 
+  page.tsx         |       0 |      100 |       0 |       0 | 7-20              
+ ...in/lokali/novi |   86.66 |    81.81 |   77.77 |   89.28 |                   
+  actions.ts       |     100 |       60 |     100 |     100 | 14-17             
+  ...enue-form.tsx |   91.66 |     91.3 |     100 |     100 | 28,58             
+  page.tsx         |       0 |      100 |       0 |       0 | 7-16              
+ src/app/iskljucen |   66.66 |      100 |   33.33 |    62.5 |                   
+  page.tsx         |       0 |      100 |       0 |       0 | 6-12              
+ src/app/nalog     |   94.73 |      100 |    90.9 |   94.28 |                   
+  page.tsx         |   71.42 |      100 |      50 |   66.66 | 8-9               
+ src/app/osoblje   |   83.33 |      100 |   66.66 |   83.33 |                   
+  layout.tsx       |       0 |      100 |       0 |       0 | 5                 
+ src/app/panel     |   83.33 |      100 |   66.66 |   83.33 |                   
+  layout.tsx       |       0 |      100 |       0 |       0 | 5                 
+ ...nel/kategorije |    89.1 |     75.8 |   93.93 |   88.76 |                   
+  actions.ts       |   83.87 |       65 |   90.47 |   82.69 | 32-40,95-99       
+  image-action.ts  |   97.36 |    95.45 |     100 |   97.22 | 77                
+ ...anel/proizvodi |     100 |    92.85 |     100 |     100 |                   
+  actions.ts       |     100 |    92.85 |     100 |     100 | 21                
+ .../panel/stolovi |     100 |    93.75 |     100 |     100 |                   
+  actions.ts       |     100 |    93.75 |     100 |     100 | 30                
+ src/components    |   92.85 |       75 |     100 |    92.3 |                   
+  ...-switcher.tsx |   92.85 |       75 |     100 |    92.3 | 31                
+ ...mponents/admin |   98.96 |     84.7 |     100 |    98.9 |                   
+  ...-expiring.tsx |     100 |    83.33 |     100 |     100 | 29                
+  venue-card.tsx   |     100 |    92.85 |     100 |     100 | 42                
+  ...u-section.tsx |   95.23 |       70 |     100 |   93.75 | 30                
+  ...s-section.tsx |     100 |       80 |     100 |     100 | 37,49-66,94       
+ ...mponents/guest |   98.15 |    90.35 |     100 |   98.55 |                   
+  ...gory-grid.tsx |   96.66 |    85.71 |     100 |   96.42 | 58                
+  my-orders.tsx    |     100 |    82.35 |     100 |     100 | ...-53,65,128-132 
+  ...e-buttons.tsx |   97.59 |    94.33 |     100 |   98.52 | 42                
+ ...nts/guest/cart |   92.63 |    83.63 |   89.47 |    92.3 |                   
+  ...menu-cart.tsx |   92.63 |    83.63 |   89.47 |    92.3 | ...75,202-203,349 
+ ...mponents/panel |   94.02 |    88.64 |    94.3 |   96.17 |                   
+  ...s-manager.tsx |   91.15 |    84.15 |   94.28 |   94.85 | ...59,186,248,281 
+  ...ies-panel.tsx |   88.88 |      100 |   83.33 |   88.88 | 31                
+  ...s-section.tsx |     100 |       90 |     100 |     100 | 29                
+  ...s-manager.tsx |   95.32 |    91.39 |   93.33 |   97.89 | 243,330           
+  ...df-export.tsx |   86.84 |    66.66 |     100 |   88.57 | 14-18             
+  ...f-section.tsx |     100 |     87.5 |     100 |     100 | 15                
+  sidebar.tsx      |      90 |      100 |      80 |   88.88 | 45                
+  ...s-manager.tsx |   96.42 |    89.47 |   96.15 |   98.61 | 170               
+ src/config        |     100 |       75 |     100 |     100 |                   
+  site.ts          |     100 |       75 |     100 |     100 | 29-31             
+ src/lib/admin     |     100 |    98.14 |     100 |     100 |                   
+  ...r-password.ts |     100 |    95.45 |     100 |     100 | 39                
+  ...l-expiring.ts |     100 |    95.23 |     100 |     100 | 39                
+ src/lib/auth      |   98.78 |    95.31 |     100 |    99.5 |                   
+  ...e-password.ts |   97.43 |     90.9 |     100 |     100 | 48-49,85          
+  login.ts         |   97.36 |    97.14 |     100 |     100 | 33                
+  ...ster-owner.ts |   97.82 |    90.24 |     100 |   97.56 | 52                
+  ...ess.server.ts |     100 |    91.66 |     100 |     100 | 21                
+ src/lib/format    |     100 |    94.44 |     100 |     100 |                   
+  price.ts         |     100 |    94.44 |     100 |     100 | 6                 
+ src/lib/guest     |   98.33 |     94.3 |    98.5 |   98.93 |                   
+  cart.ts          |     100 |    93.33 |     100 |     100 | 45,55,117         
+  device.ts        |      92 |    78.78 |     100 |     100 | 39-43,50-53       
+  order.ts         |   99.03 |    98.82 |     100 |    98.8 | 142               
+  t.ts             |      50 |      100 |      50 |      50 | 20                
+ src/lib/menu      |   99.05 |    98.05 |     100 |     100 |                   
+  ...gory-image.ts |   98.07 |    98.41 |     100 |     100 | 15                
+  gallery.ts       |   92.85 |    85.71 |     100 |     100 | 32                
+  ...e-compress.ts |     100 |    95.23 |     100 |     100 | 57                
+  products.ts      |   98.86 |    96.66 |     100 |     100 | 61,96             
+ src/lib/panel     |     100 |    83.33 |     100 |     100 |                   
+  nav.ts           |     100 |    83.33 |     100 |     100 | 24                
+ src/lib/qr        |    90.9 |    82.92 |     100 |   94.25 |                   
+  pdf.ts           |   88.75 |    79.31 |     100 |   92.85 | 97-101            
+  token.ts         |     100 |       90 |     100 |     100 | 19                
+ src/lib/supabase  |   95.08 |    95.23 |    90.9 |   94.44 |                   
+  ...base.types.ts |       0 |      100 |     100 |       0 | 577               
+  route-guard.ts   |     100 |     90.9 |     100 |     100 | 13                
+  server.ts        |   85.71 |      100 |      75 |   83.33 | 11                
+  session.ts       |   96.66 |      100 |    87.5 |   96.15 | 14                
+-------------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 94.59% ( 2520/2664 )
+Branches     : 90.68% ( 1664/1835 )
+Functions    : 93.62% ( 632/675 )
+Lines        : 95.38% ( 2148/2252 )
+================================================================================
+exit 0
+```
+
+---
+
 # M5 Scrutiny — Meni za gosta i slanje porudžbina — pass 1
 
 Mission: 20261212-224210. Date: 2026-12-19. Reviewer: scrutiny-validator (code read-only).

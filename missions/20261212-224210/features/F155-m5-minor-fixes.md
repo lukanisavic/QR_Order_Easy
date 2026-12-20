@@ -31,3 +31,8 @@ Naslijeđeno od F041, F047, F048 (clarifications/<ID>-clarification.md) i clarif
 
 ## Dopuna orkestratora (2026-12-19, poslije F149)
 - category-grid.tsx: poslije reload-a unutar otvorene kategorije prikazuju se kartice, ali u istoriji browsera ostaje stavka viška (prvo „nazad“ ne radi ništa). Vratiti kategoriju iz history.state ili očistiti stavku.
+
+## Dopuna orkestratora (2026-12-20, M5 scrutiny 2. prolaz, FU-15)
+- Stavku o istoriji browsera iz prethodne dopune preuzima F162; ovdje je ne raditi.
+- Provjera „nema engleskog“ kod gosta: porediti sa svim tekstovima iz en.json koji se razlikuju od srpskih; srpska oznaka za oblast toast poruka.
+- Razlog odbijanja mora imati bar jedan vidljiv znak (sada prolaze U+200E, U+00AD, U+2800, U+3164) — baza i forma (AS-130).
