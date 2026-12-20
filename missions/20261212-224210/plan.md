@@ -128,7 +128,8 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F152 | Tačne poruke za poziv i plaćanje (M5 scr. FU-5) [CLARIFIED-AUTO] [COMPLETE] | 30 | F151 | AS-113, AS-114, AS-115, AS-172, AS-173 |
 | F153 | Posebna poruka kad se meni ne učita (M5 scr. FU-6) [CLARIFIED-AUTO] [COMPLETE] | 20 | F152 | AS-087, AS-094 |
 | F157 | Rubni slučajevi slanja porudžbine (dopuna F151) [CLARIFIED-AUTO] [COMPLETE] | 30 | F153 | AS-107, AS-108, AS-176 |
-| F154 | Pravi e2e testovi stranice gosta, i na mobilnom (M5 scr. FU-7) [CLARIFIED-AUTO] | 45 | F157 | AS-048, AS-066, AS-075, AS-093, AS-099, AS-101, AS-116, AS-117 |
+| F154 | Pravi e2e testovi stranice gosta, i na mobilnom (M5 scr. FU-7) [CLARIFIED-AUTO] [COMPLETE] | 45 | F157 | AS-048, AS-066, AS-075, AS-093, AS-099, AS-101, AS-116, AS-117 |
+| F158 | E2E testovi: sat računara i nazivi (dopuna F154) [CLARIFIED-AUTO] | 20 | F154 | AS-114, AS-115, AS-172, AS-173 |
 
 ## M6 — Panel osoblja uživo
 
