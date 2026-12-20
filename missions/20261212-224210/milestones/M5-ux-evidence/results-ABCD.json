@@ -1,0 +1,296 @@
+[
+ {
+  "id": "AS-114",
+  "r": "PASS",
+  "f": "AS-114-waiter-called.png",
+  "note": ""
+ },
+ {
+  "id": "AS-087",
+  "r": "PASS",
+  "f": "AS-087-menu-and-table.png",
+  "note": ""
+ },
+ {
+  "id": "AS-097",
+  "r": "PASS",
+  "f": "AS-097-no-account.png",
+  "note": ""
+ },
+ {
+  "id": "AS-108",
+  "r": "PASS",
+  "f": "AS-108-empty-cart.png",
+  "note": "no send button on an empty cart"
+ },
+ {
+  "id": "AS-098",
+  "r": "PASS",
+  "f": "AS-098-logo-and-colour.png",
+  "note": "cart button colour: rgb(249, 115, 22)"
+ },
+ {
+  "id": "AS-099",
+  "r": "PASS",
+  "f": "AS-099-category-cards.png",
+  "note": "category without an image: 1 blank placeholder; horizontal overflow px 0"
+ },
+ {
+  "id": "AS-101",
+  "r": "PASS",
+  "f": "AS-101-empty-and-hidden-absent.png",
+  "note": ""
+ },
+ {
+  "id": "AS-115",
+  "r": "PASS",
+  "f": "AS-115-pay-sent.png",
+  "note": ""
+ },
+ {
+  "id": "AS-102",
+  "r": "PASS",
+  "f": "AS-102-counter.png",
+  "note": ""
+ },
+ {
+  "id": "AS-100",
+  "r": "PASS",
+  "f": "AS-100-products-of-category.png",
+  "note": "browser back returns to the categories"
+ },
+ {
+  "id": "AS-103",
+  "r": "PASS",
+  "f": "AS-103-quantity.png",
+  "note": ""
+ },
+ {
+  "id": "AS-104",
+  "r": "PASS",
+  "f": "AS-104-removed.png",
+  "note": ""
+ },
+ {
+  "id": "AS-076",
+  "r": "PASS",
+  "f": "AS-076-price-format.png",
+  "note": "1234.5 shown as 1.234,50 €"
+ },
+ {
+  "id": "AS-172",
+  "r": "PASS",
+  "f": "AS-172-waiter-locked.png",
+  "note": "locked after reload; direct repeat refused: {\"ok\":false,\"error\":\"cooldown\",\"retry_after\":54}"
+ },
+ {
+  "id": "AS-173",
+  "r": "PASS",
+  "f": "AS-173-pay-locked.png",
+  "note": "Poslato ✓ (0:56) / Već poslat zahtjev (0:56); direct repeat refused"
+ },
+ {
+  "id": "AS-116",
+  "r": "PASS",
+  "f": "AS-116-serbian-with-english-cookie.png",
+  "note": "html lang=en with NEXT_LOCALE=en"
+ },
+ {
+  "id": "AS-105",
+  "r": "PASS",
+  "f": "AS-105-note.png",
+  "note": "205 typed characters cut to 200"
+ },
+ {
+  "id": "AS-106",
+  "r": "PASS",
+  "f": "AS-106-cart-overview.png",
+  "note": ""
+ },
+ {
+  "id": "AS-117",
+  "r": "PASS",
+  "f": "AS-117-no-language-switch.png",
+  "note": "controls: Pozovi konobara | Želim da platim | Moje porudžbine | Kafa | Sokovi | Hrana | Korpa (0)"
+ },
+ {
+  "id": "AS-107",
+  "r": "PASS",
+  "f": "AS-107-after-reload.png",
+  "note": ""
+ },
+ {
+  "id": "AS-118",
+  "r": "PASS",
+  "f": "AS-118-no-in-app-payment.png",
+  "note": "cart buttons: Zatvori | − | + | Ukloni | − | + | Ukloni | Pošalji porudžbinu"
+ },
+ {
+  "id": "AS-109",
+  "r": "PASS",
+  "f": "AS-109-confirmation.png",
+  "note": "Broj porudžbine #1"
+ },
+ {
+  "id": "AS-110",
+  "r": "PASS",
+  "f": "AS-110-second-order.png",
+  "note": ""
+ },
+ {
+  "id": "AS-047",
+  "r": "PASS",
+  "f": "AS-047-disabled-venue.png",
+  "note": "already open page refused with: Poručivanje trenutno nije dostupno."
+ },
+ {
+  "id": "AS-113",
+  "r": "PASS",
+  "f": "AS-113-other-device-sees-none.png",
+  "note": ""
+ },
+ {
+  "id": "AS-060",
+  "r": "PASS",
+  "f": null,
+  "note": "{\"orders\":{\"error\":\"permission denied for table orders\",\"rows\":null},\"order_items\":{\"error\":\"permission denied for table order_items\",\"rows\":null},\"service_requests\":{\"error\":\"permission denied for table service_requests\",\"rows\":null},\"get_device_orders_other_device\":[]}"
+ },
+ {
+  "id": "AS-061",
+  "r": "PASS",
+  "f": null,
+  "note": "direct update: permission denied for table orders; rpc: permission denied for function set_order_status; status still pending"
+ },
+ {
+  "id": "AS-048",
+  "r": "PASS",
+  "f": "AS-048-re-enabled.png",
+  "note": "same code opens the menu and an order goes through"
+ },
+ {
+  "id": "AS-066",
+  "r": "PASS",
+  "f": "AS-066-guest-order-after-owner-reorder.png",
+  "note": ""
+ },
+ {
+  "id": "AS-131",
+  "r": "PASS",
+  "f": null,
+  "note": "preparing:invalid_transition, ready:invalid_transition, served:invalid_transition, -> accepted, pending:invalid_transition, accepted:invalid_transition, ready:invalid_transition, served:invalid_transition, -> preparing, pending:invalid_transition, accepted:invalid_transition, preparing:invalid_transition, served:invalid_transition, -> ready, pending:invalid_transition, accepted:invalid_transition, preparing:invalid_transition, ready:invalid_transition, -> served, pending:invalid_transition, accepted:invalid_transition, preparing:invalid_transition, ready:invalid_transition, served:invalid_transition; direct backwards update: Nedozvoljen prelaz statusa: served -> pending"
+ },
+ {
+  "id": "AS-111",
+  "r": "PASS",
+  "f": "AS-111-live-status-served.png",
+  "note": "four changes seen, page never reloaded"
+ },
+ {
+  "id": "AS-130",
+  "r": "PASS",
+  "f": null,
+  "note": "no reason, empty, spaces, invisible characters: reason_required, reason_required, reason_required, reason_required"
+ },
+ {
+  "id": "AS-072",
+  "r": "PASS",
+  "f": "AS-072-new-price.png",
+  "note": ""
+ },
+ {
+  "id": "AS-112",
+  "r": "PASS",
+  "f": "AS-112-rejected-with-reason.png",
+  "note": ""
+ },
+ {
+  "id": "AS-074",
+  "r": "PASS",
+  "f": "AS-074-hidden.png",
+  "note": ""
+ },
+ {
+  "id": "AS-077",
+  "r": "PASS",
+  "f": "AS-077-old-order-price-kept.png",
+  "note": ""
+ },
+ {
+  "id": "AS-075",
+  "r": "PASS",
+  "f": "AS-075-shown-again.png",
+  "note": ""
+ },
+ {
+  "id": "AS-078",
+  "r": "PASS",
+  "f": "AS-078-old-order-after-delete.png",
+  "note": ""
+ },
+ {
+  "id": "AS-171",
+  "r": "PASS",
+  "f": "AS-171-four-hour-window.png",
+  "note": "order aged 4h01 gone, order aged 3h55 still listed (ages set in the database relative to its own clock)"
+ },
+ {
+  "id": "AS-092",
+  "r": "PASS",
+  "f": "AS-092-inactive-code.png",
+  "note": "already open page refused with: Ovaj sto trenutno ne prima porudžbine. Obratite se osoblju."
+ },
+ {
+  "id": "AS-079",
+  "r": "PASS",
+  "f": "AS-079-unavailable-product.png",
+  "note": "flag set by a staff account through the API; staff UI does not exist yet"
+ },
+ {
+  "id": "AS-172",
+  "r": "PASS",
+  "f": "AS-172-waiter-again-after-minute.png",
+  "note": "button unlocked about 60s after the first confirmation, second call stored"
+ },
+ {
+  "id": "AS-120",
+  "r": "PASS",
+  "f": "AS-120-after-removal.png",
+  "note": "Proizvod „Nestalo“ trenutno nije dostupan. Uklonite ga iz korpe."
+ },
+ {
+  "id": "AS-093",
+  "r": "PASS",
+  "f": "AS-093-reactivated-same-code.png",
+  "note": "same code opens the menu and an order goes through"
+ },
+ {
+  "id": "AS-121",
+  "r": "PASS",
+  "f": "AS-121-tampered-price.png",
+  "note": "altered expected price refused: \"Porudžbina nije poslata. Pokušajte ponovo.\"; request with an injected price and no expected price: refused"
+ },
+ {
+  "id": "AS-094",
+  "r": "PASS",
+  "f": "AS-094-not-found.png",
+  "note": ""
+ },
+ {
+  "id": "AS-176",
+  "r": "PASS",
+  "f": "AS-176-max-20.png",
+  "note": "request altered to 21 refused: Količina po proizvodu može biti najviše 20."
+ },
+ {
+  "id": "AS-108",
+  "r": "PASS",
+  "f": "AS-108-empty-request-refused.png",
+  "note": "Korpa je prazna. Dodajte nešto prije slanja."
+ },
+ {
+  "id": "AS-173",
+  "r": "FAIL",
+  "f": "AS-173-FAIL-pay-again-after-minute.png",
+  "note": "expect(locator).toBeEnabled() failed\n\nLocator: getByTestId('pay-cash')\nExpected: enabled\nTimeout: 75000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"toBeEnabled\" getByTestId('pay-cash') with timeout 75000ms\n  - waiting for getByTestId('pay-cash')\n"
+ }
+]

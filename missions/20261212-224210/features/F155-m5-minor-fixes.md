@@ -36,3 +36,8 @@ Naslijeđeno od F041, F047, F048 (clarifications/<ID>-clarification.md) i clarif
 - Stavku o istoriji browsera iz prethodne dopune preuzima F162; ovdje je ne raditi.
 - Provjera „nema engleskog“ kod gosta: porediti sa svim tekstovima iz en.json koji se razlikuju od srpskih; srpska oznaka za oblast toast poruka.
 - Razlog odbijanja mora imati bar jedan vidljiv znak (sada prolaze U+200E, U+00AD, U+2800, U+3164) — baza i forma (AS-130).
+
+## Dopuna orkestratora (2026-12-20, M5 UX)
+- Kategorija bez slike prikazuje praznu sivu traku: ukloniti traku ili staviti smislen prikaz.
+- Na /m/[token] html lang mora biti sr i sa engleskim kolačićem.
+- Ispitati Next.js poruku „encountered uncached data during prerendering“ na /m/[token] (dev server); ukloniti uzrok ako utiče na brzinu (AS-119).

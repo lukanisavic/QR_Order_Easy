@@ -1,0 +1,62 @@
+[
+ {
+  "id": "AS-114",
+  "r": "PASS",
+  "f": "AS-114-waiter-called.png",
+  "note": ""
+ },
+ {
+  "id": "AS-121",
+  "r": "PASS",
+  "f": "AS-121-price-field-refused.png",
+  "note": "Porudžbina nije poslata. Pokušajte ponovo."
+ },
+ {
+  "id": "AS-115",
+  "r": "PASS",
+  "f": "AS-115-pay-sent.png",
+  "note": ""
+ },
+ {
+  "id": "AS-121",
+  "r": "PASS",
+  "f": "AS-121-altered-price-refused.png",
+  "note": "Cijena se promijenila: Čorba — 2,00 €. Provjerite korpu i potvrdite porudžbinu ponovo."
+ },
+ {
+  "id": "AS-121",
+  "r": "PASS",
+  "f": "AS-121-no-price-sent-uses-database.png",
+  "note": "accepted, stored at the database price 2.00"
+ },
+ {
+  "id": "AS-172",
+  "r": "PASS",
+  "f": "AS-172-waiter-locked.png",
+  "note": "locked after reload; direct repeat refused: {\"ok\":false,\"error\":\"cooldown\",\"retry_after\":57}"
+ },
+ {
+  "id": "AS-173",
+  "r": "PASS",
+  "f": "AS-173-pay-locked.png",
+  "note": "Poslato ✓ (0:58) / Već poslat zahtjev (0:58); direct repeat refused"
+ },
+ {
+  "id": "AS-121",
+  "r": "PASS",
+  "f": "AS-121-altered-saved-cart.png",
+  "note": "price changed to 0.01 in phone storage; cart shows and stores 2.00"
+ },
+ {
+  "id": "AS-172",
+  "r": "PASS",
+  "f": "AS-172-waiter-again-after-minute.png",
+  "note": "button unlocked about 60s after the first confirmation, second call stored"
+ },
+ {
+  "id": "AS-173",
+  "r": "PASS",
+  "f": "AS-173-pay-again-after-minute.png",
+  "note": "gap between stored payment requests 61s"
+ }
+]

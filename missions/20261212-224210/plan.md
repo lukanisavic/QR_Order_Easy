@@ -99,7 +99,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F143 | Reorder: redosljed migracija + live test (dopuna F141) [CLARIFIED] [COMPLETE] (PARTIAL, dovršeno u F144) | 30 | F141 | AS-066 |
 | F144 | Vratiti imena migracija (CI pao poslije F143) [CLARIFIED] [COMPLETE] | 20 | F143 | AS-066 |
 
-## M5 — Meni za gosta i slanje porudžbina
+## M5 — Meni za gosta i slanje porudžbina  — GREEN (scrutiny ✓ 2. prolaz, ux ✓; AS-079 i strana osoblja za AS-130/131 otvorene do M6)
 
 | ID | Dio | Min | Zavisi od | Tvrdnje |
 |---|---|---|---|---|

@@ -56,3 +56,6 @@ src/app/panel/podesavanja/*
 
 ## Pravilo (M3 scrutiny #5)
 Svaka stranica pod /panel, /osoblje ili /admin koja učitava podatke MORA sama pozvati requireRole ili biti omotana u `PageGuard` (src/components/auth/page-guard.tsx, F131); test `tests/unit/AS-037-page-guards.test.ts` to provjerava za svaki page.tsx.
+
+## Dopuna orkestratora (2026-12-20, M5 UX zapažanje 1)
+- AS-157: boja lokala se sada vidi samo kao tanka traka. Glavna dugmad gosta (korpa, pošalji porudžbinu) treba da koriste boju lokala, sa automatski čitljivom bojom teksta (svijetla/tamna) i podrazumijevanom bojom kad nije izabrana.
