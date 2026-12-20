@@ -6,11 +6,15 @@ import { timeAgo } from "@/lib/staff/time-ago";
 
 export const TIME_AGO_INTERVAL_MS = 30_000;
 
-/** Trenutno vrijeme; osvježava se svakih 30 s i odmah pri povratku taba iz pozadine. */
-export function useNow(intervalMs: number = TIME_AGO_INTERVAL_MS): number {
-  const [now, setNow] = useState(() => Date.now());
+/**
+ * Trenutno vrijeme; osvježava se svakih 30 s i odmah pri povratku taba iz pozadine.
+ * Do prvog crtanja u browseru je null (server i browser ne smiju računati različito vrijeme: hydration upozorenje).
+ */
+export function useNow(intervalMs: number = TIME_AGO_INTERVAL_MS): number | null {
+  const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
     const tick = () => setNow(Date.now());
+    tick();
     const id = setInterval(tick, intervalMs);
     const onVisible = () => {
       if (!document.hidden) tick();
@@ -24,10 +28,10 @@ export function useNow(intervalMs: number = TIME_AGO_INTERVAL_MS): number {
   return now;
 }
 
-export function TimeAgo({ createdAt, now }: { createdAt: string; now: number }) {
+export function TimeAgo({ createdAt, now }: { createdAt: string; now: number | null }) {
   const t = useTranslations("StaffOrders.timeAgo");
-  const ago = timeAgo(createdAt, now);
-  const text = ago.unit === "now" ? t("now") : t(ago.unit, { count: ago.count });
+  const ago = now === null ? null : timeAgo(createdAt, now);
+  const text = !ago ? "" : ago.unit === "now" ? t("now") : t(ago.unit, { count: ago.count });
   return (
     <time dateTime={createdAt} className="text-xs text-muted-foreground" data-testid="order-time-ago">
       {text}

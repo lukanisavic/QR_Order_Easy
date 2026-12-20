@@ -503,5 +503,10 @@
       "minutes": "{count, plural, one {# minute} other {# minutes}} ago",
       "hours": "{count, plural, one {# hour} other {# hours}} ago"
     }
+  },
+  "StaffSound": {
+    "off": "Sound is off",
+    "enable": "Turn on sound",
+    "on": "Sound is on"
   }
 }

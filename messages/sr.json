@@ -503,5 +503,10 @@
       "minutes": "prije {count, plural, one {# minut} few {# minuta} other {# minuta}}",
       "hours": "prije {count, plural, =1 {sat vremena} one {# sat} few {# sata} other {# sati}}"
     }
+  },
+  "StaffSound": {
+    "off": "Zvuk nije aktivan",
+    "enable": "Uključi zvuk",
+    "on": "Zvuk je uključen"
   }
 }

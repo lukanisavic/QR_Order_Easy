@@ -50,6 +50,7 @@ vi.mock("@/lib/realtime/orders-channel", async (orig) => {
 vi.mock("@/lib/staff/orders-query", () => ({ fetchActiveOrders: rt.fetchAll, fetchOrderById: rt.fetchOne }));
 
 import { OrderBoard } from "@/components/staff/order-board";
+import { StaffOrdersProvider } from "@/components/staff/staff-orders-provider";
 
 const mk = (id: string, over: Partial<StaffOrder> = {}): StaffOrder => ({
   id,
@@ -148,7 +149,9 @@ describe("realtime kanal", () => {
 
 const ui = (initial: StaffOrder[] | null, locale: "sr" | "en" = "sr") => (
   <NextIntlClientProvider locale={locale} messages={locale === "sr" ? sr : en}>
-    <OrderBoard venueId="v1" initialOrders={initial} />
+    <StaffOrdersProvider venueId="v1" initialOrders={initial}>
+      <OrderBoard />
+    </StaffOrdersProvider>
   </NextIntlClientProvider>
 );
 

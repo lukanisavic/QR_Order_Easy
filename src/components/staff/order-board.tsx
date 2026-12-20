@@ -1,88 +1,18 @@
 "use client";
 /**
- * F052: Aktivne porudžbine uživo (AS-122, AS-123).
- * Lista je u klijentskom stanju: početno sa servera, dalje iz Realtime događaja; pri ponovnom spajanju
- * i pri povratku taba iz pozadine učitava se iznova. Stanja: učitavanje, prazno, greška, lista.
+ * F052: Aktivne porudžbine uživo (AS-122, AS-123). Prikaz; stanje i pretplata žive u StaffOrdersProvider (layout osoblja).
+ * Stanja: učitavanje, prazno, greška, lista.
  */
-import * as Sentry from "@sentry/nextjs";
-import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { formatPrice } from "@/lib/format/price";
-import { subscribeToVenueOrders, type ConnectionState } from "@/lib/realtime/orders-channel";
-import { createClient } from "@/lib/supabase/client";
-import { removeOrder, normalizeOrders, orderTotal, upsertOrder, type StaffOrder } from "@/lib/staff/orders";
+import { orderTotal } from "@/lib/staff/orders";
 import { TimeAgo, useNow } from "@/components/staff/time-ago";
-import { fetchActiveOrders, fetchOrderById } from "@/lib/staff/orders-query";
+import { useStaffOrders } from "@/components/staff/staff-orders-provider";
 
-type Load = { kind: "loading" } | { kind: "error" } | { kind: "ready" };
-
-export function OrderBoard({ venueId, initialOrders }: { venueId: string; initialOrders: StaffOrder[] | null }) {
+export function OrderBoard() {
   const t = useTranslations("StaffOrders");
   const now = useNow();
-  const [orders, setOrders] = useState<StaffOrder[]>(() => normalizeOrders(initialOrders ?? []));
-  const [load, setLoad] = useState<Load>(initialOrders ? { kind: "ready" } : { kind: "error" });
-  const [conn, setConn] = useState<ConnectionState>("connected");
-  const clientRef = useRef<ReturnType<typeof createClient> | null>(null);
-  const getClient = () => (clientRef.current ??= createClient());
-
-  const reload = useCallback(
-    async (silent: boolean) => {
-      if (!silent) setLoad({ kind: "loading" });
-      try {
-        const list = await fetchActiveOrders(getClient(), venueId);
-        setOrders(list);
-        setLoad({ kind: "ready" });
-      } catch (e) {
-        Sentry.captureException(e);
-        if (!silent) setLoad({ kind: "error" });
-      }
-    },
-    [venueId],
-  );
-
-  useEffect(() => {
-    const client = getClient();
-    let alive = true;
-    let sub: { unsubscribe: () => void } | null = null;
-    const { data: authSub } = client.auth.onAuthStateChange((event, session) => {
-      // Dug rad panela: token se osvježava, Realtime mora dobiti novi.
-      if (session?.access_token && (event === "TOKEN_REFRESHED" || event === "SIGNED_IN")) {
-        void client.realtime.setAuth(session.access_token);
-      }
-    });
-    void (async () => {
-      const { data } = await client.auth.getSession();
-      if (!alive) return;
-      if (data.session?.access_token) await client.realtime.setAuth(data.session.access_token);
-      if (!alive) return;
-      sub = subscribeToVenueOrders(client, venueId, {
-        onChange: (id) => {
-          void fetchOrderById(client, venueId, id)
-            .then((o) => {
-              if (!alive) return;
-              setOrders((cur) => (o ? upsertOrder(cur, o) : removeOrder(cur, id)));
-            })
-            .catch((e) => {
-              Sentry.captureException(e);
-              void reload(true);
-            });
-        },
-        onDelete: (id) => setOrders((cur) => removeOrder(cur, id)),
-        onConnected: () => void reload(true),
-        onState: setConn,
-      });
-    })();
-    const onVisible = () => {
-      if (!document.hidden) void reload(true);
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      alive = false;
-      authSub.subscription.unsubscribe();
-      document.removeEventListener("visibilitychange", onVisible);
-      sub?.unsubscribe();
-    };
-  }, [venueId, reload]);
+  const { orders, load, conn, reload } = useStaffOrders();
 
   return (
     <section className="w-full max-w-5xl p-4" data-testid="order-board" aria-label={t("title")}>
