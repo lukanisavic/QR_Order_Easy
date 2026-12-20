@@ -58,3 +58,9 @@ Svaka stranica pod /panel, /osoblje ili /admin koja učitava podatke MORA sama p
 
 ## Dopuna orkestratora (2026-12-20, M5 UX)
 - Serverska pravila su već potvrđena (razlog odbijanja obavezan; nema preskakanja ni vraćanja statusa). Ovdje pokriti stranu osoblja u ekranu za AS-130/AS-131, uključujući poruku kad server odbije jer je drugi zaposleni već promijenio status.
+
+## Dopuna orkestratora (2026-12-20, iz pregleda baze)
+- Potvrđeno u živoj bazi: `private.profiles_guard()` štiti role/venue_id/username, ali NE display_name, a `orders_snapshot_staff_names` upisuje display_name u accepted_by_name. Zaposleni zato može prihvatiti porudžbinu pod tuđim ili praznim imenom. Nova migracija (sortirana poslije svih postojećih, primijenjena i live): korisnik koji nije superadmin ne može promijeniti ni display_name (u aplikaciji to niko ne koristi); prazno ime ili samo praznine u snimku imena → koristiti username. Service ključ (auth.uid() je null) i dalje smije mijenjati ime, zbog upravljanja zaposlenima u M7. Živi testovi: pokušaj promjene imena je odbijen; accepted_by i accepted_by_name su tačni.
+- Dugmad su na kartici porudžbine (samo pending). Dok se zahtjev šalje dugmad te kartice su zaključana; dvostruki klik ne pravi grešku. Poslije uspjeha kartica se ažurira odmah iz odgovora/ponovnog čitanja, bez čekanja Realtime-a.
+- `invalid_transition` i `not_found`: jasna poruka da je porudžbinu već obradio neko drugi, i osvježiti karticu. Greška mreže: poruka i mogućnost ponovnog pokušaja; uneseni razlog se ne gubi.
+- Odbijanje: dijalog sa obaveznim razlogom (do 300 znakova), dugme onemogućeno dok je razlog prazan; gost vidi taj razlog.

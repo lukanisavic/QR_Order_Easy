@@ -143,7 +143,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F052 | Aktivne porudžbine uživo [CLARIFIED] [COMPLETE] | 45 | F051, F046 | AS-122, AS-123 |
 | F053 | „Prije X minuta“ na porudžbinama [CLARIFIED] [COMPLETE] | 15 | F052 | AS-124 |
 | F054 | Zvučni signal za novu porudžbinu [CLARIFIED] [COMPLETE] | 30 | F052 | AS-125, AS-128 |
-| F055 | Podešavanje zvuka i jačine [CLARIFIED] | 15 | F054 | AS-126, AS-127 |
+| F055 | Podešavanje zvuka i jačine [CLARIFIED] [COMPLETE] | 15 | F054 | AS-126, AS-127 |
 | F056 | Prihvatanje i odbijanje porudžbine [CLARIFIED] | 30 | F052, F050 | AS-129, AS-130 |
 | F057 | Pomjeranje statusa i usklađivanje panela [CLARIFIED] | 30 | F056 | AS-131, AS-132 |
 | F058 | Pozivi konobara i plaćanje u listi [CLARIFIED] | 30 | F052, F049 | AS-133, AS-134 |

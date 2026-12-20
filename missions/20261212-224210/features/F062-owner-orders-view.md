@@ -61,4 +61,4 @@ Link „Porudžbine“ u bočnoj navigaciji vodi na `/panel/porudzbine` koja jo�
 `orders.table_id` može biti NULL (sto obrisan); naziv stola je u `orders.table_name`. Prikazi istorije/statistike koriste `table_name` kada je `table_id` NULL.
 
 ## Dopuna orkestratora (2026-12-20, M5 scrutiny 2. prolaz, FU-15)
-- AS-139: prvo provjeriti (nije potvrđeno izvršavanjem) može li zaposleni sam promijeniti svoj display_name u prazan ili tuđi prije prihvatanja porudžbine. Ako može, zatvoriti na serveru (RLS/kolona/trigger) i dodati test. Test mora provjeriti i stvarnu vrijednost served_by_name.
+- AS-139: promjenu display_name zatvara F056 (potvrđeno 2026-12-20). Ovdje test mora provjeriti i stvarnu vrijednost served_by_name.
