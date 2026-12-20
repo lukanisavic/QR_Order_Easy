@@ -6,6 +6,8 @@ export async function openCategory(page: Page, name?: string) {
     ? page.getByTestId("guest-category").filter({ hasText: name })
     : page.getByTestId("guest-category").first();
   await expect(async () => {
+    // F162: poslije osvježavanja unutar kategorije stranica sama vrati kategoriju iz istorije
+    if (await page.getByTestId("category-back").isVisible()) return;
     await card.click({ timeout: 2_000 });
     await expect(page.getByTestId("category-back")).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 30_000 });
