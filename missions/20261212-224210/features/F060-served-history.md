@@ -53,3 +53,12 @@ Svaka stranica pod /panel, /osoblje ili /admin koja učitava podatke MORA sama p
 
 ## Napomena orkestratora (F100)
 `orders.table_id` može biti NULL (sto obrisan); naziv stola je u `orders.table_name`. Prikazi istorije/statistike koriste `table_name` kada je `table_id` NULL.
+
+## Dopuna orkestratora (2026-12-20, iz pregleda F059)
+- **Prvo ispraviti** (`src/components/staff/tables-grid.tsx`): kad spisak stolova nije učitan (`initialTables` null), dugme „Pokušaj ponovo“ zove samo `reload(false)` (porudžbine), pa se stolovi ne učitaju do rezervnog osvježavanja. Dugme mora odmah ponovo učitati i spisak stolova. Test: prvo učitavanje neuspješno → klik → stolovi se vide bez čekanja 30 s; i ponovni neuspjeh ostavlja poruku.
+
+## Dopuna orkestratora — istorija
+- 7 dana se računa po `served_at` (klizno od sada), najnovije posluženo prvo. Odbijene i aktivne se ne prikazuju. RLS već dijeli lokale; ipak filtrirati i po venue_id.
+- Prikaz: broj porudžbine u danu, sto (`table_name`), vrijeme posluženja (datum + sat, vremenska zona lokala kao u ostatku koda), stavke sa količinom i napomenama, ukupno. Ko je prihvatio/poslužio je AS-139 (F062), ovdje ga ne raditi.
+- Lokal može imati mnogo porudžbina u 7 dana: ne učitavati sve odjednom (Supabase uz to tiho siječe na 1000 redova). Učitavati po stranicama sa „Učitaj još“, stabilno sortiranje (served_at, id), bez duplikata i preskakanja kad u međuvremenu stigne nova poslužena. Ako upit nema odgovarajući indeks (venue_id, served_at desc), dodati migraciju.
+- Stranica otvorena poslije posluživanja mora pokazati i tek posluženu porudžbinu (bez zastarjelog keša rutera).

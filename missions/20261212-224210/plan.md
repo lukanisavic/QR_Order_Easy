@@ -147,7 +147,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F056 | Prihvatanje i odbijanje porudžbine [CLARIFIED] [COMPLETE] | 30 | F052, F050 | AS-129, AS-130 |
 | F057 | Pomjeranje statusa i usklađivanje panela [CLARIFIED] [COMPLETE] | 30 | F056 | AS-131, AS-132 |
 | F058 | Pozivi konobara i plaćanje u listi [CLARIFIED] [COMPLETE] | 30 | F052, F049 | AS-133, AS-134 |
-| F059 | Pregled stolova i automatsko oslobađanje [CLARIFIED] | 30 | F052, F058 | AS-135, AS-136 |
+| F059 | Pregled stolova i automatsko oslobađanje [CLARIFIED] [COMPLETE] | 30 | F052, F058 | AS-135, AS-136 |
 | F060 | Istorija posluženih porudžbina [CLARIFIED] | 15 | F057 | AS-137 |
 | F061 | „Trenutno nema“ za zaposlene [CLARIFIED] | 30 | F051, F032 | AS-079, AS-080, AS-081 |
 | F062 | Vlasnik vidi porudžbine i ko je radio [CLARIFIED] | 30 | F057, F027, F059, F060, F061 | AS-138, AS-139 |
