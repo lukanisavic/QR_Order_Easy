@@ -222,3 +222,74 @@ describe("F152 tačne poruke", () => {
     }
   });
 });
+
+describe("F160 tačna oznaka i kraj odbrojavanja", () => {
+  afterEach(() => vi.useRealTimers());
+  const flush = async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); };
+
+  it("test_AS_173_stale_card_label_cleared_when_cash_retry_gets_cooldown_after_a_minute", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2030-01-01T12:00:00Z"));
+    create.mockResolvedValueOnce({ ok: true }).mockResolvedValueOnce({ ok: false, error: "cooldown", retryAfter: 50 });
+    render(<ServiceButtons token={TOKEN} />);
+    await act(async () => { fireEvent.click(screen.getByTestId("want-to-pay")); });
+    await act(async () => { fireEvent.click(screen.getByTestId("pay-card")); await flush(); });
+    await act(async () => { vi.advanceTimersByTime(61_000); });
+    await act(async () => { fireEvent.click(screen.getByTestId("want-to-pay")); });
+    expect(screen.getByTestId("pay-cash")).toBeEnabled();
+    await act(async () => { fireEvent.click(screen.getByTestId("pay-cash")); await flush(); });
+    await act(async () => { fireEvent.click(screen.getByTestId("want-to-pay")); });
+    expect(screen.getByTestId("pay-card")).toBeDisabled();
+    expect(screen.getByTestId("pay-card")).not.toHaveTextContent("Poslato");
+    expect(screen.getByTestId("pay-card")).toHaveTextContent(/Već poslat zahtjev/);
+    expect(screen.getByTestId("pay-cash")).toHaveTextContent(/Već poslat zahtjev/);
+    expect(window.localStorage.getItem(`qr-svc-paykind:${TOKEN}`)).toBeNull();
+  });
+
+  it("test_AS_173_confirmation_removed_and_both_pay_buttons_unlock_after_a_minute", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2030-01-01T12:00:00Z"));
+    create.mockResolvedValue({ ok: true });
+    render(<ServiceButtons token={TOKEN} />);
+    await act(async () => { fireEvent.click(screen.getByTestId("want-to-pay")); });
+    await act(async () => { fireEvent.click(screen.getByTestId("pay-cash")); await flush(); });
+    expect(screen.getByTestId("service-confirmation")).toBeInTheDocument();
+    await act(async () => { vi.advanceTimersByTime(61_000); });
+    expect(screen.queryByTestId("service-confirmation")).toBeNull();
+    await act(async () => { fireEvent.click(screen.getByTestId("want-to-pay")); });
+    expect(screen.getByTestId("pay-card")).toBeEnabled();
+    expect(screen.getByTestId("pay-cash")).toBeEnabled();
+  });
+
+  it("test_AS_172_waiter_confirmation_removed_when_countdown_ends", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2030-01-01T12:00:00Z"));
+    create.mockResolvedValue({ ok: true });
+    render(<ServiceButtons token={TOKEN} />);
+    await act(async () => { fireEvent.click(screen.getByTestId("call-waiter")); await flush(); });
+    expect(screen.getByTestId("service-confirmation")).toBeInTheDocument();
+    await act(async () => { vi.advanceTimersByTime(61_000); });
+    expect(screen.queryByTestId("service-confirmation")).toBeNull();
+    expect(screen.getByTestId("call-waiter")).toBeEnabled();
+  });
+
+  it("test_AS_172_clock_jumping_back_never_leaves_waiter_locked_longer_than_a_minute", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2030-01-01T12:00:00Z"));
+    create.mockResolvedValue({ ok: true });
+    render(<ServiceButtons token={TOKEN} />);
+    await act(async () => { fireEvent.click(screen.getByTestId("call-waiter")); await flush(); });
+    await act(async () => { vi.setSystemTime(new Date("2030-01-01T10:00:00Z")); vi.advanceTimersByTime(1_000); });
+    expect(screen.getByTestId("call-waiter")).toHaveTextContent(/\(1:00\)|\(0:59\)/);
+    await act(async () => { vi.advanceTimersByTime(62_000); });
+    expect(screen.getByTestId("call-waiter")).toBeEnabled();
+  });
+
+  it("test_AS_173_stored_end_far_in_the_future_is_capped_to_a_minute_on_load", async () => {
+    window.localStorage.setItem(`qr-svc-cd:${TOKEN}:pay_card`, String(Date.now() + 3_600_000));
+    render(<ServiceButtons token={TOKEN} />);
+    await waitFor(() => expect(screen.getByTestId("call-waiter")).toBeEnabled());
+    fireEvent.click(screen.getByTestId("want-to-pay"));
+    await waitFor(() => expect(screen.getByTestId("pay-card")).toHaveTextContent(/\(1:00\)/));
+  });
+});

@@ -34,7 +34,8 @@ export const SERVICE_COOLDOWN_SECONDS = 60;
 /** Preostale sekunde odbrojavanja (0 = slobodno). */
 export function cooldownRemaining(endsAtMs: number | undefined, nowMs: number): number {
   if (!endsAtMs) return 0;
-  return Math.max(0, Math.ceil((endsAtMs - nowMs) / 1000));
+  // nikad više od ograničenja: sačuvani kraj iz budućnosti (sat telefona skočio unazad) se svodi na 60 s
+  return Math.min(SERVICE_COOLDOWN_SECONDS, Math.max(0, Math.ceil((endsAtMs - nowMs) / 1000)));
 }
 
 /** 45 -> "0:45". */

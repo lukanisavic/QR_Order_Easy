@@ -5,7 +5,7 @@
  * F093/F146: isti zahtjev ne može ponovo prije 60 s (server je izvor istine; ovdje dugme pokazuje odbrojavanje,
  * kartica i keš dijele limit; pamti se u localStorage da preživi osvježavanje stranice).
  */
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { createServiceRequestAction } from "@/app/m/[token]/actions";
 import { gt } from "@/lib/guest/t";
 import { getDeviceToken } from "@/lib/guest/order";
@@ -26,7 +26,8 @@ function loadEnds(token: string): Ends {
   try {
     for (const k of ["waiter", "pay_card", "pay_cash"] as const) {
       const v = Number(window.localStorage.getItem(cdKey(token, k)));
-      if (v > Date.now()) out[k] = v;
+      // kraj dalji od 60 s znači da je sat skočio unazad: svesti na 60 s
+      if (v > Date.now()) out[k] = Math.min(v, Date.now() + SERVICE_COOLDOWN_SECONDS * 1000);
     }
   } catch {
     /* localStorage nedostupan — server svejedno čuva ograničenje */
@@ -65,14 +66,44 @@ export function ServiceButtons({ token }: { token: string }) {
     setPayKind(loadPayKind(token));
   }, [token]);
 
+  const endsRef = useRef<Ends>({});
+  useEffect(() => {
+    endsRef.current = ends;
+  }, [ends]);
+
   const anyActive = Object.values(ends).some((e) => cooldownRemaining(e, now) > 0);
   useEffect(() => {
     if (!anyActive) return;
-    const id = setInterval(() => setNow(Date.now()), 1000);
+    const id = setInterval(() => {
+      const t = Date.now();
+      setNow(t);
+      // sat unazad: nijedan kraj ne smije biti dalji od 60 s
+      const cap = t + SERVICE_COOLDOWN_SECONDS * 1000;
+      setEnds((e) => {
+        if (!Object.values(e).some((v) => v !== undefined && v > cap)) return e;
+        const next: Ends = {};
+        for (const [k, v] of Object.entries(e) as [ServiceKind, number][]) {
+          next[k] = Math.min(v, cap);
+          try {
+            window.localStorage.setItem(cdKey(token, k), String(next[k]));
+          } catch {
+            /* ignore */
+          }
+        }
+        return next;
+      });
+    }, 1000);
     return () => clearInterval(id);
-  }, [anyActive]);
+  }, [anyActive, token]);
 
   const left = (k: ServiceKind) => cooldownRemaining(ends[k], now);
+
+  // potvrda nestaje kad odbrojavanje istekne
+  const confirmLeft = sent === "waiter" ? left("waiter") : Math.max(left("pay_card"), left("pay_cash"));
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- potvrda se uklanja kad istekne odbrojavanje
+    if (sent && confirmLeft <= 0) setSent(null);
+  }, [sent, confirmLeft]);
 
   function startCooldown(kind: ServiceKind, seconds: number) {
     const end = Date.now() + seconds * 1000;
@@ -117,9 +148,19 @@ export function ServiceButtons({ token }: { token: string }) {
         }
         startCooldown(kind, SERVICE_COOLDOWN_SECONDS);
       } else if (res.error === "cooldown") {
+        const activeLocally = kind !== "waiter" && (["pay_card", "pay_cash"] as const).some((k) => cooldownRemaining(endsRef.current[k], Date.now()) > 0);
         startCooldown(kind, res.retryAfter ?? SERVICE_COOLDOWN_SECONDS);
         setChoosing(false);
         // neposlata metoda se ne označava kao poslata: gost samo saznaje da je zahtjev već poslat
+        // F160: ako lokalno nismo znali za aktivan limit, zapamćena vrsta je zastarjela — obrisati je
+        if (kind !== "waiter" && !activeLocally) {
+          setPayKind(null);
+          try {
+            window.localStorage.removeItem(kindKey(token));
+          } catch {
+            /* ignore */
+          }
+        }
         setSent(kind === "waiter" ? "waiter" : "payAlready");
       } else {
         setError(errorText(res.error));
