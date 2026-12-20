@@ -5,7 +5,7 @@ export const HISTORY_DAYS = 7;
 export const HISTORY_PAGE_SIZE = 30;
 const DAY_MS = 86_400_000;
 
-export type HistoryOrder = StaffOrder & { served_at: string };
+export type HistoryOrder = StaffOrder & { served_at: string; served_by_name?: string | null };
 
 /** Stabilan ključ za sljedeću stranicu: (served_at, id) zadnjeg prikazanog reda; vrijednost se vraća bazi nepromijenjena. */
 export type HistoryCursor = { served_at: string; id: string };

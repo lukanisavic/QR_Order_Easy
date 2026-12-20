@@ -12,8 +12,9 @@ import { appendPage, cursorOf, currentHistoryCutoff, formatServedAt, type Histor
 import { fetchServedPage, type HistoryPage } from "@/lib/staff/history-query";
 import { orderTotal } from "@/lib/staff/orders";
 
-export function HistoryList({ venueId, cutoff: initialCutoff, initial }: { venueId: string; cutoff: string; initial: HistoryPage | null }) {
+export function HistoryList({ venueId, cutoff: initialCutoff, initial, showWho = false }: { venueId: string; cutoff: string; initial: HistoryPage | null; showWho?: boolean }) {
   const t = useTranslations("StaffHistory");
+  const tw = useTranslations("StaffWho");
   const [orders, setOrders] = useState<HistoryOrder[]>(initial?.orders ?? []);
   const [hasMore, setHasMore] = useState(initial?.hasMore ?? false);
   const [loaded, setLoaded] = useState(initial !== null);
@@ -98,6 +99,17 @@ export function HistoryList({ venueId, cutoff: initialCutoff, initial }: { venue
               <p className="text-xs text-muted-foreground" data-testid="history-served-at">
                 {t("servedAt")}: {formatServedAt(o.served_at)}
               </p>
+              {showWho && (
+                <p className="text-xs text-muted-foreground" data-testid="history-who">
+                  <span data-testid="history-accepted-by">
+                    {tw("acceptedBy")}: {o.accepted_by_name?.trim() || tw("unknown")}
+                  </span>
+                  {" · "}
+                  <span data-testid="history-served-by">
+                    {tw("servedBy")}: {o.served_by_name?.trim() || tw("unknown")}
+                  </span>
+                </p>
+              )}
               <ul className="mt-2 space-y-1" data-testid="history-items">
                 {o.items.map((i) => (
                   <li key={i.id} data-testid="history-item">

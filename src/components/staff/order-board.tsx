@@ -11,8 +11,9 @@ import { OrderActions, OrderAdvance } from "@/components/staff/order-actions";
 import { ServiceRequestList } from "@/components/staff/service-request-card";
 import { useStaffOrders } from "@/components/staff/staff-orders-provider";
 
-export function OrderBoard() {
+export function OrderBoard({ showWho = false }: { showWho?: boolean } = {}) {
   const t = useTranslations("StaffOrders");
+  const tw = useTranslations("StaffWho");
   const now = useNow();
   const { orders, load, conn, reload } = useStaffOrders();
 
@@ -59,6 +60,11 @@ export function OrderBoard() {
               <p className="text-xs text-muted-foreground" data-testid="order-status">
                 {t(`status.${o.status}`)}
               </p>
+              {showWho && o.status !== "pending" && o.status !== "rejected" && (
+                <p className="text-xs text-muted-foreground" data-testid="order-accepted-by">
+                  {tw("acceptedBy")}: {o.accepted_by_name?.trim() || tw("unknown")}
+                </p>
+              )}
               <ul className="mt-2 space-y-1" data-testid="order-items">
                 {o.items.map((i) => (
                   <li key={i.id} data-testid="order-item">

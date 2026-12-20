@@ -522,8 +522,16 @@
     "confirmReject": "Reject order",
     "accepted": "Order accepted.",
     "rejected": "Order rejected.",
-    "advance": { "preparing": "Start preparing", "ready": "Mark ready", "served": "Mark served" },
-    "advanced": { "preparing": "Order is being prepared.", "ready": "Order is ready.", "served": "Order served." },
+    "advance": {
+      "preparing": "Start preparing",
+      "ready": "Mark ready",
+      "served": "Mark served"
+    },
+    "advanced": {
+      "preparing": "Order is being prepared.",
+      "ready": "Order is ready.",
+      "served": "Order served."
+    },
     "errors": {
       "reason_required": "Enter a rejection reason.",
       "reason_too_long": "The reason is too long (max 300 characters).",
@@ -540,7 +548,11 @@
     "noTable": "No table",
     "resolve": "Resolved",
     "resolvedToast": "Marked as resolved.",
-    "kind": { "waiter": "Waiter call", "pay_card": "Pay by card", "pay_cash": "Pay with cash" },
+    "kind": {
+      "waiter": "Waiter call",
+      "pay_card": "Pay by card",
+      "pay_cash": "Pay with cash"
+    },
     "errors": {
       "already_resolved": "Someone else has already resolved this.",
       "not_found": "This request no longer exists or someone else already resolved it.",
@@ -593,6 +605,15 @@
     "free": "Free",
     "inactive": "Inactive table",
     "orders": "{count, plural, one {# order} other {# orders}}",
-    "request": { "waiter": "Waiter call", "pay_card": "Pay by card", "pay_cash": "Pay with cash" }
+    "request": {
+      "waiter": "Waiter call",
+      "pay_card": "Pay by card",
+      "pay_cash": "Pay with cash"
+    }
+  },
+  "StaffWho": {
+    "acceptedBy": "Accepted by",
+    "servedBy": "Served by",
+    "unknown": "unknown"
   }
 }

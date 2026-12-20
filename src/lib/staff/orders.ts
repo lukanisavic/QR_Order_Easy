@@ -19,6 +19,8 @@ export type StaffOrder = {
   status: OrderStatus;
   note: string | null;
   created_at: string;
+  /** F062: snimljeno ime zaposlenog koji je prihvatio (ostaje tačno i kad je zaposleni preimenovan/obrisan); pokazuje se samo vlasniku. */
+  accepted_by_name?: string | null;
   items: StaffOrderItem[];
 };
 
@@ -63,7 +65,7 @@ export function normalizeOrders(rows: readonly StaffOrder[]): StaffOrder[] {
 }
 
 type RawItem = Partial<StaffOrderItem> & { id: string };
-export type RawOrderRow = Omit<StaffOrder, "items"> & { order_items?: RawItem[] | null };
+export type RawOrderRow = Omit<StaffOrder, "items" | "accepted_by_name"> & { accepted_by_name?: string | null; order_items?: RawItem[] | null };
 
 /** Red iz baze (sa ugniježdenim stavkama) u oblik za prikaz; stavke po vremenu unosa. */
 export function toStaffOrder(row: RawOrderRow & { order_items?: (RawItem & { created_at?: string })[] | null }): StaffOrder {
@@ -85,6 +87,7 @@ export function toStaffOrder(row: RawOrderRow & { order_items?: (RawItem & { cre
     status: row.status,
     note: row.note,
     created_at: row.created_at,
+    ...(row.accepted_by_name !== undefined ? { accepted_by_name: row.accepted_by_name } : {}),
     items,
   };
 }

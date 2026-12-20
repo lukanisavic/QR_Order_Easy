@@ -522,8 +522,16 @@
     "confirmReject": "Odbij porudžbinu",
     "accepted": "Porudžbina je prihvaćena.",
     "rejected": "Porudžbina je odbijena.",
-    "advance": { "preparing": "Počni pripremu", "ready": "Spremno", "served": "Posluženo" },
-    "advanced": { "preparing": "Porudžbina je u pripremi.", "ready": "Porudžbina je spremna.", "served": "Porudžbina je poslužena." },
+    "advance": {
+      "preparing": "Počni pripremu",
+      "ready": "Spremno",
+      "served": "Posluženo"
+    },
+    "advanced": {
+      "preparing": "Porudžbina je u pripremi.",
+      "ready": "Porudžbina je spremna.",
+      "served": "Porudžbina je poslužena."
+    },
     "errors": {
       "reason_required": "Unesi razlog odbijanja.",
       "reason_too_long": "Razlog je predug (najviše 300 znakova).",
@@ -540,7 +548,11 @@
     "noTable": "Bez stola",
     "resolve": "Riješeno",
     "resolvedToast": "Označeno kao riješeno.",
-    "kind": { "waiter": "Poziv konobara", "pay_card": "Plaćanje karticom", "pay_cash": "Plaćanje gotovinom" },
+    "kind": {
+      "waiter": "Poziv konobara",
+      "pay_card": "Plaćanje karticom",
+      "pay_cash": "Plaćanje gotovinom"
+    },
     "errors": {
       "already_resolved": "Ovo je već riješio neko drugi.",
       "not_found": "Ovaj zahtjev više ne postoji ili ga je već riješio neko drugi.",
@@ -593,6 +605,15 @@
     "free": "Slobodan",
     "inactive": "Neaktivan sto",
     "orders": "{count, plural, one {# porudžbina} few {# porudžbine} other {# porudžbina}}",
-    "request": { "waiter": "Poziv konobara", "pay_card": "Plaćanje karticom", "pay_cash": "Plaćanje gotovinom" }
+    "request": {
+      "waiter": "Poziv konobara",
+      "pay_card": "Plaćanje karticom",
+      "pay_cash": "Plaćanje gotovinom"
+    }
+  },
+  "StaffWho": {
+    "acceptedBy": "Prihvatio",
+    "servedBy": "Poslužio",
+    "unknown": "nepoznato"
   }
 }

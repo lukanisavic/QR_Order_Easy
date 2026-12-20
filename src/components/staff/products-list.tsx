@@ -26,14 +26,23 @@ export function ProductsList({ venueId, initial }: { venueId: string; initial: S
   const locks = useRef(new Set<string>());
   const clientRef = useRef<ReturnType<typeof createClient> | null>(null);
   const seenRef = useRef(false);
+  // Redni broj događaja: učitavanje koje je počelo PRIJE izmjene ne smije prepisati novijom vrijednošću staru.
+  const seqRef = useRef(0);
+  const changedRef = useRef(new Map<string, { seq: number; value: boolean }>());
   const groups = useMemo(() => groupProducts(categories, products, query), [categories, products, query]);
 
   async function load(): Promise<boolean> {
+    const started = ++seqRef.current;
     try {
       clientRef.current ??= createClient();
       const menu = await fetchStaffMenu(clientRef.current, venueId);
       setCategories(menu.categories);
-      setProducts(menu.products);
+      setProducts(
+        menu.products.map((p) => {
+          const c = changedRef.current.get(p.id);
+          return c && c.seq > started ? { ...p, is_unavailable: c.value } : p;
+        }),
+      );
       setLoaded(true);
       return true;
     } catch (e) {
@@ -62,16 +71,23 @@ export function ProductsList({ venueId, initial }: { venueId: string; initial: S
     if (locks.current.has(product.id)) return;
     locks.current.add(product.id);
     const next = !product.is_unavailable;
+    changedRef.current.set(product.id, { seq: ++seqRef.current, value: next });
     setPending(new Set(locks.current));
     setProducts((cur) => applyAvailability(cur, product.id, next));
-    const revert = () => setProducts((cur) => applyAvailability(cur, product.id, !next));
+    const revert = () => {
+      changedRef.current.set(product.id, { seq: ++seqRef.current, value: !next });
+      setProducts((cur) => applyAvailability(cur, product.id, !next));
+    };
     try {
       const r = await setProductUnavailableAction(product.id, next);
       if (r.ok) {
+        changedRef.current.set(product.id, { seq: ++seqRef.current, value: next });
         toast.success(t(next ? "savedUnavailable" : "savedAvailable"));
       } else {
         revert();
         toast.error(t(`errors.${r.error}`));
+        // Proizvod je u međuvremenu sakriven ili obrisan: osvježi listu da nestane, inače bi svaki klik ponavljao grešku.
+        if (r.error === "not_found") void load();
       }
     } catch (e) {
       Sentry.captureException(e);

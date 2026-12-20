@@ -24,7 +24,10 @@ async function withDeps(fn: (deps: OrderActionDeps) => Promise<OrderActionResult
       fetchOrder: (venueId, orderId) => fetchOrderById(supabase, venueId, orderId),
     };
     const result = await fn(deps);
-    if (result.ok) revalidatePath("/osoblje");
+    if (result.ok) {
+      revalidatePath("/osoblje");
+      revalidatePath("/panel/porudzbine");
+    }
     else if (result.error === "generic") Sentry.captureMessage("order status change failed");
     return result;
   } catch (e) {
@@ -66,7 +69,10 @@ export async function resolveRequestAction(requestId: string): Promise<RequestAc
       fetchRequest: (venueId, id) => fetchRequestById(supabase, venueId, id),
     };
     const result = await resolveRequest(deps, { requestId });
-    if (result.ok) revalidatePath("/osoblje");
+    if (result.ok) {
+      revalidatePath("/osoblje");
+      revalidatePath("/panel/porudzbine");
+    }
     else if (result.error === "generic") Sentry.captureMessage("service request resolve failed");
     return result;
   } catch (e) {
@@ -91,6 +97,7 @@ export async function setProductUnavailableAction(productId: string, unavailable
     const result = await setAvailability(deps, { productId, unavailable });
     if (result.ok) {
       revalidatePath("/osoblje/proizvodi");
+      revalidatePath("/panel/porudzbine/proizvodi");
       revalidatePath("/m/[token]", "page");
     } else if (result.error === "generic") Sentry.captureMessage("product availability change failed");
     return result;

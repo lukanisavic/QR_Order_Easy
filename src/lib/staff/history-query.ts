@@ -5,7 +5,7 @@ import { toStaffOrder } from "./orders";
 import { cursorFilter, HISTORY_PAGE_SIZE, type HistoryCursor, type HistoryOrder } from "./history";
 
 const COLUMNS =
-  "id, venue_id, table_id, table_name, daily_number, status, note, created_at, served_at, order_items(id, name_snapshot, quantity, price_snapshot, note, created_at)";
+  "id, venue_id, table_id, table_name, daily_number, status, note, created_at, accepted_by_name, served_at, served_by_name, order_items(id, name_snapshot, quantity, price_snapshot, note, created_at)";
 
 export type HistoryPage = { orders: HistoryOrder[]; hasMore: boolean };
 
@@ -24,7 +24,7 @@ export async function fetchServedPage(
   if (opts.cursor) q = q.or(cursorFilter(opts.cursor));
   const { data, error } = await q.order("served_at", { ascending: false }).order("id", { ascending: false }).limit(size + 1);
   if (error) throw new Error(error.message);
-  const rows = (data ?? []) as unknown as (Parameters<typeof toStaffOrder>[0] & { served_at: string })[];
-  const orders = rows.slice(0, size).map((r) => ({ ...toStaffOrder(r), served_at: r.served_at }));
+  const rows = (data ?? []) as unknown as (Parameters<typeof toStaffOrder>[0] & { served_at: string; served_by_name?: string | null })[];
+  const orders = rows.slice(0, size).map((r) => ({ ...toStaffOrder(r), served_at: r.served_at, served_by_name: r.served_by_name ?? null }));
   return { orders, hasMore: rows.length > size };
 }
