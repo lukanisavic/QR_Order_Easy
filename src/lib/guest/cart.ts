@@ -108,6 +108,26 @@ export function saveCart(tableId: string, items: CartItem[]): void {
   }
 }
 
+const noteKey = (tableId: string) => `qr-order-note:${tableId}`;
+
+/** Opšta napomena porudžbine (po stolu), da preživi osvježavanje i ostane u otisku ključa pokušaja. */
+export function loadOrderNote(tableId: string): string {
+  try {
+    return window.localStorage.getItem(noteKey(tableId)) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function saveOrderNote(tableId: string, note: string): void {
+  try {
+    if (note === "") window.localStorage.removeItem(noteKey(tableId));
+    else window.localStorage.setItem(noteKey(tableId), note);
+  } catch {
+    // localStorage nedostupan: napomena ostaje samo u memoriji
+  }
+}
+
 /** Stanje stavke korpe u odnosu na trenutni meni. */
 export type LineStatus = "ok" | "unavailable" | "missing";
 

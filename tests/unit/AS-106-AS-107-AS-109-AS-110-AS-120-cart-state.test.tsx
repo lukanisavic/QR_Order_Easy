@@ -60,7 +60,8 @@ describe("F148 stanje korpe", () => {
     fireEvent.click(screen.getByTestId("cart-button"));
     expect(screen.getByTestId("cart-item-name")).toHaveTextContent("Espresso novi");
     expect(screen.getByTestId("cart-total").textContent).toMatch(/4[,.]00/);
-    expect(JSON.parse(window.localStorage.getItem(KEY)!)[0]).toMatchObject({ price: 2, name: "Espresso novi" });
+    // F159: osvježeno samo za prikaz; sačuvana korpa se ne prepisuje (dva taba se ne smiju prepisivati)
+    expect(JSON.parse(window.localStorage.getItem(KEY)!)[0]).toMatchObject({ price: 1.5, name: "Espresso" });
   });
 
   it("test_AS_106_products_prop_change_refreshes_price", () => {

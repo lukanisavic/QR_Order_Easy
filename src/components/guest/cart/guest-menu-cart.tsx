@@ -7,7 +7,7 @@
  * AS-104: stavka se uklanja dugmetom „Ukloni“.
  * AS-107: korpa se učitava iz localStorage nakon osvježavanja.
  */
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { MyOrders } from "@/components/guest/my-orders";
 import { CategoryGrid } from "@/components/guest/category-grid";
 import { formatPrice } from "@/lib/format/price";
@@ -26,6 +26,8 @@ import {
   removeSent,
   removeFromCart,
   saveCart,
+  loadOrderNote,
+  saveOrderNote,
   setNote,
   MAX_NOTE_LENGTH,
   MAX_QUANTITY,
@@ -48,6 +50,8 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
   const [ordersOpen, setOrdersOpen] = useState(false);
   const [orderNote, setOrderNote] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // Mrežna greška nudi prečicu do „Moje porudžbine“ (ne znamo da li je porudžbina stigla).
+  const [errorIsNetwork, setErrorIsNetwork] = useState(false);
   const [confirmed, setConfirmed] = useState<number | null>(null);
   const [pending, startTransition] = useTransition();
   // Ključ idempotencije živi u localStorage po stolu (vidi getAttemptKey): isti sadržaj => isti ključ, i poslije osvježavanja.
@@ -58,6 +62,7 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setItems(loadCart(tableId));
+    setOrderNote(loadOrderNote(tableId));
     setLoaded(true);
   }, [tableId]);
 
@@ -65,14 +70,30 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
     if (loaded) saveCart(tableId, items);
   }, [items, loaded, tableId]);
 
-  // AS-106: naziv i cijena stavki uvijek iz trenutnog menija (pri učitavanju i promjeni `products`).
+  useEffect(() => {
+    if (loaded) saveOrderNote(tableId, orderNote);
+  }, [orderNote, loaded, tableId]);
+
+  // AS-106: naziv i cijena stavki iz trenutnog menija — samo izvedena vrijednost za prikaz i slanje;
+  // ne upisuje se u stanje ni u localStorage (dva taba sa različitim menijem se ne prepisuju).
+  const view = useMemo(
+    () => refreshFromMenu(items, products.map((p) => (p.id in serverPrices ? { ...p, price: serverPrices[p.id] } : p))),
+    [items, products, serverPrices],
+  );
+
+  // Kad gost sam isprazni korpu, ključ pokušaja se briše (isti proizvod ponovo dodat = nova porudžbina).
+  const prevCount = useRef(0);
   useEffect(() => {
     if (!loaded) return;
+    if (prevCount.current > 0 && items.length === 0) clearAttemptKey(tableId);
+    prevCount.current = items.length;
+  }, [items, loaded, tableId]);
+
+  // Greška se briše kad gost promijeni korpu ili napomenu (i price_changed, jer je tada gost reagovao).
+  useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setItems((cur) =>
-      refreshFromMenu(cur, products.map((p) => (p.id in serverPrices ? { ...p, price: serverPrices[p.id] } : p))),
-    );
-  }, [products, loaded, items, serverPrices]);
+    setError(null);
+  }, [items, orderNote]);
 
   // Sinhronizacija tabova: promjena korpe u drugom tabu.
   useEffect(() => {
@@ -89,11 +110,11 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
     setOpen(false);
   }
 
-  const count = cartCount(items);
+  const count = cartCount(view);
 
   function errorText(code: SubmitOrderError, productName?: string, productId?: string): string {
     if (code === "product_unavailable") {
-      productName ??= productId ? items.find((i) => i.productId === productId)?.name : undefined;
+      productName ??= productId ? view.find((i) => i.productId === productId)?.name : undefined;
       return productName ? gt("orderErrProductNamed").replace("{name}", productName) : gt("orderErrProductUnknown");
     }
     const map: Partial<Record<SubmitOrderError, Parameters<typeof gt>[0]>> = {
@@ -109,17 +130,18 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
 
   function submit() {
     setError(null);
-    if (items.length === 0) {
+    setErrorIsNetwork(false);
+    if (view.length === 0) {
       setError(gt("orderErrEmpty"));
       return;
     }
-    const bad = items.find((i) => lineStatus(i, products) !== "ok");
+    const bad = view.find((i) => lineStatus(i, products) !== "ok");
     if (bad) {
       setError(errorText("product_unavailable", bad.name));
       return;
     }
-    const sent = items;
-    const fingerprint = JSON.stringify([toOrderItems(items), orderNote.trim()]);
+    const sent = view;
+    const fingerprint = JSON.stringify([toOrderItems(view), orderNote.trim()]);
     const idempotencyKey = getAttemptKey(tableId, fingerprint);
     startTransition(async () => {
       let res;
@@ -127,12 +149,13 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
         res = await submitOrderAction({
           token: token ?? "",
           deviceToken: getDeviceToken(),
-          items: toOrderItems(items),
+          items: toOrderItems(view),
           note: orderNote.trim() || undefined,
           idempotencyKey,
-          expectedPrices: toExpectedPrices(items),
+          expectedPrices: toExpectedPrices(view),
         });
       } catch {
+        setErrorIsNetwork(true);
         setError(gt("orderErrNetwork"));
         return;
       }
@@ -141,17 +164,12 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
         setConfirmed(res.data.dailyNumber);
         setItems((cur) => removeSent(cur, sent));
         setOrderNote("");
+        saveOrderNote(tableId, "");
       } else if (res.error === "price_changed" && res.changes?.length) {
         // Server nije upisao ništa: prikaži nove cijene, gost potvrđuje ponovo.
         clearAttemptKey(tableId);
         const changed = res.changes;
         setServerPrices((cur) => ({ ...cur, ...Object.fromEntries(changed.map((c) => [c.productId, c.price])) }));
-        setItems((cur) =>
-          cur.map((c) => {
-            const ch = changed.find((x) => x.productId === c.productId);
-            return ch ? { ...c, price: ch.price } : c;
-          }),
-        );
         setError(
           gt("orderErrPriceChanged").replace(
             "{changes}",
@@ -160,6 +178,7 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
         );
       } else {
         if (res.error !== "network" && res.error !== "unknown") clearAttemptKey(tableId);
+        setErrorIsNetwork(res.error === "network");
         setError(errorText(res.error, res.productName, res.productId));
       }
     });
@@ -239,7 +258,7 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
                   {gt("cartBackToMenu")}
                 </button>
               </div>
-            ) : items.length === 0 ? (
+            ) : view.length === 0 ? (
               <div data-testid="cart-empty">
                 <p className="mb-3 text-muted-foreground">{gt("cartEmpty")}</p>
                 <button
@@ -254,7 +273,7 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
             ) : (
               <>
                 <ul className="space-y-3">
-                  {items.map((item) => (
+                  {view.map((item) => (
                     <li
                       key={item.productId}
                       className="flex flex-wrap items-center justify-between gap-3"
@@ -333,7 +352,7 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
                   ))}
                 </ul>
                 <p className="mt-4 text-right font-semibold" data-testid="cart-total">
-                  {gt("cartTotal")}: {formatPrice(orderableTotal(items, products))}
+                  {gt("cartTotal")}: {formatPrice(orderableTotal(view, products))}
                 </p>
                 <div className="mt-4">
                   <label className="text-sm text-muted-foreground" htmlFor="order-note">
@@ -353,6 +372,19 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
                   <p role="alert" className="mt-3 text-sm text-destructive" data-testid="order-error">
                     {error}
                   </p>
+                )}
+                {error && errorIsNetwork && (
+                  <button
+                    type="button"
+                    className="mt-2 rounded-md border px-3 py-2 text-sm"
+                    data-testid="order-error-open-orders"
+                    onClick={() => {
+                      setOpen(false);
+                      setOrdersOpen(true);
+                    }}
+                  >
+                    {gt("orderErrNetworkOpen")}
+                  </button>
                 )}
                 <button
                   type="button"

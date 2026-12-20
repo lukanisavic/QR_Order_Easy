@@ -164,15 +164,17 @@ const memoryAttempts = new Map<string, { key: string; fingerprint: string; at: n
 function readAttempt(tableId: string): { key: string; fingerprint: string; at: number } | null {
   try {
     const raw = window.localStorage.getItem(attemptKey(tableId));
-    if (!raw) return null;
-    const v = JSON.parse(raw) as Record<string, unknown>;
-    if (typeof v?.key === "string" && typeof v.fingerprint === "string" && typeof v.at === "number") {
-      return { key: v.key, fingerprint: v.fingerprint, at: v.at };
+    if (raw) {
+      const v = JSON.parse(raw) as Record<string, unknown>;
+      if (typeof v?.key === "string" && typeof v.fingerprint === "string" && typeof v.at === "number") {
+        return { key: v.key, fingerprint: v.fingerprint, at: v.at };
+      }
     }
-    return null;
   } catch {
-    return memoryAttempts.get(tableId) ?? null;
+    /* storage nečitljiv: koristi memoriju */
   }
+  // Skladište se može čitati a ne i pisati: ključ iz memorije i dalje važi.
+  return memoryAttempts.get(tableId) ?? null;
 }
 
 /**
@@ -183,10 +185,11 @@ export function getAttemptKey(tableId: string, fingerprint: string, now: number 
   const cur = readAttempt(tableId);
   if (cur && cur.fingerprint === fingerprint && now - cur.at >= 0 && now - cur.at < ATTEMPT_TTL_MS) return cur.key;
   const fresh = { key: `k-${newId()}`, fingerprint, at: now };
+  memoryAttempts.set(tableId, fresh);
   try {
     window.localStorage.setItem(attemptKey(tableId), JSON.stringify(fresh));
   } catch {
-    memoryAttempts.set(tableId, fresh);
+    /* ostaje samo u memoriji */
   }
   return fresh.key;
 }
