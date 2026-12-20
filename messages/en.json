@@ -480,5 +480,23 @@
     "account": "My account",
     "emptyActive": "No active orders.",
     "emptyTab": "Coming soon."
+  },
+  "StaffOrders": {
+    "title": "Active orders",
+    "empty": "No active orders.",
+    "loadError": "Orders could not be loaded.",
+    "retry": "Try again",
+    "connectionLost": "Connection lost",
+    "noTable": "No table",
+    "orderNote": "Note",
+    "total": "Total",
+    "status": {
+      "pending": "Pending",
+      "accepted": "Accepted",
+      "preparing": "Preparing",
+      "ready": "Ready",
+      "served": "Served",
+      "rejected": "Rejected"
+    }
   }
 }

@@ -13,6 +13,7 @@ vi.mock("@/components/panel/categories-section", () => ({ CategoriesSection: () 
 vi.mock("@/components/panel/products-section", () => ({ ProductsSection: () => null }));
 vi.mock("@/components/panel/tables-section", () => ({ TablesSection: () => null }));
 vi.mock("@/components/panel/qr-pdf-section", () => ({ QrPdfSection: () => null }));
+vi.mock("@/components/staff/active-orders", () => ({ ActiveOrders: () => null }));
 
 import AdminPage from "@/app/admin/page";
 import PanelPage from "@/app/panel/page";

@@ -480,5 +480,23 @@
     "account": "Moj nalog",
     "emptyActive": "Nema aktivnih porudžbina.",
     "emptyTab": "Uskoro."
+  },
+  "StaffOrders": {
+    "title": "Aktivne porudžbine",
+    "empty": "Nema aktivnih porudžbina.",
+    "loadError": "Porudžbine se nisu učitale.",
+    "retry": "Pokušaj ponovo",
+    "connectionLost": "Veza prekinuta",
+    "noTable": "Bez stola",
+    "orderNote": "Napomena",
+    "total": "Ukupno",
+    "status": {
+      "pending": "Na čekanju",
+      "accepted": "Prihvaćeno",
+      "preparing": "U pripremi",
+      "ready": "Spremno",
+      "served": "Posluženo",
+      "rejected": "Odbijeno"
+    }
   }
 }

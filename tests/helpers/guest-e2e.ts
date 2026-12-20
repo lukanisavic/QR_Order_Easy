@@ -32,7 +32,7 @@ export class Fixture {
     return r.data!.id as string;
   }
 
-  async user(tag: string, role: "owner" | "superadmin", venueId: string | null): Promise<string> {
+  async user(tag: string, role: "owner" | "superadmin" | "staff", venueId: string | null): Promise<string> {
     const email = `test-e2e-f154-${tag}-${this.sfx}@example.invalid`;
     const c = await this.admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
     expect(c.error).toBeNull();
