@@ -196,8 +196,9 @@ describe.skipIf(!have)("F115 rupe u RLS izolaciji (živa baza)", () => {
     // vlasnik isto ne može premjestiti sebe
     expect((await ownerA.from("profiles").update({ venue_id: B }).eq("id", ownerAId).select()).error).not.toBeNull();
     expect((await admin.from("profiles").select("venue_id").eq("id", ownerAId).single()).data?.venue_id).toBe(A);
-    // pozitivna kontrola: prikazni naziv smije
-    expect((await staffA.from("profiles").update({ display_name: "Novo ime" }).eq("id", staffAId).select()).data).toHaveLength(1);
+    // F056: ni prikazni naziv zaposleni ne smije mijenjati (upisuje se u accepted_by_name); servisni ključ smije
+    expect((await staffA.from("profiles").update({ display_name: "Novo ime" }).eq("id", staffAId).select()).error).not.toBeNull();
+    expect((await admin.from("profiles").select("display_name").eq("id", staffAId).single()).data?.display_name).not.toBe("Novo ime");
   });
 
   it("test_AS_058_owner_cannot_change_trial_ends_at_or_paid_until", async () => {

@@ -511,5 +511,26 @@
     "muted": "Sound is muted",
     "mute": "Mute sound",
     "volume": "Volume"
+  },
+  "StaffOrderActions": {
+    "accept": "Accept",
+    "reject": "Reject",
+    "cancel": "Cancel",
+    "rejectTitle": "Reject order",
+    "rejectBody": "The guest will see the reason you enter.",
+    "reasonLabel": "Rejection reason",
+    "confirmReject": "Reject order",
+    "accepted": "Order accepted.",
+    "rejected": "Order rejected.",
+    "errors": {
+      "reason_required": "Enter a rejection reason.",
+      "reason_too_long": "The reason is too long (max 300 characters).",
+      "invalid_transition": "Someone else has already handled this order.",
+      "not_found": "The order no longer exists or was already handled by someone else.",
+      "forbidden": "You are not allowed to do this.",
+      "invalid_input": "Invalid request.",
+      "generic": "Something went wrong. Please try again.",
+      "network": "No connection to the server. Please try again."
+    }
   }
 }

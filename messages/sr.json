@@ -511,5 +511,26 @@
     "muted": "Zvuk je isključen",
     "mute": "Isključi zvuk",
     "volume": "Jačina zvuka"
+  },
+  "StaffOrderActions": {
+    "accept": "Prihvati",
+    "reject": "Odbij",
+    "cancel": "Odustani",
+    "rejectTitle": "Odbijanje porudžbine",
+    "rejectBody": "Gost će vidjeti razlog koji upišeš.",
+    "reasonLabel": "Razlog odbijanja",
+    "confirmReject": "Odbij porudžbinu",
+    "accepted": "Porudžbina je prihvaćena.",
+    "rejected": "Porudžbina je odbijena.",
+    "errors": {
+      "reason_required": "Unesi razlog odbijanja.",
+      "reason_too_long": "Razlog je predug (najviše 300 znakova).",
+      "invalid_transition": "Ovu porudžbinu je već obradio neko drugi.",
+      "not_found": "Porudžbina više ne postoji ili ju je već obradio neko drugi.",
+      "forbidden": "Nemaš dozvolu za ovu radnju.",
+      "invalid_input": "Neispravan zahtjev.",
+      "generic": "Nešto je pošlo naopako. Pokušaj ponovo.",
+      "network": "Nema veze sa serverom. Pokušaj ponovo."
+    }
   }
 }

@@ -20,6 +20,7 @@ vi.mock("@/lib/realtime/orders-channel", async (orig) => {
   return { ...real, subscribeToVenueOrders: () => ({ unsubscribe: () => {} }) };
 });
 vi.mock("@/lib/staff/orders-query", () => ({ fetchActiveOrders: vi.fn(async () => []), fetchOrderById: vi.fn() }));
+vi.mock("@/app/osoblje/actions", () => ({ acceptOrderAction: vi.fn(), rejectOrderAction: vi.fn() }));
 
 import { SoundControl } from "@/components/staff/sound-control";
 import { StaffOrdersProvider } from "@/components/staff/staff-orders-provider";

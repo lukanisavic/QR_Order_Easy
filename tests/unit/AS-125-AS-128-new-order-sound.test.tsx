@@ -39,6 +39,7 @@ vi.mock("@/lib/realtime/orders-channel", async (orig) => {
   };
 });
 vi.mock("@/lib/staff/orders-query", () => ({ fetchActiveOrders: rt.fetchAll, fetchOrderById: rt.fetchOne }));
+vi.mock("@/app/osoblje/actions", () => ({ acceptOrderAction: vi.fn(), rejectOrderAction: vi.fn() }));
 vi.mock("@/lib/sound/engine", async (orig) => {
   const real = await orig<typeof import("@/lib/sound/engine")>();
   return {

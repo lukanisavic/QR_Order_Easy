@@ -21,6 +21,8 @@ type Ctx = {
   load: Load;
   conn: ConnectionState;
   reload: (silent: boolean) => Promise<void>;
+  /** F056: odmah primjenjuje porudžbinu iz odgovora akcije (bez čekanja Realtime-a). */
+  applyOrder: (order: StaffOrder) => void;
   soundActive: boolean;
   activateSound: () => void;
   /** F055: podešavanje zvuka (pamti se na uređaju). */
@@ -128,6 +130,8 @@ export function StaffOrdersProvider({
     [venueId],
   );
 
+  const applyOrder = useCallback((o: StaffOrder) => setOrders((cur) => upsertOrder(cur, o)), []);
+
   useEffect(() => {
     const client = getClient();
     let alive = true;
@@ -173,8 +177,8 @@ export function StaffOrdersProvider({
   }, [venueId, reload]);
 
   const value = useMemo<Ctx>(
-    () => ({ orders, load, conn, reload, soundActive, activateSound, soundSettings, setSoundMuted, setSoundVolume, previewSound }),
-    [orders, load, conn, reload, soundActive, activateSound, soundSettings, setSoundMuted, setSoundVolume, previewSound],
+    () => ({ orders, load, conn, reload, applyOrder, soundActive, activateSound, soundSettings, setSoundMuted, setSoundVolume, previewSound }),
+    [orders, load, conn, reload, applyOrder, soundActive, activateSound, soundSettings, setSoundMuted, setSoundVolume, previewSound],
   );
   return <StaffOrdersContext.Provider value={value}>{children}</StaffOrdersContext.Provider>;
 }

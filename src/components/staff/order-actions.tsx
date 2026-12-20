@@ -1,0 +1,123 @@
+"use client";
+/**
+ * F056: dugmad Prihvati / Odbij na kartici porudžbine na čekanju (AS-129, AS-130).
+ * Izmjene idu preko Server Actions; dok traje zahtjev dugmad kartice su zaključana; razlog se ne gubi pri grešci.
+ */
+import * as Sentry from "@sentry/nextjs";
+import { useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { toast } from "sonner";
+import { acceptOrderAction, rejectOrderAction } from "@/app/osoblje/actions";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useStaffOrders } from "@/components/staff/staff-orders-provider";
+import { REJECT_REASON_MAX } from "@/lib/orders/status";
+import { reasonError, type OrderActionResult } from "@/lib/staff/order-actions";
+
+export function OrderActions({ orderId }: { orderId: string }) {
+  const t = useTranslations("StaffOrderActions");
+  const { applyOrder, reload } = useStaffOrders();
+  const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [fieldError, setFieldError] = useState<string | null>(null);
+
+  async function run(call: () => Promise<OrderActionResult>, successKey: string): Promise<boolean> {
+    if (lock.current) return false;
+    lock.current = true;
+    setBusy(true);
+    try {
+      const r = await call();
+      if (r.ok) {
+        if (r.order) applyOrder(r.order);
+        else void reload(true);
+        toast.success(t(successKey));
+        return true;
+      }
+      if (r.error === "reason_required" || r.error === "reason_too_long") {
+        setFieldError(t(`errors.${r.error}`));
+        return false;
+      }
+      toast.error(t(`errors.${r.error}`));
+      if (r.error === "invalid_transition" || r.error === "not_found") {
+        setOpen(false);
+        void reload(true);
+        return true;
+      }
+      return false;
+    } catch (e) {
+      // Mreža: razlog ostaje u polju, korisnik može ponovo.
+      Sentry.captureException(e);
+      toast.error(t("errors.network"));
+      return false;
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+
+  const accept = () => void run(() => acceptOrderAction(orderId), "accepted");
+  const reject = async () => {
+    const err = reasonError(reason);
+    if (err) {
+      setFieldError(t(`errors.${err}`));
+      return;
+    }
+    setFieldError(null);
+    if (await run(() => rejectOrderAction(orderId, reason), "rejected")) {
+      setOpen(false);
+      setReason("");
+    }
+  };
+
+  return (
+    <div className="mt-3 flex gap-2" data-testid="order-actions">
+      <Button type="button" className="min-h-11 flex-1" disabled={busy} onClick={accept} data-testid="order-accept">
+        {t("accept")}
+      </Button>
+      <Button type="button" variant="outline" className="min-h-11 flex-1" disabled={busy} onClick={() => setOpen(true)} data-testid="order-reject">
+        {t("reject")}
+      </Button>
+      <Dialog open={open} onOpenChange={(o) => (busy ? null : setOpen(o))}>
+        <DialogContent data-testid="reject-dialog">
+          <DialogHeader>
+            <DialogTitle>{t("rejectTitle")}</DialogTitle>
+            <DialogDescription>{t("rejectBody")}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-1">
+            <label htmlFor={`reject-reason-${orderId}`} className="text-sm font-medium">
+              {t("reasonLabel")}
+            </label>
+            <textarea
+              id={`reject-reason-${orderId}`}
+              data-testid="reject-reason"
+              className="min-h-24 w-full rounded-md border bg-background p-2 text-sm focus-visible:outline-2"
+              value={reason}
+              maxLength={REJECT_REASON_MAX}
+              aria-invalid={fieldError !== null}
+              onChange={(e) => {
+                setReason(e.target.value);
+                setFieldError(null);
+              }}
+            />
+            <p className="text-right text-xs text-muted-foreground">
+              {reason.length}/{REJECT_REASON_MAX}
+            </p>
+            {fieldError && (
+              <p role="alert" className="text-sm text-destructive" data-testid="reject-error">
+                {fieldError}
+              </p>
+            )}
+          </div>
+          <DialogFooter>
+            <DialogClose render={<Button type="button" variant="outline" disabled={busy} />}>{t("cancel")}</DialogClose>
+            <Button type="button" variant="destructive" disabled={busy || reason.trim() === ""} onClick={() => void reject()} data-testid="reject-confirm">
+              {t("confirmReject")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

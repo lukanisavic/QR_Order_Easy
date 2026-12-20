@@ -48,6 +48,7 @@ vi.mock("@/lib/realtime/orders-channel", async (orig) => {
   };
 });
 vi.mock("@/lib/staff/orders-query", () => ({ fetchActiveOrders: rt.fetchAll, fetchOrderById: rt.fetchOne }));
+vi.mock("@/app/osoblje/actions", () => ({ acceptOrderAction: vi.fn(), rejectOrderAction: vi.fn() }));
 
 import { OrderBoard } from "@/components/staff/order-board";
 import { StaffOrdersProvider } from "@/components/staff/staff-orders-provider";
