@@ -18,6 +18,7 @@ const REQUIRED: Record<string, number> = {
   "AS-087-AS-094-AS-097-AS-047-AS-092-AS-116-AS-117-guest-route.spec.ts": 6,
   "AS-098-guest-branding.spec.ts": 4,
   "AS-100-AS-079-guest-products.spec.ts": 2,
+  "AS-100-guest-category-focus.spec.ts": 1,
   "AS-102-AS-103-AS-104-AS-107-guest-cart.spec.ts": 1,
   "AS-105-AS-106-guest-cart-notes.spec.ts": 1,
   "AS-106-AS-109-AS-110-AS-120-guest-cart-state.spec.ts": 1,

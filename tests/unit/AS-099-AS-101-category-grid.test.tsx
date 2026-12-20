@@ -6,11 +6,15 @@
  * AS-066 (gostova polovina): Redosljed kategorija gosta odgovara
  *         redosljed koji je vlasnik postavio (position).
  */
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { CategoryGrid } from "@/components/guest/category-grid";
 import { getVisibleCategories, getCategoryProducts } from "@/lib/guest/categories";
 import type { GuestCategory, GuestProduct } from "@/lib/guest/resolve";
+
+beforeEach(() => {
+  window.history.replaceState(null, "", "/");
+});
 
 afterEach(() => {
   cleanup();
@@ -378,11 +382,11 @@ describe("test_AS_100_click_on_category_shows_only_its_products", () => {
     expect(screen.queryByTestId("guest-product")).not.toBeInTheDocument();
   });
 
-  it("browser back (popstate) returns to the category cards", () => {
+  it("browser back (popstate) returns to the category cards", async () => {
     render(<CategoryGrid categories={categories} products={products} />);
     fireEvent.click(screen.getAllByTestId("guest-category")[0]);
     expect(screen.getByTestId("guest-product")).toBeInTheDocument();
-    fireEvent(window, new PopStateEvent("popstate"));
-    expect(screen.getAllByTestId("guest-category")).toHaveLength(2);
+    window.history.back();
+    await waitFor(() => expect(screen.getAllByTestId("guest-category")).toHaveLength(2));
   });
 });

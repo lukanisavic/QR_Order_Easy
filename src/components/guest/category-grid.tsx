@@ -31,33 +31,93 @@ export function CategoryGrid({ categories, products, onAdd }: CategoryGridProps)
   const visibleCategories = getVisibleCategories(categories, products);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const pushed = useRef(false);
+  const selectedRef = useRef<string | null>(null);
+  const visibleRef = useRef(visibleCategories);
+  useEffect(() => {
+    visibleRef.current = visibleCategories;
+  });
+  // F162: gdje treba vratiti fokus poslije sljedećeg prikaza (null = ne diraj, npr. prvo učitavanje)
+  const focusNext = useRef<"heading" | "card" | null>(null);
+  const lastCardId = useRef<string | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  const select = useCallback((id: string | null) => {
+    selectedRef.current = id;
+    setSelectedId(id);
+  }, []);
 
   useEffect(() => {
+    const stored = (window.history.state as { guestCategory?: string } | null)?.guestCategory;
     const onPop = () => {
-      pushed.current = false;
-      setSelectedId(null);
+      const id = (window.history.state as { guestCategory?: string } | null)?.guestCategory;
+      if (id && visibleRef.current.some((c) => c.id === id)) {
+        pushed.current = true;
+        lastCardId.current = id;
+        focusNext.current = "heading";
+        select(id);
+      } else {
+        pushed.current = false;
+        lastCardId.current = selectedRef.current ?? lastCardId.current;
+        focusNext.current = selectedRef.current ? "card" : null;
+        select(null);
+      }
     };
+    if (stored) {
+      if (visibleRef.current.some((c) => c.id === stored)) {
+        // osvježavanje unutar kategorije: ista kategorija, stavka u istoriji je već tu, fokus se ne pomjera
+        pushed.current = true;
+        lastCardId.current = stored;
+        select(stored);
+      } else {
+        // kategorija više ne postoji ili je prazna: kartice i čišćenje stavke
+        const { guestCategory: _removed, ...rest } = window.history.state as Record<string, unknown>;
+        void _removed;
+        window.history.replaceState(rest, "");
+      }
+    }
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, []);
+  }, [select]);
 
-  const open = useCallback((id: string) => {
-    setSelectedId(id);
-    if (!pushed.current) {
-      window.history.pushState({ ...(window.history.state ?? {}), guestCategory: id }, "");
-      pushed.current = true;
+  useEffect(() => {
+    const target = focusNext.current;
+    if (!target) return;
+    focusNext.current = null;
+    if (target === "heading") {
+      headingRef.current?.focus();
+    } else if (lastCardId.current) {
+      const cards = rootRef.current?.querySelectorAll<HTMLElement>("[data-testid='guest-category']");
+      Array.from(cards ?? [])
+        .find((el) => el.dataset.categoryId === lastCardId.current)
+        ?.focus();
     }
-    window.scrollTo?.({ top: 0 });
-  }, []);
+  }, [selectedId]);
+
+  const open = useCallback(
+    (id: string) => {
+      lastCardId.current = id;
+      focusNext.current = "heading";
+      select(id);
+      if (!pushed.current) {
+        window.history.pushState({ ...(window.history.state ?? {}), guestCategory: id }, "");
+        pushed.current = true;
+      }
+      window.scrollTo?.({ top: 0 });
+    },
+    [select],
+  );
 
   const back = useCallback(() => {
     if (pushed.current) {
-      // popstate handler resets the selection
+      // popstate handler resets the selection and moves focus to the card
       window.history.back();
     } else {
-      setSelectedId(null);
+      lastCardId.current = selectedRef.current;
+      focusNext.current = "card";
+      select(null);
     }
-  }, []);
+  }, [select]);
 
   if (visibleCategories.length === 0) {
     return (
@@ -71,7 +131,7 @@ export function CategoryGrid({ categories, products, onAdd }: CategoryGridProps)
 
   if (selected) {
     return (
-      <div data-testid="category-products" data-category-id={selected.id}>
+      <div ref={rootRef} data-testid="category-products" data-category-id={selected.id}>
         <button
           type="button"
           onClick={back}
@@ -80,7 +140,12 @@ export function CategoryGrid({ categories, products, onAdd }: CategoryGridProps)
         >
           ← {gt("backToCategories")}
         </button>
-        <h2 className="mb-3 text-lg font-semibold" data-testid="selected-category-name">
+        <h2
+          ref={headingRef}
+          tabIndex={-1}
+          className="mb-3 text-lg font-semibold focus:outline-none"
+          data-testid="selected-category-name"
+        >
           {selected.name}
         </h2>
         <ProductList products={getCategoryProducts(selected.id, products)} onAdd={onAdd} />
@@ -89,7 +154,7 @@ export function CategoryGrid({ categories, products, onAdd }: CategoryGridProps)
   }
 
   return (
-    <div data-testid="category-grid" className="grid gap-4 sm:grid-cols-2">
+    <div ref={rootRef} data-testid="category-grid" className="grid gap-4 sm:grid-cols-2">
       {visibleCategories.map((cat) => (
         <button
           key={cat.id}
