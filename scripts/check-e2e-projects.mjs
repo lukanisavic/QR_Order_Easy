@@ -57,10 +57,32 @@ export function checkReport(report) {
   return errors;
 }
 
+/** Nazivi i poruke palih testova iz Playwright JSON izvještaja (za anotacije). */
+export function failedTests(report) {
+  const out = [];
+  const walk = (suite) => {
+    for (const spec of suite.specs ?? []) {
+      for (const t of spec.tests ?? []) {
+        const last = t.results?.[t.results.length - 1];
+        if (last && last.status !== "passed" && last.status !== "skipped") {
+          const msg = String(last.error?.message ?? last.status).replace(/\u001b\[[0-9;]*m/g, "").replace(/\s+/g, " ").slice(0, 600);
+          out.push(`${t.projectName} ${basename(spec.file ?? "")} > ${spec.title}: ${msg}`);
+        }
+      }
+    }
+    for (const s of suite.suites ?? []) walk(s);
+  };
+  for (const s of report.suites ?? []) walk(s);
+  return out;
+}
+
 if (process.argv[1] && basename(process.argv[1]) === "check-e2e-projects.mjs") {
   const file = process.argv[2] ?? "playwright-results.json";
   const errors = checkReport(JSON.parse(readFileSync(file, "utf8")));
   for (const e of errors) console.error(`GRESKA: ${e}`);
+  // Javne anotacije posla (/check-runs/<id>/annotations) pokazuju samo ::error:: linije.
+  for (const e of errors) console.log(`::error::${e}`);
+  for (const f of failedTests(JSON.parse(readFileSync(file, "utf8")))) console.log(`::error::${f}`);
   if (errors.length === 0) console.log(`OK: ${Object.keys(REQUIRED_SPECS).length} obaveznih fajlova gosta prošlo na ${PROJECTS.join(" i ")}`);
   process.exit(errors.length ? 1 : 0);
 }
