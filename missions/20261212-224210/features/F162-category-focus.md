@@ -21,3 +21,6 @@ Kad se kategorija otvori ili zatvori, fokus tastature/čitača ekrana se gubi. P
 - Test za svaku navedenu situaciju, sa ID-jem tvrdnje u nazivu; novi testovi padaju na starom kodu.
 - lint, typecheck, `npm test` zeleni (grane >= 90%); CI oba joba (verify, e2e) i korak dokaza zeleni na push-ovanom commitu.
 - Nema novih zaostalih test podataka u živoj bazi.
+
+## Dopuna orkestratora (2026-12-20, poslije F161)
+- `scripts/check-e2e-projects.mjs` ima spisak obaveznih fajlova gosta: novi ili preimenovan e2e fajl gosta dodati i tamo i u test skripte.

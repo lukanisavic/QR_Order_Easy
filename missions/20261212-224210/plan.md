@@ -132,7 +132,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F158 | E2E testovi: sat računara i nazivi (dopuna F154) [CLARIFIED-AUTO] [COMPLETE] | 20 | F154 | AS-114, AS-115, AS-172, AS-173 |
 | F159 | Pouzdano ponovno slanje i usklađeni tabovi (M5 scr. FU-10) [CLARIFIED-AUTO] [COMPLETE] | 45 | F158 | AS-106, AS-107, AS-110, AS-120 |
 | F160 | Tačna oznaka plaćanja i kraj odbrojavanja (M5 scr. FU-11) [CLARIFIED-AUTO] [COMPLETE] | 30 | F159 | AS-115, AS-172, AS-173 |
-| F161 | Testovi koji hvataju stvarne kvarove i strožiji CI dokaz (M5 scr. FU-12, FU-13) [CLARIFIED-AUTO] | 45 | F160 | AS-087, AS-094, AS-108, AS-121, AS-172, AS-173 |
+| F161 | Testovi koji hvataju stvarne kvarove i strožiji CI dokaz (M5 scr. FU-12, FU-13) [CLARIFIED-AUTO] [COMPLETE] | 45 | F160 | AS-087, AS-094, AS-108, AS-121, AS-172, AS-173 |
 | F162 | Tastatura i „nazad“ u kategorijama (M5 scr. FU-14) [CLARIFIED-AUTO] | 30 | F161 | AS-100 |
 
 ## M6 — Panel osoblja uživo
