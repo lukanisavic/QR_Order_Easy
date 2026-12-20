@@ -65,7 +65,14 @@ test("test_AS_172_AS_173_service_request_cooldown_flow", async ({ page }, info) 
     await page.screenshot({ path: `missions/20261212-224210/handoffs/evidence/F093-cooldown-${info.project.name}.png` });
 
     // nakon 1 minute (postarimo redove) i čišćenja lokalnog odbrojavanja — ponovo moguće
-    await admin.from("service_requests").update({ created_at: new Date(Date.now() - 61_000).toISOString() }).eq("venue_id", vid);
+    // starimo svaki red u odnosu na njegov sopstveni created_at (sat baze), ne na lokalni sat računara
+    const aged = await admin.from("service_requests").select("id, created_at").eq("venue_id", vid);
+    expect(aged.error).toBeNull();
+    expect((aged.data ?? []).length).toBeGreaterThan(0);
+    for (const r of aged.data ?? []) {
+      const up = await admin.from("service_requests").update({ created_at: new Date(new Date(r.created_at as string).getTime() - 61_000).toISOString() }).eq("id", r.id as string);
+      expect(up.error).toBeNull();
+    }
     await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("qr-svc-cd:")).forEach((k) => localStorage.removeItem(k)));
     await page.reload();
     await expect(page.getByTestId("call-waiter")).toBeEnabled({ timeout: 30_000 });

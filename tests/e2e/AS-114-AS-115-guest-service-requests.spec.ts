@@ -29,7 +29,14 @@ test("test_AS_114_AS_115_guest_service_requests_flow", async ({ page }, info) =>
     await page.getByTestId("pay-card").click();
     await expect(page.getByTestId("service-confirmation")).toHaveText("Zahtjev za plaćanje je poslat ✓", { timeout: 30_000 });
     // F146: nakon plaćanja karticom i keš je zaključan (dijele limit); starimo zahtjev i brišemo lokalni odbrojač
-    await admin.from("service_requests").update({ created_at: new Date(Date.now() - 61_000).toISOString() }).eq("venue_id", vid!);
+    // starimo svaki red u odnosu na njegov sopstveni created_at (sat baze), ne na lokalni sat računara
+    const aged = await admin.from("service_requests").select("id, created_at").eq("venue_id", vid!);
+    expect(aged.error).toBeNull();
+    expect((aged.data ?? []).length).toBeGreaterThan(0);
+    for (const r of aged.data ?? []) {
+      const up = await admin.from("service_requests").update({ created_at: new Date(new Date(r.created_at as string).getTime() - 61_000).toISOString() }).eq("id", r.id as string);
+      expect(up.error).toBeNull();
+    }
     await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("qr-svc-cd:")).forEach((k) => localStorage.removeItem(k)));
     await page.reload();
     await expect(page.getByTestId("guest-menu")).toBeVisible({ timeout: 30_000 });
