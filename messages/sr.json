@@ -550,6 +550,18 @@
       "network": "Nema veze sa serverom. Pokušaj ponovo."
     }
   },
+  "StaffHistory": {
+    "title": "Istorija",
+    "subtitle": "Posluženo u posljednjih 7 dana",
+    "empty": "Nema posluženih porudžbina u posljednjih 7 dana.",
+    "loadError": "Istorija se nije učitala.",
+    "retry": "Pokušaj ponovo",
+    "loadMore": "Učitaj još",
+    "noTable": "Bez stola",
+    "servedAt": "Posluženo",
+    "orderNote": "Napomena",
+    "total": "Ukupno"
+  },
   "StaffTables": {
     "title": "Stolovi",
     "empty": "Nema stolova za prikaz. Vlasnik ih dodaje u panelu lokala.",

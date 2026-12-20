@@ -5,7 +5,7 @@
  * i tiho se osvježava rezervnim učitavanjem. Oznaka je tekst, ne samo boja.
  */
 import * as Sentry from "@sentry/nextjs";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import { FALLBACK_POLL_MS, useStaffOrders } from "@/components/staff/staff-orders-provider";
@@ -18,24 +18,31 @@ export function TablesGrid({ venueId, initialTables }: { venueId: string; initia
   const [tables, setTables] = useState<OverviewTable[] | null>(initialTables);
   const clientRef = useRef<ReturnType<typeof createClient> | null>(null);
 
-  // Rezervno osvježavanje spiska (dodan/preimenovan/deaktiviran sto); neuspjeh ne briše ono što već prikazujemo.
+  const aliveRef = useRef(true);
+  // Učitava spisak stolova; neuspjeh ne briše ono što već prikazujemo (ako ništa nije prikazano, ostaje poruka o grešci).
+  const refreshTables = useCallback(() => {
+    clientRef.current ??= createClient();
+    return fetchOverviewTables(clientRef.current, venueId)
+      .then((list) => {
+        if (aliveRef.current) setTables(list);
+      })
+      .catch((e) => Sentry.captureException(e));
+  }, [venueId]);
+
+  // Rezervno osvježavanje spiska (dodan/preimenovan/deaktiviran sto) dok je tab vidljiv.
   useEffect(() => {
-    let alive = true;
+    aliveRef.current = true;
     const refresh = () => {
-      if (document.hidden) return;
-      clientRef.current ??= createClient();
-      fetchOverviewTables(clientRef.current, venueId)
-        .then((list) => alive && setTables(list))
-        .catch((e) => Sentry.captureException(e));
+      if (!document.hidden) void refreshTables();
     };
     const id = setInterval(refresh, FALLBACK_POLL_MS);
     document.addEventListener("visibilitychange", refresh);
     return () => {
-      alive = false;
+      aliveRef.current = false;
       clearInterval(id);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [venueId]);
+  }, [refreshTables]);
 
   const tiles = useMemo(() => (tables ? buildTableTiles(tables, orders, requests) : []), [tables, orders, requests]);
 
@@ -50,7 +57,7 @@ export function TablesGrid({ venueId, initialTables }: { venueId: string; initia
       {(tables === null || load.kind === "error") && (
         <div role="alert" className="space-y-2" data-testid="tables-error">
           <p>{t("loadError")}</p>
-          <button type="button" className="min-h-11 rounded-md border px-4 text-sm focus-visible:outline-2" onClick={() => void reload(false)}>
+          <button type="button" className="min-h-11 rounded-md border px-4 text-sm focus-visible:outline-2" onClick={() => void Promise.all([reload(false), refreshTables()])}>
             {t("retry")}
           </button>
         </div>

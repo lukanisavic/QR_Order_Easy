@@ -550,6 +550,18 @@
       "network": "No connection to the server. Please try again."
     }
   },
+  "StaffHistory": {
+    "title": "History",
+    "subtitle": "Served in the last 7 days",
+    "empty": "No served orders in the last 7 days.",
+    "loadError": "History could not be loaded.",
+    "retry": "Try again",
+    "loadMore": "Load more",
+    "noTable": "No table",
+    "servedAt": "Served",
+    "orderNote": "Note",
+    "total": "Total"
+  },
   "StaffTables": {
     "title": "Tables",
     "empty": "No tables to show. The owner adds them in the venue panel.",

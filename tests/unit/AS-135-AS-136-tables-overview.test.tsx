@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import sr from "../../messages/sr.json";
@@ -299,5 +299,25 @@ describe("AS-135 upit stolova", () => {
     expect(calls).toContainEqual(["from", "tables"]);
     expect(await fetchOverviewTables(mk({ data: null, error: null }), "v9")).toEqual([]);
     await expect(fetchOverviewTables(mk({ data: null, error: { message: "x" } }), "v9")).rejects.toThrow("x");
+  });
+});
+
+describe("AS-135 ponovni pokušaj kad spisak stolova nije učitan (F060)", () => {
+  it("test_AS_135_retry_button_reloads_table_list_immediately_without_waiting_for_fallback_poll", async () => {
+    render(ui(null, [], []));
+    expect(screen.getByTestId("tables-error")).toBeInTheDocument();
+    h.fetchTables.mockResolvedValue([tbl(T1, 1), tbl(T2, 2)]);
+    fireEvent.click(screen.getByRole("button", { name: "Pokušaj ponovo" }));
+    await waitFor(() => expect(screen.getAllByTestId("table-tile")).toHaveLength(2));
+    expect(screen.queryByTestId("tables-error")).toBeNull();
+    expect(h.fetchAll).toHaveBeenCalled();
+  });
+  it("test_AS_135_retry_that_fails_again_keeps_error_message", async () => {
+    render(ui(null, [], []));
+    h.fetchTables.mockRejectedValue(new Error("net"));
+    fireEvent.click(screen.getByRole("button", { name: "Pokušaj ponovo" }));
+    await waitFor(() => expect(h.fetchTables).toHaveBeenCalled());
+    expect(screen.getByTestId("tables-error")).toBeInTheDocument();
+    expect(screen.queryByTestId("tables-list")).toBeNull();
   });
 });
