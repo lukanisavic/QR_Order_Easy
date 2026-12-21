@@ -153,7 +153,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F062 | Vlasnik vidi porudžbine i ko je radio [CLARIFIED] [COMPLETE] | 30 | F057, F027, F059, F060, F061 | AS-138, AS-139 |
 | F094 | Opšta napomena za cijelu porudžbinu [CLARIFIED] [COMPLETE] | 30 | F046, F052 | AS-174, AS-175 |
 | F096 | Dnevni broj porudžbine „#12“ [CLARIFIED] [COMPLETE] | 30 | F046, F052, F048 | AS-177, AS-178 |
-| F097 | Poseban zvuk za poziv konobara i plaćanje [CLARIFIED] | 15 | F054, F058 | AS-179 |
+| F097 | Poseban zvuk za poziv konobara i plaćanje [CLARIFIED] [COMPLETE] | 15 | F054, F058 | AS-179 |
 | F098 | Ukupan iznos stola kod zahtjeva za plaćanje [CLARIFIED] | 30 | F058, F059 | AS-180 |
 | F163 | Pouzdano lokalno puštanje svih testova (iz pregleda F094/F096) [CLARIFIED-AUTO] | 45 | F098 | AS-165 |
 

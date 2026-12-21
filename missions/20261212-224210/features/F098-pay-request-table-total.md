@@ -52,3 +52,10 @@ Svaka stranica pod /panel, /osoblje ili /admin koja učitava podatke MORA sama p
 
 ## Napomena orkestratora (F032, AS-076)
 Sve cijene prikazivati isključivo preko `formatPrice` iz `src/lib/format/price.ts` (format „3,50 €“).
+
+## Dopuna orkestratora (2026-12-21)
+- Kartica zahtjeva za plaćanje (`src/components/staff/service-request-card.tsx`, vrste pay_card i pay_cash) prikazuje iznos preko `formatPrice`. Kod poziva konobara iznosa nema.
+- „Od kada je sto posljednji put postao slobodan“ (AS-136, F059): sto je slobodan kad nema aktivnih porudžbina (pending/accepted/preparing/ready) ni otvorenih poziva. Iznos = zbir posluženih porudžbina tog stola (`table_id`) posluženih poslije posljednjeg takvog trenutka. Odbijene se ne računaju. Porudžbine koje još nisu poslužene ne ulaze u iznos, ali kartica jasno kaže da ih ima (npr. „+ 1 porudžbina još nije poslužena“), da konobar ne naplati manje.
+- Računati na serveru (jedan upit/RPC, samo lokal korisnika, RLS), u centima po `price_snapshot × quantity`, kao `orderTotalCents`. Ne skupljati u browseru sve porudžbine stola.
+- Testovi (živi + unit) za scenarije: dvije poslužene pa plaćanje → zbir obje; sto oslobođen (sve posluženo, plaćanje riješeno) pa novi gosti → stari iznos se ne računa; odbijena se ne računa; neposlužena se ne računa, a pokazuje se napomena; drugi sto i drugi lokal ne utiču; dva zahtjeva za plaćanje istog stola pokazuju isti iznos; iznos se osvježi kad za vrijeme otvorenog zahtjeva još jedna porudžbina bude poslužena.
+- E2E: gost naruči, osoblje posluži, gost zatraži plaćanje → osoblje vidi tačan iznos (mobilni i desktop).
