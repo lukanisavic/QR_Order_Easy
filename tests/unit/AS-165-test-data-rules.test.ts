@@ -1,0 +1,52 @@
+// @vitest-environment node
+// F164 (dopuna F163) / AS-165: teardown briše samo test podatke ovog pokretanja; pravi korisnici i lokali se ne biraju.
+import { describe, expect, it } from "vitest";
+import { isTestUserEmail, selectUsers, selectVenues } from "../../scripts/test-data-rules.mjs";
+
+const TAG = "k7q";
+const SFX = `m1abc2d${TAG}z9`; // vrijeme (7 znakova) + tag + 2 znaka
+
+describe("AS-165 test-data-rules", () => {
+  it("test_AS_165_real_email_containing_matching_string_is_not_selected", () => {
+    const users = [
+      { id: "1", email: `imeprezime${SFX}@gmail.com` },
+      { id: "2", email: `${SFX}@example.invalid` }, // bez test- prefiksa
+      { id: "3", email: `test-a-${SFX}@gmail.com` }, // pogrešna domena
+      { id: "4", email: `marko${SFX}@x.test` }, // bez test- prefiksa
+    ];
+    expect(selectUsers(users, TAG)).toEqual([]);
+  });
+  it("test_AS_165_test_users_of_this_run_are_selected", () => {
+    const users = [
+      { id: "1", email: `test-e2e-f154-st-${SFX}@example.invalid` },
+      { id: "2", email: `TEST-x-${SFX}@X.TEST` },
+      { id: "3", email: "test-e2e-short@example.invalid" }, // bez sufiksa ovog pokretanja
+      { id: "4", email: `test-x-m1abc2dzzz${"ab"}@example.invalid` }, // tag nekog drugog pokretanja
+    ];
+    expect(selectUsers(users, TAG).map((u: { id: string }) => u.id)).toEqual(["1", "2"]);
+  });
+  it("test_AS_165_real_venue_name_containing_matching_string_is_not_selected", () => {
+    const venues = [
+      { id: "v1", name: `Kafana ${SFX}` },
+      { id: "v2", name: `Restoran Test ${SFX}` }, // ne počinje sa test
+      { id: "v3", name: `F143 ${SFX}` },
+    ];
+    const owners = new Map([["v1", ["vlasnik@gmail.com"]], ["v2", [`pravi${SFX}@gmail.com`]]]);
+    expect(selectVenues(venues, owners, TAG)).toEqual([]);
+  });
+  it("test_AS_165_test_venues_of_this_run_are_selected_by_owner_or_by_name", () => {
+    const venues = [
+      { id: "v1", name: "Bilo kakav naziv" }, // vlasnik je test korisnik ovog pokretanja
+      { id: "v2", name: `Test-f151 ${SFX}` },
+      { id: "v3", name: `test-f151 other` }, // nema sufiksa
+      { id: "v4", name: `F143 ${SFX}` }, // vlasnik test korisnik drugog pokretanja
+    ];
+    const owners = new Map([["v1", [`test-f143-${SFX}@example.invalid`]], ["v4", ["test-f143-m1abc2dzzzab@example.invalid"]]]);
+    expect(selectVenues(venues, owners, TAG).map((v: { id: string }) => v.id)).toEqual(["v1", "v2"]);
+  });
+  it("test_AS_165_without_tag_only_prefix_and_domain_rules_apply", () => {
+    expect(isTestUserEmail("test-a@example.invalid", null)).toBe(true);
+    expect(isTestUserEmail("imeprezime5@example.invalid", null)).toBe(false);
+    expect(isTestUserEmail(undefined as unknown as string, null)).toBe(false);
+  });
+});

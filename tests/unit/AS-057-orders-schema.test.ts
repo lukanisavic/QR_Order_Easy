@@ -39,7 +39,7 @@ describe.skipIf(!have)("AS-057 / AS-059 porudžbine i stolovi su izolovani po lo
   }
   const userClient = (...a: Parameters<typeof userClientRaw>) => retryNet(() => userClientRaw(...a));
   async function userClientRaw(venue_id: string, role: "owner" | "staff", tag: string) {
-    const email = `f010-${tag}-${suffix}@example.invalid`;
+    const email = `test-f010-${tag}-${suffix}@example.invalid`;
     const password = `Pw-${suffix}-${tag}-Aa1!`;
     // prolazni mrežni prekid ("fetch failed") ne smije rušiti suite: do 3 pokušaja
     let created = await admin.auth.admin.createUser({ email, password, email_confirm: true });

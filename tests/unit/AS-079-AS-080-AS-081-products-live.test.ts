@@ -32,7 +32,7 @@ describe.skipIf(!have)("F061 prava zaposlenog nad proizvodima (živa baza)", () 
     return data.id as string;
   }
   async function mkUser(venue_id: string, tag: string, role: "staff" | "owner") {
-    const email = `f061-${tag}-${sfx}@example.invalid`;
+    const email = `test-f061-${tag}-${sfx}@example.invalid`;
     const password = `Pw-${sfx}-${tag}-Aa1!`;
     const { data, error } = await retryNet(() => admin.auth.admin.createUser({ email, password, email_confirm: true }));
     if (error || !data.user) throw error;

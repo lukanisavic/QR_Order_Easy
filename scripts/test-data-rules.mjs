@@ -1,0 +1,35 @@
+// F164 (dopuna F163): jedno pravilo za prepoznavanje TEST podataka u živoj bazi. Koriste ga teardown
+// (tests/helpers/live-global-setup.ts, briše) i scripts/report-stale-test-data.mjs (samo prijavljuje).
+// Pravi korisnik ili pravi lokal se NIKAD ne bira, čak ni kad mu ime slučajno sadrži oznaku pokretanja.
+
+/** Regex sufiksa pokretanja: "<vrijeme base36 7-9 znakova><tag><2 znaka>". Bez tag-a: null (provjera sufiksa se preskače). */
+export function suffixRegex(tag) {
+  return tag ? new RegExp(`[a-z0-9]{7,9}${tag}[a-z0-9]{2}(?![a-z0-9])`) : null;
+}
+
+const hasSuffix = (text, re) => (re ? re.test(text) : true);
+
+/** Test korisnik: e-mail počinje sa "test-", završava se na @example.invalid ili @x.test i (ako je tag zadat) sadrži sufiks pokretanja. */
+export function isTestUserEmail(email, tag) {
+  if (typeof email !== "string") return false;
+  const e = email.toLowerCase();
+  if (!e.startsWith("test-")) return false;
+  if (!(e.endsWith("@example.invalid") || e.endsWith("@x.test"))) return false;
+  return hasSuffix(e, suffixRegex(tag));
+}
+
+/** Test lokal: vlasnik je test korisnik (prema isTestUserEmail) ILI naziv počinje sa "test" (bilo koja veličina slova) i sadrži sufiks. */
+export function isTestVenue(venue, ownerEmails, tag) {
+  if ((ownerEmails ?? []).some((e) => isTestUserEmail(e, tag))) return true;
+  return /^test/i.test(venue.name ?? "") && hasSuffix(venue.name ?? "", suffixRegex(tag));
+}
+
+/** venues: [{id,name}], ownersByVenue: Map<venueId, string[] e-mailova vlasnika>. Vraća lokale za brisanje. */
+export function selectVenues(venues, ownersByVenue, tag) {
+  return venues.filter((v) => isTestVenue(v, ownersByVenue.get(v.id) ?? [], tag));
+}
+
+/** users: [{id,email}]. Vraća korisnike za brisanje. */
+export function selectUsers(users, tag) {
+  return users.filter((u) => isTestUserEmail(u.email, tag));
+}

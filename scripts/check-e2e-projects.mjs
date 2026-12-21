@@ -24,7 +24,7 @@ export const REQUIRED_SPECS = {
   "AS-079-AS-080-AS-081-guest-staff-products.spec.ts": 1,
   "AS-174-AS-175-guest-order-note.spec.ts": 1,
   "AS-177-AS-178-guest-daily-number.spec.ts": 1,
-  "AS-180-guest-payment-total.spec.ts": 1,
+  "AS-190-guest-payment-no-total.spec.ts": 1,
 };
 
 /** Vraća listu grešaka (prazna = dokaz je potpun). */

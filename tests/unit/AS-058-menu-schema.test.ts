@@ -41,7 +41,7 @@ describe.skipIf(!have)("AS-058 lokal A ne mijenja meni lokala B (živa baza)", (
   }
   const ownerClient = (...a: Parameters<typeof ownerClientRaw>) => retryNet(() => ownerClientRaw(...a));
   async function ownerClientRaw(venue_id: string, tag: string) {
-    const email = `f009-${tag}-${suffix}@example.invalid`;
+    const email = `test-f009-${tag}-${suffix}@example.invalid`;
     const password = `Pw-${suffix}-${tag}-Aa1!`;
     const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
     if (error || !data.user) throw error;

@@ -1,8 +1,11 @@
 // F163: globalSetup za vitest. Postavlja oznaku pokretanja (nasljeđuju je radni procesi) i na kraju
-// briše SAMO redove koje je ovo pokretanje ostavilo (imena/e-mailovi sa oznakom), čak i kad je neki
-// test pao prije svog čišćenja. Tuđi i stariji ostaci se ne diraju (to radi scripts/report-stale-test-data.mjs samo prijavom).
+// briše SAMO redove koje je ovo pokretanje ostavilo, čak i kad je neki test pao prije svog čišćenja.
+// F164: izbor je u čistoj funkciji (scripts/test-data-rules.mjs): korisnik se briše samo ako mu e-mail počinje sa
+// "test-", završava na @example.invalid ili @x.test i sadrži sufiks sa tag-om; lokal samo ako mu je vlasnik takav
+// korisnik ili mu naziv počinje sa "test" i sadrži sufiks. Pravi podaci se nikad ne diraju.
 import nextEnv from "@next/env";
 import { createClient } from "@supabase/supabase-js";
+import { selectUsers, selectVenues } from "../../scripts/test-data-rules.mjs";
 
 const TAG_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
 
@@ -18,20 +21,27 @@ export async function teardown() {
   if (!url || !secret || !tag) return;
   try {
     const admin = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
-    // sufiks je "<vrijeme base36 (7-8 znakova)><tag><2 znaka>": prepoznaje se po tag-u iza vremena
-    const re = new RegExp(`[a-z0-9]{7,9}${tag}[a-z0-9]{2}(?![a-z0-9])`);
-    const { data: venues } = await admin.from("venues").select("id,name").limit(1000);
-    for (const v of venues ?? []) {
-      if (!re.test(v.name)) continue;
-      for (const t of ["orders", "service_requests", "products", "tables", "categories"]) await admin.from(t).delete().eq("venue_id", v.id);
-      await admin.from("venues").delete().eq("id", v.id);
-    }
+    const allUsers: { id: string; email?: string }[] = [];
     for (let page = 1; page <= 20; page++) {
       const { data } = await admin.auth.admin.listUsers({ page, perPage: 200 });
       const users = data?.users ?? [];
-      for (const u of users) if (u.email && re.test(u.email)) await admin.auth.admin.deleteUser(u.id);
+      allUsers.push(...users);
       if (users.length < 200) break;
     }
+    const emailById = new Map(allUsers.map((u) => [u.id, u.email ?? ""]));
+    const { data: owners } = await admin.from("profiles").select("id,venue_id").eq("role", "owner").not("venue_id", "is", null);
+    const ownersByVenue = new Map<string, string[]>();
+    for (const o of owners ?? []) {
+      const list = ownersByVenue.get(o.venue_id as string) ?? [];
+      list.push(emailById.get(o.id) ?? "");
+      ownersByVenue.set(o.venue_id as string, list);
+    }
+    const { data: venues } = await admin.from("venues").select("id,name").limit(1000);
+    for (const v of selectVenues(venues ?? [], ownersByVenue, tag)) {
+      for (const t of ["orders", "service_requests", "products", "tables", "categories"]) await admin.from(t).delete().eq("venue_id", v.id);
+      await admin.from("venues").delete().eq("id", v.id);
+    }
+    for (const u of selectUsers(allUsers, tag)) await admin.auth.admin.deleteUser(u.id);
   } catch {
     // čišćenje je rezervna mreža; ne smije oboriti pokretanje
   }

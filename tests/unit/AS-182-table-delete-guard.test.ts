@@ -32,7 +32,7 @@ describe.skipIf(!have)("AS-182 sto sa aktivnom porudžbinom se ne briše; istori
     const v = await retryNet(() => admin.from("venues").insert({ name: `F100 test ${suffix}`, status: "trial", trial_ends_at: new Date(Date.now() + 86_400_000 * 20).toISOString() }).select().single());
     const venue = v.data!.id as string;
     venueIds.push(venue);
-    const email = `f100-${tag}@example.invalid`;
+    const email = `test-f100-${tag}-${suffix}@example.invalid`;
     const password = `Pw-${tag}-Aa1!`;
     const u = await retryNet(() => admin.auth.admin.createUser({ email, password, email_confirm: true }));
     userIds.push(u.data.user!.id);

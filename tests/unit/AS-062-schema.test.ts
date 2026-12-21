@@ -33,7 +33,7 @@ describe.skipIf(!have)("AS-062 neprijavljen korisnik ne čita profile i lokale (
   const mkUser = (...a: Parameters<typeof mkUserRaw>) => retryNet(() => mkUserRaw(...a));
   async function mkUserRaw(tag: string) {
     const { data, error } = await admin.auth.admin.createUser({
-      email: `f008-${tag}-${suffix}@example.invalid`,
+      email: `test-f008-${tag}-${suffix}@example.invalid`,
       password: `Pw-${suffix}-${tag}-Aa1!`,
       email_confirm: true,
     });

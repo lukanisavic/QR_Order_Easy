@@ -44,7 +44,7 @@ describe.skipIf(!have)("F011 RLS politike (živa baza)", () => {
   }
   const mkUser = (...a: Parameters<typeof mkUserRaw>) => retryNet(() => mkUserRaw(...a));
   async function mkUserRaw(venue_id: string, role: "owner" | "staff", tag: string) {
-    const email = `f011-${tag}-${suffix}@example.invalid`;
+    const email = `test-f011-${tag}-${suffix}@example.invalid`;
     const password = `Pw-${suffix}-${tag}-Aa1!`;
     const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
     if (error || !data.user) throw error;

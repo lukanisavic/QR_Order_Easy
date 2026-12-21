@@ -545,9 +545,6 @@
   },
   "StaffRequests": {
     "title": "Calls and payment",
-    "total": "Total: {amount}",
-    "totalError": "The amount did not load.",
-    "unserved": "{count, plural, one {+ # order not served yet} other {+ # orders not served yet}}",
     "noTable": "No table",
     "resolve": "Resolved",
     "resolvedToast": "Marked as resolved.",

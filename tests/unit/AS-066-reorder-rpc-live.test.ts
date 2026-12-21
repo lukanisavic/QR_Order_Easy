@@ -26,7 +26,7 @@ describe.skipIf(!have)("AS-066 reorder_categories RPC (živa baza, pravi vlasnik
     const v = await retryNet(() => admin.from("venues").insert({ name: `F143 ${tag} ${suffix}`, status: "active" }).select().single());
     expect(v.error).toBeNull();
     side.venueId = v.data!.id;
-    const email = `f143-${tag}-${suffix}@example.invalid`;
+    const email = `test-f143-${tag}-${suffix}@example.invalid`;
     const password = `Pw-${suffix}-Aa1!`;
     const u = await retryNet(() => admin.auth.admin.createUser({ email, password, email_confirm: true }));
     expect(u.error).toBeNull();

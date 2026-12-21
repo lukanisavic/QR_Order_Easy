@@ -11,8 +11,8 @@ async function addEspresso(guest: Page) {
   }).toPass({ timeout: 30_000 });
 }
 
-/** F098: gost naruči dva puta, osoblje posluži, gost zatraži plaćanje: osoblje vidi tačan zbir (AS-180). */
-test("test_AS_180_guest_orders_staff_serves_guest_asks_to_pay_staff_sees_exact_total", async ({ browser }, info) => {
+/** F164: gost naruči, osoblje posluži, gost zatraži plaćanje: osoblje vidi sto i način plaćanja, bez ikakvog iznosa (AS-190). */
+test("test_AS_190_guest_asks_to_pay_staff_sees_table_and_method_without_any_amount", async ({ browser }, info) => {
   test.setTimeout(300_000);
   test.skip(!process.env.SUPABASE_SECRET_KEY && !process.env.CI, "Nema SUPABASE_SECRET_KEY");
   const admin = adminClient();
@@ -35,28 +35,33 @@ test("test_AS_180_guest_orders_staff_serves_guest_asks_to_pay_staff_sees_exact_t
     const guest = await guestCtx.newPage();
     await openGuest(guest, token);
     await expect(guest.getByTestId("guest-menu")).toBeVisible({ timeout: 30_000 });
-    for (const n of [1, 2]) {
-      await openCategory(guest);
-      await addEspresso(guest);
-      await guest.getByTestId("cart-button").click();
-      await guest.getByTestId("order-submit").click();
-      await expect(guest.getByTestId("order-confirmation")).toBeVisible({ timeout: 30_000 });
-      const card = staff.getByTestId("order-card").filter({ hasText: `#${n}` });
-      await expect(card).toHaveCount(1, { timeout: 10_000 });
-      await card.getByTestId("order-accept").click();
-      for (let i = 0; i < 3; i++) await card.getByTestId("order-advance").click();
-      await expect(staff.getByTestId("order-card").filter({ hasText: `#${n}` })).toHaveCount(0, { timeout: 15_000 });
-      await guest.reload();
-      await expect(guest.getByTestId("guest-menu")).toBeVisible({ timeout: 30_000 });
-    }
+    await openCategory(guest);
+    await addEspresso(guest);
+    await guest.getByTestId("cart-button").click();
+    await guest.getByTestId("order-submit").click();
+    await expect(guest.getByTestId("order-confirmation")).toBeVisible({ timeout: 30_000 });
+    const card = staff.getByTestId("order-card").filter({ hasText: "#1" });
+    await expect(card).toHaveCount(1, { timeout: 10_000 });
+    await card.getByTestId("order-accept").click();
+    for (let i = 0; i < 3; i++) await card.getByTestId("order-advance").click();
+    await expect(staff.getByTestId("order-card").filter({ hasText: "#1" })).toHaveCount(0, { timeout: 15_000 });
+    await guest.reload();
+    await expect(guest.getByTestId("guest-menu")).toBeVisible({ timeout: 30_000 });
 
     await guest.getByTestId("want-to-pay").click();
     await guest.getByTestId("pay-card").click();
     await expect(guest.getByTestId("service-confirmation")).toHaveText("Zahtjev za plaćanje je poslat ✓", { timeout: 30_000 });
-    await expect(staff.getByTestId("request-total")).toHaveText("Ukupno: 3,00 €", { timeout: 15_000 });
+    const req = staff.getByTestId("service-request-card");
+    await expect(req).toHaveCount(1, { timeout: 15_000 });
+    await expect(req.getByTestId("request-table")).toHaveText("Sto 4");
+    await expect(req.getByTestId("request-kind")).toHaveText("Plaćanje karticom");
+    await expect(req.getByTestId("request-resolve")).toBeVisible();
+    await expect(req).not.toContainText("€");
+    await expect(req).not.toContainText(/\d+[.,]\d{2}/);
+    await expect(staff.getByTestId("request-total")).toHaveCount(0);
     await expect(staff.getByTestId("request-unserved")).toHaveCount(0);
     await mkdir("missions/20261212-224210/handoffs/evidence", { recursive: true });
-    await staff.screenshot({ path: `missions/20261212-224210/handoffs/evidence/F098-payment-total-${info.project.name}.png` });
+    await staff.screenshot({ path: `missions/20261212-224210/handoffs/evidence/F164-payment-no-total-${info.project.name}.png` });
   } finally {
     await staffCtx.close();
     await guestCtx.close();
