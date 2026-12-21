@@ -44,3 +44,13 @@ Naslijeđeno od F041, F047, F048 (clarifications/<ID>-clarification.md) i clarif
 
 ## Dopuna orkestratora (2026-12-21, iz pregleda F094)
 - Napomena na STAVCI još koristi HTML maxLength i brojač u UTF-16 jedinicama (emoji se broji kao 2, pa staje samo 100 emojija), a baza broji znakove. Uskladiti sa opštom napomenom (`normalizeNote`, brojanje po znaku) i prilagoditi postojeći AS-105 test koji provjerava atribut maxlength.
+
+## Dopuna orkestratora (M6 scrutiny 2. prolaz, FU-A — major)
+**FU-A (major, outside the M6 assertions): item notes trimmed the same way in the app and the DB.**
+- The problem: `noteSchema` measures length after JS `.trim()`, which strips tabs, newlines and NBSP. The action sends item notes untrimmed (`src/app/m/[token]/actions.ts:28`). Postgres `btrim(x)` strips only spaces.
+- The effect: an item note of 200 characters with a newline or tab at either end passes the client check. The DB then rejects it as `note_too_long`, and the guest sees a generic "unknown" error. Edge newlines are also stored.
+- The unit test `test_AS_174_length_is_measured_after_trim_for_general_and_item_notes` asserts the client behaviour, which the DB contradicts.
+- Fix: trim item notes in the action (`i.note.trim()`, omitted if empty), and/or use `btrim(x, E' \t\r\n\u00a0')` in `submit_order`.
+- Tests: a live test that submits an item note of `"\n" + 200×a` and expects success with a 200-character stored note.
+
+Uskladi app i bazu (ista definicija trim-a, ista mjera dužine u code pointima) i ispravi F167 unit test koji tvrdi suprotno bazi; dodaj live test sa napomenom stavke od 200 znakova + novi red na kraju.

@@ -135,7 +135,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F161 | Testovi koji hvataju stvarne kvarove i strožiji CI dokaz (M5 scr. FU-12, FU-13) [CLARIFIED-AUTO] [COMPLETE] | 45 | F160 | AS-087, AS-094, AS-108, AS-121, AS-172, AS-173 |
 | F162 | Tastatura i „nazad“ u kategorijama (M5 scr. FU-14) [CLARIFIED-AUTO] [COMPLETE] | 30 | F161 | AS-100 |
 
-## M6 — Panel osoblja uživo
+## M6 — Panel osoblja uživo  — scrutiny ✓ (2. prolaz), ux u toku
 
 | ID | Dio | Min | Zavisi od | Tvrdnje |
 |---|---|---|---|---|
@@ -214,6 +214,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F133 | Ojačavanje M3 testova i opoziv tokena (M3 scr. 2) [CLARIFIED] | 45 | F132 | AS-048, AS-037, AS-038, AS-046, AS-169, AS-040 |
 | F139 | Sitne M4 popravke (M4 scr. #7) [CLARIFIED] | 45 | F133 | AS-088, AS-038, AS-182 |
 | F155 | Sitne M5 popravke (M5 scr. FU-8) [CLARIFIED-AUTO] | 45 | F139, F154 | AS-060, AS-070, AS-098, AS-111, AS-113, AS-116 |
+| F168 | Sitne M6 popravke, 2. prolaz (M6 scr. FU-B..E) [CLARIFIED-AUTO] | 45 | F155 | AS-122, AS-127, AS-128, AS-133, AS-165, AS-190 |
 | F091 | Završna provjera objave [CLARIFIED] | 15 | F090, F007, F006 | AS-168, AS-169, AS-167 |
 
 ## Pokrivenost
