@@ -29,6 +29,7 @@ const REQUIRED: Record<string, number> = {
   "AS-172-AS-173-service-request-cooldown.spec.ts": 1,
   "AS-079-AS-080-AS-081-guest-staff-products.spec.ts": 1,
   "AS-174-AS-175-guest-order-note.spec.ts": 1,
+  "AS-177-AS-178-guest-daily-number.spec.ts": 1,
 };
 type Spec = { file: string; tests: { projectName: string; status?: string; results: { status: string }[] }[] };
 const mkTest = (projectName: string, status = "passed") => ({ projectName, results: [{ status }] });
