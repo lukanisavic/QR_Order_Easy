@@ -499,6 +499,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_platform_stats: {
+        Args: never
+        Returns: Json
+      }
       reorder_categories: {
         Args: { p_venue_id: string; p_ids: string[] }
         Returns: number

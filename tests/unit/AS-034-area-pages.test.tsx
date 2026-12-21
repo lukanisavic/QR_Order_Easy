@@ -9,6 +9,7 @@ vi.mock("@/components/auth/page-guard", () => ({ PageGuard: ({ children }: { chi
 vi.mock("@/lib/auth/logout", () => ({ logout: vi.fn() }));
 vi.mock("@/components/admin/venues-section", () => ({ VenuesSection: () => null, VenuesSkeleton: () => null }));
 vi.mock("@/components/admin/trial-expiring", () => ({ TrialExpiring: () => null, TrialExpiringSkeleton: () => null }));
+vi.mock("@/components/admin/global-stats", () => ({ GlobalStats: () => null, GlobalStatsSkeleton: () => null }));
 vi.mock("@/components/panel/categories-section", () => ({ CategoriesSection: () => null }));
 vi.mock("@/components/panel/products-section", () => ({ ProductsSection: () => null }));
 vi.mock("@/components/panel/tables-section", () => ({ TablesSection: () => null }));

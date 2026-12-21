@@ -738,5 +738,18 @@
     "quickLinks": "Brzi linkovi",
     "goToOrders": "Idi na porudžbine",
     "goToMenu": "Idi na meni"
+  },
+  "AdminGlobalStats": {
+    "title": "Zbirna statistika platforme",
+    "venuesByStatus": "Lokali po statusu",
+    "ordersTotal": "Ukupno porudžbina na platformi",
+    "venuesTotal": "Ukupno lokala",
+    "empty": "Još nema lokala na platformi.",
+    "loadError": "Zbirna statistika se nije mogla učitati. Pokušajte ponovo.",
+    "status_pending": "Na čekanju",
+    "status_trial": "Probni period",
+    "status_active": "Aktivni",
+    "status_disabled": "Onemogućeni",
+    "status_rejected": "Odbijeni"
   }
 }
