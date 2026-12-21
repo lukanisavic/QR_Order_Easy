@@ -84,6 +84,7 @@ describe("AS-190 zahtjev za plaćanje bez iznosa", () => {
     const card = await screen.findByTestId("service-request-card");
     expect(screen.getByTestId("request-kind")).toHaveTextContent("Plaćanje gotovinom");
     expect(card.textContent).not.toContain("€");
+    expect(card.textContent).not.toMatch(/\d+[.,]\d{2}/);
     expect(screen.queryByTestId("request-total")).toBeNull();
   });
   it("test_AS_190_waiter_call_card_unchanged_without_amount", async () => {
@@ -92,16 +93,22 @@ describe("AS-190 zahtjev za plaćanje bez iznosa", () => {
     expect(screen.getByTestId("request-kind")).toHaveTextContent("Poziv konobara");
     expect(screen.getByTestId("request-table")).toHaveTextContent("Sto 7");
     expect(card.textContent).not.toContain("€");
+    expect(card.textContent).not.toMatch(/\d+[.,]\d{2}/);
   });
   it("test_AS_190_payment_request_without_table_still_renders_with_no_table_label", async () => {
     render(ui([], [mkReq("r1", { table_id: null, table_name: null })]));
-    await screen.findByTestId("service-request-card");
+    const card = await screen.findByTestId("service-request-card");
     expect(screen.getByTestId("request-kind")).toHaveTextContent("Plaćanje karticom");
+    expect(card.textContent).not.toContain("€");
+    expect(card.textContent).not.toMatch(/\d+[.,]\d{2}/);
     expect(screen.queryByTestId("request-total")).toBeNull();
   });
   it("test_AS_190_two_payment_requests_of_same_table_have_no_amount", async () => {
     render(ui([], [mkReq("r1"), mkReq("r2", { kind: "pay_cash", created_at: "2026-12-20T10:01:00Z" })]));
     await waitFor(() => expect(screen.getAllByTestId("service-request-card")).toHaveLength(2));
-    for (const c of screen.getAllByTestId("service-request-card")) expect(c.textContent).not.toContain("€");
+    for (const c of screen.getAllByTestId("service-request-card")) {
+      expect(c.textContent).not.toContain("€");
+      expect(c.textContent).not.toMatch(/\d+[.,]\d{2}/);
+    }
   });
 });

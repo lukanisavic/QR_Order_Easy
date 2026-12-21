@@ -510,7 +510,8 @@
     "on": "Zvuk je uključen",
     "muted": "Zvuk je isključen",
     "mute": "Isključi zvuk",
-    "volume": "Jačina zvuka"
+    "volume": "Jačina zvuka",
+    "volumeZero": "Jačina je na nuli: zvuk se neće čuti."
   },
   "StaffOrderActions": {
     "accept": "Prihvati",
@@ -600,6 +601,7 @@
     "title": "Stolovi",
     "empty": "Nema stolova za prikaz. Vlasnik ih dodaje u panelu lokala.",
     "loadError": "Stolovi se nisu učitali.",
+    "requestsError": "Pozivi osoblju se nisu učitali, pa stanje stolova nije pouzdano.",
     "retry": "Pokušaj ponovo",
     "connectionLost": "Veza prekinuta",
     "free": "Slobodan",

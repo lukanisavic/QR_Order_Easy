@@ -24,7 +24,7 @@ vi.mock("@/app/osoblje/actions", () => ({ acceptOrderAction: h.accept, rejectOrd
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({
     auth: {
-      getSession: async () => ({ data: { session: null } }),
+      getSession: async () => ({ data: { session: { access_token: "tok" } } }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
     },
     realtime: { setAuth: async () => {} },

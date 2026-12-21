@@ -53,7 +53,9 @@ test("test_AS_125_AS_128_new_order_beeps_on_tables_tab_and_sound_button_shows_st
     await expect(staff).toHaveURL(/\/osoblje\/stolovi$/);
     expect(await staff.evaluate(() => performance.getEntriesByType("navigation").length)).toBe(navs);
     await expect(staff.getByTestId("sound-status")).toHaveAttribute("data-sound", "on");
-    await staff.waitForTimeout(3_000); // pretplata aktivna
+    // F167: čekamo stvarno stanje veze (data-realtime) umjesto fiksne pauze; kratko poravnanje za postgres_changes poslije SUBSCRIBED
+    await expect(staff.locator('[data-realtime="connected"]')).toBeAttached({ timeout: 30_000 });
+    await staff.waitForTimeout(750);
 
     const other = await otherCtx.newPage();
     await countBeeps(other);

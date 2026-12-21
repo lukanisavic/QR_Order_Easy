@@ -129,8 +129,9 @@ export function createSoundEngine(deps: SoundEngineDeps): SoundEngine {
           }
         }
         playBuffer();
-      } catch {
-        // zvuk je dodatak; kvar ne smije rušiti panel
+      } catch (e) {
+        // zvuk je dodatak; kvar ne smije rušiti panel, ali se prijavljuje (F167)
+        Sentry.captureException(e);
       }
       emit();
       return ctx?.state === "running" && buffer !== null;

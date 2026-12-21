@@ -27,7 +27,7 @@ vi.mock("@/app/osoblje/actions", () => ({ acceptOrderAction: vi.fn(), rejectOrde
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({
     auth: {
-      getSession: async () => ({ data: { session: null } }),
+      getSession: async () => ({ data: { session: { access_token: "tok" } } }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
     },
     realtime: { setAuth: async () => {} },
@@ -326,10 +326,16 @@ describe("AS-135 ponovni pokušaj kad spisak stolova nije učitan (F060)", () =>
 describe("AS-136 F166: pozivi nisu učitani", () => {
   it("test_AS_136_table_is_never_free_while_calls_failed_to_load_and_busy_after_successful_reload", async () => {
     h.fetchTables.mockResolvedValue([tbl(T1, 1)]);
+    h.fetchReqs.mockRejectedValueOnce(new Error("down")); // prvo (automatsko) učitavanje poziva
     render(ui([tbl(T1, 1)], [], null));
+    // F167: dok prvo učitavanje traje nema ni pločica „slobodan“ ni trajne greške, samo učitavanje
     expect(screen.queryAllByTestId("table-tile")).toHaveLength(0);
     expect(document.querySelector('[data-state="free"]')).toBeNull();
-    expect(screen.getByTestId("tables-error")).toBeInTheDocument();
+    expect(screen.getByTestId("tables-loading")).toBeInTheDocument();
+    expect(screen.queryByTestId("tables-error")).toBeNull();
+    await waitFor(() => expect(screen.getByTestId("tables-error")).toBeInTheDocument());
+    expect(document.querySelector('[data-state="free"]')).toBeNull();
+    expect(screen.getByTestId("tables-error")).toHaveTextContent("Pozivi osoblju se nisu učitali");
     // ponovni pokušaj ne uspijeva: i dalje se ne prikazuje „slobodan“
     h.fetchReqs.mockRejectedValueOnce(new Error("still down"));
     fireEvent.click(within(screen.getByTestId("tables-error")).getByRole("button"));

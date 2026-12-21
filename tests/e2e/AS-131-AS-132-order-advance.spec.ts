@@ -30,7 +30,9 @@ test("test_AS_131_AS_132_status_advance_reaches_other_panel_within_2s", async ({
     const cardA = pageA.locator(`[data-order-id="${id}"]`);
     const cardB = pageB.locator(`[data-order-id="${id}"]`);
     // dajemo Realtime pretplati vremena da se aktivira
-    await pageB.waitForTimeout(3_000);
+    // F167: čekamo stvarno stanje veze (data-realtime) umjesto fiksne pauze; kratko poravnanje za postgres_changes poslije SUBSCRIBED
+    await expect(pageB.locator('[data-realtime="connected"]')).toBeAttached({ timeout: 30_000 });
+    await pageB.waitForTimeout(750);
 
     await cardA.getByTestId("order-accept").click();
     await expect(cardA.getByTestId("order-status")).toHaveText("Prihvaćeno", { timeout: 15_000 });

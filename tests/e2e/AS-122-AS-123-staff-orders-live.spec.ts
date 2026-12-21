@@ -33,7 +33,9 @@ test("test_AS_122_AS_123_new_order_appears_live_with_details_and_other_venue_see
     await expect(other).toHaveURL(/\/osoblje$/, { timeout: 30_000 });
     await expect(other.getByTestId("staff-empty")).toBeVisible({ timeout: 30_000 });
     // pretplata mora biti aktivna prije slanja (prva se učitava lista pa se spaja kanal)
-    await staff.waitForTimeout(3_000);
+    // F167: čekamo stvarno stanje veze (data-realtime) umjesto fiksne pauze; kratko poravnanje za postgres_changes poslije SUBSCRIBED
+    await expect(staff.locator('[data-realtime="connected"]')).toBeAttached({ timeout: 30_000 });
+    await staff.waitForTimeout(750);
     const reloads = await staff.evaluate(() => performance.getEntriesByType("navigation").length);
 
     const guest = await guestCtx.newPage();

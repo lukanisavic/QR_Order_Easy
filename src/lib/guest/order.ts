@@ -12,10 +12,16 @@ export const MAX_ORDER_ITEMS = 50;
 export const MAX_ITEM_QUANTITY = 20;
 export const MAX_ORDER_NOTE_LENGTH = 200;
 
-/** Napomena (stavka ili opšta) ≤200 znakova (po tačkama koda, kao u cart.ts). */
+/** F167: NUL i usamljeni surogati se ne mogu upisati u bazu (jsonb/text) pa se uklanjaju prije slanja. */
+export function stripUnstorable(s: string): string {
+  return s.split("\u0000").join("").replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "");
+}
+
+/** Napomena (stavka ili opšta) ≤200 znakova (po tačkama koda, kao u cart.ts); dužina se mjeri poslije trim-a, kao u bazi. */
 export const noteSchema = z
   .string()
-  .refine((s) => Array.from(s).length <= MAX_ORDER_NOTE_LENGTH, { message: "note_too_long" });
+  .transform(stripUnstorable)
+  .refine((s) => Array.from(s.trim()).length <= MAX_ORDER_NOTE_LENGTH, { message: "note_too_long" });
 
 export const orderItemSchema = z
   .object({

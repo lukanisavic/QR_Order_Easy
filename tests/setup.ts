@@ -1,15 +1,12 @@
 import "@testing-library/jest-dom/vitest";
+import nextEnv from "@next/env";
+import { liveEnvProblem } from "./helpers/live-env";
 
-// U CI-ju žive testove protiv baze ne smijemo tiho preskakati: ako ključevi nedostaju, pada glasno.
-if (process.env.CI) {
-  const missing = ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY"].filter(
-    (n) => !process.env[n] || process.env[n]!.trim() === "",
-  );
-  // Samo za testove koji se pokreću u CI-ju sa pravom bazom (CI_REAL_DB=1 postavlja radni tok).
-  if (process.env.CI_REAL_DB === "1" && missing.length > 0) {
-    throw new Error(`CI: živa baza je obavezna, nedostaju varijable: ${missing.join(", ")}`);
-  }
-}
+// U CI-ju (CI_REAL_DB=1) ili uz REQUIRE_LIVE=1 žive testove protiv baze ne smijemo tiho preskakati: ako ključevi nedostaju, pada glasno.
+// Lokalno uz REQUIRE_LIVE=1 ključevi dolaze iz .env datoteka (isto kao u samim živim testovima).
+if (process.env.REQUIRE_LIVE === "1") nextEnv.loadEnvConfig(process.cwd());
+const liveProblem = liveEnvProblem(process.env);
+if (liveProblem) throw new Error(liveProblem);
 
 // QR adrese zahtijevaju apsolutni sajt (NEXT_PUBLIC_SITE_URL); testovi dobijaju zadanu vrijednost.
 process.env.NEXT_PUBLIC_SITE_URL ||= "https://qr.example.test";

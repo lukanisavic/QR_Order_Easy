@@ -2,7 +2,7 @@ import * as Sentry from "@sentry/nextjs";
 import { PanelLanguageSwitch } from "@/components/panel/language-switch";
 import { SoundControl } from "@/components/staff/sound-control";
 import { StaffNav } from "@/components/staff/staff-nav";
-import { StaffOrdersProvider } from "@/components/staff/staff-orders-provider";
+import { RealtimeMarker, StaffOrdersProvider } from "@/components/staff/staff-orders-provider";
 import type { Area } from "@/lib/auth/roles";
 import { requireRole } from "@/lib/auth/venue-access.server";
 import { fetchActiveOrders } from "@/lib/staff/orders-query";
@@ -24,6 +24,7 @@ export async function StaffShell({ area, base, children }: { area: Area; base: s
       {!owner && <PanelLanguageSwitch />}
       <StaffNav base={base} showAccount={!owner} />
       <SoundControl />
+      <RealtimeMarker />
       <div className="flex min-w-0 flex-1 flex-col">{children}</div>
     </>
   );

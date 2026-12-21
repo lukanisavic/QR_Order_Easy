@@ -22,7 +22,9 @@ test("test_AS_133_AS_134_requests_appear_marked_and_resolve_for_both_panels", as
     await login(pageB, emailB);
     for (const p of [pageA, pageB]) await expect(p).toHaveURL(/\/osoblje$/, { timeout: 30_000 });
     await expect(pageA.getByTestId("staff-empty")).toBeVisible({ timeout: 30_000 });
-    await pageB.waitForTimeout(3_000);
+    // F167: čekamo stvarno stanje veze (data-realtime) umjesto fiksne pauze; kratko poravnanje za postgres_changes poslije SUBSCRIBED
+    await expect(pageB.locator('[data-realtime="connected"]')).toBeAttached({ timeout: 30_000 });
+    await pageB.waitForTimeout(750);
 
     const ins = await admin.from("service_requests").insert({ venue_id: vid, table_id: t.data!.id, device_token: "dev-f058-e2e-aaaa", kind: "pay_card" }).select("id").single();
     expect(ins.error).toBeNull();

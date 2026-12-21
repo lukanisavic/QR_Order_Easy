@@ -350,9 +350,10 @@ describe("regresija F057 (AS-130, AS-132)", () => {
 
 describe("AS-133 provider: rubni slučajevi zahtjeva", () => {
   it("test_AS_133_failed_initial_request_load_recovers_on_connect_and_stays_silent_for_existing", async () => {
-    h.fetchReqs.mockResolvedValue([mkReq(R1)]);
+    h.fetchReqs.mockRejectedValueOnce(new Error("pad pri prvom pokušaju")).mockResolvedValue([mkReq(R1)]);
     render(ui([], null));
     await waitFor(() => expect(h.handlers.current).not.toBeNull());
+    await waitFor(() => expect(h.fetchReqs).toHaveBeenCalledTimes(1));
     expect(screen.queryByTestId("service-request-card")).toBeNull();
     await act(async () => h.handlers.current!.onConnected());
     await waitFor(() => expect(screen.getAllByTestId("service-request-card")).toHaveLength(1));

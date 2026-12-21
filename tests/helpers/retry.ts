@@ -1,6 +1,7 @@
 // Zajednički helper za žive suite-ove: ponavlja SAMO setup/seed pozive kada padnu na mrežnoj grešci.
 // Ne koristiti oko samih provjera (assert-a).
-const NETWORK = /fetch failed|ECONNRESET|ETIMEDOUT|ECONNREFUSED|EAI_AGAIN|UND_ERR|socket hang up|network/i;
+// F167: sužen izraz; goli „network“ i svaki UND_ERR su hvatali i greške koje nisu mrežne (npr. neispravan argument).
+const NETWORK = /fetch failed|ECONNRESET|ETIMEDOUT|ECONNREFUSED|EAI_AGAIN|UND_ERR_(?:CONNECT_TIMEOUT|SOCKET|HEADERS_TIMEOUT|BODY_TIMEOUT)|socket hang up/i;
 
 export function networkMessage(v: unknown): boolean {
   if (!v || typeof v !== "object") return false;

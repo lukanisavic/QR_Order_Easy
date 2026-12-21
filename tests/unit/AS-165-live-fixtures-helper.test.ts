@@ -1,7 +1,10 @@
 // @vitest-environment node
 // F163 / AS-165: pouzdanost automatskih testova — pomoćnik za žive testove ponavlja samo mrežne greške transporta.
 import { describe, expect, it, vi } from "vitest";
-import { makeRetryingFetch, runTag, uniqueSuffix } from "../helpers/live-fixtures";
+import { readFileSync } from "node:fs";
+import { isSafeToRetry, makeRetryingFetch, RECOVERED_HEADER, recoveredUsers, RETRY_BUDGET_MS, runTag, uniqueSuffix } from "../helpers/live-fixtures";
+import { liveEnvProblem, liveRequired, missingLiveEnv } from "../helpers/live-env";
+import { networkMessage } from "../helpers/retry";
 
 const netErr = () => Object.assign(new TypeError("fetch failed"), { cause: { code: "ECONNRESET", message: "read ECONNRESET" } });
 const ok = (body: unknown = {}, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -80,6 +83,9 @@ describe("AS-165 live fixtures helper", () => {
     });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual(user);
+    // F167: oporavak se ne maskira kao običan odgovor servera: jasno je označen i zapisan za čišćenje
+    expect(res.headers.get(RECOVERED_HEADER)).toBe("existing-user");
+    expect(recoveredUsers()).toContain("a@example.invalid");
   });
 
   it("test_AS_165_genuine_already_registered_without_prior_network_error_is_kept", async () => {
@@ -102,5 +108,72 @@ describe("AS-165 live fixtures helper", () => {
     expect(res.status).toBe(422);
     const bad = vi.fn().mockRejectedValueOnce(netErr()).mockResolvedValueOnce(ok({}, 422)).mockResolvedValueOnce(ok({}, 500));
     expect((await makeRetryingFetch(bad as unknown as typeof fetch, 3, 1)("https://x.invalid/auth/v1/admin/users", { method: "POST", body: JSON.stringify({ email: "n@example.invalid" }) })).status).toBe(422);
+  });
+
+  it("test_AS_165_writes_are_never_retried_only_get_head_signin_and_create_user_are", async () => {
+    const url = "https://x.invalid/rest/v1/orders";
+    for (const method of ["POST", "PATCH", "PUT", "DELETE"]) {
+      const netFail = vi.fn().mockRejectedValue(netErr());
+      await expect(makeRetryingFetch(netFail as unknown as typeof fetch, 4, 1)(url, { method, body: "{}" })).rejects.toThrow("fetch failed");
+      expect(netFail).toHaveBeenCalledTimes(1);
+      const gw = vi.fn().mockResolvedValue(ok({}, 503));
+      expect((await makeRetryingFetch(gw as unknown as typeof fetch, 4, 1)(url, { method })).status).toBe(503);
+      expect(gw).toHaveBeenCalledTimes(1);
+    }
+    const rpc = vi.fn().mockRejectedValue(netErr());
+    await expect(makeRetryingFetch(rpc as unknown as typeof fetch, 4, 1)("https://x.invalid/rest/v1/rpc/set_order_status", { method: "POST", body: "{}" })).rejects.toThrow();
+    expect(rpc).toHaveBeenCalledTimes(1);
+    for (const method of ["GET", "HEAD"]) {
+      const base = vi.fn().mockRejectedValueOnce(netErr()).mockResolvedValueOnce(ok());
+      expect((await makeRetryingFetch(base as unknown as typeof fetch, 4, 1)(url, { method })).status).toBe(200);
+      expect(base).toHaveBeenCalledTimes(2);
+    }
+    const signin = vi.fn().mockRejectedValueOnce(netErr()).mockResolvedValueOnce(ok());
+    expect((await makeRetryingFetch(signin as unknown as typeof fetch, 4, 1)("https://x.invalid/auth/v1/token?grant_type=password", { method: "POST", body: "{}" })).status).toBe(200);
+    expect(isSafeToRetry("https://x.invalid/rest/v1/orders", { method: "POST" })).toBe(false);
+    expect(isSafeToRetry(new Request("https://x.invalid/rest/v1/orders", { method: "DELETE" }))).toBe(false);
+    expect(isSafeToRetry(new Request("https://x.invalid/rest/v1/orders"))).toBe(true);
+  });
+
+  it("test_AS_165_recovery_response_is_not_created_when_422_has_no_prior_network_error_and_header_absent", async () => {
+    const base = vi.fn().mockResolvedValue(ok({ code: "email_exists" }, 422));
+    const res = await makeRetryingFetch(base as unknown as typeof fetch, 3, 1)("https://x.invalid/auth/v1/admin/users", { method: "POST", body: JSON.stringify({ email: "z@example.invalid" }) });
+    expect(res.headers.get(RECOVERED_HEADER)).toBeNull();
+    expect(recoveredUsers()).not.toContain("z@example.invalid");
+  });
+
+  it("test_AS_165_all_attempts_together_stay_within_budget_and_inside_the_test_timeout", async () => {
+    const hang = (_i: unknown, init?: RequestInit) => new Promise<Response>((_res, rej) => init?.signal?.addEventListener("abort", () => rej(init.signal!.reason)));
+    const base = vi.fn().mockImplementation(hang);
+    const t0 = Date.now();
+    await expect(makeRetryingFetch(base as unknown as typeof fetch, 50, 5, 40, 150)("https://x.invalid/rest/v1/venues")).rejects.toThrow();
+    expect(Date.now() - t0).toBeLessThan(1_000);
+    expect(base.mock.calls.length).toBeLessThan(50);
+    // zadani rok mora stati u testTimeout/hookTimeout iz vitest.config.mts
+    const cfg = readFileSync("vitest.config.mts", "utf8");
+    const timeouts = [...cfg.matchAll(/(?:testTimeout|hookTimeout):\s*(\d+)/g)].map((m) => Number(m[1]));
+    expect(timeouts.length).toBe(2);
+    for (const t of timeouts) expect(RETRY_BUDGET_MS + 5_000).toBeLessThan(t);
+  });
+
+  it("test_AS_165_network_pattern_is_narrow_and_does_not_match_unrelated_errors", () => {
+    expect(networkMessage(new Error("network"))).toBe(false);
+    expect(networkMessage(new Error("Invalid network configuration"))).toBe(false);
+    expect(networkMessage({ cause: { code: "UND_ERR_INVALID_ARG" } })).toBe(false);
+    expect(networkMessage(new Error("fetch failed"))).toBe(true);
+    expect(networkMessage({ cause: { code: "UND_ERR_SOCKET" } })).toBe(true);
+    expect(networkMessage({ cause: { code: "ECONNRESET" } })).toBe(true);
+  });
+
+  it("test_AS_165_missing_live_env_fails_loudly_in_ci_and_with_require_live_but_not_for_plain_local_runs", () => {
+    const full = { NEXT_PUBLIC_SUPABASE_URL: "u", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "k", SUPABASE_SECRET_KEY: "s" };
+    expect(missingLiveEnv({})).toHaveLength(3);
+    expect(missingLiveEnv({ ...full, SUPABASE_SECRET_KEY: "  " })).toEqual(["SUPABASE_SECRET_KEY"]);
+    expect(liveEnvProblem({ REQUIRE_LIVE: "1" })).toMatch(/NEXT_PUBLIC_SUPABASE_URL/);
+    expect(liveEnvProblem({ CI: "true", CI_REAL_DB: "1" })).not.toBeNull();
+    expect(liveEnvProblem({})).toBeNull(); // lokalno bez zahtjeva: testovi se preskaču
+    expect(liveEnvProblem({ CI: "true" })).toBeNull();
+    expect(liveEnvProblem({ REQUIRE_LIVE: "1", ...full })).toBeNull();
+    expect(liveRequired({ REQUIRE_LIVE: "0" })).toBe(false);
   });
 });

@@ -30,7 +30,9 @@ test("test_AS_174_AS_175_guest_order_note_reaches_staff_live_separate_from_item_
     await login(staff, staffEmail);
     await expect(staff).toHaveURL(/\/osoblje$/, { timeout: 30_000 });
     await expect(staff.getByTestId("staff-empty")).toBeVisible({ timeout: 30_000 });
-    await staff.waitForTimeout(3_000);
+    // F167: čekamo stvarno stanje veze (data-realtime) umjesto fiksne pauze; kratko poravnanje za postgres_changes poslije SUBSCRIBED
+    await expect(staff.locator('[data-realtime="connected"]')).toBeAttached({ timeout: 30_000 });
+    await staff.waitForTimeout(750);
 
     const guest = await guestCtx.newPage();
     await openGuest(guest, token);

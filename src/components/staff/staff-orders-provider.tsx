@@ -21,6 +21,8 @@ export const FALLBACK_POLL_MS = 30_000;
 /** Toliko uzastopnih neuspjelih tihih učitavanja pokazuje oznaku o prekidu veze. */
 export const SILENT_FAILURES_BEFORE_WARNING = 2;
 
+export type RealtimeState = "connecting" | "connected" | "disconnected";
+
 export type Load = { kind: "loading" } | { kind: "error" } | { kind: "ready" };
 
 type Ctx = {
@@ -29,6 +31,10 @@ type Ctx = {
   requests: StaffRequest[];
   /** F166: false dok pozivi nisu uspješno učitani (tada prazna lista ne znači „nema poziva“). */
   requestsReady: boolean;
+  /** F167: true ako je zadnje učitavanje poziva palo (razlikuje „još se učitava“ od „nije uspjelo“). */
+  requestsFailed: boolean;
+  /** F167: stanje Realtime veze: „connecting“ do prvog SUBSCRIBED (nikad lažno „connected“); „disconnected“ i kad nema sesije. */
+  realtime: RealtimeState;
   /** F058: odmah primjenjuje zahtjev iz odgovora akcije. */
   applyRequest: (request: StaffRequest) => void;
   load: Load;
@@ -77,7 +83,9 @@ export function StaffOrdersProvider({
   const [requestsReady, setRequestsReady] = useState(initialRequests !== null);
   const requestTrackerRef = useRef(createAlertTracker());
   const [load, setLoad] = useState<Load>(initialOrders ? { kind: "ready" } : { kind: "error" });
-  const [conn, setConn] = useState<ConnectionState>("connected");
+  const [realtime, setRealtime] = useState<RealtimeState>("connecting");
+  const [requestsFailed, setRequestsFailed] = useState(false);
+  const conn: ConnectionState = realtime === "disconnected" ? "disconnected" : "connected";
   const clientRef = useRef<ReturnType<typeof createClient> | null>(null);
   const getClient = () => (clientRef.current ??= createClient());
 
@@ -187,9 +195,11 @@ export function StaffOrdersProvider({
           if (reqList) {
             setRequests((cur) => mergeFetchedRequests(cur, reqList, seen, { soft, startedSeq }));
             setRequestsReady(true);
+            setRequestsFailed(false);
           }
         } else {
           failed = true;
+          setRequestsFailed(true);
           Sentry.captureException(reqRes.reason);
         }
         if (failed) {
@@ -217,6 +227,14 @@ export function StaffOrdersProvider({
     setRequests((cur) => upsertRequest(cur, r));
   }, [seen]);
 
+  // F167: ako početno učitavanje poziva nije uspjelo, odmah pokušaj ponovo (ne čekaj 30 s ni SUBSCRIBED), pa „nije učitano“ ne traje.
+  const retriedRequests = useRef(false);
+  useEffect(() => {
+    if (!trackRequests || initialRequests !== null || retriedRequests.current) return;
+    retriedRequests.current = true;
+    void reload(true);
+  }, [trackRequests, initialRequests, reload]);
+
   // Rezervno učitavanje na 30 s dok je tab vidljiv.
   useEffect(() => {
     const id = setInterval(() => {
@@ -238,8 +256,11 @@ export function StaffOrdersProvider({
     void (async () => {
       const { data } = await client.auth.getSession();
       if (!alive) return;
+      const hasSession = Boolean(data.session?.access_token);
       if (data.session?.access_token) await client.realtime.setAuth(data.session.access_token);
       if (!alive) return;
+      // Bez sesije pretplata nema token pa ne stižu događaji: to se mora vidjeti, ne tiho „connected“.
+      if (!hasSession) setRealtime("disconnected");
       sub = subscribeToVenueOrders(client, venueId, {
         onChange: (id) => {
           eventSeq.current += 1;
@@ -266,7 +287,7 @@ export function StaffOrdersProvider({
           setOrders((cur) => removeOrder(cur, id));
         },
         onConnected: () => void reload(true),
-        onState: setConn,
+        onState: (s) => setRealtime(s === "connected" && !hasSession ? "disconnected" : s),
         requests: trackRequests
           ? {
               onChange: (id) => {
@@ -310,8 +331,15 @@ export function StaffOrdersProvider({
   }, [venueId, reload, seen, soft, trackRequests]);
 
   const value = useMemo<Ctx>(
-    () => ({ orders, requests, requestsReady, applyRequest, load, conn: pollFailed ? "disconnected" : conn, reload, applyOrder, soundActive, activateSound, soundSettings, setSoundMuted, setSoundVolume, previewSound }),
-    [orders, requests, requestsReady, applyRequest, load, conn, pollFailed, reload, applyOrder, soundActive, activateSound, soundSettings, setSoundMuted, setSoundVolume, previewSound],
+    () => ({ orders, requests, requestsReady, applyRequest, load, requestsFailed, realtime: pollFailed && realtime === "connected" ? "disconnected" : realtime, conn: pollFailed ? "disconnected" : conn, reload, applyOrder, soundActive, activateSound, soundSettings, setSoundMuted, setSoundVolume, previewSound }),
+    [orders, requests, requestsReady, requestsFailed, applyRequest, load, conn, realtime, pollFailed, reload, applyOrder, soundActive, activateSound, soundSettings, setSoundMuted, setSoundVolume, previewSound],
   );
   return <StaffOrdersContext.Provider value={value}>{children}</StaffOrdersContext.Provider>;
+}
+
+/** F167: nevidljiva oznaka stanja Realtime veze; e2e čeka data-realtime="connected" umjesto fiksne pauze. */
+export function RealtimeMarker() {
+  const ctx = useStaffOrdersOptional();
+  if (!ctx) return null;
+  return <span hidden data-testid="realtime-state" data-realtime={ctx.realtime} />;
 }

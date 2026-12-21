@@ -12,7 +12,13 @@ async function addEspresso(guest: Page) {
 }
 
 /** F164: gost naruči, osoblje posluži, gost zatraži plaćanje: osoblje vidi sto i način plaćanja, bez ikakvog iznosa (AS-190). */
-test("test_AS_190_guest_asks_to_pay_staff_sees_table_and_method_without_any_amount", async ({ browser }, info) => {
+// F167: isti tok i za karticu i za gotovinu (gotovina je ranije bila pokrivena samo jediničnim testom).
+const METHODS = [
+  { id: "pay-card", name: "card", label: "Plaćanje karticom" },
+  { id: "pay-cash", name: "cash", label: "Plaćanje gotovinom" },
+] as const;
+
+for (const method of METHODS) test(`test_AS_190_guest_asks_to_pay_${method.name}_staff_sees_table_and_method_without_any_amount`, async ({ browser }, info) => {
   test.setTimeout(300_000);
   test.skip(!process.env.SUPABASE_SECRET_KEY && !process.env.CI, "Nema SUPABASE_SECRET_KEY");
   const admin = adminClient();
@@ -30,7 +36,9 @@ test("test_AS_190_guest_asks_to_pay_staff_sees_table_and_method_without_any_amou
     await login(staff, staffEmail);
     await expect(staff).toHaveURL(/\/osoblje$/, { timeout: 30_000 });
     await expect(staff.getByTestId("staff-empty")).toBeVisible({ timeout: 30_000 });
-    await staff.waitForTimeout(3_000);
+    // F167: čekamo stvarno stanje veze (data-realtime) umjesto fiksne pauze; kratko poravnanje za postgres_changes poslije SUBSCRIBED
+    await expect(staff.locator('[data-realtime="connected"]')).toBeAttached({ timeout: 30_000 });
+    await staff.waitForTimeout(750);
 
     const guest = await guestCtx.newPage();
     await openGuest(guest, token);
@@ -49,19 +57,19 @@ test("test_AS_190_guest_asks_to_pay_staff_sees_table_and_method_without_any_amou
     await expect(guest.getByTestId("guest-menu")).toBeVisible({ timeout: 30_000 });
 
     await guest.getByTestId("want-to-pay").click();
-    await guest.getByTestId("pay-card").click();
+    await guest.getByTestId(method.id).click();
     await expect(guest.getByTestId("service-confirmation")).toHaveText("Zahtjev za plaćanje je poslat ✓", { timeout: 30_000 });
     const req = staff.getByTestId("service-request-card");
     await expect(req).toHaveCount(1, { timeout: 15_000 });
     await expect(req.getByTestId("request-table")).toHaveText("Sto 4");
-    await expect(req.getByTestId("request-kind")).toHaveText("Plaćanje karticom");
+    await expect(req.getByTestId("request-kind")).toHaveText(method.label);
     await expect(req.getByTestId("request-resolve")).toBeVisible();
     await expect(req).not.toContainText("€");
     await expect(req).not.toContainText(/\d+[.,]\d{2}/);
     await expect(staff.getByTestId("request-total")).toHaveCount(0);
     await expect(staff.getByTestId("request-unserved")).toHaveCount(0);
     await mkdir("missions/20261212-224210/handoffs/evidence", { recursive: true });
-    await staff.screenshot({ path: `missions/20261212-224210/handoffs/evidence/F164-payment-no-total-${info.project.name}.png` });
+    await staff.screenshot({ path: `missions/20261212-224210/handoffs/evidence/F164-payment-no-total-${method.name}-${info.project.name}.png` });
   } finally {
     await staffCtx.close();
     await guestCtx.close();

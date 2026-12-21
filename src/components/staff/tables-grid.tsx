@@ -14,7 +14,7 @@ import { buildTableTiles, type OverviewTable } from "@/lib/staff/tables";
 
 export function TablesGrid({ venueId, initialTables }: { venueId: string; initialTables: OverviewTable[] | null }) {
   const t = useTranslations("StaffTables");
-  const { orders, requests, requestsReady, load, conn, reload } = useStaffOrders();
+  const { orders, requests, requestsReady, requestsFailed, load, conn, reload } = useStaffOrders();
   const [tables, setTables] = useState<OverviewTable[] | null>(initialTables);
   const clientRef = useRef<ReturnType<typeof createClient> | null>(null);
 
@@ -54,15 +54,15 @@ export function TablesGrid({ venueId, initialTables }: { venueId: string; initia
           {t("connectionLost")}
         </p>
       )}
-      {(tables === null || load.kind === "error" || (load.kind === "ready" && !requestsReady)) && (
+      {(tables === null || load.kind === "error" || (load.kind === "ready" && !requestsReady && requestsFailed)) && (
         <div role="alert" className="space-y-2" data-testid="tables-error">
-          <p>{t("loadError")}</p>
+          <p>{tables !== null && load.kind === "ready" ? t("requestsError") : t("loadError")}</p>
           <button type="button" className="min-h-11 rounded-md border px-4 text-sm focus-visible:outline-2" onClick={() => void Promise.all([reload(false), refreshTables()])}>
             {t("retry")}
           </button>
         </div>
       )}
-      {tables !== null && load.kind === "loading" && (
+      {tables !== null && (load.kind === "loading" || (load.kind === "ready" && !requestsReady && !requestsFailed)) && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" data-testid="tables-loading" aria-busy="true">
           <div className="h-24 animate-pulse rounded-md bg-muted" />
           <div className="h-24 animate-pulse rounded-md bg-muted" />

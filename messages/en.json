@@ -510,7 +510,8 @@
     "on": "Sound is on",
     "muted": "Sound is muted",
     "mute": "Mute sound",
-    "volume": "Volume"
+    "volume": "Volume",
+    "volumeZero": "Volume is at zero: you will not hear any sound."
   },
   "StaffOrderActions": {
     "accept": "Accept",
@@ -600,6 +601,7 @@
     "title": "Tables",
     "empty": "No tables to show. The owner adds them in the venue panel.",
     "loadError": "Tables could not be loaded.",
+    "requestsError": "Staff calls could not be loaded, so table status is not reliable.",
     "retry": "Try again",
     "connectionLost": "Connection lost",
     "free": "Free",

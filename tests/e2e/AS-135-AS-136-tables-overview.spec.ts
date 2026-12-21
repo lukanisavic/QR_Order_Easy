@@ -24,7 +24,9 @@ test("test_AS_135_AS_136_tables_overview_marks_busy_and_frees_automatically", as
     const tile = (id: string) => page.locator(`[data-table-id="${id}"]`);
     await expect(tile(t1.data!.id)).toHaveAttribute("data-state", "free", { timeout: 30_000 });
     await expect(tile(t2.data!.id)).toHaveAttribute("data-state", "free");
-    await page.waitForTimeout(3_000);
+    // F167: čekamo stvarno stanje veze (data-realtime) umjesto fiksne pauze; kratko poravnanje za postgres_changes poslije SUBSCRIBED
+    await expect(page.locator('[data-realtime="connected"]')).toBeAttached({ timeout: 30_000 });
+    await page.waitForTimeout(750);
 
     const o = await admin.from("orders").insert({ venue_id: vid, table_id: t1.data!.id, device_token: "dev-f059-e2e-aaaa" }).select("id").single();
     expect(o.error).toBeNull();
