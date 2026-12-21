@@ -108,6 +108,15 @@ describe.skipIf(!have)("F069 statistika vlasnika (živa baza)", () => {
     expect(rows[0]).toMatchObject({ served_count: 1, rejected_count: 1, serve_seconds_sum: 300 });
   }, 60_000);
 
+  it("test_AS_151_AS_152_average_serve_minutes_exclude_rejected_orders", async () => {
+    const r = await loadOwnerStats(ownerB, B, TODAY, "month", "week");
+    if (!r.ok) throw new Error("load");
+    // sve poslužene u oktobru su trajale 300 s = 5 min; odbijena (14.10.) ne ulazi u prosjek
+    expect(r.data.serveMinutes).toEqual({ today: 5, week: 5, month: 5 });
+    const none = await loadOwnerStats(ownerA, B, TODAY, "month", "week"); // tuđi lokal: nema redova
+    if (none.ok) expect(none.data.serveMinutes).toEqual({ today: null, week: null, month: null });
+  }, 60_000);
+
   it("test_AS_153_weekly_and_monthly_chart_include_periods_older_than_7_days", async () => {
     const w = await loadOwnerStats(ownerB, B, TODAY, "7d", "week");
     const m = await loadOwnerStats(ownerB, B, TODAY, "7d", "month");

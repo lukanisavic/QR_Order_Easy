@@ -101,6 +101,7 @@ describe("F069 loadOwnerStats (grane greške)", () => {
 describe("F069 sekcija", () => {
   const data = {
     counts: { today: 2, week: 5, month: 17 },
+    serveMinutes: { today: 5.5, week: null, month: 7 },
     best: [{ productName: "Pivo", quantity: 9 }, { productName: "Kafa", quantity: 4 }],
     chart: [{ start: "2026-10-12", orders: 3 }, { start: "2026-10-19", orders: 6 }],
   };
@@ -126,7 +127,7 @@ describe("F069 sekcija", () => {
     expect(m.load.mock.calls[0][4]).toBe("week");
   });
   it("test_AS_150_empty_state_has_message_and_button", async () => {
-    m.load.mockResolvedValue({ ok: true, data: { counts: { today: 0, week: 0, month: 0 }, best: [], chart: [{ start: "2026-10-19", orders: 0 }] } });
+    m.load.mockResolvedValue({ ok: true, data: { counts: { today: 0, week: 0, month: 0 }, serveMinutes: { today: null, week: null, month: null }, best: [], chart: [{ start: "2026-10-19", orders: 0 }] } });
     render(wrap(await OwnerStatsSection({})));
     expect(screen.getByTestId("stats-best-empty")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Idi na porudžbine" }).getAttribute("href")).toBe("/panel/porudzbine");

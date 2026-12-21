@@ -715,6 +715,10 @@
     "chartMonthly": "Monthly",
     "chartEmpty": "No orders to show yet.",
     "chartBarLabel": "{start}: {count} orders",
-    "goToOrders": "Go to orders"
+    "goToOrders": "Go to orders",
+    "serveTitle": "Average time to serve",
+    "serveNone": "—",
+    "serveMinutes": "{minutes} min",
+    "serveHint": "From order submission to the Served status. Rejected orders are not counted."
   }
 }

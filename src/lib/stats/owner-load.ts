@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
+import { avgServeSecondsOf, toServeMinutes } from "./serve-time";
 import { fetchProductStats, fetchVenueStats } from "./fetch";
 import {
   bestSellerRange, chartFrom, chartSeries, countRanges, sumOrders, topProducts,
@@ -8,6 +9,8 @@ import {
 
 export type OwnerStats = {
   counts: { today: number; week: number; month: number };
+  /** Prosječno vrijeme posluženja u minutama (null = nema posluženih). */
+  serveMinutes: { today: number | null; week: number | null; month: number | null };
   best: Array<{ productName: string; quantity: number }>;
   chart: Array<{ start: string; orders: number }>;
 };
@@ -30,6 +33,11 @@ export async function loadOwnerStats(
     ok: true,
     data: {
       counts: { today: sumOrders(d.data), week: sumOrders(w.data), month: sumOrders(m.data) },
+      serveMinutes: {
+        today: toServeMinutes(avgServeSecondsOf(d.data)),
+        week: toServeMinutes(avgServeSecondsOf(w.data)),
+        month: toServeMinutes(avgServeSecondsOf(m.data)),
+      },
       best: topProducts(p.data),
       chart: chartSeries(c.data, today, chartPeriod),
     },

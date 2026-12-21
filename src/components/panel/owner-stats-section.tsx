@@ -22,7 +22,7 @@ export async function OwnerStatsSection({ period, chart }: Props) {
       <p role="alert" className="text-destructive" data-testid="stats-load-error">{t("loadError")}</p>
     );
   }
-  const { counts, best: top, chart: series } = res.data;
+  const { counts, serveMinutes, best: top, chart: series } = res.data;
   const max = Math.max(1, ...series.map((s) => s.orders));
   const link = (p: string, c: string) => `/panel/statistika?period=${p}&chart=${c}`;
   const pill = (active: boolean) =>
@@ -41,6 +41,19 @@ export async function OwnerStatsSection({ period, chart }: Props) {
             </div>
           ))}
         </dl>
+      </section>
+
+      <section aria-labelledby="stats-serve" className="flex flex-col gap-2">
+        <h2 id="stats-serve" className="font-medium">{t("serveTitle")}</h2>
+        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {([["today", serveMinutes.today], ["week", serveMinutes.week], ["month", serveMinutes.month]] as const).map(([k, min]) => (
+            <div key={k} className="rounded-lg border p-3" data-testid={`stats-serve-${k}`}>
+              <dt className="text-sm text-muted-foreground">{t(k)}</dt>
+              <dd className="text-2xl font-semibold">{min === null ? t("serveNone") : t("serveMinutes", { minutes: min })}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="text-sm text-muted-foreground">{t("serveHint")}</p>
       </section>
 
       <section aria-labelledby="stats-best" className="flex flex-col gap-2">

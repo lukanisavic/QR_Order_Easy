@@ -715,6 +715,10 @@
     "chartMonthly": "Mjesečno",
     "chartEmpty": "Još nema porudžbina za prikaz.",
     "chartBarLabel": "{start}: {count} porudžbina",
-    "goToOrders": "Idi na porudžbine"
+    "goToOrders": "Idi na porudžbine",
+    "serveTitle": "Prosječno vrijeme do posluženja",
+    "serveNone": "—",
+    "serveMinutes": "{minutes} min",
+    "serveHint": "Od slanja porudžbine do statusa Posluženo. Odbijene porudžbine se ne računaju."
   }
 }
