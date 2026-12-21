@@ -192,3 +192,4 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-21T21:45:56Z F070 COMPLETE (d34f897), CI success; prosjek vremena posluženja ponderisan po broju posluženih iz dnevnih tabela, bez migracije. Nestabilni: AS-113 live, AS-155 UI (F168). Počinje F071.
 - 2026-12-21T22:15:47Z F071 COMPLETE (d46d550), CI success; /panel sažetak (danas, aktivno sada, prosjek posluženja, brze veze). Počinje F072.
 - 2026-12-21T22:59:32Z Korisnik ide na spavanje; laptop može zaspati za 3-4 h. Pri nastavku: pročitati kraj run-loga, git status/log, handoff F072 (ako postoji), CI, i provjeriti živu bazu za zaostale test podatke prije novog radnika.
+- 2026-12-21T23:13:49Z F072 COMPLETE (3a50bba), CI success; /admin/lokali/[id] statistika (loadOwnerStats, PageGuard admin + requireRole). Počinje F073.
