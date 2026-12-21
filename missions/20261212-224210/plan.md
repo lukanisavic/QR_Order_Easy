@@ -165,7 +165,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 
 | ID | Dio | Min | Zavisi od | Tvrdnje |
 |---|---|---|---|---|
-| F063 | Vlasnik dodaje zaposlenog [CLARIFIED] | 30 | F027, F015 | AS-143, AS-144, AS-033 |
+| F063 | Vlasnik dodaje zaposlenog [CLARIFIED] [COMPLETE] | 30 | F027, F015 | AS-143, AS-144, AS-033 |
 | F064 | Lista zaposlenih, nova lozinka, uklanjanje [CLARIFIED] | 30 | F063 | AS-145, AS-146, AS-147, AS-148 |
 | F065 | Naziv, logo i boja lokala [CLARIFIED] | 30 | F027, F030 | AS-155, AS-156, AS-157 |
 | F066 | Preostali dani probe i upozorenje [CLARIFIED] | 15 | F027, F022 | AS-158, AS-159, AS-160 |

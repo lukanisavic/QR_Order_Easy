@@ -63,3 +63,8 @@ Svaka stranica pod /panel, /osoblje ili /admin koja učitava podatke MORA sama p
 ## Dopuna orkestratora (M6 scrutiny FU-5)
 - Vlasnik ne može preimenovati osoblje zbog `profiles_guard` (dozvoljava samo sopstvene izmjene) — ako ovaj dio zahtijeva preimenovanje, proširiti guard novom migracijom samo za vlasnika istog lokala.
 - Uklanjanje zaposlenog dok ima porudžbine: `orders_status_flow` ne dozvoljava mijenjanje `accepted_by`; brisanje profila ne smije pokušati da mijenja stare porudžbine (FK ON DELETE ne smije biti SET NULL na kolonama koje guard štiti) — imena u porudžbinama ostaju sačuvana kroz snapshot (`accepted_by_name`/`served_by_name`). Provjeri FK ponašanje uživo kroz MCP i dodaj live test brisanja zaposlenog koji ima prihvaćene porudžbine.
+
+## Dopuna orkestratora (pregled F063)
+- Zaposleni se prave u `src/lib/auth/staff.ts` (`createStaff`, interna adresa `<username>@staff.qr-order-easy.invalid`, profil role staff). Lista zaposlenih već postoji u `src/components/panel/staff-section.tsx` na `/panel/zaposleni` — proširi je (nova lozinka, uklanjanje), ne pravi novu.
+- Pravilo test podataka (`scripts/test-data-rules.mjs`) ne pokriva domen `@staff.qr-order-easy.invalid`: proširi ga tako da hvata SAMO adrese koje počinju sa `test` (npr. `test-` ili `test.`) na tom domenu i sadrže sufiks ovog puštanja; dodaj slučajeve u `AS-165-test-data-rules.test.ts` (pravi zaposleni bez test prefiksa se NE bira). Uskladi AS-030 i F063 live testove da koriste takve adrese.
+- Sve akcije (nova lozinka, uklanjanje) moraju provjeriti da je pozivalac vlasnik ISTOG lokala kao zaposleni (ne samo „neki vlasnik“); live test sa vlasnikom drugog lokala mora biti odbijen.
