@@ -242,3 +242,7 @@ AS-186: Vlasnik za najprodavanije proizvode bira period: danas, posljednjih 7 da
 AS-187: Kada superadmin označi lokal kao „Aktivan (plaćen)“, upisuje datum „plaćeno do“ koji se prikazuje na kartici lokala.
 AS-188: Lokal čiji datum „plaćeno do“ ističe u narednih 7 dana pojavljuje se u superadmin listi lokala koji ističu.
 AS-189: Kontakt forma ima polja: ime, naziv lokala, telefon ili email, i poruka.
+
+## Dopuna nakon odobrenja (2026-12-21, odluka korisnika)
+_AS-180 je povučen odlukom korisnika i ne provjerava se; zamjenjuje ga AS-190. Tekst AS-180 ostaje nepromijenjen radi istorije._
+AS-190: Zahtjev za plaćanje (kartica ili gotovina) stiže u panel osoblja sa nazivom stola i načinom plaćanja, bez ikakvog iznosa računa.

@@ -20,3 +20,7 @@ _Zabilježeno: 2026-12-13. Korisnik je prihvatio sve tehničke preporuke („acc
 | 14 | „Aktivan (plaćen)“ | Superadmin upisuje datum **„plaćeno do“**; prikazan na kartici; lokal ulazi u listu „ističe za 7 dana“; bez automatskog isključivanja | AS-049, AS-187, AS-188 | admin-plan-status, admin-trial-expiring, F104 |
 | 15 | Demo lokal | Demo **samo za superadmina** (za prezentacije); **nema** dugmeta „Isprobaj meni“ na landingu. Naziv: „Caffe Bar Demo“, piće i hrana | AS-164 | demo-venue-seed |
 | 16 | Kontakt forma | Polja: **ime, naziv lokala, telefon ili email, poruka** | AS-013, AS-189 | contact-form, F105 |
+
+## Izmjena odluke 8 (2026-12-21, korisnik)
+Odluka 8 se povlači. Korisnik: „neka samo stiže na glavni panel da sto želi da plati, ne mora da im stoji koliko jer oni imaju račune ispred sebe; i kad plate na šanku, ne stoji račun za sljedeće goste; ako opet poruče, opet kreće račun od 0.“
+Zahtjev za plaćanje prikazuje samo sto i način (kartica/gotovina), **bez iznosa i bez broja neposluženih porudžbina**. Osoblje račune kuca ručno. AS-180 povučen, novi AS-190. Posao: F164.
