@@ -1,8 +1,12 @@
 // F054: Web Audio zvuk za panel osoblja (AS-125, AS-128). Browser dozvoljava zvuk tek poslije klika,
 // pa se AudioContext pravi i pokreće u activate(). „Aktivan“ je samo dok je context u stanju running.
 export const NEW_ORDER_SOUND_URL = "/zvuk/nova-porudzbina.wav";
+/** F097: poseban zvuk poziva konobara i zahtjeva za plaćanje (isti motor, isti GainNode). */
+export const SERVICE_REQUEST_SOUND_URL = "/zvuk/poziv-konobara.wav";
+/** Isti zvuk se ne pušta češće od ovoga (ms) da ne nagomilava kad stigne mnogo događaja odjednom. */
+export const SOUND_MIN_GAP_MS = 250;
 
-/** F058: vrsta signala; zvuk se bira po vrsti (poseban zvuk poziva radi F097, plaćanja F098 — do tada isti signal). */
+/** F058: vrsta signala; zvuk se bira po vrsti (poseban zvuk poziva svi pozivi dijele poseban zvuk F097). */
 export type SoundKind = "order" | "waiter" | "pay_card" | "pay_cash";
 
 type ContextLike = {
@@ -19,6 +23,8 @@ type ContextLike = {
 export type SoundEngineDeps = {
   createContext: () => ContextLike | null;
   loadSound: (url: string) => Promise<ArrayBuffer>;
+  /** Za testove: sat u ms (zadano Date.now). */
+  now?: () => number;
 };
 
 export type SoundEngine = {
@@ -34,6 +40,8 @@ export type SoundEngine = {
   activate: () => Promise<boolean>;
   /** Pušta signal nove porudžbine; ne radi ništa dok zvuk nije aktivan. Vraća da li je pušten. */
   play: (kind?: SoundKind) => boolean;
+  /** F097: da li je poseban zvuk poziva učitan (inače pozivi sviraju zvuk porudžbine). */
+  hasServiceSound: () => boolean;
   subscribe: (cb: () => void) => () => void;
   dispose: () => void;
 };
@@ -41,21 +49,32 @@ export type SoundEngine = {
 export function createSoundEngine(deps: SoundEngineDeps): SoundEngine {
   let ctx: ContextLike | null = null;
   let buffer: unknown = null;
+  let serviceBuffer: unknown = null;
+  const lastPlayed = new Map<unknown, number>();
+  const now = deps.now ?? Date.now;
   let gain: { gain: { value: number }; connect: (d: unknown) => void } | null = null;
   let volume = 1;
   let muted = false;
   const listeners = new Set<() => void>();
   const emit = () => listeners.forEach((l) => l());
 
-  const playBuffer = () => {
+  const playBuffer = (kind: SoundKind = "order", throttle = false) => {
     if (muted || !ctx || !buffer || ctx.state !== "running") return false;
+    // Poziv i plaćanje sviraju svoj zvuk; ako nije učitan, čuje se zvuk porudžbine (nikad tišina).
+    const chosen = kind !== "order" && serviceBuffer ? serviceBuffer : buffer;
+    if (throttle) {
+      const t = now();
+      const last = lastPlayed.get(chosen);
+      if (last !== undefined && t - last >= 0 && t - last < SOUND_MIN_GAP_MS) return false;
+      lastPlayed.set(chosen, t);
+    }
     if (!gain && ctx.createGain) {
       gain = ctx.createGain();
       gain.connect(ctx.destination);
     }
     if (gain) gain.gain.value = volume;
     const src = ctx.createBufferSource();
-    src.buffer = buffer;
+    src.buffer = chosen;
     src.connect(gain ?? ctx.destination);
     src.start();
     return true;
@@ -70,7 +89,7 @@ export function createSoundEngine(deps: SoundEngineDeps): SoundEngine {
     setMuted(m) {
       muted = m;
     },
-    preview: playBuffer,
+    preview: () => playBuffer("order"),
     async activate() {
       try {
         if (!ctx) {
@@ -80,6 +99,13 @@ export function createSoundEngine(deps: SoundEngineDeps): SoundEngine {
         }
         await ctx.resume();
         if (!buffer) buffer = await ctx.decodeAudioData(await deps.loadSound(NEW_ORDER_SOUND_URL));
+        if (!serviceBuffer) {
+          try {
+            serviceBuffer = await ctx.decodeAudioData(await deps.loadSound(SERVICE_REQUEST_SOUND_URL));
+          } catch {
+            serviceBuffer = null; // drugi zvuk nije obavezan: pozivi se tada čuju zvukom porudžbine
+          }
+        }
         playBuffer();
       } catch {
         // zvuk je dodatak; kvar ne smije rušiti panel
@@ -87,7 +113,8 @@ export function createSoundEngine(deps: SoundEngineDeps): SoundEngine {
       emit();
       return ctx?.state === "running" && buffer !== null;
     },
-    play: playBuffer,
+    play: (kind) => playBuffer(kind, true),
+    hasServiceSound: () => serviceBuffer !== null,
     subscribe(cb) {
       listeners.add(cb);
       return () => void listeners.delete(cb);
@@ -99,6 +126,8 @@ export function createSoundEngine(deps: SoundEngineDeps): SoundEngine {
       }
       ctx = null;
       buffer = null;
+      serviceBuffer = null;
+      lastPlayed.clear();
       gain = null;
     },
   };
