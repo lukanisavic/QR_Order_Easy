@@ -1,0 +1,20 @@
+{
+  "created": {
+    "venues": [
+      "4746ac4e-8d86-4fa5-a266-64063ed3d858"
+    ],
+    "users": [
+      "61d0f5bc-f11b-4a11-9576-f1fae2a03ee1",
+      "f2ee1871-7f88-4c23-8f79-7cc907658f18",
+      "41432548-9fd0-4c02-a31f-58b018cfa3a1"
+    ]
+  },
+  "log": {
+    "user 61d0f5bc-f11b-4a11-9576-f1fae2a03ee1": "deleted",
+    "user f2ee1871-7f88-4c23-8f79-7cc907658f18": "deleted",
+    "user 41432548-9fd0-4c02-a31f-58b018cfa3a1": "deleted",
+    "venue 4746ac4e-8d86-4fa5-a266-64063ed3d858": "deleted"
+  },
+  "leftVenues": [],
+  "leftProfiles": []
+}

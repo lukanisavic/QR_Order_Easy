@@ -37,3 +37,8 @@ Vidi F058, F097, F163, F164, F167 i clarifications/FUNKCIONALNE-ODLUKE.md. Ne sl
 
 ## Definition of done
 - Testovi sa ID-jevima tvrdnji; pun npm test (grane ≥90%), tsc, eslint, CI verify i e2e zeleni; bez zaostalih test podataka.
+
+## Dopuna orkestratora (M6 UX, opciono uglađivanje)
+- Natpis „prije N minuta“ osvježava se na 30 s — smanji na 15 s ili poravnaj osvježavanje na granicu minute.
+- Aktivne kartice porudžbina u panelu osoblja ne prikazuju ko je prihvatio — dodaj „Prihvatio: ime“ (kao u vlasnikovom prikazu), uz test.
+- Na telefonu 390 px veza „Moj nalog“ u navigaciji osoblja je odsječena desno — popravi raspored (prelom ili skraćeni natpis), provjeri na pixel-7 e2e.

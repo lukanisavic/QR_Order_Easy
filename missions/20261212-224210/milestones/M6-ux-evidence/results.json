@@ -1,0 +1,725 @@
+{
+  "AS-140": [
+    {
+      "status": "info",
+      "notes": {
+        "landedOn": "/osoblje"
+      }
+    },
+    {
+      "status": "PASS",
+      "notes": {
+        "viewport": "phone",
+        "sw": 390,
+        "cw": 390,
+        "navVisible": true,
+        "links": [
+          "Aktivne",
+          "Stolovi",
+          "Istorija",
+          "Proizvodi",
+          "Moj nalog"
+        ]
+      }
+    },
+    {
+      "status": "PASS",
+      "notes": {
+        "viewport": "tablet",
+        "sw": 820,
+        "cw": 820,
+        "navVisible": true,
+        "links": [
+          "Aktivne",
+          "Stolovi",
+          "Istorija",
+          "Proizvodi",
+          "Moj nalog"
+        ]
+      }
+    },
+    {
+      "status": "PASS",
+      "notes": {
+        "viewport": "desktop",
+        "sw": 1440,
+        "cw": 1440,
+        "navVisible": true,
+        "links": [
+          "Aktivne",
+          "Stolovi",
+          "Istorija",
+          "Proizvodi",
+          "Moj nalog"
+        ]
+      }
+    },
+    {
+      "status": "PASS",
+      "notes": {
+        "screen": "active orders with order + waiter call",
+        "viewport": "phone",
+        "sw": 390,
+        "cw": 390,
+        "actionButtonBox": {
+          "x": 45,
+          "y": 627,
+          "width": 300,
+          "height": 44
+        }
+      }
+    },
+    {
+      "status": "PASS",
+      "notes": {
+        "screen": "active orders with order + waiter call",
+        "viewport": "tablet",
+        "sw": 820,
+        "cw": 820,
+        "actionButtonBox": {
+          "x": 45,
+          "y": 571,
+          "width": 346,
+          "height": 44
+        }
+      }
+    }
+  ],
+  "AS-038": [
+    {
+      "status": "PASS",
+      "notes": {
+        "tried": "/panel",
+        "status": 200,
+        "final": "/osoblje"
+      }
+    },
+    {
+      "status": "PASS",
+      "notes": {
+        "tried": "/panel/proizvodi",
+        "status": 200,
+        "final": "/osoblje"
+      }
+    },
+    {
+      "status": "PASS",
+      "notes": {
+        "tried": "/panel/kategorije",
+        "status": 200,
+        "final": "/osoblje"
+      }
+    },
+    {
+      "status": "PASS",
+      "notes": {
+        "tried": "/panel/stolovi",
+        "status": 200,
+        "final": "/osoblje"
+      }
+    },
+    {
+      "status": "PASS",
+      "notes": {
+        "tried": "/panel/zaposleni",
+        "status": 200,
+        "final": "/osoblje"
+      }
+    },
+    {
+      "status": "PASS",
+      "notes": {
+        "tried": "/panel/statistika",
+        "status": 200,
+        "final": "/osoblje"
+      }
+    },
+    {
+      "status": "PASS",
+      "notes": {
+        "tried": "/panel/podesavanja",
+        "status": 200,
+        "final": "/osoblje"
+      }
+    },
+    {
+      "status": "PASS",
+      "notes": {
+        "tried": "/panel/porudzbine",
+        "status": 200,
+        "final": "/osoblje"
+      }
+    }
+  ],
+  "AS-128": [
+    {
+      "status": "PASS",
+      "notes": {
+        "before": "off",
+        "text": "Zvuk nije aktivan\nUključi zvuk"
+      }
+    },
+    {
+      "status": "PASS",
+      "notes": {
+        "after": "on",
+        "text": "Zvuk je uključen\nIsključi zvuk\nJačina zvuka",
+        "sounds": [
+          {
+            "t": 1797866040720,
+            "len": 33597,
+            "dur": 0.6999375
+          }
+        ]
+      }
+    }
+  ],
+  "AS-174": [
+    {
+      "status": "PASS",
+      "notes": {
+        "typed": 205,
+        "kept": 200,
+        "maxLength": null
+      }
+    }
+  ],
+  "AS-122": [
+    {
+      "status": "PASS",
+      "notes": {
+        "msFromGuestConfirmationToCard": 6,
+        "navEntriesBefore": 1,
+        "after": 1
+      }
+    }
+  ],
+  "AS-123": [
+    {
+      "status": "PASS",
+      "notes": {
+        "table": "Sto 1",
+        "items": [
+          "2× Espresso\n\nbez šećera",
+          "1× Sok"
+        ],
+        "note": "Napomena: Žurimo, hvala",
+        "total": "Ukupno: 6,50 €",
+        "number": "#1"
+      }
+    }
+  ],
+  "AS-175": [
+    {
+      "status": "PASS",
+      "notes": {
+        "note": "Napomena: Žurimo, hvala"
+      }
+    }
+  ],
+  "AS-125": [
+    {
+      "status": "PASS",
+      "notes": {
+        "soundsAfterOrder": [
+          {
+            "t": 1797866056244,
+            "len": 33597,
+            "dur": 0.6999375
+          }
+        ]
+      }
+    }
+  ],
+  "AS-178": [
+    {
+      "status": "info",
+      "notes": {
+        "guestConfirmation": "Porudžbina je poslata. Hvala!\n\nBroj porudžbine #1\n\nNazad na meni",
+        "staffNumber": "#1"
+      }
+    },
+    {
+      "status": "PASS",
+      "notes": {
+        "staffNumbers": [
+          "#1",
+          "#2"
+        ],
+        "guestNumbers": [
+          "#2",
+          "#1"
+        ]
+      }
+    }
+  ],
+  "AS-177": [
+    {
+      "status": "PASS",
+      "notes": {
+        "venueA": [
+          {
+            "daily_number": 1,
+            "order_day": "2026-12-21"
+          },
+          {
+            "daily_number": 2,
+            "order_day": "2026-12-21"
+          }
+        ],
+        "venueByesterday": [
+          {
+            "daily_number": 1,
+            "order_day": "2026-12-20"
+          },
+          {
+            "daily_number": 2,
+            "order_day": "2026-12-20"
+          },
+          {
+            "daily_number": 3,
+            "order_day": "2026-12-20"
+          }
+        ],
+        "venueBtoday": [
+          1
+        ],
+        "guestBConfirmation": "Porudžbina je poslata. Hvala!\n\nBroj porudžbine #1\n\nNazad na meni"
+      }
+    }
+  ],
+  "AS-130": [
+    {
+      "status": "PASS",
+      "notes": {
+        "confirmDisabledEmpty": true,
+        "confirmDisabledSpaces": true,
+        "spacesResult": null,
+        "statusBeforeReason": "pending",
+        "after": {
+          "status": "rejected",
+          "reject_reason": "Nema više burgera"
+        },
+        "st2RemovedMs": 7
+      }
+    }
+  ],
+  "AS-129": [
+    {
+      "status": "FAIL",
+      "notes": {
+        "db": {
+          "status": "accepted",
+          "accepted_by": "ed38d90f-5768-4c46-bbdb-088f20606c16",
+          "accepted_by_name": "test-Ana"
+        },
+        "shownAcceptedBy": null,
+        "status": "Prihvaćeno"
+      }
+    }
+  ],
+  "AS-132": [
+    {
+      "status": "FAIL",
+      "notes": {
+        "step": "accepted",
+        "msOnSecondPanel": -1
+      }
+    },
+    {
+      "status": "FAIL",
+      "notes": {
+        "step": "U pripremi",
+        "ms": 2080
+      }
+    },
+    {
+      "status": "PASS",
+      "notes": {
+        "step": "Spremno",
+        "ms": 1889
+      }
+    },
+    {
+      "status": "PASS",
+      "notes": {
+        "step": "Posluženo",
+        "ms": 1159
+      }
+    }
+  ],
+  "AS-131": [
+    {
+      "status": "PASS",
+      "notes": {
+        "buttonsBeforeAccept": [
+          "Prihvati",
+          "Odbij"
+        ],
+        "steps": [
+          {
+            "statusBefore": "Prihvaćeno",
+            "buttonsBefore": [
+              "Počni pripremu"
+            ],
+            "to": "U pripremi",
+            "msOnOtherPanel": 2080
+          },
+          {
+            "statusBefore": "U pripremi",
+            "buttonsBefore": [
+              "Spremno"
+            ],
+            "to": "Spremno",
+            "msOnOtherPanel": 1889
+          },
+          {
+            "statusBefore": "Spremno",
+            "buttonsBefore": [
+              "Posluženo"
+            ],
+            "to": "Posluženo",
+            "msOnOtherPanel": 1159
+          }
+        ],
+        "final": {
+          "id": "c467ce82-283c-47b4-8da9-9aac45b0767c",
+          "status": "served",
+          "served_by": "6e449a93-1469-47ee-86e8-15eddd0828d3",
+          "served_by_name": "test-Marko",
+          "accepted_at": "2026-12-21T15:14:29.301635+00:00",
+          "preparing_at": "2026-12-21T15:14:43.186178+00:00",
+          "ready_at": "2026-12-21T15:14:45.020755+00:00",
+          "served_at": "2026-12-21T15:14:46.633091+00:00"
+        }
+      }
+    },
+    {
+      "status": "PASS",
+      "notes": {
+        "directBackwardUpdateAsStaff": {
+          "error": "Nedozvoljen prelaz statusa: served -> ready",
+          "rows": null
+        },
+        "statusAfter": "served"
+      }
+    }
+  ],
+  "AS-133": [
+    {
+      "status": "PASS",
+      "notes": {
+        "waiter": {
+          "table": "Sto 1",
+          "kind": "Poziv konobara",
+          "dataKind": "waiter",
+          "page": "/osoblje",
+          "msAfterGuestConfirm": 195
+        },
+        "sameScreenAsOrders": true,
+        "soundsOnWaiter": [
+          {
+            "t": 1797866094264,
+            "len": 31680,
+            "dur": 0.66
+          }
+        ],
+        "soundsOnPayCard": [
+          {
+            "t": 1797866096733,
+            "len": 31680,
+            "dur": 0.66
+          }
+        ],
+        "allRequests": [
+          {
+            "table": "Sto 1",
+            "kind": "Poziv konobara",
+            "dataKind": "waiter",
+            "text": "Sto 1 | Poziv konobara | upravo sadaRiješeno"
+          },
+          {
+            "table": "Sto 1",
+            "kind": "Plaćanje karticom",
+            "dataKind": "pay_card",
+            "text": "Sto 1 | Plaćanje karticom | upravo sadaRiješeno"
+          },
+          {
+            "table": "Sto 2",
+            "kind": "Plaćanje gotovinom",
+            "dataKind": "pay_cash",
+            "text": "Sto 2 | Plaćanje gotovinom | upravo sadaRiješeno"
+          }
+        ]
+      }
+    }
+  ],
+  "AS-190": [
+    {
+      "status": "PASS",
+      "notes": {
+        "payReqs": [
+          {
+            "table": "Sto 1",
+            "kind": "Plaćanje karticom",
+            "dataKind": "pay_card",
+            "text": "Sto 1 | Plaćanje karticom | upravo sadaRiješeno"
+          },
+          {
+            "table": "Sto 2",
+            "kind": "Plaćanje gotovinom",
+            "dataKind": "pay_cash",
+            "text": "Sto 2 | Plaćanje gotovinom | upravo sadaRiješeno"
+          }
+        ],
+        "noAmount": true
+      }
+    }
+  ],
+  "AS-179": [
+    {
+      "status": "PASS",
+      "notes": {
+        "orderSoundBufferLength": 33597,
+        "serviceSounds": [
+          {
+            "t": 1797866094264,
+            "len": 31680,
+            "dur": 0.66
+          },
+          {
+            "t": 1797866096733,
+            "len": 31680,
+            "dur": 0.66
+          },
+          {
+            "t": 1797866100076,
+            "len": 31680,
+            "dur": 0.66
+          }
+        ]
+      }
+    }
+  ],
+  "AS-135": [
+    {
+      "status": "check",
+      "notes": {
+        "tiles": [
+          "Sto 1 | Poziv konobara | Plaćanje karticom",
+          "Sto 2 | 1 porudžbina | Plaćanje gotovinom",
+          "Sto 3 |  | Slobodan"
+        ],
+        "freeTiles": 1,
+        "expected": "Sto 1: waiter+card pay (order 1 served), Sto 2: active order #3 + cash pay, Sto 3: free"
+      }
+    }
+  ],
+  "AS-124": [
+    {
+      "status": "FAIL",
+      "notes": {
+        "start": "upravo sada",
+        "after65s": "upravo sada",
+        "navBefore": 1,
+        "navAfter": 1,
+        "order1InitialText": "upravo sada"
+      }
+    }
+  ],
+  "AS-134": [
+    {
+      "status": "PASS",
+      "notes": {
+        "before": 3,
+        "afterFirst": 2,
+        "after": 0,
+        "db": [
+          {
+            "kind": "waiter",
+            "resolved_at": "2026-12-21T15:15:57.462887+00:00",
+            "resolved_by_name": "test-Ana"
+          },
+          {
+            "kind": "pay_card",
+            "resolved_at": "2026-12-21T15:15:58.497495+00:00",
+            "resolved_by_name": "test-Ana"
+          },
+          {
+            "kind": "pay_cash",
+            "resolved_at": "2026-12-21T15:15:59.162636+00:00",
+            "resolved_by_name": "test-Ana"
+          }
+        ]
+      }
+    }
+  ],
+  "AS-136": [
+    {
+      "status": "PASS",
+      "notes": {
+        "afterFirstResolve": [
+          "Sto 1 | Poziv konobara | Plaćanje karticom",
+          "Sto 2 | 1 porudžbina | Plaćanje gotovinom",
+          "Sto 3 |  | Slobodan"
+        ],
+        "afterAllRequestsResolved": [
+          "Sto 1 |  | Slobodan",
+          "Sto 2 | 1 porudžbina",
+          "Sto 3 |  | Slobodan"
+        ],
+        "afterOrder3Served": [
+          "Sto 1 |  | Slobodan",
+          "Sto 2 |  | Slobodan",
+          "Sto 3 |  | Slobodan"
+        ],
+        "msUntilAllFreeWithoutReload": 2
+      }
+    }
+  ],
+  "AS-137": [
+    {
+      "status": "PASS",
+      "notes": {
+        "seed6daysAgo": {
+          "id": "aa978028-87ab-474f-acd7-d298a14b8494",
+          "number": 1,
+          "steps": [
+            "accepted",
+            "preparing",
+            "ready",
+            "served"
+          ]
+        },
+        "seed8daysAgo": {
+          "id": "fb3417c5-ff3a-48cc-b11c-d8d094c4e391",
+          "number": 1,
+          "steps": [
+            "accepted",
+            "preparing",
+            "ready",
+            "served"
+          ]
+        },
+        "cards": [
+          "Sto 2 | #3 |  | Posluženo: 21.12.2026 16:16 |  | 1× Espresso |  | Ukupno: 1,50 €",
+          "Sto 1 | #1 |  | Posluženo: 21.12.2026 16:14 |  | 2× Espresso |  | bez šećera |  | 1× Sok |  | Napomena: Žurimo, hvala |  | Ukupno: 6,50 €",
+          "Sto 3 | #1 |  | Posluženo: 15.12.2026 16:16 |  | 1× Espresso |  | Napomena: test-old-6d |  | Ukupno: 1,50 €"
+        ]
+      }
+    }
+  ],
+  "AS-079": [
+    {
+      "status": "PASS",
+      "notes": {
+        "staffStateBefore": "Ima",
+        "staffStateAfter": "Trenutno nema",
+        "guestUnavailableBadge": 1,
+        "guestAddButtons": 0
+      }
+    }
+  ],
+  "AS-080": [
+    {
+      "status": "FAIL",
+      "notes": {
+        "staffState": "Ima",
+        "guestUnavailable": 1,
+        "guestAdd": 0
+      }
+    }
+  ],
+  "AS-081": [
+    {
+      "status": "PASS",
+      "notes": {
+        "controlsInStaffRow": 1,
+        "rowText": "Burger |  | Ima |  | Označi da nema",
+        "directCallsAsStaff": {
+          "price": {
+            "error": "Zaposleni smije mijenjati samo \"nema trenutno\"",
+            "rows": null
+          },
+          "name": {
+            "error": "Zaposleni smije mijenjati samo \"nema trenutno\"",
+            "rows": null
+          },
+          "category": {
+            "error": "Zaposleni smije mijenjati samo \"nema trenutno\"",
+            "rows": null
+          },
+          "del": {
+            "error": null,
+            "rows": 0
+          },
+          "availOk": {
+            "error": null,
+            "rows": 1
+          }
+        },
+        "productAfter": {
+          "name": "Burger",
+          "price": 5.5,
+          "categoryUnchanged": true
+        }
+      }
+    }
+  ],
+  "AS-127": [
+    {
+      "status": "PASS",
+      "notes": {
+        "localStorage": "{\"muted\":false,\"volume\":0.4}",
+        "afterReload": "40",
+        "newTabSameDevice": "40",
+        "otherDeviceStorage": null
+      }
+    }
+  ],
+  "AS-126": [
+    {
+      "status": "FAIL",
+      "notes": {
+        "stateAfterMute": "muted",
+        "soundsWhileMuted": 0,
+        "afterReload": "off",
+        "afterUnmuteClick": "on",
+        "final": "on",
+        "soundsAfterUnmute": 1
+      }
+    }
+  ],
+  "AS-138": [
+    {
+      "status": "FAIL",
+      "notes": {
+        "landed": "/panel",
+        "active": {
+          "cards": 1,
+          "requests": 1
+        },
+        "tables": [
+          "Sto 1 |  | Slobodan",
+          "Sto 2 |  | Slobodan",
+          "Sto 3 | 1 porudžbina | Poziv konobara"
+        ],
+        "historyCount": 3,
+        "products": {
+          "rows": 3,
+          "toggles": 3
+        },
+        "ownerAccept": "Sto 3 | #4 | upravo sada |  | Prihvaćeno |  | Prihvatio: test-Vlasnik |  | 1× Espresso |  | Ukupno: 1,50 € |  | Počni pripremu"
+      }
+    }
+  ],
+  "AS-139": [
+    {
+      "status": "PASS",
+      "notes": {
+        "order1HistoryCard": "Sto 1#1Posluženo: 21.12.2026 16:14Prihvatio: test-Ana · Poslužio: test-Marko2× Espressobez šećera1× SokNapomena: Žurimo, hvalaUkupno: 6,50 €",
+        "expected": "accepted by test-Ana, served by test-Marko"
+      }
+    }
+  ]
+}

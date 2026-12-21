@@ -1,0 +1,152 @@
+{
+  "AS-132-recheck": [
+    {
+      "status": "trial",
+      "notes": {
+        "num": "#1",
+        "Prihvaćeno": {
+          "actorOwnUiMs": 1311,
+          "otherPanelMsFromClick": 1809,
+          "otherPanelMsAfterActorUi": 498
+        },
+        "acceptedByOnActor": null,
+        "acceptedByOnOther": null,
+        "U pripremi": {
+          "actorOwnUiMs": 836,
+          "otherPanelMsFromClick": 929,
+          "otherPanelMsAfterActorUi": 93
+        },
+        "Spremno": {
+          "actorOwnUiMs": 670,
+          "otherPanelMsFromClick": 675,
+          "otherPanelMsAfterActorUi": 5
+        },
+        "Posluženo": {
+          "actorOwnUiMs": 721,
+          "otherPanelMsFromClick": 726,
+          "otherPanelMsAfterActorUi": 5
+        }
+      }
+    },
+    {
+      "status": "trial",
+      "notes": {
+        "num": "#2",
+        "Prihvaćeno": {
+          "actorOwnUiMs": 1203,
+          "otherPanelMsFromClick": 1389,
+          "otherPanelMsAfterActorUi": 186
+        },
+        "acceptedByOnActor": null,
+        "acceptedByOnOther": null,
+        "U pripremi": {
+          "actorOwnUiMs": 678,
+          "otherPanelMsFromClick": 846,
+          "otherPanelMsAfterActorUi": 168
+        },
+        "Spremno": {
+          "actorOwnUiMs": 985,
+          "otherPanelMsFromClick": 1314,
+          "otherPanelMsAfterActorUi": 329
+        },
+        "Posluženo": {
+          "actorOwnUiMs": 890,
+          "otherPanelMsFromClick": 1107,
+          "otherPanelMsAfterActorUi": 217
+        }
+      }
+    },
+    {
+      "status": "trial",
+      "notes": {
+        "num": "#3",
+        "Prihvaćeno": {
+          "actorOwnUiMs": 501,
+          "otherPanelMsFromClick": 981,
+          "otherPanelMsAfterActorUi": 480
+        },
+        "acceptedByOnActor": null,
+        "acceptedByOnOther": null,
+        "U pripremi": {
+          "actorOwnUiMs": 967,
+          "otherPanelMsFromClick": 969,
+          "otherPanelMsAfterActorUi": 2
+        },
+        "Spremno": {
+          "actorOwnUiMs": 762,
+          "otherPanelMsFromClick": 1041,
+          "otherPanelMsAfterActorUi": 279
+        },
+        "Posluženo": {
+          "actorOwnUiMs": 562,
+          "otherPanelMsFromClick": 749,
+          "otherPanelMsAfterActorUi": 187
+        }
+      }
+    }
+  ],
+  "AS-080-recheck": [
+    {
+      "status": "PASS",
+      "notes": {
+        "dbAfterOff": {
+          "is_unavailable": false
+        },
+        "dbFlippedBackMs": 406,
+        "guestPolls": [
+          {
+            "t": 1255,
+            "unav": 0,
+            "add": 1
+          }
+        ],
+        "staffState": "Ima"
+      }
+    }
+  ],
+  "AS-126-recheck": [
+    {
+      "status": "PASS",
+      "notes": {
+        "statesEvery500msAfterReload": [
+          "off",
+          "muted",
+          "muted",
+          "muted",
+          "muted",
+          "muted"
+        ],
+        "storage": "{\"muted\":true,\"volume\":1}"
+      }
+    }
+  ],
+  "AS-124-recheck": [
+    {
+      "status": "PASS",
+      "notes": {
+        "created": "2026-12-21T15:18:56.109762+00:00",
+        "seen": [
+          {
+            "secSinceCardSeen": 0,
+            "pageNowMinusCreatedSec": 1,
+            "text": "upravo sada",
+            "visibility": "visible"
+          },
+          {
+            "secSinceCardSeen": 74,
+            "pageNowMinusCreatedSec": 75,
+            "text": "prije 1 minut",
+            "visibility": "visible"
+          },
+          {
+            "secSinceCardSeen": 134,
+            "pageNowMinusCreatedSec": 135,
+            "text": "prije 2 minuta",
+            "visibility": "visible"
+          }
+        ],
+        "navEntries": 1
+      }
+    }
+  ]
+}

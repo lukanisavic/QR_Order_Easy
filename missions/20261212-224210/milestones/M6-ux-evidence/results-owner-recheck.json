@@ -1,0 +1,50 @@
+{
+  "OWNER-recheck": [
+    {
+      "status": "info",
+      "notes": {
+        "/panel/porudzbine": {
+          "msUntilVisible": 48,
+          "visibleAtScreenshot": true,
+          "text": [
+            "Sto 2 | #2 | upravo sada |  | Na čekanju |  | 2× Espresso |  | Ukupno: 3,00 € |  | Prihvati | Odbij"
+          ]
+        },
+        "/panel/porudzbine/stolovi": {
+          "msUntilVisible": 37,
+          "visibleAtScreenshot": true,
+          "text": [
+            "Sto 1 |  | Slobodan",
+            "Sto 2 | 1 porudžbina"
+          ]
+        },
+        "/panel/porudzbine/istorija": {
+          "msUntilVisible": 243,
+          "visibleAtScreenshot": true,
+          "text": [
+            "Sto 1 | #1 |  | Posluženo: 21.12.2026 16:21 |  | Prihvatio: test-Ana · Poslužio: test-Marko |  | 2× Espresso |  | Ukupno: 3,00 €"
+          ]
+        },
+        "/panel/porudzbine/proizvodi": {
+          "msUntilVisible": 45,
+          "visibleAtScreenshot": true,
+          "text": [
+            "Espresso |  | Ima |  | Označi da nema"
+          ]
+        },
+        "tabNavSamples": [
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      }
+    }
+  ]
+}
