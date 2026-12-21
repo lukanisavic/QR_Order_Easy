@@ -7,7 +7,7 @@ import sr from "../../messages/sr.json";
 const m = vi.hoisted(() => ({ access: { kind: "allowed", venueId: "v1" } as Record<string, unknown>, res: { data: [] as { id: string; username: string }[] | null, error: null as unknown }, eq: [] as [string, unknown][] }));
 vi.mock("next-intl/server", () => ({ getTranslations: async () => (k: string) => k }));
 vi.mock("@/lib/auth/venue-access.server", () => ({ getVenueAccess: async () => m.access }));
-vi.mock("@/app/panel/zaposleni/actions", () => ({ createStaffAction: vi.fn() }));
+vi.mock("@/app/panel/zaposleni/actions", () => ({ createStaffAction: vi.fn(), setStaffPasswordAction: vi.fn(), removeStaffAction: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     from: () => {
@@ -44,7 +44,7 @@ describe("F063 StaffSection", () => {
   it("test_AS_143_lists_only_staff_of_current_venue", async () => {
     m.res = { data: [{ id: "1", username: "ana" }, { id: "2", username: "ivo" }], error: null };
     await show();
-    expect(screen.getByTestId("staff-list").textContent).toBe("anaivo");
+    expect(screen.getAllByTestId("staff-row").map((r) => r.querySelector("span")?.textContent)).toEqual(["ana", "ivo"]);
     expect(m.eq).toEqual([["venue_id", "v1"], ["role", "staff"]]);
   });
   it("test_AS_143_load_error_is_shown", async () => {

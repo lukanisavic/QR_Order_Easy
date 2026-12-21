@@ -9,10 +9,15 @@ export function suffixRegex(tag) {
 
 const hasSuffix = (text, re) => (re ? re.test(text) : true);
 
-/** Test korisnik: e-mail počinje sa "test-", završava se na @example.invalid ili @x.test i (ako je tag zadat) sadrži sufiks pokretanja. */
+/** Test korisnik: e-mail počinje sa "test-", završava se na @example.invalid ili @x.test i (ako je tag zadat) sadrži sufiks pokretanja.
+ *  Zaposleni (interna adresa @staff.qr-order-easy.invalid) su test samo ako adresa počinje sa "test-" ili "test." (pravi zaposleni se nikad ne bira). */
 export function isTestUserEmail(email, tag) {
   if (typeof email !== "string") return false;
   const e = email.toLowerCase();
+  if (e.endsWith("@staff.qr-order-easy.invalid")) {
+    if (!(e.startsWith("test-") || e.startsWith("test."))) return false;
+    return hasSuffix(e, suffixRegex(tag));
+  }
   if (!e.startsWith("test-")) return false;
   if (!(e.endsWith("@example.invalid") || e.endsWith("@x.test"))) return false;
   return hasSuffix(e, suffixRegex(tag));

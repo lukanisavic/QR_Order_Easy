@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
-import { createStaffAction } from "@/app/panel/zaposleni/actions";
+import { createStaffAction, removeStaffAction, setStaffPasswordAction } from "@/app/panel/zaposleni/actions";
+import { StaffList } from "@/components/panel/staff-list";
 import { StaffForm } from "@/components/panel/staff-form";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
 import { createClient } from "@/lib/supabase/server";
@@ -22,13 +23,7 @@ export async function StaffSection() {
       ) : (r.data ?? []).length === 0 ? (
         <p data-testid="staff-empty">{t("empty")}</p>
       ) : (
-        <ul className="flex flex-col gap-1" data-testid="staff-list">
-          {(r.data ?? []).map((s) => (
-            <li key={s.id} className="rounded border px-3 py-2">
-              {s.username}
-            </li>
-          ))}
-        </ul>
+        <StaffList staff={r.data ?? []} setPassword={setStaffPasswordAction} remove={removeStaffAction} />
       )}
     </div>
   );

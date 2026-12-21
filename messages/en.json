@@ -635,7 +635,19 @@
       "passwordLong": "Password is too long.",
       "usernameTaken": "This username is already taken.",
       "forbidden": "You are not allowed to do this.",
-      "generic": "Something went wrong. Please try again."
-    }
+      "generic": "Something went wrong. Please try again.",
+      "notFound": "Employee not found."
+    },
+    "newPassword": "New password",
+    "removeAction": "Remove",
+    "passwordTitle": "New password for {name}",
+    "passwordSubmit": "Save password",
+    "passwordSaved": "The new password is set.",
+    "removeTitle": "Remove employee {name}?",
+    "removeBody": "The account is deleted and the employee can no longer sign in. Past orders keep their name.",
+    "removeConfirm": "Remove employee",
+    "removed": "Employee removed.",
+    "cancel": "Cancel",
+    "listLabel": "Employees"
   }
 }

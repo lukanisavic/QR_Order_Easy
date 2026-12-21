@@ -49,4 +49,16 @@ describe("AS-165 test-data-rules", () => {
     expect(isTestUserEmail("imeprezime5@example.invalid", null)).toBe(false);
     expect(isTestUserEmail(undefined as unknown as string, null)).toBe(false);
   });
+  it("test_AS_145_staff_internal_domain_only_test_prefixed_addresses_with_run_suffix_are_selected", () => {
+    const users = [
+      { id: "1", email: `test.f64s.${SFX}@staff.qr-order-easy.invalid` },
+      { id: "2", email: `test-f64s-${SFX}@staff.qr-order-easy.invalid` },
+      { id: "3", email: `marko${SFX}@staff.qr-order-easy.invalid` }, // pravi zaposleni, bez test prefiksa
+      { id: "4", email: `testera.${SFX}@staff.qr-order-easy.invalid` }, // "test" bez - ili .
+      { id: "5", email: "test.f64s.nosuffix@staff.qr-order-easy.invalid" }, // bez sufiksa pokretanja
+    ];
+    expect(selectUsers(users, TAG).map((u: { id: string }) => u.id)).toEqual(["1", "2"]);
+    expect(isTestUserEmail("test.x@staff.qr-order-easy.invalid", null)).toBe(true);
+    expect(isTestUserEmail("ana@staff.qr-order-easy.invalid", null)).toBe(false);
+  });
 });

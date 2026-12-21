@@ -76,3 +76,52 @@ export async function createStaff(admin: AdminClient, actor: { venueId: string }
   }
   return { ok: true, data: { userId } };
 }
+
+export type StaffManageErrorKey = "passwordShort" | "passwordLong" | "notFound" | "forbidden" | "generic";
+export type StaffManageResult = { ok: true } | { ok: false; error: StaffManageErrorKey; field?: "password" };
+
+/** Nova lozinka: ista pravila kao pri dodavanju (dijeljena šema). */
+export const staffPasswordSchema = staffSchema.shape.password;
+
+/** Cilj mora biti zaposleni (role staff) ISTOG lokala kao pozivalac; inače "notFound" (ne otkriva tuđe naloge). */
+async function ownStaffOrError(admin: AdminClient, actor: { venueId: string } | null, staffId: unknown): Promise<{ ok: true; id: string } | { ok: false; error: StaffManageErrorKey }> {
+  if (!actor) return { ok: false, error: "forbidden" };
+  if (typeof staffId !== "string" || !z.string().uuid().safeParse(staffId).success) return { ok: false, error: "notFound" };
+  const r = await admin.from("profiles").select("id, role, venue_id").eq("id", staffId).maybeSingle();
+  if (r.error) {
+    Sentry.captureException(r.error);
+    return { ok: false, error: "generic" };
+  }
+  if (!r.data || r.data.role !== "staff" || r.data.venue_id !== actor.venueId) return { ok: false, error: "notFound" };
+  return { ok: true, id: r.data.id };
+}
+
+/** Vlasnik postavlja novu lozinku zaposlenom svog lokala. */
+export async function setStaffPassword(admin: AdminClient, actor: { venueId: string } | null, staffId: unknown, password: unknown): Promise<StaffManageResult> {
+  if (!actor) return { ok: false, error: "forbidden" };
+  const p = staffPasswordSchema.safeParse(password);
+  if (!p.success) {
+    const m = p.error.issues[0]?.message;
+    return { ok: false, error: m === "passwordLong" ? "passwordLong" : "passwordShort", field: "password" };
+  }
+  const t = await ownStaffOrError(admin, actor, staffId);
+  if (!t.ok) return t;
+  const u = await admin.auth.admin.updateUserById(t.id, { password: p.data });
+  if (u.error) {
+    Sentry.captureException(u.error);
+    return { ok: false, error: "generic" };
+  }
+  return { ok: true };
+}
+
+/** Vlasnik uklanja zaposlenog svog lokala: briše se auth nalog (profil ide kaskadno, sesije prestaju). Porudžbine zadržavaju snapshot imena. */
+export async function removeStaff(admin: AdminClient, actor: { venueId: string } | null, staffId: unknown): Promise<StaffManageResult> {
+  const t = await ownStaffOrError(admin, actor, staffId);
+  if (!t.ok) return t;
+  const d = await admin.auth.admin.deleteUser(t.id);
+  if (d.error) {
+    Sentry.captureException(d.error);
+    return { ok: false, error: "generic" };
+  }
+  return { ok: true };
+}

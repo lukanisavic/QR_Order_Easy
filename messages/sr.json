@@ -635,7 +635,19 @@
       "passwordLong": "Lozinka je predugačka.",
       "usernameTaken": "Korisničko ime je već zauzeto.",
       "forbidden": "Nemate dozvolu za ovu radnju.",
-      "generic": "Došlo je do greške. Pokušajte ponovo."
-    }
+      "generic": "Došlo je do greške. Pokušajte ponovo.",
+      "notFound": "Zaposleni nije pronađen."
+    },
+    "newPassword": "Nova lozinka",
+    "removeAction": "Ukloni",
+    "passwordTitle": "Nova lozinka za {name}",
+    "passwordSubmit": "Sačuvaj lozinku",
+    "passwordSaved": "Nova lozinka je postavljena.",
+    "removeTitle": "Ukloniti zaposlenog {name}?",
+    "removeBody": "Nalog se briše i zaposleni se više ne može prijaviti. Stare porudžbine zadržavaju njegovo ime.",
+    "removeConfirm": "Ukloni zaposlenog",
+    "removed": "Zaposleni je uklonjen.",
+    "cancel": "Odustani",
+    "listLabel": "Zaposleni"
   }
 }
