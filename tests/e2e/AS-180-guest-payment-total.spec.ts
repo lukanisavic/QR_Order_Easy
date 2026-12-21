@@ -1,0 +1,65 @@
+import { mkdir } from "node:fs/promises";
+import { expect, test, type Page } from "@playwright/test";
+import { adminClient, Fixture, login, openGuest, suffix, tableToken } from "../helpers/guest-e2e";
+import { openCategory } from "../helpers/open-category";
+
+async function addEspresso(guest: Page) {
+  const esp = guest.locator('[data-testid="guest-product"]', { hasText: "Espresso" });
+  await expect(async () => {
+    await esp.getByTestId("product-add").click();
+    await expect(guest.getByTestId("cart-count")).toHaveText("1", { timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+}
+
+/** F098: gost naruči dva puta, osoblje posluži, gost zatraži plaćanje: osoblje vidi tačan zbir (AS-180). */
+test("test_AS_180_guest_orders_staff_serves_guest_asks_to_pay_staff_sees_exact_total", async ({ browser }, info) => {
+  test.setTimeout(300_000);
+  test.skip(!process.env.SUPABASE_SECRET_KEY && !process.env.CI, "Nema SUPABASE_SECRET_KEY");
+  const admin = adminClient();
+  const fx = new Fixture(admin, suffix(info));
+  const staffCtx = await browser.newContext(info.project.name === "pixel-7" ? { viewport: { width: 375, height: 800 } } : {});
+  const guestCtx = await browser.newContext();
+  try {
+    const vid = await fx.venue("A");
+    const cat = (await admin.from("categories").insert({ venue_id: vid, name: "Pića", position: 1 }).select("id").single()).data!.id as string;
+    await admin.from("products").insert({ venue_id: vid, category_id: cat, name: "Espresso", price: 1.5 });
+    const token = await tableToken(admin, vid, 4);
+    const staffEmail = await fx.user("st", "staff", vid);
+
+    const staff = await staffCtx.newPage();
+    await login(staff, staffEmail);
+    await expect(staff).toHaveURL(/\/osoblje$/, { timeout: 30_000 });
+    await expect(staff.getByTestId("staff-empty")).toBeVisible({ timeout: 30_000 });
+    await staff.waitForTimeout(3_000);
+
+    const guest = await guestCtx.newPage();
+    await openGuest(guest, token);
+    await expect(guest.getByTestId("guest-menu")).toBeVisible({ timeout: 30_000 });
+    for (const n of [1, 2]) {
+      await openCategory(guest);
+      await addEspresso(guest);
+      await guest.getByTestId("cart-button").click();
+      await guest.getByTestId("order-submit").click();
+      await expect(guest.getByTestId("order-confirmation")).toBeVisible({ timeout: 30_000 });
+      const card = staff.getByTestId("order-card").filter({ hasText: `#${n}` });
+      await expect(card).toHaveCount(1, { timeout: 10_000 });
+      await card.getByTestId("order-accept").click();
+      for (let i = 0; i < 3; i++) await card.getByTestId("order-advance").click();
+      await expect(staff.getByTestId("order-card").filter({ hasText: `#${n}` })).toHaveCount(0, { timeout: 15_000 });
+      await guest.reload();
+      await expect(guest.getByTestId("guest-menu")).toBeVisible({ timeout: 30_000 });
+    }
+
+    await guest.getByTestId("want-to-pay").click();
+    await guest.getByTestId("pay-card").click();
+    await expect(guest.getByTestId("service-confirmation")).toHaveText("Zahtjev za plaćanje je poslat ✓", { timeout: 30_000 });
+    await expect(staff.getByTestId("request-total")).toHaveText("Ukupno: 3,00 €", { timeout: 15_000 });
+    await expect(staff.getByTestId("request-unserved")).toHaveCount(0);
+    await mkdir("missions/20261212-224210/handoffs/evidence", { recursive: true });
+    await staff.screenshot({ path: `missions/20261212-224210/handoffs/evidence/F098-payment-total-${info.project.name}.png` });
+  } finally {
+    await staffCtx.close();
+    await guestCtx.close();
+    await fx.cleanup();
+  }
+});

@@ -426,6 +426,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      table_payment_total: {
+        Args: { p_table_id: string }
+        Returns: { total_cents: number; unserved_count: number }[]
+      }
       reorder_categories: {
         Args: { p_venue_id: string; p_ids: string[] }
         Returns: number

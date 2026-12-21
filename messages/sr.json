@@ -545,6 +545,9 @@
   },
   "StaffRequests": {
     "title": "Pozivi i plaćanje",
+    "total": "Ukupno: {amount}",
+    "totalError": "Iznos se nije učitao.",
+    "unserved": "{count, plural, one {+ # porudžbina još nije poslužena} few {+ # porudžbine još nisu poslužene} other {+ # porudžbina još nije poslužena}}",
     "noTable": "Bez stola",
     "resolve": "Riješeno",
     "resolvedToast": "Označeno kao riješeno.",
