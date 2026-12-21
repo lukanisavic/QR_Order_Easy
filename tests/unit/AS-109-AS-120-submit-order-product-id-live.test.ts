@@ -3,6 +3,7 @@
 import nextEnv from "@next/env";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -12,7 +13,7 @@ const have = Boolean(url && anonKey && secret);
 if (process.env.CI && !have) throw new Error("CI zahtijeva Supabase tajne za žive testove");
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Client = SupabaseClient<any, "public", any>;
-const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+const opts = liveOpts;
 
 describe.skipIf(!have)("F148 submit_order product_id (živa baza)", () => {
   let admin: Client, anon: Client;
@@ -20,7 +21,7 @@ describe.skipIf(!have)("F148 submit_order product_id (živa baza)", () => {
   beforeAll(async () => {
     admin = createClient(url!, secret!, opts);
     anon = createClient(url!, anonKey!, opts);
-    const sfx = Date.now().toString(36);
+    const sfx = uniqueSuffix();
     vid = (await admin.from("venues").insert({ name: `test-f148 ${sfx}`, status: "trial", trial_ends_at: new Date(Date.now() + 86_400_000 * 20).toISOString() }).select("id").single()).data!.id;
     const cat = (await admin.from("categories").insert({ venue_id: vid, name: "Pića" }).select("id").single()).data!.id;
     const mk = async (name: string, extra = {}) =>

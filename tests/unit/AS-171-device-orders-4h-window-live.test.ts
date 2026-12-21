@@ -3,6 +3,7 @@
 import nextEnv from "@next/env";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -12,7 +13,7 @@ const have = Boolean(url && anonKey && secret);
 if (process.env.CI && !have) throw new Error("CI zahtijeva Supabase tajne za žive testove");
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Client = SupabaseClient<any, "public", any>;
-const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+const opts = liveOpts;
 const DEV = "dev-f092-aaaaaaaa";
 const MIN = 60_000;
 
@@ -20,7 +21,7 @@ describe.skipIf(!have)("F092 get_device_orders prozor od 4 sata (živa baza)", (
   let admin: Client;
   let anon: Client;
   let vid = "", tok = "", prod = "";
-  const sfx = Date.now().toString(36);
+  const sfx = uniqueSuffix();
   const mine = async () =>
     ((await anon.rpc("get_device_orders", { p_table_token: tok, p_device_token: DEV })).data as { note: string }[]).map((o) => o.note);
   const seed = async (note: string, minutesAgo: number) => {

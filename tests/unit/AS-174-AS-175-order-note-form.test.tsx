@@ -68,6 +68,8 @@ describe("AS-174 opšta napomena porudžbine u korpi", () => {
     fireEvent.click(screen.getByTestId("order-submit"));
     await screen.findByTestId("order-error");
     expect(input().value).toBe("bez leda");
+    // F163: ponovno slanje tek kad je tranzicija neuspjelog slanja završena (dugme je do tada onemogućeno i klik se gubi)
+    await waitFor(() => expect(screen.getByTestId("order-submit")).toBeEnabled());
     action.mockResolvedValueOnce({ ok: true, data: { id: "x", dailyNumber: 2 } });
     fireEvent.click(screen.getByTestId("order-submit"));
     await screen.findByTestId("order-confirmation");

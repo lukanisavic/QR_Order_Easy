@@ -3,6 +3,7 @@
 import nextEnv from "@next/env";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { retryNet } from "../helpers/retry";
 
 nextEnv.loadEnvConfig(process.cwd());
@@ -13,14 +14,14 @@ const have = Boolean(url && anonKey && secret);
 if (process.env.CI && !have) throw new Error("CI zahtijeva Supabase tajne za žive testove");
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Client = SupabaseClient<any, "public", any>;
-const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+const opts = liveOpts;
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 type Status = "pending" | "trial" | "active" | "disabled" | "rejected";
 
 describe.skipIf(!have)("F031 storage venue_is_live (živa baza, prefiks test-)", () => {
   let admin: Client;
   let owner: Client;
-  const suffix = Date.now().toString(36);
+  const suffix = uniqueSuffix();
   const venueIds: string[] = [];
   const userIds: string[] = [];
   let V = "";

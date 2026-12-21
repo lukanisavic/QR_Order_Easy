@@ -3,6 +3,7 @@
 import nextEnv from "@next/env";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -12,7 +13,7 @@ const have = Boolean(url && anonKey && secret);
 if (process.env.CI && !have) throw new Error("CI zahtijeva Supabase tajne za žive testove");
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Client = SupabaseClient<any, "public", any>;
-const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+const opts = liveOpts;
 
 describe.skipIf(!have)("AS-066 F145 tie-breaker kategorija (živa baza)", () => {
   let admin: Client;
@@ -20,7 +21,7 @@ describe.skipIf(!have)("AS-066 F145 tie-breaker kategorija (živa baza)", () => 
   let token = "";
   beforeAll(async () => {
     admin = createClient(url!, secret!, opts);
-    const v = await admin.from("venues").insert({ name: `test-f145 ${Date.now().toString(36)}`, status: "trial", trial_ends_at: new Date(Date.now() + 86_400_000 * 20).toISOString() }).select("id").single();
+    const v = await admin.from("venues").insert({ name: `test-f145 ${uniqueSuffix()}`, status: "trial", trial_ends_at: new Date(Date.now() + 86_400_000 * 20).toISOString() }).select("id").single();
     vid = v.data!.id as string;
     // Abecedno: "A-druga" < "Z-prva", ali created_at je obrnut: "Z-prva" je kreirana prva.
     const t0 = Date.now() - 60_000;

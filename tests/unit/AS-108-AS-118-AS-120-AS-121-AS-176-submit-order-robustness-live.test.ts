@@ -3,6 +3,7 @@
 import nextEnv from "@next/env";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -13,7 +14,7 @@ if (process.env.CI && !have) throw new Error("CI zahtijeva Supabase tajne za ži
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Client = SupabaseClient<any, "public", any>;
 vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
-const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+const opts = liveOpts;
 
 describe.skipIf(!have)("F151 submit_order robustnost (živa baza)", () => {
   let admin: Client, anon: Client;
@@ -29,7 +30,7 @@ describe.skipIf(!have)("F151 submit_order robustnost (živa baza)", () => {
   beforeAll(async () => {
     admin = createClient(url!, secret!, opts);
     anon = createClient(url!, anonKey!, opts);
-    const sfx = Date.now().toString(36);
+    const sfx = uniqueSuffix();
     vid = (await admin.from("venues").insert({ name: `test-f151 ${sfx}`, status: "trial", trial_ends_at: new Date(Date.now() + 86_400_000 * 20).toISOString() }).select("id").single()).data!.id;
     cat = (await admin.from("categories").insert({ venue_id: vid, name: "Pića" }).select("id").single()).data!.id;
     a = (await admin.from("products").insert({ venue_id: vid, category_id: cat, name: "Kafa", price: 2 }).select("id").single()).data!.id;

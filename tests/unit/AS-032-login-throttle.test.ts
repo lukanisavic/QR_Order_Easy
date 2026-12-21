@@ -3,6 +3,7 @@
 import nextEnv from "@next/env";
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, describe, expect, it } from "vitest";
+import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { LOGIN_RULE, REGISTER_RULE, clearAttempts, isThrottled, recordAttempt } from "@/lib/auth/login-throttle";
 import { clientIp } from "@/lib/auth/client-ip";
 
@@ -11,7 +12,7 @@ const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const secret = process.env.SUPABASE_SECRET_KEY;
 const have = Boolean(url && anonKey && secret);
-const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+const opts = liveOpts;
 
 describe("clientIp", () => {
   it("test_AS_032_client_ip_takes_first_forwarded_entry_then_real_ip_then_unknown", () => {
@@ -25,7 +26,7 @@ describe("clientIp", () => {
 describe.skipIf(!have)("AS-032 dijeljeno ograničenje prijave (živa baza)", () => {
   const admin = createClient(url ?? "http://localhost:54321", secret ?? "missing", opts);
   const anon = createClient(url ?? "http://localhost:54321", anonKey ?? "missing", opts);
-  const sfx = Date.now().toString(36);
+  const sfx = uniqueSuffix();
   const ips = new Set<string>();
   const ip = (n: string) => {
     const v = `test-${sfx}-${n}`;

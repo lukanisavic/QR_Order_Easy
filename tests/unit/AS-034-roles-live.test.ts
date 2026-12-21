@@ -3,13 +3,14 @@
 import nextEnv from "@next/env";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const secret = process.env.SUPABASE_SECRET_KEY;
 const have = Boolean(url && anonKey && secret);
-const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+const opts = liveOpts;
 
 const state = vi.hoisted(() => ({ client: null as unknown }));
 vi.mock("server-only", () => ({}));
@@ -25,7 +26,7 @@ import { retryNet } from "../helpers/retry";
 
 describe.skipIf(!have)("F016 guard po ulozi (živa baza)", () => {
   const admin = createClient((url ?? "http://localhost:54321"), (secret ?? "missing"), opts);
-  const sfx = Date.now().toString(36);
+  const sfx = uniqueSuffix();
   const userIds: string[] = [];
   let venueId = "";
   const clients: Record<string, SupabaseClient> = {};

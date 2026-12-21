@@ -2,7 +2,7 @@
 // Ne koristiti oko samih provjera (assert-a).
 const NETWORK = /fetch failed|ECONNRESET|ETIMEDOUT|ECONNREFUSED|EAI_AGAIN|UND_ERR|socket hang up|network/i;
 
-function networkMessage(v: unknown): boolean {
+export function networkMessage(v: unknown): boolean {
   if (!v || typeof v !== "object") return false;
   const e = v as { message?: unknown; cause?: { message?: unknown; code?: unknown } };
   return NETWORK.test(String(e.message ?? "")) || NETWORK.test(String(e.cause?.message ?? "")) || NETWORK.test(String(e.cause?.code ?? ""));

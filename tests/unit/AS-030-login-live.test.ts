@@ -3,6 +3,7 @@
 import nextEnv from "@next/env";
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { login } from "@/lib/auth/login";
 import { registerOwner } from "@/lib/auth/register-owner";
 import { retryNet } from "../helpers/retry";
@@ -12,11 +13,11 @@ const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const secret = process.env.SUPABASE_SECRET_KEY;
 const have = Boolean(url && anonKey && secret);
-const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+const opts = liveOpts;
 
 describe.skipIf(!have)("F015 prijava (živa baza)", () => {
   const admin = createClient((url ?? "http://localhost:54321"), (secret ?? "missing"), opts);
-  const sfx = Date.now().toString(36);
+  const sfx = uniqueSuffix();
   const pw = "Lozinka-123";
   const ownerName = `test.f15o.${sfx}`.slice(0, 30);
   const ownerEmail = `test-f15-o-${sfx}@example.invalid`;

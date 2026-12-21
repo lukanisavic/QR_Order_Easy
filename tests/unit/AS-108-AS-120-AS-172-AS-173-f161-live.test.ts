@@ -4,6 +4,7 @@
 import nextEnv from "@next/env";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -13,7 +14,7 @@ const have = Boolean(url && anonKey && secret);
 if (process.env.CI && !have) throw new Error("CI zahtijeva Supabase tajne za žive testove");
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Client = SupabaseClient<any, "public", any>;
-const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+const opts = liveOpts;
 const DEV = "dev-f161-aaaaaaaa";
 
 describe.skipIf(!have)("F161 živi testovi (nema djelimične porudžbine, kartica+keš istovremeno)", () => {
@@ -21,7 +22,7 @@ describe.skipIf(!have)("F161 živi testovi (nema djelimične porudžbine, kartic
   let anon: Client;
   let vid = "", otherVid = "", tok = "", tableId = "";
   let ok1 = "", ok2 = "", ok3 = "", unavailable = "", hidden = "", foreign = "";
-  const sfx = Date.now().toString(36);
+  const sfx = uniqueSuffix();
   const submit = (items: unknown) =>
     anon.rpc("submit_order", { p_table_token: tok, p_device_token: DEV, p_items: items, p_note: null });
   const orders = async () => (await admin.from("orders").select("id", { count: "exact", head: true }).eq("venue_id", vid)).count;

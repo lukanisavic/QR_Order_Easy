@@ -2,6 +2,7 @@
 import nextEnv from "@next/env";
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, describe, expect, it } from "vitest";
+import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { retryNet } from "../helpers/retry";
 
 nextEnv.loadEnvConfig(process.cwd());
@@ -10,12 +11,12 @@ const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const secret = process.env.SUPABASE_SECRET_KEY;
 const have = Boolean(url && anonKey && secret);
-const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+const opts = liveOpts;
 
 describe.skipIf(!have)("AS-058 lokal A ne mijenja meni lokala B (živa baza)", () => {
   const anon = createClient((url ?? "http://localhost:54321"), (anonKey ?? "missing"), opts);
   const admin = createClient((url ?? "http://localhost:54321"), (secret ?? "missing"), opts);
-  const suffix = Date.now().toString(36);
+  const suffix = uniqueSuffix();
   const venueIds: string[] = [];
   const userIds: string[] = [];
 

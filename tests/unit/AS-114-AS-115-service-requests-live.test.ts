@@ -3,6 +3,7 @@
 import nextEnv from "@next/env";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -12,14 +13,14 @@ const have = Boolean(url && anonKey && secret);
 if (process.env.CI && !have) throw new Error("CI zahtijeva Supabase tajne za žive testove");
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Client = SupabaseClient<any, "public", any>;
-const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+const opts = liveOpts;
 const DEV = "dev-f049-aaaaaaaa";
 
 describe.skipIf(!have)("F049 create_service_request (živa baza, anon)", () => {
   let admin: Client;
   let anon: Client;
   let vid = "", otherVid = "", disabledVid = "", tableId = "", tok = "", tokInactive = "", tokOther = "", tokDisabled = "";
-  const sfx = Date.now().toString(36);
+  const sfx = uniqueSuffix();
   const call = (token: string, kind: string, dev = DEV) =>
     anon.rpc("create_service_request", { p_table_token: token, p_device_token: dev, p_kind: kind });
   const rows = async (v: string) => (await admin.from("service_requests").select("kind, table_id, device_token").eq("venue_id", v)).data ?? [];

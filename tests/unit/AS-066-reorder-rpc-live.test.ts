@@ -2,6 +2,7 @@
 import nextEnv from "@next/env";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { retryNet } from "../helpers/retry";
 
 nextEnv.loadEnvConfig(process.cwd());
@@ -10,14 +11,14 @@ const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const secret = process.env.SUPABASE_SECRET_KEY;
 const have = Boolean(url && anonKey && secret);
-const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+const opts = liveOpts;
 const mk = (key: string | undefined) => createClient(url ?? "http://localhost:54321", key ?? "missing", opts);
 
 type Side = { venueId: string; userId: string; client: SupabaseClient; ids: string[] };
 
 describe.skipIf(!have)("AS-066 reorder_categories RPC (živa baza, pravi vlasnik sa JWT-om)", () => {
   const admin = mk(secret);
-  const suffix = Date.now().toString(36);
+  const suffix = uniqueSuffix();
   const a: Side = { venueId: "", userId: "", client: mk(anonKey), ids: [] };
   const b: Side = { venueId: "", userId: "", client: mk(anonKey), ids: [] };
 

@@ -3,6 +3,7 @@
 import nextEnv from "@next/env";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { retryNet } from "../helpers/retry";
 import { fetchTableTotal } from "@/lib/staff/table-total";
 
@@ -14,13 +15,13 @@ const have = Boolean(url && anonKey && secret);
 if (process.env.CI && !have) throw new Error("CI zahtijeva Supabase tajne za žive testove");
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Client = SupabaseClient<any, "public", any>;
-const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+const opts = liveOpts;
 
 const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
 
 describe.skipIf(!have)("F098 ukupan iznos stola (živa baza)", () => {
   const admin: Client = createClient(url ?? "http://localhost:54321", secret ?? "missing", opts);
-  const sfx = Date.now().toString(36);
+  const sfx = uniqueSuffix();
   const venueIds: string[] = [];
   const userIds: string[] = [];
   let A = "", B = "";

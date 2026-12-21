@@ -63,6 +63,8 @@ describe("F049 zahtjevi gosta (UI)", () => {
     render(<ServiceButtons token={TOKEN} />);
     fireEvent.click(screen.getByTestId("call-waiter"));
     await waitFor(() => expect(screen.getByTestId("service-error")).toHaveTextContent("nije dostupno"));
+    // F163: drugi klik tek kad je tranzicija prvog završena (inače je dugme još onemogućeno i klik se gubi)
+    await waitFor(() => expect(screen.getByTestId("call-waiter")).toBeEnabled());
     fireEvent.click(screen.getByTestId("call-waiter"));
     await waitFor(() => expect(screen.getByTestId("service-error")).toHaveTextContent("Zahtjev nije poslat"));
   });

@@ -7,9 +7,10 @@ export default defineConfig({
     include: ["tests/unit/**/*.test.ts", "tests/unit/**/*.test.tsx"],
     environment: "jsdom",
     fileParallelism: false, // živi testovi dijele bazu; serijski rad uklanja tajmaute pod opterećenjem
-    testTimeout: 30000, // testovi protiv žive baze pod opterećenjem
-    hookTimeout: 30000,
+    testTimeout: 60000, // testovi protiv žive baze (više uzastopnih poziva preko mreže) pod opterećenjem
+    hookTimeout: 60000,
     setupFiles: ["tests/setup.ts"],
+    globalSetup: ["tests/helpers/live-global-setup.ts"], // oznaka pokretanja + čišćenje sopstvenih ostataka živih testova
     coverage: {
       provider: "v8",
       reporter: ["text", "html"],
