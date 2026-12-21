@@ -30,7 +30,7 @@ vi.mock("@/lib/staff/history-query", () => ({ fetchServedPage: h.fetchPage }));
 vi.mock("@/lib/staff/tables-query", () => ({ fetchOverviewTables: h.fetchTables }));
 vi.mock("@/lib/staff/products-query", () => ({ fetchStaffMenu: h.fetchMenu }));
 vi.mock("@/components/staff/staff-orders-provider", () => ({
-  useStaffOrders: () => ({ orders: h.orders, requests: [], load: { kind: "ready" }, conn: "connected", reload: vi.fn() }),
+  useStaffOrders: () => ({ orders: h.orders, requests: [], requestsReady: true, load: { kind: "ready" }, conn: "connected", reload: vi.fn() }),
   useStaffOrdersOptional: () => null,
   StaffOrdersProvider: ({ children, venueId }: { children: React.ReactNode; venueId: string }) => <div data-testid="provider" data-venue={venueId}>{children}</div>,
   FALLBACK_POLL_MS: 30000,

@@ -14,7 +14,7 @@ import { buildTableTiles, type OverviewTable } from "@/lib/staff/tables";
 
 export function TablesGrid({ venueId, initialTables }: { venueId: string; initialTables: OverviewTable[] | null }) {
   const t = useTranslations("StaffTables");
-  const { orders, requests, load, conn, reload } = useStaffOrders();
+  const { orders, requests, requestsReady, load, conn, reload } = useStaffOrders();
   const [tables, setTables] = useState<OverviewTable[] | null>(initialTables);
   const clientRef = useRef<ReturnType<typeof createClient> | null>(null);
 
@@ -54,7 +54,7 @@ export function TablesGrid({ venueId, initialTables }: { venueId: string; initia
           {t("connectionLost")}
         </p>
       )}
-      {(tables === null || load.kind === "error") && (
+      {(tables === null || load.kind === "error" || (load.kind === "ready" && !requestsReady)) && (
         <div role="alert" className="space-y-2" data-testid="tables-error">
           <p>{t("loadError")}</p>
           <button type="button" className="min-h-11 rounded-md border px-4 text-sm focus-visible:outline-2" onClick={() => void Promise.all([reload(false), refreshTables()])}>
@@ -68,12 +68,12 @@ export function TablesGrid({ venueId, initialTables }: { venueId: string; initia
           <div className="h-24 animate-pulse rounded-md bg-muted" />
         </div>
       )}
-      {tables !== null && load.kind === "ready" && tiles.length === 0 && (
+      {tables !== null && load.kind === "ready" && requestsReady && tiles.length === 0 && (
         <p className="text-center text-muted-foreground" data-testid="tables-empty">
           {t("empty")}
         </p>
       )}
-      {tables !== null && load.kind === "ready" && tiles.length > 0 && (
+      {tables !== null && load.kind === "ready" && requestsReady && tiles.length > 0 && (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" data-testid="tables-list">
           {tiles.map((tile) => (
             <li

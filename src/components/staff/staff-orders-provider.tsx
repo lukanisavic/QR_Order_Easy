@@ -27,6 +27,8 @@ type Ctx = {
   orders: StaffOrder[];
   /** F058: otvoreni pozivi konobara i zahtjevi za plaćanje (prazno ako se ne prate). */
   requests: StaffRequest[];
+  /** F166: false dok pozivi nisu uspješno učitani (tada prazna lista ne znači „nema poziva“). */
+  requestsReady: boolean;
   /** F058: odmah primjenjuje zahtjev iz odgovora akcije. */
   applyRequest: (request: StaffRequest) => void;
   load: Load;
@@ -308,8 +310,8 @@ export function StaffOrdersProvider({
   }, [venueId, reload, seen, soft, trackRequests]);
 
   const value = useMemo<Ctx>(
-    () => ({ orders, requests, applyRequest, load, conn: pollFailed ? "disconnected" : conn, reload, applyOrder, soundActive, activateSound, soundSettings, setSoundMuted, setSoundVolume, previewSound }),
-    [orders, requests, applyRequest, load, conn, pollFailed, reload, applyOrder, soundActive, activateSound, soundSettings, setSoundMuted, setSoundVolume, previewSound],
+    () => ({ orders, requests, requestsReady, applyRequest, load, conn: pollFailed ? "disconnected" : conn, reload, applyOrder, soundActive, activateSound, soundSettings, setSoundMuted, setSoundVolume, previewSound }),
+    [orders, requests, requestsReady, applyRequest, load, conn, pollFailed, reload, applyOrder, soundActive, activateSound, soundSettings, setSoundMuted, setSoundVolume, previewSound],
   );
   return <StaffOrdersContext.Provider value={value}>{children}</StaffOrdersContext.Provider>;
 }

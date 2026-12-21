@@ -73,8 +73,8 @@ export function ServiceRequestCard({ request, now }: { request: StaffRequest; no
 
 export function ServiceRequestList({ now }: { now: number | null }) {
   const t = useTranslations("StaffRequests");
-  const { requests, load } = useStaffOrders();
-  if (load.kind !== "ready" || requests.length === 0) return null;
+  const { requests } = useStaffOrders();
+  if (requests.length === 0) return null;
   return (
     <section className="mb-4" aria-label={t("title")} data-testid="service-requests">
       <h2 className="mb-2 text-left text-base font-semibold">{t("title")}</h2>

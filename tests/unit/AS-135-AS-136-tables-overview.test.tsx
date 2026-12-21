@@ -66,6 +66,7 @@ vi.mock("@/lib/sound/engine", async (orig) => {
 import { OrderBoard } from "@/components/staff/order-board";
 import { StaffOrdersProvider } from "@/components/staff/staff-orders-provider";
 import { TablesGrid } from "@/components/staff/tables-grid";
+import { ServiceRequestList } from "@/components/staff/service-request-card";
 
 const T1 = "t1";
 const T2 = "t2";
@@ -319,5 +320,47 @@ describe("AS-135 ponovni pokušaj kad spisak stolova nije učitan (F060)", () =>
     await waitFor(() => expect(h.fetchTables).toHaveBeenCalled());
     expect(screen.getByTestId("tables-error")).toBeInTheDocument();
     expect(screen.queryByTestId("tables-list")).toBeNull();
+  });
+});
+
+describe("AS-136 F166: pozivi nisu učitani", () => {
+  it("test_AS_136_table_is_never_free_while_calls_failed_to_load_and_busy_after_successful_reload", async () => {
+    h.fetchTables.mockResolvedValue([tbl(T1, 1)]);
+    render(ui([tbl(T1, 1)], [], null));
+    expect(screen.queryAllByTestId("table-tile")).toHaveLength(0);
+    expect(document.querySelector('[data-state="free"]')).toBeNull();
+    expect(screen.getByTestId("tables-error")).toBeInTheDocument();
+    // ponovni pokušaj ne uspijeva: i dalje se ne prikazuje „slobodan“
+    h.fetchReqs.mockRejectedValueOnce(new Error("still down"));
+    fireEvent.click(within(screen.getByTestId("tables-error")).getByRole("button"));
+    await waitFor(() => expect(h.fetchReqs).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByTestId("tables-loading")).toBeNull());
+    expect(screen.getByTestId("tables-error")).toBeInTheDocument();
+    expect(document.querySelector('[data-state="free"]')).toBeNull();
+    h.fetchReqs.mockResolvedValue([mkReq(R1, { table_id: T1 })]);
+    fireEvent.click(within(screen.getByTestId("tables-error")).getByRole("button"));
+    await waitFor(() => expect(tile(T1)).not.toBeNull());
+    expect(tile(T1).dataset.state).toBe("busy");
+  });
+  it.each([
+    ["pending", "busy"],
+    ["accepted", "busy"],
+    ["preparing", "busy"],
+    ["ready", "busy"],
+    ["served", "free"],
+    ["rejected", "free"],
+  ] as const)("test_AS_136_order_status_%s_makes_table_%s", (status, state) => {
+    render(ui([tbl(T1, 1)], [mkOrder(O1, { status })], []));
+    expect(tile(T1).dataset.state).toBe(state);
+  });
+  it("test_AS_133_requests_still_listed_when_orders_failed_to_load", () => {
+    render(
+      <NextIntlClientProvider locale="sr" messages={sr}>
+        <StaffOrdersProvider venueId="v1" initialOrders={null} initialRequests={[mkReq(R1)]}>
+          <ServiceRequestList now={Date.parse("2026-12-20T10:01:00Z")} />
+        </StaffOrdersProvider>
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getAllByTestId("request-table")).toHaveLength(1);
   });
 });
