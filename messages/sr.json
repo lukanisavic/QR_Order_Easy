@@ -693,5 +693,28 @@
     "lastDay": "Proba ističe danas — to je posljednji dan probe.",
     "warning": "Proba uskoro ističe. Javite se da lokal ostane aktivan.",
     "expired": "Proba je istekla. Lokal radi dok ga administrator ne isključi."
+  },
+  "PanelStats": {
+    "title": "Statistika",
+    "loadError": "Statistiku nije moguće učitati. Pokušajte ponovo.",
+    "today": "Danas",
+    "week": "Ova sedmica",
+    "month": "Ovaj mjesec",
+    "orders": "porudžbina",
+    "countsTitle": "Broj porudžbina",
+    "bestTitle": "Najprodavaniji proizvodi",
+    "bestPeriodLabel": "Period",
+    "period_today": "Danas",
+    "period_7d": "Posljednjih 7 dana",
+    "period_month": "Ovaj mjesec",
+    "period_prev_month": "Prošli mjesec",
+    "quantity": "kom",
+    "bestEmpty": "Još nema prodatih proizvoda u ovom periodu. Statistika se puni kad prva porudžbina bude posluženo.",
+    "chartTitle": "Porudžbine kroz vrijeme",
+    "chartWeekly": "Sedmično",
+    "chartMonthly": "Mjesečno",
+    "chartEmpty": "Još nema porudžbina za prikaz.",
+    "chartBarLabel": "{start}: {count} porudžbina",
+    "goToOrders": "Idi na porudžbine"
   }
 }

@@ -693,5 +693,28 @@
     "lastDay": "Your trial ends today — this is the last day.",
     "warning": "Your trial is ending soon. Get in touch to keep the venue active.",
     "expired": "The trial has ended. The venue keeps working until an administrator switches it off."
+  },
+  "PanelStats": {
+    "title": "Statistics",
+    "loadError": "Could not load statistics. Please try again.",
+    "today": "Today",
+    "week": "This week",
+    "month": "This month",
+    "orders": "orders",
+    "countsTitle": "Number of orders",
+    "bestTitle": "Best-selling products",
+    "bestPeriodLabel": "Period",
+    "period_today": "Today",
+    "period_7d": "Last 7 days",
+    "period_month": "This month",
+    "period_prev_month": "Last month",
+    "quantity": "pcs",
+    "bestEmpty": "No products sold in this period yet. Statistics fill in once the first order is served.",
+    "chartTitle": "Orders over time",
+    "chartWeekly": "Weekly",
+    "chartMonthly": "Monthly",
+    "chartEmpty": "No orders to show yet.",
+    "chartBarLabel": "{start}: {count} orders",
+    "goToOrders": "Go to orders"
   }
 }
