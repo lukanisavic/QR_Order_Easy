@@ -14,6 +14,7 @@ vi.mock("@/components/panel/products-section", () => ({ ProductsSection: () => n
 vi.mock("@/components/panel/tables-section", () => ({ TablesSection: () => null }));
 vi.mock("@/components/panel/staff-section", () => ({ StaffSection: () => null }));
 vi.mock("@/components/panel/venue-settings-section", () => ({ VenueSettingsSection: () => null }));
+vi.mock("@/components/panel/home-summary", () => ({ HomeSummary: () => null, HomeSummarySkeleton: () => null }));
 vi.mock("@/components/panel/owner-stats-section", () => ({ OwnerStatsSection: () => null }));
 vi.mock("@/components/panel/qr-pdf-section", () => ({ QrPdfSection: () => null }));
 vi.mock("@/components/staff/active-orders", () => ({ ActiveOrders: () => null }));

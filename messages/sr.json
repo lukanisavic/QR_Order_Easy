@@ -720,5 +720,17 @@
     "serveNone": "—",
     "serveMinutes": "{minutes} min",
     "serveHint": "Od slanja porudžbine do statusa Posluženo. Odbijene porudžbine se ne računaju."
+  },
+  "PanelHome": {
+    "today": "Današnje porudžbine",
+    "active": "Aktivne sada",
+    "serve": "Prosječno vrijeme posluženja",
+    "serveNone": "—",
+    "serveMinutes": "{minutes} min",
+    "loadError": "Sažetak nije moguće učitati. Pokušajte ponovo.",
+    "empty": "Još nema porudžbina danas. Kad gosti počnu da naručuju, vidjećete ih ovdje.",
+    "quickLinks": "Brzi linkovi",
+    "goToOrders": "Idi na porudžbine",
+    "goToMenu": "Idi na meni"
   }
 }
