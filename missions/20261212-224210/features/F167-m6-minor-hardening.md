@@ -39,3 +39,6 @@ Vidi features/F058-staff-service-requests.md, F059, F097 "Clarified implementati
 - (d) „fake-200 za create-user“: ne vraćati lažni uspjeh — ako ponovljeni createUser dobije 422 nakon mrežne greške, pronaći postojećeg korisnika i registrovati ga za čišćenje, ali to mora biti jasno u kodu (ne maskirati kao 201 odgovor servera). Ne slabiti pouzdanost postignutu u F163 (3 uzastopne pune zelene runde ostaje cilj).
 - (h) promjena products_guard ide novom migracijom, primijeniti i na živu bazu kroz MCP i provjeriti.
 - (i) promjena submit_order ide novom migracijom; ne mijenjati stare.
+
+## Dopuna orkestratora (pregled F166)
+- U `tables-grid.tsx` stanje „pozivi nisu učitani“ (`load.kind==="ready" && !requestsReady`) dijeli isti blok kao `tables===null`/greška porudžbina. Provjeri da tekst i dugme za ponovni pokušaj imaju smisla u tom slučaju (i da se ne prikazuje kao trajna greška dok traje prvo učitavanje), uz test.

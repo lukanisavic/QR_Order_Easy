@@ -158,7 +158,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F163 | Pouzdano lokalno puštanje svih testova (iz pregleda F094/F096) [CLARIFIED-AUTO] [COMPLETE] | 45 | F098 | AS-165 |
 | F164 | Zahtjev za plaćanje bez iznosa (odluka korisnika) [CLARIFIED-AUTO] [COMPLETE] | 30 | F098 | AS-190 |
 | F165 | Starost porudžbine i zvuk zahtjeva — testovi (M6 scr. FU-1, FU-3) [CLARIFIED-AUTO] [COMPLETE] | 45 | F164 | AS-124, AS-179 |
-| F166 | Sto nije „slobodan“ kad pozivi nisu učitani (M6 scr. FU-2) [CLARIFIED-AUTO] | 30 | F165 | AS-136, AS-133 |
+| F166 | Sto nije „slobodan“ kad pozivi nisu učitani (M6 scr. FU-2) [CLARIFIED-AUTO] [COMPLETE] | 30 | F165 | AS-136, AS-133 |
 | F167 | Sitne M6 popravke (M6 scr. FU-4) [CLARIFIED-AUTO] | 45 | F165, F166 | AS-128, AS-129, AS-138, AS-139, AS-165, AS-174, AS-190 |
 
 ## M7 — Zaposleni, statistika, podešavanja i čuvanje podataka
