@@ -1,3 +1,5 @@
+import * as Sentry from "@sentry/nextjs";
+
 // F054: Web Audio zvuk za panel osoblja (AS-125, AS-128). Browser dozvoljava zvuk tek poslije klika,
 // pa se AudioContext pravi i pokreće u activate(). „Aktivan“ je samo dok je context u stanju running.
 export const NEW_ORDER_SOUND_URL = "/zvuk/nova-porudzbina.wav";
@@ -15,6 +17,9 @@ type ContextLike = {
   resume: () => Promise<void>;
   close?: () => Promise<void>;
   decodeAudioData: (data: ArrayBuffer) => Promise<unknown>;
+  /** F165: za ugrađeni dvotonski zvuk kad se poziv-konobara.wav ne učita. */
+  createBuffer?: (channels: number, length: number, sampleRate: number) => { getChannelData: (c: number) => Float32Array };
+  sampleRate?: number;
   createBufferSource: () => { buffer: unknown; connect: (d: unknown) => void; start: (when?: number) => void };
   createGain?: () => { gain: { value: number }; connect: (d: unknown) => void };
   onstatechange: (() => void) | null;
@@ -45,6 +50,21 @@ export type SoundEngine = {
   subscribe: (cb: () => void) => () => void;
   dispose: () => void;
 };
+
+/** F165: ugrađeni dvotonski signal (880 Hz pa 1175 Hz), različit od zvuka porudžbine; null ako context ne zna da pravi buffer. */
+export function makeFallbackServiceBuffer(ctx: ContextLike): unknown {
+  if (!ctx.createBuffer) return null;
+  const rate = ctx.sampleRate ?? 44100;
+  const half = Math.floor(rate * 0.18);
+  const buf = ctx.createBuffer(1, half * 2, rate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < half * 2; i++) {
+    const f = i < half ? 880 : 1175;
+    const env = 1 - ((i % half) / half) * 0.6;
+    data[i] = Math.sin((2 * Math.PI * f * i) / rate) * 0.5 * env;
+  }
+  return buf;
+}
 
 export function createSoundEngine(deps: SoundEngineDeps): SoundEngine {
   let ctx: ContextLike | null = null;
@@ -102,8 +122,10 @@ export function createSoundEngine(deps: SoundEngineDeps): SoundEngine {
         if (!serviceBuffer) {
           try {
             serviceBuffer = await ctx.decodeAudioData(await deps.loadSound(SERVICE_REQUEST_SOUND_URL));
-          } catch {
-            serviceBuffer = null; // drugi zvuk nije obavezan: pozivi se tada čuju zvukom porudžbine
+          } catch (e) {
+            // Prijavi kvar, a pozivi sviraju ugrađeni dvotonski signal (nikad zvuk porudžbine); bez buffer-a context-a: zvuk porudžbine.
+            Sentry.captureException(e);
+            serviceBuffer = makeFallbackServiceBuffer(ctx);
           }
         }
         playBuffer();

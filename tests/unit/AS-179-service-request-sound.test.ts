@@ -1,8 +1,11 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as Sentry from "@sentry/nextjs";
 import { createSoundEngine, NEW_ORDER_SOUND_URL, SERVICE_REQUEST_SOUND_URL, type SoundKind } from "@/lib/sound/engine";
 
-function setup(opts: { failService?: boolean; state?: string } = {}) {
+vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
+
+function setup(opts: { failService?: boolean; state?: string; noCreateBuffer?: boolean } = {}) {
   const started: unknown[] = [];
   const gains: { gain: { value: number } }[] = [];
   let contexts = 0;
@@ -15,6 +18,8 @@ function setup(opts: { failService?: boolean; state?: string } = {}) {
     }),
     close: vi.fn(async () => {}),
     decodeAudioData: vi.fn(async (d: ArrayBuffer) => `buf:${d.byteLength}`),
+    sampleRate: 8000,
+    createBuffer: opts.noCreateBuffer ? undefined : (_ch: number, len: number) => ({ len, data: new Float32Array(len), getChannelData() { return this.data; } }),
     createBufferSource: () => {
       const s = { buffer: null as unknown, connect: vi.fn(), start: () => started.push(s.buffer) };
       return s;
@@ -40,6 +45,8 @@ function setup(opts: { failService?: boolean; state?: string } = {}) {
   });
   return { e, c, started, gains, advance: (ms: number) => (t += ms), contexts: () => contexts };
 }
+
+beforeEach(() => vi.clearAllMocks());
 
 describe("AS-179 poseban zvuk poziva i plaćanja", () => {
   it("test_AS_179_waiter_and_payment_play_a_different_buffer_than_new_order", async () => {
@@ -83,14 +90,29 @@ describe("AS-179 poseban zvuk poziva i plaćanja", () => {
     expect(e.play("waiter")).toBe(true);
   });
 
-  it("test_AS_179_failed_service_sound_falls_back_to_order_sound_and_stays_active", async () => {
+  it("test_AS_179_failed_service_sound_uses_builtin_tone_different_from_order_sound_and_reports_to_sentry", async () => {
     const { e, started, advance } = setup({ failService: true });
     expect(await e.activate()).toBe(true);
     expect(e.isActive()).toBe(true);
-    expect(e.hasServiceSound()).toBe(false);
+    expect(Sentry.captureException).toHaveBeenCalledTimes(1);
     started.length = 0;
     advance(1000);
     expect(e.play("waiter")).toBe(true);
+    advance(1000);
+    expect(e.play("order")).toBe(true);
+    expect(started[0]).not.toBe("buf:1");
+    expect(started[0]).not.toBe(started[1]);
+    expect(started[1]).toBe("buf:1");
+    const tone = started[0] as { data: Float32Array };
+    expect(Math.max(...tone.data)).toBeGreaterThan(0.1); // nije tišina
+  });
+
+  it("test_AS_179_failed_service_sound_without_buffer_support_still_sounds_with_order_sound", async () => {
+    const { e, started, advance } = setup({ failService: true, noCreateBuffer: true });
+    await e.activate();
+    started.length = 0;
+    advance(1000);
+    expect(e.play("pay_cash")).toBe(true);
     expect(started).toEqual(["buf:1"]);
   });
 
