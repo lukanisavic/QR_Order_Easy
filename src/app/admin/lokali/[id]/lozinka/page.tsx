@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { PageGuard } from "@/components/auth/page-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -39,9 +40,9 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
       ) : (
         <p data-testid="no-owner">{t("noOwnerEmpty")}</p>
       )}
-      <a className="underline" href="/admin/lokali">
+      <Link className="underline" href="/admin/lokali">
         {t("back")}
-      </a>
+      </Link>
     </main>
   );
 }

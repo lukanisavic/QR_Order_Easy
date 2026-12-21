@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { PanelLanguageSwitch } from "@/components/panel/language-switch";
 import { requireRole } from "@/lib/auth/venue-access.server";
@@ -15,9 +16,9 @@ export async function AdminLayoutContent({ children }: { children: React.ReactNo
         <a className="underline focus-visible:outline-2" href="/admin">
           {t("adminHome")}
         </a>
-        <a className="underline focus-visible:outline-2" href="/admin/lokali/novi">
+        <Link className="underline focus-visible:outline-2" href="/admin/lokali/novi">
           {t("adminNewVenue")}
-        </a>
+        </Link>
         <a className="underline focus-visible:outline-2" href="/nalog">
           {t("changePassword")}
         </a>

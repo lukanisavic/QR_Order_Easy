@@ -161,7 +161,8 @@
       "generic": "Radnja nije uspjela. Pokušajte ponovo."
     },
     "resetPassword": "Nova lozinka vlasnika",
-    "editMenu": "Uredi meni"
+    "editMenu": "Uredi meni",
+    "viewStats": "Statistika"
   },
   "AdminCreateVenue": {
     "title": "Novi lokal",
@@ -187,6 +188,11 @@
       "forbidden": "Nemate dozvolu za ovu radnju.",
       "generic": "Došlo je do greške. Pokušajte ponovo."
     }
+  },
+  "AdminVenueStats": {
+    "title": "Statistika lokala: {name}",
+    "back": "Nazad na lokale",
+    "loadError": "Statistika se nije mogla učitati. Pokušajte ponovo."
   },
   "AdminMenu": {
     "title": "Meni lokala: {name}",

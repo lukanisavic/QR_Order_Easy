@@ -161,7 +161,8 @@
       "generic": "Action failed. Try again."
     },
     "resetPassword": "New owner password",
-    "editMenu": "Edit menu"
+    "editMenu": "Edit menu",
+    "viewStats": "Statistics"
   },
   "AdminCreateVenue": {
     "title": "New venue",
@@ -187,6 +188,11 @@
       "forbidden": "You do not have permission for this action.",
       "generic": "Something went wrong. Please try again."
     }
+  },
+  "AdminVenueStats": {
+    "title": "Venue statistics: {name}",
+    "back": "Back to venues",
+    "loadError": "The statistics could not be loaded. Please try again."
   },
   "AdminMenu": {
     "title": "Venue menu: {name}",

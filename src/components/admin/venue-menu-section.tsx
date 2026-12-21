@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import {
   adminCreateCategoryAction,
@@ -88,9 +89,9 @@ export async function VenueMenuSection({ venueId }: { venueId: string }) {
           }}
         />
       </section>
-      <a className="underline" href="/admin/lokali">
+      <Link className="underline" href="/admin/lokali">
         {t("back")}
-      </a>
+      </Link>
     </div>
   );
 }
