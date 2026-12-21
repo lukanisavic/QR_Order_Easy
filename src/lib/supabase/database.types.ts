@@ -50,6 +50,76 @@ export type Database = {
           },
         ]
       }
+      daily_product_stats: {
+        Row: {
+          day: string
+          product_name: string
+          quantity: number
+          updated_at: string
+          venue_id: string
+        }
+        Insert: {
+          day: string
+          product_name: string
+          quantity?: number
+          updated_at?: string
+          venue_id: string
+        }
+        Update: {
+          day?: string
+          product_name?: string
+          quantity?: number
+          updated_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_product_stats_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      daily_venue_stats: {
+        Row: {
+          day: string
+          orders_count: number
+          rejected_count: number
+          serve_seconds_sum: number
+          served_count: number
+          updated_at: string
+          venue_id: string
+        }
+        Insert: {
+          day: string
+          orders_count?: number
+          rejected_count?: number
+          serve_seconds_sum?: number
+          served_count?: number
+          updated_at?: string
+          venue_id: string
+        }
+        Update: {
+          day?: string
+          orders_count?: number
+          rejected_count?: number
+          serve_seconds_sum?: number
+          served_count?: number
+          updated_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_venue_stats_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_items: {
         Row: {
           created_at: string
@@ -117,6 +187,7 @@ export type Database = {
           served_at: string | null
           served_by: string | null
           served_by_name: string | null
+          stats_counted_at: string | null
           status: Database["public"]["Enums"]["order_status"]
           table_id: string | null
           table_name: string | null
@@ -140,6 +211,7 @@ export type Database = {
           served_at?: string | null
           served_by?: string | null
           served_by_name?: string | null
+          stats_counted_at?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           table_id?: string | null
           table_name?: string | null
@@ -162,6 +234,7 @@ export type Database = {
           served_at?: string | null
           served_by?: string | null
           served_by_name?: string | null
+          stats_counted_at?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           table_id?: string | null
           table_name?: string | null
