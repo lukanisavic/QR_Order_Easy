@@ -24,3 +24,7 @@ Vidi features/F058-staff-service-requests.md, „Clarified implementation“ i �
 - Unit + e2e za AS-190; nijedan trag iznosa u kartici; funkcija ne postoji u živoj bazi.
 - Pun `npm test`, tsc, eslint, CI (verify i e2e) zeleni.
 - Bez zaostalih test podataka u živoj bazi.
+
+## Dopuna orkestratora (pregled F163) — OBAVEZNO, uradi PRVO
+`tests/helpers/live-global-setup.ts` (teardown) briše venues i auth korisnike iz ŽIVE baze samo po regexu `[a-z0-9]{7,9}<tag>[a-z0-9]{2}(?![a-z0-9])`, bez lijevog sidra i bez test prefiksa. Pravi korisnik čiji email lokalni dio slučajno ima tih ~12 alfanumeričkih znakova (npr. "imeprezime5@...") biće obrisan kad se nasumični 3-znakovni tag poklopi (~1/46656 po puštanju), isto za naziv pravog lokala. To je neprihvatljivo na produkcijskoj bazi.
+Popravka: korisnika brisati SAMO ako email počinje sa `test-` I završava se na `@example.invalid` ili `@x.test` I sadrži sufiks sa tag-om ovog puštanja; lokal brisati SAMO ako mu je vlasnik (owner) takav test korisnik ovog puštanja ILI mu naziv počinje sa `test` (bez obzira na velika slova) i sadrži sufiks sa tag-om. Dodaj unit test sa primjerima: pravi email (bez test- prefiksa) i pravi naziv lokala koji sadrže poklapajući niz NE smiju biti izabrani za brisanje; test zapisi ovog puštanja moraju. Izdvoji izbor u čistu funkciju radi testiranja. Isto provjeri u `scripts/report-stale-test-data.mjs` (samo izvještava, ali neka koristi isto pravilo).
