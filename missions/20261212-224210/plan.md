@@ -173,7 +173,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F068 | Automatsko brisanje porudžbina starijih od 7 dana [CLARIFIED] [COMPLETE] | 15 | F067 | AS-141 |
 | F069 | Statistika vlasnika [CLARIFIED] [COMPLETE] | 45 | F067, F027 | AS-149, AS-150, AS-152, AS-153 |
 | F070 | Prosječno vrijeme do posluženja [CLARIFIED] [COMPLETE] | 30 | F067 | AS-151, AS-152 |
-| F071 | Početna strana vlasnika (sažetak) [CLARIFIED] | 30 | F069, F070, F066 | AS-154 |
+| F071 | Početna strana vlasnika (sažetak) [CLARIFIED] [COMPLETE] | 30 | F069, F070, F066 | AS-154 |
 | F072 | Superadmin: statistika lokala [CLARIFIED] | 30 | F070, F069, F021 | AS-051 |
 | F073 | Superadmin: zbirna statistika [CLARIFIED] | 15 | F072 | AS-052 |
 | F102 | PDF: 4 kartice po A4 i logo lokala [CLARIFIED] | 30 | F037, F065 | AS-184, AS-185 |

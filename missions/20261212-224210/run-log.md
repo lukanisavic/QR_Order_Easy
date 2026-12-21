@@ -190,3 +190,4 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-21T19:56:28Z F068 COMPLETE (c6f9f28), CI success; pg_cron 02:00 UTC briše orders/service_requests starije od 7 dana (created_at), prije toga dobroji nebrojane završene u statistiku; funkcija samo service_role. Nezavršene porudžbine starije od 7 dana brišu se bez statistike (prihvatljivo — nisu prodaja). Počinje F069.
 - 2026-12-21T20:55:57Z F069 COMPLETE (23efda3), CI success; /panel/statistika iz dnevnih tabela (bez sirovih porudžbina), top-10, 12 stubaca, osnovni izbor perioda (F103 proširuje). Počinje F070.
 - 2026-12-21T21:45:56Z F070 COMPLETE (d34f897), CI success; prosjek vremena posluženja ponderisan po broju posluženih iz dnevnih tabela, bez migracije. Nestabilni: AS-113 live, AS-155 UI (F168). Počinje F071.
+- 2026-12-21T22:15:47Z F071 COMPLETE (d46d550), CI success; /panel sažetak (danas, aktivno sada, prosjek posluženja, brze veze). Počinje F072.
