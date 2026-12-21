@@ -50,3 +50,8 @@ Preuzeti „Recommended follow-up“ iz `milestones/M2-scrutiny.md` (4. prolaz) 
 Lokali (0 porudžbina, prefiks `test-e2e-f154`): 9b3a0300-fbbd-4bff-98fb-418724ead38d, 77695566-de7c-4a45-b497-7eca8e6d5717, b0fd5a76-8540-4083-b0c6-2ef971c7deab, 2f40e6c5-2ada-474f-941b-109e1fde1785. Korisnici: dd24c2f7-d575-4e24-aace-5c838b83e8e0, 72cc5655-26e7-42f1-aa57-a5888952251a. Obrisati zajedno sa ostalima, po id-u, uz provjeru prefiksa.
 - Dodatno iz rada na F062 (prekinut postojeći test, 0 porudžbina, prefiks `test-f031`): lokali a97f1d32-e92a-4f4e-b194-89f7f994fc2d, 5750f10b-e82b-472b-97cb-d5ca42e7b51f; korisnik b3680119-b5f4-4a04-a519-ca5adb3fdc2a.
 - Još (bez porudžbina i korisnika): 7b6b77e8-162b-475c-9216-22796d026b61 („F010 test…“, 2026-12-20 18:45 UTC), 8f746188-3ed2-48cf-8d23-9d3ace2dad88 („test-f148…“, 2026-12-21 02:19 UTC).
+
+## Dopuna orkestratora (pregled F164)
+- Pravilo za prepoznavanje test podataka je u `scripts/test-data-rules.mjs` — čišćenje koristi ISTO pravilo (izvještaj prvo, brisanje tek nakon provjere liste).
+- AS-030 pravi korisnike na domenu `@staff.qr-order-easy.invalid`, koji pravilo ne pokriva: ili promijeniti test na dozvoljeni domen, ili dodati taj domen u pravilo (uz `test-` prefiks), pa i njihove ostatke uključiti u čišćenje.
+- F164 izvještaj: 43 stara test lokala i 25 korisnika u živoj bazi (pregledati prije brisanja).
