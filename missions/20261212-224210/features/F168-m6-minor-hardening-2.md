@@ -42,3 +42,6 @@ Vidi F058, F097, F163, F164, F167 i clarifications/FUNKCIONALNE-ODLUKE.md. Ne sl
 - Natpis „prije N minuta“ osvježava se na 30 s — smanji na 15 s ili poravnaj osvježavanje na granicu minute.
 - Aktivne kartice porudžbina u panelu osoblja ne prikazuju ko je prihvatio — dodaj „Prihvatio: ime“ (kao u vlasnikovom prikazu), uz test.
 - Na telefonu 390 px veza „Moj nalog“ u navigaciji osoblja je odsječena desno — popravi raspored (prelom ili skraćeni natpis), provjeri na pixel-7 e2e.
+
+## Dopuna orkestratora (pregled F066)
+- `tests/unit/AS-155-venue-settings-ui.test.tsx` „server_error_and_network_failure“ pao je jednom u punom puštanju, a prolazi sam — pronađi uzrok (vjerovatno neočekivano čekanje/tajmer ili dijeljeno stanje mocka) i popravi, bez slabljenja testa.
