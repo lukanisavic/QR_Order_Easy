@@ -1,0 +1,105 @@
+// @vitest-environment node
+// F063: živi integracioni test — vlasnik dodaje zaposlenog, jedinstvenost imena, prijava zaposlenog (prefiks test-).
+import nextEnv from "@next/env";
+import { createClient } from "@supabase/supabase-js";
+import { afterAll, describe, expect, it } from "vitest";
+import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
+import { login } from "@/lib/auth/login";
+import { registerOwner } from "@/lib/auth/register-owner";
+import { createStaff } from "@/lib/auth/staff";
+
+nextEnv.loadEnvConfig(process.cwd());
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+const secret = process.env.SUPABASE_SECRET_KEY;
+const have = Boolean(url && anonKey && secret);
+
+describe.skipIf(!have)("F063 zaposleni (živa baza)", () => {
+  const admin = createClient(url ?? "http://localhost:54321", secret ?? "missing", liveOpts);
+  const anon = () => createClient(url ?? "http://localhost:54321", anonKey ?? "missing", liveOpts);
+  const sfx = uniqueSuffix();
+  const userIds: string[] = [];
+  const venueIds: string[] = [];
+  const mkOwner = async (tag: string) => {
+    const r = await registerOwner(admin, { username: `test.f63${tag}.${sfx}`.slice(0, 30), email: `test-f63-${tag}-${sfx}@example.invalid`, password: "Lozinka-123", venueName: `test-f63 ${tag} ${sfx}` });
+    if (!r.ok) throw new Error(`owner ${r.error}`);
+    userIds.push(r.data.userId);
+    venueIds.push(r.data.venueId);
+    return r.data;
+  };
+  const staffName = (tag: string) => `test.f63s${tag}.${sfx}`.slice(0, 30);
+
+  afterAll(async () => {
+    for (const id of venueIds) await admin.from("venues").delete().eq("id", id);
+    for (const id of userIds) await admin.auth.admin.deleteUser(id);
+  });
+
+  it("test_AS_143_AS_033_owner_adds_staff_with_username_and_password_only_and_staff_signs_in", async () => {
+    const o = await mkOwner("a");
+    const name = staffName("a");
+    const r = await createStaff(admin, { venueId: o.venueId }, { username: name, password: "Konobar-123" });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    userIds.push(r.data.userId);
+
+    const p = await admin.from("profiles").select("role,username,venue_id,display_name").eq("id", r.data.userId).single();
+    expect(p.data).toEqual({ role: "staff", username: name, venue_id: o.venueId, display_name: name });
+    const u = await admin.auth.admin.getUserById(r.data.userId);
+    expect(u.data.user?.email).toBe(`${name}@staff.qr-order-easy.invalid`);
+    expect(u.data.user?.email_confirmed_at).toBeTruthy();
+
+    // AS-033: prijava korisničkim imenom + lozinkom (isti tok kao ekran prijave, bez emaila)
+    const client = anon();
+    const l = await login(admin, (c) => client.auth.signInWithPassword(c), { identifier: name, password: "Konobar-123" });
+    expect(l.ok).toBe(true);
+    const me = await client.from("profiles").select("role,venue_id").eq("id", r.data.userId).single();
+    expect(me.data).toEqual({ role: "staff", venue_id: o.venueId });
+    const bad = await login(admin, (c) => anon().auth.signInWithPassword(c), { identifier: name, password: "Pogresna-123" });
+    expect(bad).toEqual({ ok: false, error: "invalidCredentials" });
+  });
+
+  it("test_AS_144_username_is_unique_across_platform_case_insensitive_and_nothing_is_created", async () => {
+    const o1 = await mkOwner("b1");
+    const o2 = await mkOwner("b2");
+    const name = staffName("b");
+    const first = await createStaff(admin, { venueId: o1.venueId }, { username: name, password: "Konobar-123" });
+    expect(first.ok).toBe(true);
+    if (first.ok) userIds.push(first.data.userId);
+    const count = async () => (await admin.from("profiles").select("id", { count: "exact", head: true }).in("venue_id", [o1.venueId, o2.venueId])).count;
+    const before = await count();
+
+    // isto ime u DRUGOM lokalu, drugo pisanje slova, ime vlasnika
+    for (const taken of [name, name.toUpperCase(), `test.f63b1.${sfx}`.slice(0, 30)]) {
+      expect(await createStaff(admin, { venueId: o2.venueId }, { username: taken, password: "Konobar-123" })).toEqual({ ok: false, error: "usernameTaken", field: "username" });
+    }
+    expect(await count()).toBe(before);
+  });
+
+  it("test_AS_143_side_effects_other_venue_unchanged_and_owner_rls_sees_only_own_staff", async () => {
+    const o1 = await mkOwner("c1");
+    const o2 = await mkOwner("c2");
+    const before = (await admin.from("profiles").select("id").eq("venue_id", o2.venueId)).data?.length;
+    const r = await createStaff(admin, { venueId: o1.venueId }, { username: staffName("c"), password: "Konobar-123" });
+    expect(r.ok).toBe(true);
+    if (r.ok) userIds.push(r.data.userId);
+    expect((await admin.from("profiles").select("id").eq("venue_id", o2.venueId)).data?.length).toBe(before);
+
+    const c2 = anon();
+    await c2.auth.signInWithPassword({ email: `test-f63-c2-${sfx}@example.invalid`, password: "Lozinka-123" });
+    const seen = await c2.from("profiles").select("username").eq("role", "staff");
+    expect(seen.data).toEqual([]);
+  });
+
+  it("test_AS_143_failure_branches_invalid_and_forbidden_write_nothing", async () => {
+    const o = await mkOwner("d");
+    const before = (await admin.from("profiles").select("id", { count: "exact", head: true }).eq("venue_id", o.venueId)).count;
+    expect(await createStaff(admin, { venueId: o.venueId }, { username: "x", password: "Konobar-123" })).toMatchObject({ ok: false, error: "usernameInvalid" });
+    expect(await createStaff(admin, { venueId: o.venueId }, { username: staffName("d"), password: "kratko" })).toMatchObject({ ok: false, error: "passwordShort" });
+    expect(await createStaff(admin, null, { username: staffName("d"), password: "Konobar-123" })).toEqual({ ok: false, error: "forbidden" });
+    expect((await admin.from("profiles").select("id", { count: "exact", head: true }).eq("venue_id", o.venueId)).count).toBe(before);
+    // nalog nije ostao: ime je i dalje slobodno
+    const ok = await createStaff(admin, { venueId: o.venueId }, { username: staffName("d"), password: "Konobar-123" });
+    expect(ok.ok).toBe(true);
+    if (ok.ok) userIds.push(ok.data.userId);
+  });
+});

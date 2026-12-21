@@ -617,5 +617,25 @@
     "acceptedBy": "Accepted by",
     "servedBy": "Served by",
     "unknown": "unknown"
+  },
+  "PanelStaff": {
+    "title": "Staff",
+    "addTitle": "Add staff member",
+    "submit": "Add staff member",
+    "added": "Staff member added. They can sign in with this username and password.",
+    "empty": "You have no staff yet. Add the first one.",
+    "loadError": "Could not load staff. Please try again.",
+    "fields": {
+      "username": "Username",
+      "password": "Password"
+    },
+    "errors": {
+      "usernameInvalid": "Username: 3–30 characters, lowercase letters, digits, dot and underscore.",
+      "passwordShort": "Password must be at least 8 characters.",
+      "passwordLong": "Password is too long.",
+      "usernameTaken": "This username is already taken.",
+      "forbidden": "You are not allowed to do this.",
+      "generic": "Something went wrong. Please try again."
+    }
   }
 }

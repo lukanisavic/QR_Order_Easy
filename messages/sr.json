@@ -617,5 +617,25 @@
     "acceptedBy": "Prihvatio",
     "servedBy": "Poslužio",
     "unknown": "nepoznato"
+  },
+  "PanelStaff": {
+    "title": "Zaposleni",
+    "addTitle": "Dodaj zaposlenog",
+    "submit": "Dodaj zaposlenog",
+    "added": "Zaposleni je dodat. Može se prijaviti ovim korisničkim imenom i lozinkom.",
+    "empty": "Još nemate zaposlenih. Dodajte prvog.",
+    "loadError": "Zaposlene nije moguće učitati. Pokušajte ponovo.",
+    "fields": {
+      "username": "Korisničko ime",
+      "password": "Lozinka"
+    },
+    "errors": {
+      "usernameInvalid": "Korisničko ime: 3–30 znakova, mala slova, brojevi, tačka i donja crta.",
+      "passwordShort": "Lozinka mora imati najmanje 8 znakova.",
+      "passwordLong": "Lozinka je predugačka.",
+      "usernameTaken": "Korisničko ime je već zauzeto.",
+      "forbidden": "Nemate dozvolu za ovu radnju.",
+      "generic": "Došlo je do greške. Pokušajte ponovo."
+    }
   }
 }

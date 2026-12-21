@@ -12,6 +12,7 @@ vi.mock("@/components/admin/trial-expiring", () => ({ TrialExpiring: () => null,
 vi.mock("@/components/panel/categories-section", () => ({ CategoriesSection: () => null }));
 vi.mock("@/components/panel/products-section", () => ({ ProductsSection: () => null }));
 vi.mock("@/components/panel/tables-section", () => ({ TablesSection: () => null }));
+vi.mock("@/components/panel/staff-section", () => ({ StaffSection: () => null }));
 vi.mock("@/components/panel/qr-pdf-section", () => ({ QrPdfSection: () => null }));
 vi.mock("@/components/staff/active-orders", () => ({ ActiveOrders: () => null }));
 
