@@ -685,5 +685,13 @@
       "notFound": "Venue not found.",
       "generic": "Something went wrong. Please try again."
     }
+  },
+  "PanelTrial": {
+    "left_one": "Trial: {count} day left.",
+    "left_few": "Trial: {count} days left.",
+    "left_other": "Trial: {count} days left.",
+    "lastDay": "Your trial ends today — this is the last day.",
+    "warning": "Your trial is ending soon. Get in touch to keep the venue active.",
+    "expired": "The trial has ended. The venue keeps working until an administrator switches it off."
   }
 }

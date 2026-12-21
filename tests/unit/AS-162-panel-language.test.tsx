@@ -16,6 +16,7 @@ vi.mock("next-intl/server", () => ({ getRequestConfig: (fn: unknown) => fn, getT
 vi.mock("next/server", () => ({ connection: async () => undefined }));
 vi.mock("@/lib/auth/venue-access.server", () => ({ requireRole: vi.fn(async () => ({ kind: "anonymous" })) }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
+vi.mock("@/components/panel/trial-banner", () => ({ TrialBanner: () => null }));
 
 import requestConfig from "@/i18n/request";
 import { setLocale } from "@/i18n/actions";

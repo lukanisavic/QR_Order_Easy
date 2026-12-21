@@ -685,5 +685,13 @@
       "notFound": "Lokal nije pronađen.",
       "generic": "Došlo je do greške. Pokušajte ponovo."
     }
+  },
+  "PanelTrial": {
+    "left_one": "Proba: preostao je {count} dan.",
+    "left_few": "Proba: preostala su {count} dana.",
+    "left_other": "Proba: preostalo je {count} dana.",
+    "lastDay": "Proba ističe danas — to je posljednji dan probe.",
+    "warning": "Proba uskoro ističe. Javite se da lokal ostane aktivan.",
+    "expired": "Proba je istekla. Lokal radi dok ga administrator ne isključi."
   }
 }
