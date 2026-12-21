@@ -59,3 +59,7 @@ src/app/panel/zaposleni/*
 
 ## Pravilo (M3 scrutiny #5)
 Svaka stranica pod /panel, /osoblje ili /admin koja učitava podatke MORA sama pozvati requireRole ili biti omotana u `PageGuard` (src/components/auth/page-guard.tsx, F131); test `tests/unit/AS-037-page-guards.test.ts` to provjerava za svaki page.tsx.
+
+## Dopuna orkestratora (M6 scrutiny FU-5)
+- Vlasnik ne može preimenovati osoblje zbog `profiles_guard` (dozvoljava samo sopstvene izmjene) — ako ovaj dio zahtijeva preimenovanje, proširiti guard novom migracijom samo za vlasnika istog lokala.
+- Uklanjanje zaposlenog dok ima porudžbine: `orders_status_flow` ne dozvoljava mijenjanje `accepted_by`; brisanje profila ne smije pokušati da mijenja stare porudžbine (FK ON DELETE ne smije biti SET NULL na kolonama koje guard štiti) — imena u porudžbinama ostaju sačuvana kroz snapshot (`accepted_by_name`/`served_by_name`). Provjeri FK ponašanje uživo kroz MCP i dodaj live test brisanja zaposlenog koji ima prihvaćene porudžbine.
