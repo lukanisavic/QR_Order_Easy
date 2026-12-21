@@ -51,3 +51,10 @@
 
 ## Pravilo (M3 scrutiny #5)
 Svaka stranica pod /panel, /osoblje ili /admin koja učitava podatke MORA sama pozvati requireRole ili biti omotana u `PageGuard` (src/components/auth/page-guard.tsx, F131); test `tests/unit/AS-037-page-guards.test.ts` to provjerava za svaki page.tsx.
+
+## Dopuna orkestratora (2026-12-21)
+- Postoji: `src/lib/sound/engine.ts` (jedan AudioContext, jedan GainNode, jedan učitani zvuk), `play(kind)` sa vrstama order/waiter/pay_card/pay_cash (F058), provider već poziva `play(kind)` za nove pozive. Dodati drugi zvuk kroz ISTI motor i isti GainNode, bez drugog AudioContext-a.
+- Zvuk napraviti sam (generisan WAV, bez tuđih fajlova i licenci): kratak (< 1,5 s), jasno drugačiji od nove porudžbine (npr. drugačija visina/ritam), slične jačine, mala veličina fajla. Poziv konobara i plaćanje mogu dijeliti isti zvuk.
+- Aktivacija (klik) učitava oba zvuka. Ako drugi ne uspije da se učita, zvuk porudžbina i dalje radi, a pozivi se tada čuju zvukom porudžbine (nikad tišina); oznaka „zvuk uključen“ ostaje tačna. Isključen zvuk i jačina važe za oba.
+- Porudžbina i poziv u istom trenutku: čuju se oba, ali bez nagomilavanja kad stigne mnogo događaja odjednom.
+- Testovi AS-179: koji bafer se pušta za koju vrstu, mute/jačina za poziv, neuspjelo učitavanje drugog zvuka, zatečeni pozivi ne sviraju. Provjeriti da je WAV ispravan (zaglavlje, trajanje).
