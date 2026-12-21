@@ -1,0 +1,62 @@
+import { expect, test } from "@playwright/test";
+import { adminClient, Fixture, login, suffix, tableToken } from "../helpers/guest-e2e";
+import { openCategory } from "../helpers/open-category";
+
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+
+/** F065: vlasnik u panelu mijenja naziv, boju i logo; meni gosta to odmah prikazuje, a drugi lokal ostaje netaknut. */
+test("test_AS_155_AS_156_AS_157_owner_sets_name_colour_logo_and_guest_menu_uses_them", async ({ browser }, info) => {
+  test.setTimeout(300_000);
+  test.skip(!process.env.SUPABASE_SECRET_KEY && !process.env.CI, "Nema SUPABASE_SECRET_KEY");
+  const admin = adminClient();
+  const fx = new Fixture(admin, suffix(info));
+  const ownerCtx = await browser.newContext(info.project.name === "pixel-7" ? { viewport: { width: 375, height: 800 } } : {});
+  const guestCtx = await browser.newContext();
+  try {
+    const vid = await fx.venue("A");
+    const other = await fx.venue("B");
+    const cat = (await admin.from("categories").insert({ venue_id: vid, name: "Pića", position: 1 }).select("id").single()).data!.id as string;
+    await admin.from("products").insert({ venue_id: vid, category_id: cat, name: "Espresso", price: 1.5 });
+    const token = await tableToken(admin, vid, 2);
+    const email = await fx.user("own", "owner", vid);
+    const otherBefore = (await admin.from("venues").select("name, logo_url, brand_color").eq("id", other).single()).data;
+
+    const owner = await ownerCtx.newPage();
+    await login(owner, email);
+    await expect(owner).toHaveURL(/\/panel$/, { timeout: 30_000 });
+    await owner.goto("/panel/podesavanja");
+    await expect(owner.getByTestId("venue-settings-form")).toBeVisible({ timeout: 30_000 });
+
+    const newName = `test-e2e-f065 Novi ${fx.sfx}`;
+    await owner.getByLabel("Naziv lokala").fill(newName);
+    await owner.getByTestId("palette-2563eb").click();
+    await owner.getByRole("button", { name: "Sačuvaj" }).click();
+    await expect(owner.getByText("Podešavanja su sačuvana.")).toBeVisible({ timeout: 30_000 });
+    await owner.locator("#venue-logo").setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: PNG });
+    await expect(owner.getByTestId("logo-current")).toBeVisible({ timeout: 30_000 });
+
+    const row = (await admin.from("venues").select("name, logo_url, brand_color").eq("id", vid).single()).data!;
+    expect(row.name).toBe(newName);
+    expect(row.brand_color).toBe("#2563eb");
+    expect(row.logo_url).toContain(`${vid}/logo/`);
+    expect((await admin.from("venues").select("name, logo_url, brand_color").eq("id", other).single()).data).toEqual(otherBefore);
+
+    const guest = await guestCtx.newPage();
+    await guest.goto(`/m/${token}`);
+    await expect(guest.getByTestId("guest-menu")).toBeVisible({ timeout: 30_000 });
+    await expect(guest.getByTestId("venue-name")).toHaveText(newName);
+    await expect(guest.getByTestId("venue-logo")).toHaveAttribute("src", row.logo_url!);
+    await openCategory(guest);
+    const cart = guest.getByTestId("cart-button");
+    await expect(cart).toHaveCSS("background-color", "rgb(37, 99, 235)");
+    await expect(cart).toHaveCSS("color", "rgb(255, 255, 255)");
+  } finally {
+    for (const v of fx.venueIds) {
+      const l = await admin.storage.from("venue-images").list(`${v}/logo`);
+      if (l.data?.length) await admin.storage.from("venue-images").remove(l.data.map((o) => `${v}/logo/${o.name}`));
+    }
+    await ownerCtx.close();
+    await guestCtx.close();
+    await fx.cleanup();
+  }
+});

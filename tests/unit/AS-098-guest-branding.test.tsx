@@ -24,12 +24,12 @@ afterEach(() => {
 describe("test_AS_098_buildBrandStyle_pure_function", () => {
   it("returns CSS variable when a hex colour is provided", () => {
     const style = buildBrandStyle("#ff6600");
-    expect(style).toEqual({ "--brand-color": "#ff6600" });
+    expect(style).toMatchObject({ "--brand-color": "#ff6600" });
   });
 
   it("returns CSS variable for another valid hex colour", () => {
     const style = buildBrandStyle("#1a2b3c");
-    expect(style).toEqual({ "--brand-color": "#1a2b3c" });
+    expect(style).toMatchObject({ "--brand-color": "#1a2b3c" });
   });
 
   it("returns undefined when brandColor is null", () => {
@@ -194,7 +194,7 @@ describe("test_AS_098_branding_isolated_per_venue", () => {
     // Pure function — stateless; no cross-call contamination
     const withColor = buildBrandStyle("#ff0000");
     const withNull = buildBrandStyle(null);
-    expect(withColor).toEqual({ "--brand-color": "#ff0000" });
+    expect(withColor).toMatchObject({ "--brand-color": "#ff0000" });
     expect(withNull).toBeUndefined();
   });
 });

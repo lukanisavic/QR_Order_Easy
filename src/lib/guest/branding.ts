@@ -6,6 +6,7 @@
  * AS-098: Meni gosta prikazuje logo i glavnu boju lokala.
  */
 import type { CSSProperties } from "react";
+import { readableTextColor } from "@/lib/venue/settings";
 
 /**
  * Returns an inline style object with the --brand-color CSS custom property
@@ -18,5 +19,6 @@ import type { CSSProperties } from "react";
  */
 export function buildBrandStyle(brandColor: string | null): CSSProperties | undefined {
   if (!brandColor) return undefined;
-  return { "--brand-color": brandColor } as CSSProperties;
+  const contrast = readableTextColor(brandColor);
+  return (contrast ? { "--brand-color": brandColor, "--brand-contrast": contrast } : { "--brand-color": brandColor }) as unknown as CSSProperties;
 }

@@ -1,0 +1,217 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useState, useTransition } from "react";
+import { toast } from "sonner";
+import { confirmVenueLogoAction, removeVenueLogoAction, updateVenueSettingsAction } from "@/app/panel/podesavanja/actions";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { IMAGE_BUCKET, validateImageMeta } from "@/lib/menu/category-image";
+import { compressImage } from "@/lib/menu/image-compress";
+import { createClient } from "@/lib/supabase/client";
+import { uploadLogoDirect } from "@/lib/venue/logo-client";
+import { BRAND_PALETTE, HEX_COLOR, VENUE_NAME_MAX, readableTextColor, type VenueSettingsErrorKey, type VenueSettingsField, type VenueSettingsResult } from "@/lib/venue/settings";
+
+type Props = { venueId: string; name: string; logoUrl: string | null; brandColor: string | null };
+
+export function VenueSettingsForm({ venueId, name: initialName, logoUrl, brandColor: initialColor }: Props) {
+  const t = useTranslations("PanelSettings");
+  const [name, setName] = useState(initialName);
+  const [color, setColor] = useState(initialColor ?? "");
+  const [err, setErr] = useState<{ error: VenueSettingsErrorKey; field?: VenueSettingsField } | null>(null);
+  const [logoError, setLogoError] = useState<string | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const [pending, start] = useTransition();
+
+  const colorValid = color === "" || HEX_COLOR.test(color);
+  const preview = colorValid && color !== "" ? color : null;
+
+  const save = (e: React.FormEvent) => {
+    e.preventDefault();
+    start(async () => {
+      let r: VenueSettingsResult;
+      try {
+        r = await updateVenueSettingsAction({ name, brandColor: color });
+      } catch {
+        r = { ok: false, error: "generic" };
+      }
+      if (r.ok) {
+        setErr(null);
+        toast.success(t("saved"));
+      } else {
+        setErr(r);
+        if (!r.field) toast.error(t(`errors.${r.error}`));
+      }
+    });
+  };
+
+  const onLogo = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] ?? null;
+    e.target.value = "";
+    if (!file) return;
+    const bad = validateImageMeta(file);
+    if (bad) {
+      setLogoError(t(`errors.${bad}`));
+      return;
+    }
+    setLogoError(null);
+    start(async () => {
+      const supabase = createClient();
+      const r = await uploadLogoDirect(
+        {
+          compress: compressImage,
+          storageUpload: async (path, blob) => {
+            const u = await supabase.storage.from(IMAGE_BUCKET).upload(path, blob, { contentType: blob.type, upsert: false });
+            return { error: u.error as { message?: string; statusCode?: string | number } | null };
+          },
+          storageRemove: async (path) => {
+            await supabase.storage.from(IMAGE_BUCKET).remove([path]);
+          },
+          confirm: confirmVenueLogoAction,
+          newId: () => crypto.randomUUID(),
+        },
+        venueId,
+        file,
+      ).catch(() => ({ ok: false as const, error: "generic" as const }));
+      if (r.ok) toast.success(t("logoSaved"));
+      else if (r.error === "imageTooLarge" || r.error === "imageBadType" || r.error === "imageRequired") setLogoError(t(`errors.${r.error}`));
+      else toast.error(t(`errors.${r.error}`));
+    });
+  };
+
+  const removeLogo = () => {
+    start(async () => {
+      const r = await removeVenueLogoAction().catch(() => ({ ok: false as const, error: "generic" as const }));
+      setConfirmRemove(false);
+      if (r.ok) toast.success(t("logoRemoved"));
+      else toast.error(t(`errors.${r.error}`));
+    });
+  };
+
+  const nameErr = err?.field === "name" ? err.error : null;
+  const colorErr = err?.field === "brandColor" ? err.error : null;
+
+  return (
+    <div className="flex flex-col gap-6 sm:max-w-md" data-testid="venue-settings">
+      <form onSubmit={save} className="flex flex-col gap-4 rounded-lg border p-3" noValidate data-testid="venue-settings-form">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="venue-name">{t("nameLabel")}</Label>
+          <Input
+            id="venue-name"
+            name="name"
+            value={name}
+            maxLength={VENUE_NAME_MAX + 20}
+            onChange={(e) => setName(e.target.value)}
+            required
+            aria-invalid={nameErr ? true : undefined}
+            aria-describedby={nameErr ? "venue-name-error" : undefined}
+          />
+          {nameErr && (
+            <p id="venue-name-error" role="alert" className="text-sm text-destructive">
+              {t(`errors.${nameErr}`)}
+            </p>
+          )}
+        </div>
+
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-sm font-medium">{t("colorLabel")}</legend>
+          <div className="flex flex-wrap gap-2" role="group" aria-label={t("palette")}>
+            {BRAND_PALETTE.map((c) => (
+              <button
+                key={c}
+                type="button"
+                aria-label={c}
+                aria-pressed={color.toLowerCase() === c}
+                data-testid={`palette-${c.slice(1)}`}
+                className="size-8 rounded-full border-2 focus-visible:outline-2 focus-visible:outline-offset-2"
+                style={{ backgroundColor: c, borderColor: color.toLowerCase() === c ? "currentColor" : "transparent" }}
+                onClick={() => setColor(c)}
+              />
+            ))}
+          </div>
+          <Label htmlFor="venue-color">{t("colorCustom")}</Label>
+          <div className="flex items-center gap-2">
+            <Input
+              id="venue-color"
+              name="brandColor"
+              value={color}
+              placeholder="#f97316"
+              onChange={(e) => setColor(e.target.value)}
+              aria-invalid={colorErr ? true : undefined}
+              aria-describedby={colorErr ? "venue-color-error" : undefined}
+            />
+            {color !== "" && (
+              <Button type="button" variant="outline" size="sm" onClick={() => setColor("")}>
+                {t("colorClear")}
+              </Button>
+            )}
+          </div>
+          {(colorErr || !colorValid) && (
+            <p id="venue-color-error" role="alert" className="text-sm text-destructive">
+              {t("errors.colorInvalid")}
+            </p>
+          )}
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-hidden="true"
+            className="pointer-events-none w-fit rounded-full px-4 py-2 text-sm font-medium"
+            style={{ backgroundColor: preview ?? "var(--primary)", color: readableTextColor(preview) ?? "var(--primary-foreground)" }}
+            data-testid="color-preview"
+          >
+            {t("preview")}
+          </button>
+        </fieldset>
+
+        <Button type="submit" disabled={pending}>
+          {t("save")}
+        </Button>
+      </form>
+
+      <section className="flex flex-col gap-3 rounded-lg border p-3" aria-labelledby="logo-title" data-testid="logo-section">
+        <h2 id="logo-title" className="text-lg font-medium">
+          {t("logoTitle")}
+        </h2>
+        {logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={logoUrl} alt={t("logoAlt")} className="h-16 w-auto self-start object-contain" data-testid="logo-current" />
+        ) : (
+          <p className="text-sm text-muted-foreground" data-testid="logo-empty">
+            {t("logoEmpty")}
+          </p>
+        )}
+        <Label htmlFor="venue-logo">{logoUrl ? t("logoReplace") : t("logoAdd")}</Label>
+        <Input id="venue-logo" type="file" accept="image/jpeg,image/png,image/webp" onChange={onLogo} disabled={pending} />
+        {logoError && (
+          <p role="alert" className="text-sm text-destructive" data-testid="logo-error">
+            {logoError}
+          </p>
+        )}
+        {logoUrl && (
+          <Button type="button" variant="outline" className="w-fit" disabled={pending} onClick={() => setConfirmRemove(true)}>
+            {t("logoRemove")}
+          </Button>
+        )}
+      </section>
+
+      <Dialog open={confirmRemove} onOpenChange={setConfirmRemove}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("logoRemoveTitle")}</DialogTitle>
+            <DialogDescription>{t("logoRemoveBody")}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setConfirmRemove(false)}>
+              {t("cancel")}
+            </Button>
+            <Button type="button" disabled={pending} onClick={removeLogo} data-testid="logo-remove-confirm">
+              {t("logoRemoveConfirm")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

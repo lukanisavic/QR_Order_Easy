@@ -1,0 +1,90 @@
+"use server";
+
+import * as Sentry from "@sentry/nextjs";
+import { revalidatePath } from "next/cache";
+import { getVenueAccess } from "@/lib/auth/venue-access.server";
+import { IMAGE_BUCKET } from "@/lib/menu/category-image";
+import { confirmVenueLogo, removeVenueLogo, updateVenueSettings, type LogoDeps, type LogoResult, type VenueSettingsResult } from "@/lib/venue/settings";
+import { createClient } from "@/lib/supabase/server";
+
+async function ownerVenue(supabase: Awaited<ReturnType<typeof createClient>>) {
+  const access = await getVenueAccess(supabase);
+  return access.kind === "allowed" && access.role === "owner" ? { venueId: access.venueId } : null;
+}
+
+/** Naziv i boja: samo vlasnik, uvijek njegov lokal (venue_id iz sesije, ne iz zahtjeva). */
+export async function updateVenueSettingsAction(input: unknown): Promise<VenueSettingsResult> {
+  try {
+    const supabase = await createClient();
+    const result = await updateVenueSettings(
+      {
+        actor: () => ownerVenue(supabase),
+        update: async (venueId, row) => {
+          const r = await supabase.from("venues").update(row).eq("id", venueId).select("id");
+          return { data: r.data, error: r.error };
+        },
+      },
+      input,
+    );
+    if (result.ok) {
+      revalidatePath("/panel/podesavanja");
+      revalidatePath("/m", "layout");
+    } else if (result.error === "generic") Sentry.captureMessage("venue settings update failed");
+    return result;
+  } catch (e) {
+    Sentry.captureException(e);
+    return { ok: false, error: "generic" };
+  }
+}
+
+async function logoDeps(): Promise<LogoDeps> {
+  const supabase = await createClient();
+  const bucket = supabase.storage.from(IMAGE_BUCKET);
+  return {
+    actor: () => ownerVenue(supabase),
+    download: async (path) => {
+      const r = await bucket.download(path);
+      return r.error || !r.data ? null : new Uint8Array(await r.data.arrayBuffer());
+    },
+    publicUrl: (path) => bucket.getPublicUrl(path).data.publicUrl,
+    currentUrl: async (venueId) => {
+      const r = await supabase.from("venues").select("logo_url").eq("id", venueId).maybeSingle();
+      return r.data?.logo_url ?? null;
+    },
+    setLogoUrl: async (venueId, url) => {
+      const r = await supabase.from("venues").update({ logo_url: url }).eq("id", venueId).select("id");
+      return { data: r.data, error: r.error };
+    },
+    removeObject: async (path) => {
+      await bucket.remove([path]);
+    },
+    pathFromUrl: (url) => {
+      const marker = `/${IMAGE_BUCKET}/`;
+      const i = url.indexOf(marker);
+      return i < 0 ? null : url.slice(i + marker.length);
+    },
+  };
+}
+
+async function logoRun(fn: (d: LogoDeps) => Promise<LogoResult>): Promise<LogoResult> {
+  try {
+    const result = await fn(await logoDeps());
+    if (result.ok) {
+      revalidatePath("/panel/podesavanja");
+      revalidatePath("/m", "layout");
+    } else if (result.error === "generic") Sentry.captureMessage("venue logo change failed");
+    return result;
+  } catch (e) {
+    Sentry.captureException(e);
+    return { ok: false, error: "generic" };
+  }
+}
+
+/** Prima samo putanju već otpremljene slike (tijelo zahtjeva je mali JSON). */
+export async function confirmVenueLogoAction(input: { path: string }): Promise<LogoResult> {
+  return logoRun((d) => confirmVenueLogo(d, input?.path));
+}
+
+export async function removeVenueLogoAction(): Promise<LogoResult> {
+  return logoRun((d) => removeVenueLogo(d));
+}

@@ -209,7 +209,7 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
 
       <button
         type="button"
-        className="fixed inset-x-4 bottom-4 mx-auto max-w-2xl rounded-full bg-primary px-5 py-3 font-medium text-primary-foreground shadow-lg"
+        className="fixed inset-x-4 bottom-4 mx-auto max-w-2xl rounded-full bg-[var(--brand-color,var(--primary))] px-5 py-3 font-medium text-[var(--brand-contrast,var(--primary-foreground))] shadow-lg"
         data-testid="cart-button"
         onClick={() => setOpen(true)}
       >
@@ -392,7 +392,7 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
                 )}
                 <button
                   type="button"
-                  className="mt-4 w-full rounded-full bg-primary px-5 py-3 font-medium text-primary-foreground disabled:opacity-60"
+                  className="mt-4 w-full rounded-full bg-[var(--brand-color,var(--primary))] px-5 py-3 font-medium text-[var(--brand-contrast,var(--primary-foreground))] disabled:opacity-60"
                   data-testid="order-submit"
                   disabled={pending}
                   onClick={submit}

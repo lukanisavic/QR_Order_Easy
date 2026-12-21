@@ -649,5 +649,41 @@
     "removed": "Zaposleni je uklonjen.",
     "cancel": "Odustani",
     "listLabel": "Zaposleni"
+  },
+  "PanelSettings": {
+    "title": "Podešavanja lokala",
+    "loadError": "Podešavanja nije moguće učitati. Pokušajte ponovo.",
+    "nameLabel": "Naziv lokala",
+    "colorLabel": "Glavna boja menija",
+    "palette": "Paleta boja",
+    "colorCustom": "Ili upišite svoju boju (#rrggbb)",
+    "colorClear": "Podrazumijevana",
+    "preview": "Pregled dugmeta",
+    "save": "Sačuvaj",
+    "saved": "Podešavanja su sačuvana.",
+    "logoTitle": "Logo lokala",
+    "logoAlt": "Trenutni logo",
+    "logoEmpty": "Logo još nije postavljen. Dodajte ga ispod.",
+    "logoAdd": "Dodaj logo",
+    "logoReplace": "Zamijeni logo",
+    "logoSaved": "Logo je sačuvan.",
+    "logoRemove": "Ukloni logo",
+    "logoRemoveTitle": "Ukloniti logo?",
+    "logoRemoveBody": "Gosti više neće vidjeti logo na meniju.",
+    "logoRemoveConfirm": "Ukloni logo",
+    "logoRemoved": "Logo je uklonjen.",
+    "cancel": "Odustani",
+    "errors": {
+      "nameRequired": "Unesite naziv lokala.",
+      "nameTooLong": "Naziv je predugačak (najviše 120 znakova).",
+      "colorInvalid": "Boja mora biti u obliku #rrggbb.",
+      "invalidInput": "Neispravan unos.",
+      "imageTooLarge": "Slika je veća od 5 MB.",
+      "imageBadType": "Dozvoljeni formati su JPG, PNG i WebP.",
+      "imageRequired": "Izaberite sliku.",
+      "forbidden": "Nemate dozvolu za ovu radnju.",
+      "notFound": "Lokal nije pronađen.",
+      "generic": "Došlo je do greške. Pokušajte ponovo."
+    }
   }
 }

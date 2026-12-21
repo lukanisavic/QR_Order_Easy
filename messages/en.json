@@ -649,5 +649,41 @@
     "removed": "Employee removed.",
     "cancel": "Cancel",
     "listLabel": "Employees"
+  },
+  "PanelSettings": {
+    "title": "Venue settings",
+    "loadError": "Could not load settings. Please try again.",
+    "nameLabel": "Venue name",
+    "colorLabel": "Main menu colour",
+    "palette": "Colour palette",
+    "colorCustom": "Or enter your own colour (#rrggbb)",
+    "colorClear": "Default",
+    "preview": "Button preview",
+    "save": "Save",
+    "saved": "Settings saved.",
+    "logoTitle": "Venue logo",
+    "logoAlt": "Current logo",
+    "logoEmpty": "No logo yet. Add one below.",
+    "logoAdd": "Add logo",
+    "logoReplace": "Replace logo",
+    "logoSaved": "Logo saved.",
+    "logoRemove": "Remove logo",
+    "logoRemoveTitle": "Remove the logo?",
+    "logoRemoveBody": "Guests will no longer see the logo on the menu.",
+    "logoRemoveConfirm": "Remove logo",
+    "logoRemoved": "Logo removed.",
+    "cancel": "Cancel",
+    "errors": {
+      "nameRequired": "Enter the venue name.",
+      "nameTooLong": "The name is too long (max 120 characters).",
+      "colorInvalid": "The colour must look like #rrggbb.",
+      "invalidInput": "Invalid input.",
+      "imageTooLarge": "The image is larger than 5 MB.",
+      "imageBadType": "Allowed formats are JPG, PNG and WebP.",
+      "imageRequired": "Choose an image.",
+      "forbidden": "You do not have permission for this action.",
+      "notFound": "Venue not found.",
+      "generic": "Something went wrong. Please try again."
+    }
   }
 }
