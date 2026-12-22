@@ -1,0 +1,861 @@
+{
+  "SETUP": [
+    {
+      "status": "info",
+      "notes": {
+        "venues": {
+          "A": "94260072-0298-4823-9feb-f3911a15a490",
+          "B": "3756ed7a-6292-4cfc-96c2-c8c059d08356",
+          "W": "dc445682-e867-44d3-80e8-a05171de8a7e",
+          "X": "b15b7a8d-ca0a-40c9-a36c-f17e6f6c7bdf",
+          "P": "f5fd3aaa-a9b8-424c-ab46-109390d1e240"
+        }
+      }
+    }
+  ],
+  "AS-143": [
+    {
+      "status": "FAIL",
+      "notes": {
+        "inputs": [
+          {
+            "name": "$ACTION_REF_1",
+            "type": "hidden"
+          },
+          {
+            "name": "$ACTION_1:0",
+            "type": "hidden"
+          },
+          {
+            "name": "$ACTION_1:1",
+            "type": "hidden"
+          },
+          {
+            "name": "$ACTION_KEY",
+            "type": "hidden"
+          },
+          {
+            "name": "username",
+            "type": "text"
+          },
+          {
+            "name": "password",
+            "type": "password"
+          }
+        ],
+        "addedMessage": "Zaposleni je dodat. Može se prijaviti ovim korisničkim imenom i lozinkom.",
+        "profile": {
+          "role": "staff",
+          "sameVenue": true
+        }
+      }
+    }
+  ],
+  "AS-145": [
+    {
+      "status": "PASS",
+      "notes": {
+        "rows": [
+          "test_ux_m7_ana_mxz3rim7",
+          "test_ux_m7_mar_mxz3rim7"
+        ]
+      }
+    }
+  ],
+  "AS-148": [
+    {
+      "status": "PASS",
+      "notes": {
+        "rows": [
+          "test_ux_m7_ana_mxz3rim7",
+          "test_ux_m7_mar_mxz3rim7"
+        ],
+        "otherVenueStaff": "test_ux_m7_bob_mxz3rim7"
+      }
+    }
+  ],
+  "AS-144": [
+    {
+      "status": "PASS",
+      "notes": {
+        "case": "sameVenue",
+        "username": "test_ux_m7_ana_mxz3rim7",
+        "message": "Korisničko ime je već zauzeto.",
+        "profilesWithName": 1
+      }
+    },
+    {
+      "status": "PASS",
+      "notes": {
+        "case": "otherVenue",
+        "username": "test_ux_m7_bob_mxz3rim7",
+        "message": "Korisničko ime je već zauzeto.",
+        "profilesWithName": 1
+      }
+    }
+  ],
+  "AS-033": [
+    {
+      "status": "PASS",
+      "notes": {
+        "loginWith": "username",
+        "landedOn": "/osoblje"
+      }
+    }
+  ],
+  "AS-146": [
+    {
+      "status": "PASS",
+      "notes": {
+        "toastSeen": true,
+        "oldPasswordLogin": false,
+        "oldPasswordError": [
+          "Pogrešno korisničko ime/email ili lozinka",
+          ""
+        ],
+        "newPasswordLogin": true,
+        "newLandedOn": "/osoblje",
+        "oldSessionAfterPwChange": "/prijava"
+      }
+    }
+  ],
+  "AS-147": [
+    {
+      "status": "PASS",
+      "notes": {
+        "removedToast": true,
+        "listAfter": [
+          "test_ux_m7_mar_mxz3rim7"
+        ],
+        "liveSessionBefore": "/osoblje",
+        "liveSessionAfterRemoval": "/prijava",
+        "loginAfterRemoval": false,
+        "authUserDeleted": true
+      }
+    }
+  ],
+  "AS-155": [
+    {
+      "status": "PASS",
+      "notes": {
+        "saved": true,
+        "dbName": "test-ux-m7 A preimenovan mxz3rim7",
+        "afterReload": "test-ux-m7 A preimenovan mxz3rim7",
+        "guestHeader": "test-ux-m7 A preimenovan mxz3rim7"
+      }
+    }
+  ],
+  "AS-156": [
+    {
+      "status": "PASS",
+      "notes": {
+        "panelLogoShown": true,
+        "panelLogoLoaded": true,
+        "afterReload": true,
+        "dbLogoPath": "94260072-0298-4823-9feb-f3911a15a490/logo/2beddec0-aaf5-44b1-866e-4170f13e1e3d.webp",
+        "guestLogo": {
+          "ok": true,
+          "src": "<supabase>/storage/v1/object/public/venue-images/94260072-0298-4823-9feb-f3911a15a490/logo/2beddec0-aaf5-44b1-866e-4170f13e1e3d.webp"
+        }
+      }
+    }
+  ],
+  "AS-157": [
+    {
+      "status": "PASS",
+      "notes": {
+        "dbColor": "#aa3300",
+        "guest": {
+          "bar": "rgb(170, 51, 0)",
+          "varVal": "#aa3300"
+        },
+        "guestButtonsLinksWithBrandBg": 1
+      }
+    }
+  ],
+  "AS-184": [
+    {
+      "status": "PASS",
+      "notes": {
+        "tables": 5,
+        "pages": [
+          {
+            "size": "595x842pt",
+            "cardBorders": 4
+          },
+          {
+            "size": "595x842pt",
+            "cardBorders": 1
+          }
+        ]
+      }
+    }
+  ],
+  "AS-185": [
+    {
+      "status": "PASS",
+      "notes": {
+        "logoDrawsPerPage": [
+          4,
+          1
+        ],
+        "logoMissingNotice": false
+      }
+    }
+  ],
+  "AS-158": [
+    {
+      "status": "PASS",
+      "notes": {
+        "trialEndsIn": "20 days",
+        "state": "running",
+        "text": "Proba: preostalo je 20 dana.",
+        "warn": false
+      }
+    }
+  ],
+  "AS-159": [
+    {
+      "status": "PASS",
+      "notes": {
+        "fiveDays": {
+          "state": "warning",
+          "text": "Proba: preostalo je 5 dana. Proba uskoro ističe. Javite se da lokal ostane aktivan.",
+          "warn": true
+        },
+        "sevenDays": {
+          "state": "warning",
+          "text": "Proba: preostalo je 7 dana. Proba uskoro ističe. Javite se da lokal ostane aktivan."
+        },
+        "nineDays": {
+          "state": "running",
+          "text": "Proba: preostalo je 9 dana."
+        }
+      }
+    }
+  ],
+  "AS-160": [
+    {
+      "status": "PASS",
+      "notes": {
+        "trialEndedDaysAgo": 3,
+        "ownerLanded": "/panel",
+        "ordersPage": "/panel/porudzbine",
+        "banner": "expired",
+        "bannerText": "Proba je istekla. Lokal radi dok ga administrator ne isključi.",
+        "guestConfirmation": "Porudžbina je poslata. Hvala! |  | Broj porudžbine #1 |  | Nazad na meni",
+        "ownerSawOrderCard": true,
+        "venueStatusAfter": "trial",
+        "cronJobs": [
+          "delete-old-orders",
+          "purge-cron-history"
+        ]
+      }
+    }
+  ],
+  "SEED": [
+    {
+      "status": "info",
+      "notes": {
+        "today": "2026-12-22",
+        "seeded": [
+          "nov1",
+          "nov2",
+          "d13_0",
+          "d13_1",
+          "d13_2",
+          "d21",
+          "t1",
+          "t2",
+          "t3",
+          "t4"
+        ]
+      }
+    }
+  ],
+  "AS-154": [
+    {
+      "status": "PASS",
+      "notes": {
+        "before": {
+          "today": "Današnje porudžbine | 3",
+          "active": "Aktivne sada | 1",
+          "serve": "Prosječno vrijeme posluženja (danas) | 5 min"
+        },
+        "afterGuestOrder": {
+          "today": "Današnje porudžbine | 4",
+          "active": "Aktivne sada | 2",
+          "serve": "Prosječno vrijeme posluženja (danas) | 5 min"
+        },
+        "afterServed": {
+          "today": "Današnje porudžbine | 4",
+          "active": "Aktivne sada | 1",
+          "serve": "Prosječno vrijeme posluženja (danas) | 3.4 min"
+        },
+        "expectedFromDailyStats": {
+          "todayOrders": 4,
+          "active": 1,
+          "avgServeMin": 3.4
+        },
+        "guestConfirmation": "Porudžbina je poslata. Hvala! |  | Broj porudžbine #5 |  | Nazad na meni",
+        "liveServed": true
+      }
+    }
+  ],
+  "STATS-before": [
+    {
+      "status": "info",
+      "notes": {
+        "today": {
+          "count_today": "4",
+          "serve_today": "3.4 min",
+          "count_week": "5",
+          "serve_week": "5 min",
+          "count_month": "8",
+          "serve_month": "11.5 min",
+          "best": [
+            "1. test Proizvod 01 12 kom",
+            "2. test Proizvod 02 11 kom",
+            "3. test Proizvod 03 10 kom",
+            "4. test Proizvod 04 9 kom",
+            "5. test Proizvod 05 8 kom",
+            "6. test Proizvod 06 7 kom",
+            "7. test Proizvod 07 6 kom",
+            "8. test Proizvod 08 5 kom",
+            "9. test Proizvod 09 4 kom",
+            "10. test Proizvod 10 3 kom"
+          ]
+        },
+        "7d": {
+          "count_today": "4",
+          "serve_today": "3.4 min",
+          "count_week": "5",
+          "serve_week": "5 min",
+          "count_month": "8",
+          "serve_month": "11.5 min",
+          "best": [
+            "1. test Proizvod 01 12 kom",
+            "2. test Proizvod 02 11 kom",
+            "3. test Proizvod 03 10 kom",
+            "4. test Proizvod 04 9 kom",
+            "5. test Proizvod 05 8 kom",
+            "6. test Proizvod 06 7 kom",
+            "7. test Proizvod 07 6 kom",
+            "8. test Proizvod 08 5 kom",
+            "9. test Proizvod 09 4 kom",
+            "10. test Proizvod 10 3 kom"
+          ]
+        },
+        "weekBars": [
+          "2026-10-05:0",
+          "2026-10-12:0",
+          "2026-10-19:0",
+          "2026-10-26:0",
+          "2026-11-02:0",
+          "2026-11-09:0",
+          "2026-11-16:2",
+          "2026-11-23:0",
+          "2026-11-30:0",
+          "2026-12-07:3",
+          "2026-12-14:0",
+          "2026-12-21:5"
+        ],
+        "month": {
+          "count_today": "4",
+          "serve_today": "3.4 min",
+          "count_week": "5",
+          "serve_week": "5 min",
+          "count_month": "8",
+          "serve_month": "11.5 min",
+          "best": [
+            "1. test Pizza Dec13 15 kom",
+            "2. test Proizvod 01 12 kom",
+            "3. test Proizvod 02 11 kom",
+            "4. test Proizvod 03 10 kom",
+            "5. test Proizvod 04 9 kom",
+            "6. test Proizvod 05 8 kom",
+            "7. test Proizvod 06 7 kom",
+            "8. test Proizvod 07 6 kom",
+            "9. test Proizvod 08 5 kom",
+            "10. test Proizvod 09 4 kom"
+          ]
+        },
+        "prev_month": {
+          "count_today": "4",
+          "serve_today": "3.4 min",
+          "count_week": "5",
+          "serve_week": "5 min",
+          "count_month": "8",
+          "serve_month": "11.5 min",
+          "best": [
+            "1. test Kafa Nov 7 kom",
+            "2. test Čaj Nov 3 kom"
+          ]
+        },
+        "monthBars": [
+          "2026-01-01:0",
+          "2026-02-01:0",
+          "2026-03-01:0",
+          "2026-04-01:0",
+          "2026-05-01:0",
+          "2026-06-01:0",
+          "2026-07-01:0",
+          "2026-08-01:0",
+          "2026-09-01:0",
+          "2026-10-01:0",
+          "2026-11-01:2",
+          "2026-12-01:8"
+        ],
+        "periodLinks": [
+          "Danas",
+          "Posljednjih 7 dana",
+          "Ovaj mjesec",
+          "Prošli mjesec"
+        ]
+      }
+    }
+  ],
+  "AS-149": [
+    {
+      "status": "PASS",
+      "notes": {
+        "ui": {
+          "today": "4",
+          "week": "5",
+          "month": "8"
+        },
+        "expected": {
+          "today": 4,
+          "week": 5,
+          "month": 8
+        },
+        "dailyStatsTable": {
+          "today": 4,
+          "week": 5,
+          "month": 8
+        },
+        "note": "today = 2 seeded served + 1 pending + 1 live guest order (served via staff UI); 1 rejected excluded; week adds 1 order from Mon Dec 21; month adds 3 orders from Dec 13"
+      }
+    }
+  ],
+  "AS-150": [
+    {
+      "status": "PASS",
+      "notes": {
+        "shown7d": [
+          "1. test Proizvod 01 12 kom",
+          "2. test Proizvod 02 11 kom",
+          "3. test Proizvod 03 10 kom",
+          "4. test Proizvod 04 9 kom",
+          "5. test Proizvod 05 8 kom",
+          "6. test Proizvod 06 7 kom",
+          "7. test Proizvod 07 6 kom",
+          "8. test Proizvod 08 5 kom",
+          "9. test Proizvod 09 4 kom",
+          "10. test Proizvod 10 3 kom"
+        ],
+        "expectedOrder": [
+          "test Proizvod 01 12",
+          "test Proizvod 02 11",
+          "test Proizvod 03 10",
+          "test Proizvod 04 9",
+          "test Proizvod 05 8",
+          "test Proizvod 06 7",
+          "test Proizvod 07 6",
+          "test Proizvod 08 5",
+          "test Proizvod 09 4",
+          "test Proizvod 10 3"
+        ]
+      }
+    }
+  ],
+  "AS-151": [
+    {
+      "status": "PASS",
+      "notes": {
+        "ui": {
+          "today": "3.4 min",
+          "week": "5 min",
+          "month": "11.5 min"
+        },
+        "expectedFromServedOrders": {
+          "today": 3.4,
+          "week": 5,
+          "month": 11.5
+        }
+      }
+    }
+  ],
+  "AS-152": [
+    {
+      "status": "PASS",
+      "notes": {
+        "uiAvgToday": "3.4 min",
+        "servedOnlyAvgMin": 3.4,
+        "avgIfRejectedWereCounted": 10,
+        "rejectedOrder": "test Odbijeni Specijal x20 (would be #1 if counted)",
+        "inAnyBestList": false
+      }
+    }
+  ],
+  "AS-186": [
+    {
+      "status": "PASS",
+      "notes": {
+        "periods": [
+          "Danas",
+          "Posljednjih 7 dana",
+          "Ovaj mjesec",
+          "Prošli mjesec"
+        ],
+        "today": [
+          "1. test Proizvod 01 12 kom",
+          "2. test Proizvod 02 11 kom",
+          "3. test Proizvod 03 10 kom",
+          "4. test Proizvod 04 9 kom",
+          "5. test Proizvod 05 8 kom",
+          "6. test Proizvod 06 7 kom",
+          "7. test Proizvod 07 6 kom",
+          "8. test Proizvod 08 5 kom",
+          "9. test Proizvod 09 4 kom",
+          "10. test Proizvod 10 3 kom"
+        ],
+        "last7": [
+          "1. test Proizvod 01 12 kom",
+          "2. test Proizvod 02 11 kom",
+          "3. test Proizvod 03 10 kom",
+          "4. test Proizvod 04 9 kom",
+          "5. test Proizvod 05 8 kom",
+          "6. test Proizvod 06 7 kom",
+          "7. test Proizvod 07 6 kom",
+          "8. test Proizvod 08 5 kom",
+          "9. test Proizvod 09 4 kom",
+          "10. test Proizvod 10 3 kom"
+        ],
+        "month": [
+          "1. test Pizza Dec13 15 kom",
+          "2. test Proizvod 01 12 kom",
+          "3. test Proizvod 02 11 kom",
+          "4. test Proizvod 03 10 kom",
+          "5. test Proizvod 04 9 kom",
+          "6. test Proizvod 05 8 kom",
+          "7. test Proizvod 06 7 kom",
+          "8. test Proizvod 07 6 kom",
+          "9. test Proizvod 08 5 kom",
+          "10. test Proizvod 09 4 kom"
+        ],
+        "prevMonth": [
+          "1. test Kafa Nov 7 kom",
+          "2. test Čaj Nov 3 kom"
+        ]
+      }
+    }
+  ],
+  "AS-141": [
+    {
+      "status": "PASS",
+      "notes": {
+        "olderThan7dBefore": 5,
+        "nonTestOldOrdersOnPlatform": 0,
+        "retentionResult": {
+          "orders": 5,
+          "service_requests": 0
+        },
+        "olderThan7dAfter": 0,
+        "itemsOfDeletedOrdersLeft": 0,
+        "recentOrdersKept": 6,
+        "cronJob": {
+          "jobname": "delete-old-orders",
+          "schedule": "0 2 * * *",
+          "active": true,
+          "command": "select public.delete_old_orders()"
+        }
+      }
+    }
+  ],
+  "STATS-after": [
+    {
+      "status": "info",
+      "notes": {
+        "today": {
+          "count_today": "4",
+          "serve_today": "3.4 min",
+          "count_week": "5",
+          "serve_week": "5 min",
+          "count_month": "8",
+          "serve_month": "11.5 min",
+          "best": [
+            "1. test Proizvod 01 12 kom",
+            "2. test Proizvod 02 11 kom",
+            "3. test Proizvod 03 10 kom",
+            "4. test Proizvod 04 9 kom",
+            "5. test Proizvod 05 8 kom",
+            "6. test Proizvod 06 7 kom",
+            "7. test Proizvod 07 6 kom",
+            "8. test Proizvod 08 5 kom",
+            "9. test Proizvod 09 4 kom",
+            "10. test Proizvod 10 3 kom"
+          ]
+        },
+        "7d": {
+          "count_today": "4",
+          "serve_today": "3.4 min",
+          "count_week": "5",
+          "serve_week": "5 min",
+          "count_month": "8",
+          "serve_month": "11.5 min",
+          "best": [
+            "1. test Proizvod 01 12 kom",
+            "2. test Proizvod 02 11 kom",
+            "3. test Proizvod 03 10 kom",
+            "4. test Proizvod 04 9 kom",
+            "5. test Proizvod 05 8 kom",
+            "6. test Proizvod 06 7 kom",
+            "7. test Proizvod 07 6 kom",
+            "8. test Proizvod 08 5 kom",
+            "9. test Proizvod 09 4 kom",
+            "10. test Proizvod 10 3 kom"
+          ]
+        },
+        "weekBars": [
+          "2026-10-05:0",
+          "2026-10-12:0",
+          "2026-10-19:0",
+          "2026-10-26:0",
+          "2026-11-02:0",
+          "2026-11-09:0",
+          "2026-11-16:2",
+          "2026-11-23:0",
+          "2026-11-30:0",
+          "2026-12-07:3",
+          "2026-12-14:0",
+          "2026-12-21:5"
+        ],
+        "month": {
+          "count_today": "4",
+          "serve_today": "3.4 min",
+          "count_week": "5",
+          "serve_week": "5 min",
+          "count_month": "8",
+          "serve_month": "11.5 min",
+          "best": [
+            "1. test Pizza Dec13 15 kom",
+            "2. test Proizvod 01 12 kom",
+            "3. test Proizvod 02 11 kom",
+            "4. test Proizvod 03 10 kom",
+            "5. test Proizvod 04 9 kom",
+            "6. test Proizvod 05 8 kom",
+            "7. test Proizvod 06 7 kom",
+            "8. test Proizvod 07 6 kom",
+            "9. test Proizvod 08 5 kom",
+            "10. test Proizvod 09 4 kom"
+          ]
+        },
+        "prev_month": {
+          "count_today": "4",
+          "serve_today": "3.4 min",
+          "count_week": "5",
+          "serve_week": "5 min",
+          "count_month": "8",
+          "serve_month": "11.5 min",
+          "best": [
+            "1. test Kafa Nov 7 kom",
+            "2. test Čaj Nov 3 kom"
+          ]
+        },
+        "monthBars": [
+          "2026-01-01:0",
+          "2026-02-01:0",
+          "2026-03-01:0",
+          "2026-04-01:0",
+          "2026-05-01:0",
+          "2026-06-01:0",
+          "2026-07-01:0",
+          "2026-08-01:0",
+          "2026-09-01:0",
+          "2026-10-01:0",
+          "2026-11-01:2",
+          "2026-12-01:8"
+        ],
+        "periodLinks": [
+          "Danas",
+          "Posljednjih 7 dana",
+          "Ovaj mjesec",
+          "Prošli mjesec"
+        ]
+      }
+    }
+  ],
+  "AS-142": [
+    {
+      "status": "PASS",
+      "notes": {
+        "identicalBeforeAndAfterDeletion": true,
+        "prevMonthAfter": [
+          "1. test Kafa Nov 7 kom",
+          "2. test Čaj Nov 3 kom"
+        ],
+        "monthAfter": [
+          "1. test Pizza Dec13 15 kom",
+          "2. test Proizvod 01 12 kom",
+          "3. test Proizvod 02 11 kom",
+          "4. test Proizvod 03 10 kom",
+          "5. test Proizvod 04 9 kom",
+          "6. test Proizvod 05 8 kom",
+          "7. test Proizvod 06 7 kom",
+          "8. test Proizvod 07 6 kom",
+          "9. test Proizvod 08 5 kom",
+          "10. test Proizvod 09 4 kom"
+        ],
+        "weekBarsAfter": [
+          "2026-10-05:0",
+          "2026-10-12:0",
+          "2026-10-19:0",
+          "2026-10-26:0",
+          "2026-11-02:0",
+          "2026-11-09:0",
+          "2026-11-16:2",
+          "2026-11-23:0",
+          "2026-11-30:0",
+          "2026-12-07:3",
+          "2026-12-14:0",
+          "2026-12-21:5"
+        ]
+      }
+    }
+  ],
+  "AS-153": [
+    {
+      "status": "PASS",
+      "notes": {
+        "weeklyBars": [
+          "2026-10-05:0",
+          "2026-10-12:0",
+          "2026-10-19:0",
+          "2026-10-26:0",
+          "2026-11-02:0",
+          "2026-11-09:0",
+          "2026-11-16:2",
+          "2026-11-23:0",
+          "2026-11-30:0",
+          "2026-12-07:3",
+          "2026-12-14:0",
+          "2026-12-21:5"
+        ],
+        "monthlyBars": [
+          "2026-01-01:0",
+          "2026-02-01:0",
+          "2026-03-01:0",
+          "2026-04-01:0",
+          "2026-05-01:0",
+          "2026-06-01:0",
+          "2026-07-01:0",
+          "2026-08-01:0",
+          "2026-09-01:0",
+          "2026-10-01:0",
+          "2026-11-01:2",
+          "2026-12-01:8"
+        ],
+        "note": "orders of Nov 20 and Dec 13 were deleted (older than 7 days) before this read"
+      }
+    }
+  ],
+  "AS-052": [
+    {
+      "status": "PASS",
+      "notes": {
+        "ui": [
+          "pending=22",
+          "trial=22",
+          "active=6",
+          "disabled=0",
+          "rejected=0"
+        ],
+        "uiOrders": "Ukupno porudžbina na platformi |  | 28",
+        "db": {
+          "venuesByStatus": {
+            "pending": 22,
+            "trial": 22,
+            "active": 6
+          },
+          "ordersTotalNoRejected": 28
+        }
+      }
+    }
+  ],
+  "AS-051": [
+    {
+      "status": "PASS",
+      "notes": {
+        "admin7d": {
+          "count_today": "4",
+          "serve_today": "3.4 min",
+          "count_week": "5",
+          "serve_week": "5 min",
+          "count_month": "8",
+          "serve_month": "11.5 min",
+          "best": [
+            "1. test Proizvod 01 12 kom",
+            "2. test Proizvod 02 11 kom",
+            "3. test Proizvod 03 10 kom",
+            "4. test Proizvod 04 9 kom",
+            "5. test Proizvod 05 8 kom",
+            "6. test Proizvod 06 7 kom",
+            "7. test Proizvod 07 6 kom",
+            "8. test Proizvod 08 5 kom",
+            "9. test Proizvod 09 4 kom",
+            "10. test Proizvod 10 3 kom"
+          ]
+        },
+        "adminPrevMonthBest": [
+          "1. test Kafa Nov 7 kom",
+          "2. test Čaj Nov 3 kom"
+        ],
+        "ownerView7d": {
+          "count_today": "4",
+          "serve_today": "3.4 min",
+          "count_week": "5",
+          "serve_week": "5 min",
+          "count_month": "8",
+          "serve_month": "11.5 min",
+          "best": [
+            "1. test Proizvod 01 12 kom",
+            "2. test Proizvod 02 11 kom",
+            "3. test Proizvod 03 10 kom",
+            "4. test Proizvod 04 9 kom",
+            "5. test Proizvod 05 8 kom",
+            "6. test Proizvod 06 7 kom",
+            "7. test Proizvod 07 6 kom",
+            "8. test Proizvod 08 5 kom",
+            "9. test Proizvod 09 4 kom",
+            "10. test Proizvod 10 3 kom"
+          ]
+        }
+      }
+    }
+  ],
+  "AS-187": [
+    {
+      "status": "FAIL",
+      "notes": {
+        "chosenDate": "2026-12-27",
+        "cardStatus": "Proba",
+        "cardPaidUntil": null,
+        "db": {
+          "status": "trial",
+          "paid_until": null
+        }
+      }
+    }
+  ],
+  "AS-188": [
+    {
+      "status": "FAIL",
+      "notes": {
+        "trialVenueW5days": "test-ux-m7 W mxz3rim7 | Proba ističe: 27. 12. 2026.",
+        "venueA20daysListed": false,
+        "paidPlus30Listed": false
+      }
+    }
+  ]
+}

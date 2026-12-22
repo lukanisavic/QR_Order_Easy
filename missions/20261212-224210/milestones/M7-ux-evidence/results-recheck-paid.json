@@ -1,0 +1,29 @@
+{
+  "AS-187": {
+    "status": "PASS",
+    "notes": {
+      "chosen": "2026-12-27",
+      "cardBefore": {
+        "status": "Proba",
+        "paid": 0
+      },
+      "cardAfter": {
+        "status": "Aktivan (plaćen)",
+        "paid": "Plaćeno do: 27. 12. 2026."
+      },
+      "db": {
+        "status": "active",
+        "paid_until": "2026-12-27"
+      }
+    }
+  },
+  "AS-188": {
+    "status": "PASS",
+    "notes": {
+      "paidItem": "test-ux-m7 P mxz3rim7 | Plaćeno do: 27. 12. 2026.",
+      "trialW": "test-ux-m7 W mxz3rim7 | Proba ističe: 27. 12. 2026.",
+      "listedWhenPaidPlus30": false,
+      "listSize": 2
+    }
+  }
+}

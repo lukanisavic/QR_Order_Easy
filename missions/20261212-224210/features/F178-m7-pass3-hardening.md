@@ -17,3 +17,7 @@ Vidi `milestones/M7-scrutiny.md` (3. prolaz), FU-10, FU-11, FU-12 — prenijeti 
 
 ## Definition of done
 - FU-11 i FU-12 urađeni sa testovima; FU-10 repo dio urađen, hostovani dio zapisan; puni suite + CI zeleni; bez zaostalih test podataka.
+
+## Dopuna (M7 UX zapažanja, ne krše tvrdnje)
+- Prosječno vrijeme posluživanja prikazuje se sa tačkom ("3.4 min"); za sr koristiti zarez ("3,4 min") preko Intl formatiranja po jeziku.
+- Stubići grafikona statistike nemaju vidljive vrijednosti ni datume (samo aria-label); dodati vidljivu oznaku vrijednosti i ose/datume.

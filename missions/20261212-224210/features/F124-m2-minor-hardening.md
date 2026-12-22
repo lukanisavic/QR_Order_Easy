@@ -63,3 +63,6 @@ Lokali (0 porudžbina, prefiks `test-e2e-f154`): 9b3a0300-fbbd-4bff-98fb-418724e
 ## Dopuna (2026-12-22, nakon F172)
 - `registerOwner` ima isti obrazac rollback-a kao stari `createStaff`: ako upis profila padne, a `deleteUser` ne uspije, ostaje auth korisnik bez profila. Primijeniti F172 pristup (retry deleteUser, Sentry, `orphan_auth_user_id`-slično čišćenje pri sljedećem pokušaju) + test.
 - 4 starija test auth korisnika (F012, F015, F031, 13.–20. dec) i dalje su u live bazi — dio postojećeg spiska za čišćenje.
+
+## Dopuna (2026-12-22, nakon M7 UX)
+- Live baza ima 22 lokala u statusu `pending`, svi su test ostaci (13.–21. dec): imena `F008 test <suffix>`, `F009 test <suffix>`, `F010 test <suffix>`, `test-f13 a <suffix>`, `test-f15 <suffix>`. Većina nema vlasnika. Imena `F00N test ...` NE počinju sa `test`, pa ih `scripts/test-data-rules.mjs` vjerovatno ne hvata — proširiti pravilo (tačan obrazac `^F0\d\d test [a-z0-9]+$`) i izvor testova promijeniti da koristi `test-` prefiks. Brisati tek nakon popisa tačnih redova.

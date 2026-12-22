@@ -161,7 +161,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F166 | Sto nije „slobodan“ kad pozivi nisu učitani (M6 scr. FU-2) [CLARIFIED-AUTO] [COMPLETE] | 30 | F165 | AS-136, AS-133 |
 | F167 | Sitne M6 popravke (M6 scr. FU-4) [CLARIFIED-AUTO] [COMPLETE] | 45 | F165, F166 | AS-128, AS-129, AS-138, AS-139, AS-165, AS-174, AS-190 |
 
-## M7 — Zaposleni, statistika, podešavanja i čuvanje podataka  — scrutiny ✓ 3. prolaz, ux u toku
+## M7 — Zaposleni, statistika, podešavanja i čuvanje podataka  — GREEN (scrutiny ✓ 3. prolaz, ux ✓)
 
 | ID | Dio | Min | Zavisi od | Tvrdnje |
 |---|---|---|---|---|

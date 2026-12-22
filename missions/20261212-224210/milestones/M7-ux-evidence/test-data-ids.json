@@ -1,0 +1,19 @@
+{
+  "sfx": "mxz3rim7",
+  "venues": {
+    "A": "94260072-0298-4823-9feb-f3911a15a490",
+    "B": "3756ed7a-6292-4cfc-96c2-c8c059d08356",
+    "W": "dc445682-e867-44d3-80e8-a05171de8a7e",
+    "X": "b15b7a8d-ca0a-40c9-a36c-f17e6f6c7bdf",
+    "P": "f5fd3aaa-a9b8-424c-ab46-109390d1e240"
+  },
+  "users": {
+    "ownera": "35cbb6c3-f8de-4790-bccb-169802523d68",
+    "ownerb": "278418e8-1063-4b25-ad6f-ec7adae251bf",
+    "ownerw": "56e5f4da-39a1-4ec4-b015-1a28f18bcaa4",
+    "ownerx": "ff552f70-ab95-4d64-a6ca-a7786ce265be",
+    "superadmin": "36580f78-65a0-4d66-88f4-becc15d00f24",
+    "staffbob": "bdf40256-7b07-4e72-b962-216c59365ac4",
+    "staffmarko": "50f987e3-6fd0-455f-92af-4d3422ddb630"
+  }
+}

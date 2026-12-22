@@ -1,0 +1,17 @@
+{
+  "storageObjects": 1,
+  "authUsers": 7,
+  "venues": 5,
+  "errors": [],
+  "left": {
+    "venues": 0,
+    "profiles": 0,
+    "authUsersFromIds": 0,
+    "ordersInVenues": 0,
+    "dailyStatsRows": 0,
+    "productStatsRows": 0,
+    "tables": 0,
+    "storageLogoObjects": 0,
+    "authUsersByEmailPattern": 0
+  }
+}

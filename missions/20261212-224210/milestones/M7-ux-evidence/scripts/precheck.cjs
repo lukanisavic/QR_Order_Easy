@@ -1,0 +1,21 @@
+const ROOT = "C:/Users/Korisnik/Desktop/QR_Order_Easy/exexutor/QR_Order_Easy";
+const { createRequire } = require("node:module");
+const req = createRequire(ROOT + "/package.json");
+req("@next/env").loadEnvConfig(ROOT);
+const { createClient } = req("@supabase/supabase-js");
+const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
+(async () => {
+  const cutoff = new Date(Date.now() - 7 * 864e5).toISOString();
+  const old = await admin.from("orders").select("id,venue_id,created_at,venues(name)").lt("created_at", cutoff);
+  console.log("orders older than 7d:", old.error ? old.error.message : old.data.length, old.data && old.data.map(o => o.venues && o.venues.name));
+  const oldSr = await admin.from("service_requests").select("id", { count: "exact", head: true }).lt("created_at", cutoff);
+  console.log("service_requests older than 7d:", oldSr.count, oldSr.error && oldSr.error.message);
+  const cj = await admin.rpc("cron_job_schedules");
+  console.log("cron:", JSON.stringify(cj.data || cj.error));
+  const leftovers = await admin.from("venues").select("id,name").ilike("name", "test-ux-m7%");
+  console.log("existing test-ux-m7 venues:", leftovers.data && leftovers.data.length);
+  const p = await admin.from("profiles").select("*").limit(1);
+  console.log("profile cols:", p.data && Object.keys(p.data[0] || {}));
+  const v = await admin.from("venues").select("*").limit(1);
+  console.log("venue cols:", v.data && Object.keys(v.data[0] || {}));
+})();
