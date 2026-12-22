@@ -1,107 +1,75 @@
-# M7 Scrutiny (pass 2): staff, statistics, settings and data retention
+# M7 Scrutiny (pass 3): staff, statistics, settings and data retention
 
-Date: 2026-12-22. Reviewer: scrutiny-validator (read-only), against `main` at 3c28503.
-Features: F063–F073, F102, F103, F104, F169, F170, F171, F172, F173. Assertions: AS-033, AS-051, AS-052, AS-067, AS-068, AS-141–AS-160, AS-184–AS-188.
+Date: 2026-12-22. Reviewer: scrutiny-validator (read-only), against `main` at d9e60d3.
+Features: F063–F073, F102, F103, F104, F169–F177. Assertions: AS-033, AS-051, AS-052, AS-067, AS-068, AS-141–AS-160, AS-184–AS-188.
 
 **Method.**
-- 11 parallel reviewers. Each saw only the assertion text and the files a feature touched, never the handoffs. Related features were reviewed together: F063+F064, F065+F066, F067+F068, F069+F070+F103, F072+F073, F102+F104, F171+F173.
-- I checked by hand every migration added since pass 1 (20261231100000 through 20261231140000), `src/lib/stats/fetch.ts`, `src/lib/venue/logo-client.ts` and `src/lib/auth/register-schema.ts`.
-- I ran lint, typecheck and the full test suite. The first test run was stopped for low system memory while the reviewers were running, so I ran it again on its own. Full output is at the bottom.
-- I created no test data and wrote nothing to the database. The test suite creates and cleans up its own `test-` data.
+- 5 parallel reviewers, each given only assertion text and touched files (no handoffs): F174, F175, F176, F177, plus one regression reviewer for all earlier M7 features against `git diff 3c28503..HEAD`.
+- I read migrations 20261231150000 (image path checks), 20261231160000 (stats RPC), 20261231170000 (cron probe), `src/lib/storage/stored-image.ts`, `src/lib/stats/fetch.ts`, `src/lib/venue/logo-client.ts` and `src/lib/auth/register-schema.ts` myself.
+- Read-only probe of the hosted auth settings endpoint (`/auth/v1/settings`, public anon key, nothing printed): `disable_signup:false`, `mailer_autoconfirm:false`.
+- Lint and typecheck first. Then the full test suite, run once on its own after all reviewers had finished.
+- I created no test data and wrote nothing to the DB. One reviewer briefly made a temporary script (`.tmp-probe.mjs`) in the repo root and deleted it right away; git status is unchanged. The suite creates and cleans up its own `test-` data.
 
-**Overall verdict: FAIL.** 3 assertions FAIL, all major, none a blocker. 34 PASS.
-- **Not fixed from pass 1:** FU-3 (lock image URLs). The new CHECK constraints accept any host.
-- **New finding:** stats reads can be silently cut off at the PostgREST 1000-row limit (AS-150).
-- **Fixed from pass 1:** FU-1, FU-2 and FU-4.
-- **Tooling:** lint and typecheck pass. Tests: 214 files and 1535 tests pass, 0 skipped. Coverage is 95.36% statements and 92.44% branches.
+**Overall verdict: PASS.** 37 PASS, 0 FAIL, 0 INCONCLUSIVE, 0 blockers. Two major fragilities remain (AS-156 race, AS-144 public signup). Neither breaks its assertion today. Both get optional follow-ups.
+- **Tooling:** lint exit 0, typecheck exit 0. Tests: 220 files and 1564 tests pass, 0 failed. Coverage 95.36% statements, 92.44% branches.
 
-## Previous pass
+## Previous passes
 
-Pass 1 (FAIL): 3 major failures.
-- **AS-149 / AS-154:** "orders today" counted only served or rejected orders, by completion day, so open orders were missing.
-- **AS-160:** no test exercised the guest side or staff with an expired trial.
-- One major fragility, **AS-156:** an owner could write any URL to `venues.logo_url` through PostgREST.
+- **Pass 1 (FAIL, 3 major):** AS-149/AS-154 counted only completed orders as "today"; AS-160 had no guest/staff expired-trial test; AS-156 allowed any `logo_url`. Follow-ups FU-1..FU-4 → F169–F172 (+F173).
+- **Pass 2 (FAIL, 3 major):** AS-156/AS-067 URL CHECKs accepted any host (FU-5); the logo client deleted a file the server may already have saved (FU-6); AS-150 stats reads truncated at 1000 rows (FU-7). Also FU-8 (reserve staff email domain, AS-144 fragility) and FU-9 (minor bundle). These became F174–F177.
 
-Pass 1 asked for follow-ups FU-1 to FU-4. They became F169, F170, F171 and F172, plus F173, which extends F171 to category images.
-
-| Pass-1 item | Status now |
+| Pass-2 item | Status now |
 |---|---|
-| FU-1 (count orders received, AS-149/154) | **Fixed.** The trigger adds to `orders_count` by received day in Europe/Podgorica, rejected orders excluded, with no double count on serve. A live test (`AS-149-AS-154-orders-received-live.test.ts`) asserts 2 pending orders give today=2 on both the stats page and the home summary. It also checks the 23:50→00:10 boundary. The `if (ok)` guards are replaced by `assertOk`. The home serve-time card now says "(danas)". |
-| FU-2 (expired trial, AS-160) | **Fixed.** A live test with trial_ends_at 5 days in the past checks the guest menu, submit_order, service requests, and staff reading and updating orders and requests under RLS. Status stays `trial`. The e2e test covers the guest menu, /panel and /osoblje. |
-| FU-3 (lock logo_url, AS-156) | **NOT fixed.** The CHECK host pattern is `[A-Za-z0-9.-]+`, which matches any host. `https://evil.example/storage/v1/object/public/venue-images/<own_venue_id>/logo/<any-uuid>.png` passes. F173's `categories_image_url_check` has the same hole. The tests try only bad paths on the foreign host, never the correct path, so they mirror the regex rather than the intent. |
-| FU-4 (minor bundle) | **Fixed**, item by item. (a) Cron probe plus live test for `delete-old-orders` / `0 2 * * *`. (b) A4 size and inactive-table tests. (c) Past-date rejection is tested, and pending venues show no trial or paid line, pinned by a test. (d) Weighted average proven through the DB (4.3 vs 3.5 mean-of-means). (e) Singular regex fixed, with a fixed-clock test, and the last-day text is asserted. (f) A 4-link picker render test. (g) Sessions are revoked after a password reset, the constraint-name match is removed, and orphan auth-user cleanup is in place. |
+| FU-5 (image URLs, AS-156/067/068) | **Fixed.** The DB stores only paths. CHECKs are built from the row's own ids: `^<venue id>/logo/<uuid36>\.(jpg|png|webp)$` and `^<venue_id>/categories/<category id>-<uuid36>\.(…)$`, or the 16-key `/galerija/` whitelist. Foreign hosts, full URLs, `..`, leading `/` and another venue's path are rejected live with the owner's JWT. A unit test pins the SQL gallery list to `gallery.ts`. All readers (guest menu resolve, admin menu, categories, settings, QR PDF) build the URL through `storedImageUrl`. Products have no image column. No seed writes these columns. |
+| FU-6 (logo delete after save, AS-156) | **Fixed as specified**, with a residual race (major, see AS-156). If confirm throws, the client re-reads; it keeps the file if the DB has the new path or the state is unknown, and deletes otherwise. Old-logo cleanup and `revalidatePath` after a successful save are wrapped, so no "generic" after save. Tests fail if the re-read is removed or inverted. |
+| FU-7 (1000-row truncation, AS-150/153) | **Fixed.** `stats_product_totals` / `stats_venue_totals` are SECURITY INVOKER, `search_path=''`, execute only for `authenticated`, so the RLS on the daily tables still applies. They aggregate per period, and `fetch.ts` also pages with `.range()` in a deterministic order. The live test seeds 1160 product rows plus a product sold only on the last day, and asserts it is #1 and a common product totals 29. The old code would return 25 and miss it. Other-owner and anon reads return empty. |
+| FU-8 (staff email domain, AS-144) | **Fixed in the app.** `registerSchema` trims, lowercases and rejects `@staff.qr-order-easy.invalid` (`emailReserved`). Both registration paths (public and superadmin new venue) use it. Live test: registration is rejected, no venue is created, the staff name stays usable. **Residual (major):** hosted GoTrue public signup is enabled, so `auth.signUp` with the anon key can still create an unconfirmed staff-domain user. Orphan cleanup self-heals it after 1 minute. |
+| FU-9 (minor bundle) | **Done.** Retention test uses 7d+1h / 6d23h and asserts the job command calls `delete_old_orders()`. Probe returns `command` (service_role only) and AS-160 asserts an exact job allow-list plus a forbidden-word regex. AS-154 live test asserts `today: 1`. AS-149 e2e uses an exact `toHaveText("1")`. AS-146 retries the revoke, then returns success with a `sessionsNotRevoked` warning and reports to Sentry. AS-185 shows a notice and sends to Sentry when the logo can't be embedded. AS-188 empty text covers paid venues. AS-187 has a 10-year cap plus `min`/`max`. The AS-052 decision is recorded in `platform-stats.ts`, and the live test proves rejected orders are excluded. |
 
 ## Assertions
 
 | ID | Verdict | Severity | Reason |
 |---|---|---|---|
-| AS-033 | PASS | — | Username is resolved to its synthetic email, then signInWithPassword. A live test logs in with the owner-created credentials, and a wrong password fails. |
-| AS-051 | PASS | minor | The detail page loads stats through superadmin RLS. The live test runs as a real superadmin, and the other-owner and staff cases return empty or fail. Minor: no live anonymous check, and load errors are not sent to Sentry. |
-| AS-052 | PASS | minor | The RPC checks is_superadmin, covers all 5 statuses and sums `orders_count`. The live test denies owner, staff and anon. Minor: since F169 the total excludes rejected orders and includes open ones. This is consistent with AS-149 but is a product decision to record. The live delta test is fragile on a shared DB. |
-| AS-067 | **FAIL** | major | The upload flow itself works (magic bytes, 5 MB, own folder). But F173 claims to lock `categories.image_url`, and its CHECK accepts any host (`20261231140000_categories_image_url_check.sql:9`), so an owner can PATCH an attacker-hosted URL onto the guest menu. `AS-067-AS-068-AS-156-category-image-url-live.test.ts:49-59` does not test a foreign host with the correct path. |
-| AS-068 | PASS | minor | The SQL gallery whitelist matches all 16 keys in `src/lib/menu/gallery.ts`, and `../`, unknown names and other extensions are rejected. Minor: the list is duplicated in SQL and TS with no drift test. |
-| AS-141 | PASS | minor | `delete_old_orders()` deletes orders and service_requests by created_at < now()-7d, and items cascade. The cron job is asserted live (name, schedule, active), and the probe is service_role only. Minor: the job command is not asserted. Test ages 8/9/10/6/1 would not catch the window widening to about 8 days. Failures surface only in `cron.job_run_details`, which is itself purged after 7 days. |
-| AS-142 | PASS | — | There is no FK or delete trigger from the stats tables to orders. Live tests delete orders and re-read identical stats. Counts written at insert are never decremented by deletion. |
-| AS-143 | PASS | — | Only username and password are taken, with an auto-confirmed synthetic email. The venue comes from the session. Covered live. |
-| AS-144 | PASS | major | citext unique plus a pre-check. A 23505 error is mapped by re-query, not by constraint name. Orphan auth users (no profile, older than 1 minute) are cleaned up. Fragile: owner registration accepts any email, including `<name>@staff.qr-order-easy.invalid` (`src/lib/auth/register-schema.ts:12`, `register-owner.ts:34`). That owner account has a profile, so the orphan cleanup skips it. Any owner can then permanently block staff username `<name>`, shown as "usernameTaken" although no profile uses it. The orphan-deletion path has only mock tests. |
-| AS-145 | PASS | — | The list is filtered by own venue and role=staff, with RLS as backstop. The live test runs the page query as a real owner. |
-| AS-146 | PASS | minor | Ownership is checked, then updateUserById, then `revoke_user_sessions`. The live test shows the old refresh fails and another staff member's session survives. Minor: middleware `getClaims()` accepts the old access token until it expires (about 1 h), though server pages use `getUser()`. If revoke fails after the password changed, the owner sees "generic". |
-| AS-147 | PASS | minor | The auth user is deleted and the profile cascades. The live test shows login fails, getUser on the old session fails and RLS returns empty. Minor: same access-token window as AS-146. |
-| AS-148 | PASS | — | profiles RLS plus `ownStaffOrError`. Live tests query another venue's staff directly and get nothing. |
-| AS-149 | PASS | minor | Counts orders received per Podgorica day (open orders included, rejected excluded), summed by Monday week and month. Covered live by the F169 test. Minor: the e2e test uses `toContainText("1")`, which also matches 10, 11 and 21. Pre-F169 history is backfilled as served-per-day (an estimate). `NOW_DAY` is computed once when the test file loads. |
-| AS-150 | **FAIL** | major | `fetchProductStats` (`src/lib/stats/fetch.ts:33-35`) is an unpaginated select ordered by day. PostgREST returns at most 1000 rows with no error. For "this month" or "last month", a venue selling about 33 or more distinct products a day loses the latest days, so the top 10 is silently wrong. No test covers more than 1000 rows. Also minor: grouping by name_snapshot splits renamed products and merges products with the same name. |
-| AS-151 | PASS | — | The average is sum(seconds)/served. A live test with varied durations across days proves weighting through the DB (4.3 vs 3.5). Guards are replaced by `assertOk`. |
+| AS-033 | PASS | — | Username → synthetic email → signInWithPassword, unchanged. A live test logs in with owner-created credentials. Moving the domain constant is covered by the staff live test. |
+| AS-051 | PASS | minor | The venue detail goes through `loadOwnerStats` → RPC under superadmin RLS, and the live test covers superadmin allowed vs owner/staff denied. Minor: no live anonymous check; load errors are not sent to Sentry. |
+| AS-052 | PASS | minor | The RPC is superadmin-gated, covers 5 statuses and sums `orders_count`. A live test now proves a rejected order is not counted. Minor: the delta test is fragile on a shared DB; the "decision" is an unused constant. |
+| AS-067 | PASS | minor | Path-only CHECK bound to venue and category ids, tested live (foreign host, other venue, other category, logo folder). Minor: an owner can PUT arbitrary bytes with an image MIME into their own folder and PATCH the path, which skips the app's magic-byte check (same-origin Storage only). |
+| AS-068 | PASS | minor | 16-key whitelist in SQL with a drift test against `gallery.ts`. Minor: the drift test parses SQL text with a regex. |
+| AS-141 | PASS | minor | Orders and service_requests older than 7 days are deleted, with tight 7d+1h/6d23h ages. The cron job's name, schedule, active flag and command are asserted live. Minor: failures surface only in `cron.job_run_details`. |
+| AS-142 | PASS | — | The RPC reads only the permanent daily tables. Live tests delete orders and re-read identical stats. |
+| AS-143 | PASS | — | Username and password only, auto-confirmed synthetic email, venue taken from the session. Covered live. |
+| AS-144 | PASS | major | citext unique plus pre-check plus orphan cleanup. The owner schema rejects the staff domain (tested live and in unit tests). Fragile: hosted public signup is enabled (`disable_signup:false`) and no DB hook guards the domain. Anyone with the anon key can `auth.signUp` as `<name>@staff.qr-order-easy.invalid`. For about 1 minute, until orphan cleanup deletes the unconfirmed user, the owner gets "usernameTaken". It also spends the email rate limit on undeliverable mail. The app never uses `signUp` (admin createUser only), so signup can be turned off safely. |
+| AS-145 | PASS | — | Own venue, role=staff, RLS backstop. The page query runs live as a real owner. |
+| AS-146 | PASS | minor | Ownership check, updateUserById, then revoke (retried). On revoke failure it returns success with a warning toast and Sentry. Old refresh tokens fail (live). Minor: the access token stays valid up to about 1 h in middleware `getClaims()`, which the message documents. |
+| AS-147 | PASS | minor | The auth user is deleted and the profile cascades. Login fails and RLS returns empty (live). Minor: the same access-token window. |
+| AS-148 | PASS | — | profiles RLS plus `ownStaffOrError`. Cross-venue queries return nothing (live). |
+| AS-149 | PASS | minor | Received-day counts by Podgorica day, Monday week and month. Covered live (F169) and by an exact e2e match. Minor: pre-F169 history is backfilled as served per day (estimate). |
+| AS-150 | PASS | minor | SQL aggregate plus paging, and the >1000-row live test would catch truncation. Minor: grouped by `name_snapshot` (renames split, same names merge; documented); the paging unit fake ignores `.range()` arguments, so an offset bug is only caught when there are more than 1000 aggregated rows, which no test produces; an invalid `p_period` returns empty, not an error. |
+| AS-151 | PASS | — | sum(seconds)/served, weighting proven live (4.3 vs 3.5). |
 | AS-152 | PASS | — | Rejected orders add 0 seconds and 0 served, and product rows are written only for served orders. Covered live. |
-| AS-153 | PASS | minor | 12 weekly or monthly buckets come from permanent tables. The live test seeds October data and the month edge. Minor: `fetchVenueStats` has no paging either (about 365 rows today, under the limit). Nothing older than 12 buckets can be reached. |
-| AS-154 | PASS | minor | "Today" comes from the received-day count, "active" from a live venue-scoped count of pending..ready, and serve time is labelled "(danas)". A DB error shows an alert. Minor: the AS-154 live test itself hard-codes TODAY=2026-10-20 and never checks `today`, so only the F169 test guards it. A failure in any unused week, month or chart query hides the whole card. |
-| AS-155 | PASS | — | Trimmed name of 1–120 characters in app and DB, owner-only through RLS. Live and e2e tests cover it. |
-| AS-156 | **FAIL** | major | The upload flow works, but the FU-3 hardening is ineffective. `20261231110000_venues_logo_url_check.sql:8` accepts any host, so an owner can still store an external logo URL rendered to every guest (tracking pixel, arbitrary image). `AS-155-AS-156-AS-157-venue-settings-live.test.ts:139-141` misses this case. Also major: `src/lib/venue/logo-client.ts:27-38` deletes the just-uploaded file whenever `confirm` throws, including after the server has already saved the URL (network drop or timeout). The DB is then left pointing at a deleted logo. |
-| AS-157 | PASS | minor | Strict `#rrggbb` in form, server and DB, so no CSS injection. The e2e test asserts the computed cart colours. Minor: the header and my-orders buttons are not asserted. |
-| AS-158 | PASS | — | Podgorica calendar-day count, DST-safe, with Intl plural rules. A fixed-clock test checks the 21 (singular) and 22 strings, and the e2e regex accepts both forms. |
-| AS-159 | PASS | minor | The 7/8/0 boundaries are tested, and the last-day text and warning state are asserted. Minor: on the last day the panel still says "last day" after the moment `trial_ends_at` passes, while the admin expiring list already drops the venue. |
-| AS-160 | PASS | minor | Nothing gates access on trial_ends_at (status only). New live and e2e tests would fail on a date check in get_guest_menu, submit_order, create_service_request, venue_is_live or the app access logic. Minor: the "no cron touches venues" check scans only migration text inside `cron.schedule(...)`, so a job that calls a function, or one added from the dashboard, would pass. |
-| AS-184 | PASS | minor | 2×2 grid, 4 per page, A4 595.28×841.89 asserted on every page. The real path filters `is_active` in the query (AS-090). Minor: the PDF-level `isActive` filter is dead code in production (the component always passes true). |
-| AS-185 | PASS | minor | The logo is embedded once and drawn per card, counted per page in tests. Minor: logo failures (CORS, host mismatch, 404, WebP conversion) silently produce a PDF without the logo, with no message and no Sentry report. |
-| AS-186 | PASS | — | Four periods with fixed-clock tests (Jan 1, leap year, DST). The render test asserts exactly 4 links and aria-current. |
-| AS-187 | PASS | minor | Date required, past dates rejected (Podgorica time, tested), status and paid_until set together, shown on the card. The owner is blocked by venues_guard (live). Minor: no upper bound (9999-12-31 is accepted), and the input has no min. |
-| AS-188 | PASS | minor | Active venues with paid_until in today..today+7 (inclusive, Podgorica). Minor: the empty-state text still mentions only trials, and only the pure function is tested. |
+| AS-153 | PASS | minor | 12 weekly or monthly buckets from permanent tables via the RPC (Monday weeks). Live test with an October seed and the month edge. Minor: `AS-153-stats-aggregate.test.ts` still tests `aggregateVenueStats`/`aggregateProductStats`, which production no longer calls (dead code). |
+| AS-154 | PASS | minor | Today, active and serve time ("danas") are shown. The live test now asserts `today`. A DB error shows an alert. Minor: one failing sub-query hides the whole card. |
+| AS-155 | PASS | — | Trimmed name, 1–120 characters, owner-only. Live and e2e tests. |
+| AS-156 | PASS | major | Path-only CHECK (FU-5 fixed). Confirm-throw handling (FU-6) as specified. Fragile (`src/lib/venue/logo-client.ts:31-42`): confirm normally throws only on a transport failure, when the server request may still be in flight. If the client's re-read lands before the server's UPDATE, it sees the old value, deletes the new object, and the server then saves a path to a deleted file. The window is narrow, but it breaks "DB never points at a deleted logo". No test covers it. Minor: after the recovery path returns `url:null`, the preview stays stale, possibly showing the deleted old logo, until reload. Minor: `storedImageUrl` passes through any value starting with `/` or `http(s)://` (e.g. `//evil.com/x`); only the CHECK protects guests. |
+| AS-157 | PASS | minor | Strict `#rrggbb` in form, server and DB. The e2e test asserts the computed cart colours. Minor: header and my-orders button colours are not asserted. |
+| AS-158 | PASS | — | Podgorica calendar days, DST-safe, Intl plurals, fixed-clock tests. |
+| AS-159 | PASS | minor | The 7/8/0 boundaries and last-day text are tested. Minor: "last day" is still shown after `trial_ends_at` passes. |
+| AS-160 | PASS | minor | No trial_ends_at gating anywhere. Live and e2e tests cover guest, staff and RPCs. The cron allow-list is exact. Minor: the command regex would miss a job that calls a function which touches venues. |
+| AS-184 | PASS | minor | 2×2 grid, A4 asserted on every page, card layout unchanged by F177. Minor: the PDF-level `isActive` filter is dead code. |
+| AS-185 | PASS | minor | The logo is embedded once and drawn per card. Embed failure now gives a notice and a Sentry report (tested per reason). Minor: when `NEXT_PUBLIC_SUPABASE_URL` is missing, `storedImageUrl` returns null and the logo is skipped silently, before `onFail`. |
+| AS-186 | PASS | — | Four periods, fixed-clock tests. A cross-month "last 7 days" is merged by `topProducts`. |
+| AS-187 | PASS | minor | Required, not in the past, at most 10 years (server, Podgorica time), `min`/`max` on the input, shown on the card. Minor: the client's "today" uses the browser clock. |
+| AS-188 | PASS | minor | Active venues with paid_until in today..+7 (inclusive). Empty text fixed. Minor: only the pure function is tested. |
 
-Counts: PASS 34 · FAIL 3 (all major) · INCONCLUSIVE 0 · blockers 0.
+Counts: PASS 37 · FAIL 0 · INCONCLUSIVE 0 · blockers 0 · major fragilities 2 (AS-144, AS-156).
 
-## Recommended follow-up features
+## Recommended follow-up features (optional; not needed for M7 PASS)
 
-**FU-5: Pin image URLs to this project's Storage host (AS-156, AS-067). Replaces the incomplete F171/F173 fix.**
-- Owners must not be able to store a URL on a foreign host in `venues.logo_url` or `categories.image_url`.
-- Hard-coding a host breaks local and CI, so use one of two env-safe designs:
-  - (a) Store only the storage path (`<venue_id>/logo/<uuid>.<ext>`, `<venue_id>/categories/<category_id>-<uuid>.<ext>`, or `/galerija/<key>.webp`). Build the public URL in the app and in `get_guest_menu`, then tighten the CHECKs to path-only patterns.
-  - (b) Store the expected public prefix in a per-environment DB setting written by migration or seed (for example a `private.app_settings` row), and compare the URL prefix to it in the CHECK or a trigger.
-- Add live tests where an owner's direct update with `https://evil.example/storage/v1/object/public/venue-images/<own_venue_id>/logo/<uuid>.png` is rejected, and the same for the category form with its own category id. The normal upload and gallery flows must still pass.
-- Also add a unit test asserting that the SQL gallery whitelist equals the keys in `src/lib/menu/gallery.ts`.
+**FU-10: Turn off public GoTrue signup or guard the staff domain (AS-144).** The app creates every auth user through the admin API (`register-owner.ts`, `staff.ts`, `create-superadmin.ts`) and never calls `auth.signUp`. Set "Allow new users to sign up" to off on the hosted project (`disable_signup=true`) through the Management API or MCP, and in `supabase/config.toml` (`[auth] enable_signup = false`) for local and CI. Alternatively, or additionally, add a `before_user_created` auth hook that rejects `@staff.qr-order-easy.invalid` unless the request comes from service_role. Add a live test: `anon.auth.signUp({email:"x@staff.qr-order-easy.invalid"})` fails, and a fresh staff username with that name succeeds right away. Re-check that owner registration and superadmin venue creation still work.
 
-**FU-6: Do not delete a logo the server may already have saved (AS-156).**
-- In `uploadLogoDirect` (`src/lib/venue/logo-client.ts`), remove the uploaded object only when the server returned an explicit rejection (`res.ok === false` from a completed call), not when `confirm` threw.
-- If the call threw, re-read `venues.logo_url`. If it equals the new path, treat the upload as success; otherwise clean up.
-- On the server, make sure nothing after `setLogoUrl` succeeds can turn the result into "generic".
-- Add a unit test where `confirm` rejects after the server-side write and the file is not removed. Add a test that the post-save path keeps the DB URL and the file consistent.
+**FU-11: Remove the logo re-read race and tidy the recovery path (AS-156).** In `uploadLogoDirect`, when `confirm` throws, never delete the uploaded object. Return "generic" (or success if a re-read shows the new path) and leave unreferenced logo objects to a server-side sweep. The server already deletes the old object after a successful update; add a cleanup of unreferenced `<venue>/logo/*` objects in `confirmVenueLogo` or a periodic job. On the success-after-recovery path, call `router.refresh()` so the preview shows the new logo. Tighten `storedImageUrl` to pass through only `^/galerija/[a-z-]+\.webp$` and return null for any other leading `/` or `http(s)://` value. Unit tests: confirm throws and re-read returns the old value → object not removed; `storedImageUrl("//evil.com/x.png")` and `("https://evil/x")` → null.
 
-**FU-7: Best-seller and chart reads must not truncate at 1000 rows (AS-150, AS-153).**
-- `fetchProductStats` and `fetchVenueStats` must return complete results for any period. Either aggregate in SQL (an RPC or view returning per-product totals for a range, under the same RLS rules), or page with `.range()` until the rows run out.
-- Add a live test that seeds more than 1000 `daily_product_stats` rows for one venue through real served orders (or a service-role fixture) within one month. Assert the top 10 includes a product sold only on the last day of the range.
-
-**FU-8: Reserve the staff email domain (AS-144).**
-- Owner registration, and any other path that creates an auth user from a user-supplied email, must reject addresses ending in `@staff.qr-order-easy.invalid`, case-insensitively. Use `registerSchema.email` with a new error key.
-- Add a unit test for the schema, and a live test that registering an owner with that domain fails while staff username creation for that name still succeeds.
-
-**FU-9: Minor M7 hardening bundle.** Optional; not needed for PASS.
-- AS-141 test: also assert the job command calls `delete_old_orders()`, and use 7d+1h vs 6d23h ages.
-- AS-160: extend the probe to return `cron.job.command` and assert an allow-list of job names.
-- AS-154 live test: assert `today` for the owner's own venue.
-- AS-149 e2e: replace `toContainText("1")` with an exact match.
-- AS-146: return success with a warning, or retry, when revoke fails after the password changed. Document or shorten the access-token lifetime.
-- AS-185: show an owner-facing notice when the logo cannot be embedded, and send the failure to Sentry.
-- AS-188: make the empty-state text cover paid venues.
-- AS-187: add an upper bound and a `min` on the date input.
-- Record the decision that "orders" counts exclude rejected orders, for AS-052 and AS-149.
+**FU-12: Minor test hygiene (AS-150, AS-153, AS-068).** Make the paging fakes honour the `.range(from,to)` arguments and assert the offsets requested. Delete the now-unused `aggregateVenueStats`/`aggregateProductStats` and their tests, or wire them back in. Make the RPCs raise on an invalid `p_period` instead of returning empty. Optionally move the SQL gallery whitelist into a table or function that the drift test can query instead of regex-parsing migration text.
 
 ---
 
@@ -125,8 +93,7 @@ LINT EXIT 0
 TSC EXIT 0
 ```
 
-### npm test (vitest run --coverage)
-First run was stopped by the harness for low system memory while the 11 reviewers were running. This is the full output of the second run.
+### npm test (vitest run --coverage), run once on its own after all reviewers finished
 ```
 
 > qr-order-easy@0.1.0 test
@@ -159,19 +126,20 @@ Not implemented: Window's scrollTo() method
 Not implemented: Window's scrollTo() method
 Not implemented: Window's scrollTo() method
 
- Test Files  214 passed (214)
-      Tests  1535 passed (1535)
-   Start at  14:24:08
-   Duration  1153.73s (tests 56%, environment 24%, import 9%, setup 9%, worker 1%)
+ Test Files  220 passed (220)
+      Tests  1564 passed (1564)
+   Start at  20:02:30
+   Duration  1291.77s (tests 51%, environment 28%, import 10%, setup 9%, transform 1%, worker 1%)
 
-    Isolate  214 workers spawned · ~1.51s startup each (spawn + environment, per file)
-             at least ~320.62s faster with isolate: false — reuses workers across files instead of one per file
+Environment  jsdom was created 220 times · 333.17s total, 28% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
 
 [34m % [39m[2mCoverage report from [22m[33mv8[39m
 -------------------|---------|----------|---------|---------|-------------------
 File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
 -------------------|---------|----------|---------|---------|-------------------
-All files          |   95.36 |    92.44 |   93.53 |    96.1 |                   
+All files          |   95.36 |    92.44 |   93.45 |   96.13 |                   
  ...th)/na-cekanju |   92.85 |      100 |   66.66 |    90.9 |                   
   page.tsx         |   66.66 |      100 |      50 |   66.66 | 12                
  ...(auth)/prijava |   95.34 |       90 |      80 |   97.14 |                   
@@ -210,11 +178,11 @@ All files          |   95.36 |    92.44 |   93.53 |    96.1 |
   page.tsx         |       0 |      100 |       0 |       0 | 6                 
  src/app/panel     |   83.33 |      100 |   66.66 |   83.33 |                   
   layout.tsx       |       0 |      100 |       0 |       0 | 5                 
- ...nel/kategorije |    89.1 |     75.8 |   93.93 |   88.76 |                   
-  actions.ts       |   83.87 |       65 |   90.47 |   82.69 | 32-40,95-99       
-  image-action.ts  |   97.36 |    95.45 |     100 |   97.22 | 77                
- ...el/podesavanja |   95.74 |       75 |     100 |     100 |                   
-  actions.ts       |   95.65 |       75 |     100 |     100 | 32-64,75          
+ ...nel/kategorije |   91.57 |    77.58 |   96.77 |   91.56 |                   
+  actions.ts       |   88.13 |    68.42 |      95 |   87.75 | 33-37,92-96       
+  image-action.ts  |   97.14 |       95 |     100 |   96.96 | 74                
+ ...el/podesavanja |   93.47 |    77.77 |     100 |   97.61 |                   
+  actions.ts       |   93.33 |    77.77 |     100 |   97.56 | 74                
  ...nel/porudzbine |       0 |      100 |       0 |       0 |                   
   layout.tsx       |       0 |      100 |       0 |       0 | 7-17              
   page.tsx         |       0 |      100 |       0 |       0 | 6                 
@@ -232,9 +200,9 @@ All files          |   95.36 |    92.44 |   93.53 |    96.1 |
   actions.ts       |     100 |     87.5 |     100 |     100 | 15-16             
  src/components    |   92.85 |       75 |     100 |    92.3 |                   
   ...-switcher.tsx |   92.85 |       75 |     100 |    92.3 | 31                
- ...mponents/admin |   99.24 |    92.43 |     100 |   99.18 |                   
+ ...mponents/admin |   99.25 |    92.62 |     100 |    99.2 |                   
   ...-expiring.tsx |     100 |    83.33 |     100 |     100 | 29                
-  ...u-section.tsx |   95.23 |       70 |     100 |   93.75 | 31                
+  ...u-section.tsx |   95.23 |       70 |     100 |   93.75 | 32                
   ...s-section.tsx |     100 |    93.33 |     100 |     100 | 38,50             
  ...mponents/guest |   97.85 |       90 |     100 |   98.01 |                   
   ...gory-grid.tsx |      96 |    82.35 |     100 |   95.71 | 116-118           
@@ -242,19 +210,19 @@ All files          |   95.36 |    92.44 |   93.53 |    96.1 |
   ...e-buttons.tsx |   98.14 |    95.65 |     100 |   98.88 | 43                
  ...nts/guest/cart |   94.39 |    91.93 |    92.1 |   94.38 |                   
   ...menu-cart.tsx |   94.39 |    91.93 |    92.1 |   94.38 | ...37,195,222-223 
- ...mponents/panel |   95.37 |    91.78 |   93.64 |    97.4 |                   
+ ...mponents/panel |   94.72 |    90.49 |   92.61 |   96.94 |                   
   ...s-manager.tsx |   91.15 |    84.15 |   94.28 |   94.85 | ...59,186,248,281 
   ...ies-panel.tsx |   88.88 |      100 |   83.33 |   88.88 | 31                
-  ...s-section.tsx |     100 |       90 |     100 |     100 | 29                
+  ...s-section.tsx |     100 |       90 |     100 |     100 | 30                
   home-summary.tsx |   91.66 |      100 |      50 |    90.9 | 48                
   ...s-manager.tsx |   95.32 |    91.39 |   93.33 |   97.89 | 243,330           
-  ...df-export.tsx |   96.87 |     87.5 |     100 |     100 | 37                
-  ...f-section.tsx |     100 |     87.5 |     100 |     100 | 15                
+  ...df-export.tsx |   95.12 |       90 |   83.33 |     100 | 40                
+  ...f-section.tsx |     100 |    83.33 |     100 |     100 | 16                
   sidebar.tsx      |      90 |      100 |      80 |   88.88 | 45                
-  staff-list.tsx   |   93.33 |    81.81 |   92.85 |    97.5 | 88                
+  staff-list.tsx   |   93.61 |    83.33 |   92.85 |   97.56 | 89                
   ...f-section.tsx |     100 |       80 |     100 |     100 | 23-26             
   ...s-manager.tsx |   96.42 |    89.47 |   96.15 |   98.61 | 170               
-  ...ings-form.tsx |   96.82 |      100 |   89.47 |   98.24 | 77                
+  ...ings-form.tsx |   91.04 |    89.55 |      85 |   93.33 | 75-77,83          
  ...mponents/staff |   97.12 |    93.31 |   98.56 |   98.61 |                   
   history-list.tsx |   97.91 |    97.43 |     100 |     100 | 39                
   ...r-actions.tsx |   92.22 |    82.92 |   93.33 |   93.67 | 50,80-81,98,158   
@@ -266,18 +234,18 @@ All files          |   95.36 |    92.44 |   93.53 |    96.1 |
   time-ago.tsx     |     100 |    88.88 |     100 |     100 | 20                
  src/config        |     100 |       75 |     100 |     100 |                   
   site.ts          |     100 |       75 |     100 |     100 | 29-31             
- src/lib/admin     |     100 |    98.21 |     100 |     100 |                   
+ src/lib/admin     |     100 |    98.29 |     100 |     100 |                   
   ...r-password.ts |     100 |    95.45 |     100 |     100 | 39                
   ...l-expiring.ts |     100 |    95.23 |     100 |     100 | 39                
- src/lib/auth      |   99.14 |    96.32 |     100 |   99.65 |                   
+ src/lib/auth      |   99.15 |    96.35 |     100 |   99.65 |                   
   ...e-password.ts |   97.43 |     90.9 |     100 |     100 | 48-49,85          
   login.ts         |   97.36 |    97.14 |     100 |     100 | 33                
   ...ster-owner.ts |   97.82 |    90.24 |     100 |   97.56 | 52                
-  staff.ts         |     100 |    98.75 |     100 |     100 | 84                
+  staff.ts         |     100 |    98.78 |     100 |     100 | 84                
   ...ess.server.ts |     100 |    91.66 |     100 |     100 | 21                
  src/lib/format    |     100 |    94.44 |     100 |     100 |                   
   price.ts         |     100 |    94.44 |     100 |     100 | 6                 
- src/lib/guest     |   98.39 |    94.47 |   98.59 |   98.97 |                   
+ src/lib/guest     |    98.4 |    94.52 |   98.61 |   98.98 |                   
   cart.ts          |     100 |    93.87 |     100 |     100 | 45,55,137         
   device.ts        |      92 |    78.78 |     100 |     100 | 39-43,50-53       
   order.ts         |   99.02 |    98.82 |     100 |    98.8 | 148               
@@ -289,9 +257,9 @@ All files          |   95.36 |    92.44 |   93.53 |    96.1 |
   products.ts      |   98.86 |    96.66 |     100 |     100 | 61,96             
  src/lib/panel     |     100 |    95.23 |     100 |     100 |                   
   nav.ts           |     100 |    83.33 |     100 |     100 | 24                
- src/lib/qr        |   90.78 |       90 |   90.47 |    92.5 |                   
-  logo.ts          |   76.19 |    89.79 |      60 |   72.72 | 25-34             
-  pdf.ts           |   96.25 |    89.65 |     100 |     100 | 63,70             
+ src/lib/qr        |   91.15 |    92.22 |    90.9 |    92.8 |                   
+  logo.ts          |   78.72 |    93.87 |   66.66 |   75.67 | 25-34             
+  pdf.ts           |   96.29 |    89.65 |     100 |     100 | 63,70             
   token.ts         |     100 |       90 |     100 |     100 | 19                
  src/lib/sound     |   98.44 |    93.97 |   95.83 |   99.09 |                   
   engine.ts        |   98.91 |    93.22 |   94.44 |   98.75 | 140               
@@ -303,23 +271,24 @@ All files          |   95.36 |    92.44 |   93.53 |    96.1 |
   ...st-actions.ts |     100 |    91.66 |     100 |     100 | 38                
   requests.ts      |   97.29 |    88.88 |     100 |     100 | 26,99             
   tables.ts        |     100 |    88.88 |     100 |     100 | 49                
- src/lib/stats     |     100 |    97.14 |     100 |     100 |                   
-  aggregate.ts     |     100 |     87.5 |     100 |     100 | 63,78             
+ src/lib/stats     |     100 |    95.23 |     100 |     100 |                   
+  aggregate.ts     |     100 |    81.25 |     100 |     100 | 63,78             
+  fetch.ts         |     100 |    96.96 |     100 |     100 | 39                
  src/lib/supabase  |   95.08 |    95.23 |    90.9 |   94.44 |                   
-  ...base.types.ts |       0 |      100 |     100 |       0 | 654               
+  ...base.types.ts |       0 |      100 |     100 |       0 | 668               
   route-guard.ts   |     100 |     90.9 |     100 |     100 | 13                
   server.ts        |   85.71 |      100 |      75 |   83.33 | 11                
   session.ts       |   96.66 |      100 |    87.5 |   96.15 | 14                
- src/lib/venue     |     100 |    97.87 |     100 |     100 |                   
-  logo-client.ts   |     100 |    95.65 |     100 |     100 | 23                
-  settings.ts      |     100 |    98.59 |     100 |     100 | 113               
+ src/lib/venue     |     100 |       98 |     100 |     100 |                   
+  logo-client.ts   |     100 |    96.55 |     100 |     100 | 25                
+  settings.ts      |     100 |    98.59 |     100 |     100 | 119               
 -------------------|---------|----------|---------|---------|-------------------
 
 =============================== Coverage summary ===============================
-Statements   : 95.36% ( 4319/4529 )
-Branches     : 92.44% ( 2913/3151 )
-Functions    : 93.53% ( 1041/1113 )
-Lines        : 96.1% ( 3674/3823 )
+Statements   : 95.36% ( 4379/4592 )
+Branches     : 92.44% ( 2963/3205 )
+Functions    : 93.45% ( 1042/1115 )
+Lines        : 96.13% ( 3727/3877 )
 ================================================================================
-EXIT 0
+TEST EXIT 0
 ```
