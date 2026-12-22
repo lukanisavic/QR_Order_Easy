@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 import { adminClient, Fixture, login, PASSWORD, suffix } from "../helpers/guest-e2e";
 
-/** F069: vlasnik na /panel/statistika vidi brojeve (danas/sedmica/mjesec) i najprodavanije; odbijena porudžbina se ne računa u proizvode. */
+/** F069: vlasnik na /panel/statistika vidi brojeve (danas/sedmica/mjesec) i najprodavanije; odbijena porudžbina se ne računa ni u broj ni u proizvode (F169). */
 test("test_AS_149_AS_150_owner_sees_counts_and_best_sellers", async ({ browser }, info) => {
   test.setTimeout(180_000);
   test.skip(!process.env.SUPABASE_SECRET_KEY && !process.env.CI, "Nema SUPABASE_SECRET_KEY");
@@ -30,13 +30,13 @@ test("test_AS_149_AS_150_owner_sees_counts_and_best_sellers", async ({ browser }
     await expect(page).toHaveURL(/\/panel$/, { timeout: 30_000 });
     await page.goto("/panel/statistika");
     await expect(page.getByTestId("stats-section")).toBeVisible({ timeout: 30_000 });
-    for (const k of ["today", "week", "month"]) await expect(page.getByTestId(`stats-count-${k}`)).toContainText("2");
+    for (const k of ["today", "week", "month"]) await expect(page.getByTestId(`stats-count-${k}`)).toContainText("1");
     const list = page.getByTestId("stats-best-list");
     await expect(list).toContainText("Sok E2E");
     await expect(list).not.toContainText("Odbijeno E2E");
     await page.getByTestId("stats-chart-month").click();
     await expect(page).toHaveURL(/chart=month/);
-    await expect(page.getByTestId("stats-bar").last()).toHaveAttribute("data-orders", "2");
+    await expect(page.getByTestId("stats-bar").last()).toHaveAttribute("data-orders", "1");
     await mkdir("missions/20261212-224210/handoffs/evidence", { recursive: true });
     await page.screenshot({ path: `missions/20261212-224210/handoffs/evidence/F069-owner-stats-${info.project.name}.png`, fullPage: true });
   } finally {
