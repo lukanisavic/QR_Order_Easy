@@ -184,6 +184,10 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F171 | Zaključati venues.logo_url na sopstveni Storage (M7 scr. FU-3) [CLARIFIED-AUTO] [COMPLETE] | 30 | F170 | AS-156 |
 | F172 | Sitne M7 popravke i testovi (M7 scr. FU-4) [CLARIFIED-AUTO] [COMPLETE] | 45 | F171 | AS-141, AS-144, AS-146, AS-151, AS-158, AS-159, AS-184, AS-186, AS-187 |
 | F173 | Zaključati URL slika kategorija/proizvoda na sopstveni Storage ili galeriju (F171 follow-up) [CLARIFIED-AUTO] [COMPLETE] | 30 | F172 | AS-067, AS-068, AS-156 |
+| F174 | Slike čuvati kao putanju u Storage-u (M7 scr.2 FU-5) [CLARIFIED-AUTO] | 45 | F173 | AS-156, AS-067, AS-068 |
+| F175 | Ne brisati logo koji je server već sačuvao (M7 scr.2 FU-6) [CLARIFIED-AUTO] | 30 | F174 | AS-156 |
+| F176 | Statistika bez odsijecanja na 1000 redova (M7 scr.2 FU-7) [CLARIFIED-AUTO] | 30 | F175 | AS-150, AS-153 |
+| F177 | Rezervisan domen osoblja + sitne M7 popravke (M7 scr.2 FU-8/9) [CLARIFIED-AUTO] | 45 | F176 | AS-144, AS-141, AS-146, AS-149, AS-154, AS-160, AS-185, AS-187, AS-188, AS-052 |
 
 ## M8 — Landing stranica
 
