@@ -197,3 +197,4 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-22T08:13:29Z F102 COMPLETE (618abb5), CI success; logo samo iz sopstvenog Storage-a, magic bytes, WebP→PNG preko canvas-a, bez loga kartice se štampaju. Počinje F103.
 - 2026-12-22T08:42:23Z F103 COMPLETE (fe9f47c, samo testovi — izbor već iz F069), CI success. Počinje F104.
 - 2026-12-22T09:23:24Z F104 COMPLETE (048fdae), CI success; „Plaćeno do“ na kartici aktivnih lokala, upozorenje za istekao period bez automatskog gašenja, live test da vlasnik ne može mijenjati paid_until/status. M7 svi dijelovi gotovi → scrutiny M7.
+- 2026-12-22T09:36:16Z M7 scrutiny FAIL (3 major: AS-149, AS-154, AS-160; krhki AS-156/144/151). Follow-up F169 (FU-1, AUTONOMNA ODLUKA: broj = primljene porudžbine po created_at danu bez odbijenih, upis pri prijemu u dnevnu tabelu), F170 (FU-2), F171 (FU-3 logo_url zaključavanje), F172 (FU-4).
