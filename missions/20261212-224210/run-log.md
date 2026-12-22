@@ -196,3 +196,4 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-22T07:47:03Z F073 COMPLETE (05281c5), CI success (pun paket prošao u CI); RPC admin_platform_stats (security invoker, samo superadmin) iz daily_venue_stats. Počinje F102.
 - 2026-12-22T08:13:29Z F102 COMPLETE (618abb5), CI success; logo samo iz sopstvenog Storage-a, magic bytes, WebP→PNG preko canvas-a, bez loga kartice se štampaju. Počinje F103.
 - 2026-12-22T08:42:23Z F103 COMPLETE (fe9f47c, samo testovi — izbor već iz F069), CI success. Počinje F104.
+- 2026-12-22T09:23:24Z F104 COMPLETE (048fdae), CI success; „Plaćeno do“ na kartici aktivnih lokala, upozorenje za istekao period bez automatskog gašenja, live test da vlasnik ne može mijenjati paid_until/status. M7 svi dijelovi gotovi → scrutiny M7.
