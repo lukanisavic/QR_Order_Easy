@@ -34,8 +34,10 @@ describe.skipIf(!have)("AS-032 dijeljeno ograničenje prijave (živa baza)", () 
     return v;
   };
   const rule = LOGIN_RULE;
+  // F177: pokušaji su međusobno nezavisni upisi, pa idu paralelno. Desetine uzastopnih mrežnih poziva (upisi se ne ponavljaju
+  // pri mrežnoj grešci) bili su razlog sporosti i povremenog pada pod opterećenjem punog suite-a; vremensko ograničenje se ne mijenja.
   const fail = async (id: string, from: string, n: number) => {
-    for (let i = 0; i < n; i++) await rec(rule, id, from);
+    await Promise.all(Array.from({ length: n }, () => rec(rule, id, from)));
   };
 
   // Svaki upis ide kroz rec(); čišćenje briše tačno te parove (paralelno).
@@ -77,7 +79,7 @@ describe.skipIf(!have)("AS-032 dijeljeno ograničenje prijave (živa baza)", () 
     const id = `test-pera-${sfx}`;
     const a = ip("shared");
     await fail(id, a, rule.maxPair);
-    for (let i = 0; i < 30; i++) await rec(rule, `test-junk-${sfx}-${i}`, ip(`junk${i}`));
+    await Promise.all(Array.from({ length: 30 }, (_, i) => rec(rule, `test-junk-${sfx}-${i}`, ip(`junk${i}`))));
     const other = createClient(url ?? "", secret ?? "", opts); // druga "instanca"
     expect(await isThrottled(other, rule, id, a)).toBe(true);
   });
@@ -94,7 +96,7 @@ describe.skipIf(!have)("AS-032 dijeljeno ograničenje prijave (živa baza)", () 
   it("test_AS_024_registration_throttled_per_ip_and_per_email", async () => {
     const email = `test-reg-${sfx}@x.test`;
     const a = ip("reg");
-    for (let i = 0; i < REGISTER_RULE.maxPair; i++) await rec(REGISTER_RULE, email, a);
+    await Promise.all(Array.from({ length: REGISTER_RULE.maxPair }, () => rec(REGISTER_RULE, email, a)));
     expect(await isThrottled(admin, REGISTER_RULE, email, a)).toBe(true);
     // drugi IP, drugi email: dozvoljeno
     expect(await isThrottled(admin, REGISTER_RULE, `other-${email}`, ip("reg2"))).toBe(false);

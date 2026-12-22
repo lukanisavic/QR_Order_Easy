@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { changeVenuePlan, type PlanDeps } from "@/lib/admin/venue-plan";
 
+const FAR_PAID = `${new Date().getUTCFullYear() + 5}-06-30`; // F177: gornja granica "plaćeno do" je 10 godina
+
 const ID = "11111111-1111-4111-8111-111111111111";
 type Row = { status: string; paid_until: string | null };
 
@@ -23,7 +25,7 @@ function db(initial: Row, now = new Date("2026-12-13T10:00:00Z"), staleRead?: Ro
 describe("plan state machine (resulting DB state)", () => {
   it("test_AS_049_mark_paid_on_disabled_venue_is_rejected_and_stays_disabled", async () => {
     const { row, deps } = db({ status: "disabled", paid_until: null });
-    expect(await changeVenuePlan(deps, { venueId: ID, change: "markPaid", paidUntil: "2999-01-01" })).toEqual({ ok: false, error: "notChangeable" });
+    expect(await changeVenuePlan(deps, { venueId: ID, change: "markPaid", paidUntil: FAR_PAID })).toEqual({ ok: false, error: "notChangeable" });
     expect(row).toEqual({ status: "disabled", paid_until: null });
   });
   it("test_AS_049_mark_paid_with_past_date_is_rejected", async () => {
@@ -43,8 +45,8 @@ describe("plan state machine (resulting DB state)", () => {
   it("test_AS_049_mark_paid_from_trial_and_active_sets_active", async () => {
     for (const status of ["trial", "active"]) {
       const { row, deps } = db({ status, paid_until: null });
-      expect((await changeVenuePlan(deps, { venueId: ID, change: "markPaid", paidUntil: "2999-01-01" })).ok).toBe(true);
-      expect(row).toEqual({ status: "active", paid_until: "2999-01-01" });
+      expect((await changeVenuePlan(deps, { venueId: ID, change: "markPaid", paidUntil: FAR_PAID })).ok).toBe(true);
+      expect(row).toEqual({ status: "active", paid_until: FAR_PAID });
     }
   });
   it("test_AS_046_disable_only_from_trial_or_active", async () => {

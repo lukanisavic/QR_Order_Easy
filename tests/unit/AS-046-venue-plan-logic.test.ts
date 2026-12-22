@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { changeVenuePlan, enableStatus, isRealDate, type PlanDeps } from "@/lib/admin/venue-plan";
 
+const FAR_PAID = `${new Date().getUTCFullYear() + 5}-06-30`; // F177: gornja granica "plaćeno do" je 10 godina
+
 const ID = "11111111-1111-4111-8111-111111111111";
 const mk = (o: Partial<PlanDeps> = {}, venue: { status: string; paid_until: string | null } | null = { status: "trial", paid_until: null }): PlanDeps => ({
   isSuperadmin: async () => true,
@@ -26,9 +28,9 @@ describe("changeVenuePlan", () => {
   });
   it("test_AS_049_mark_paid_sets_active_and_paid_until", async () => {
     const d = mk();
-    const r = await changeVenuePlan(d, { venueId: ID, change: "markPaid", paidUntil: "2999-03-31" });
+    const r = await changeVenuePlan(d, { venueId: ID, change: "markPaid", paidUntil: FAR_PAID });
     expect(r).toEqual({ ok: true, change: "markPaid" });
-    expect(d.update).toHaveBeenCalledWith(ID, { status: "active", paid_until: "2999-03-31" }, expect.any(Array));
+    expect(d.update).toHaveBeenCalledWith(ID, { status: "active", paid_until: FAR_PAID }, expect.any(Array));
   });
   it("test_AS_187_mark_paid_rejects_a_past_date_accepts_today_in_podgorica", async () => {
     const now = () => new Date("2026-12-22T22:30:00Z"); // 23:30 u Podgorici, 22.12.

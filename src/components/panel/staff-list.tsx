@@ -42,7 +42,8 @@ export function StaffList({ staff, setPassword, remove }: Props) {
         setErr(null);
         setPwFor(null);
         setPasswordValue("");
-        toast.success(t("passwordSaved"));
+        if (r.warning === "sessionsNotRevoked") toast.warning(t("passwordSavedNotRevoked"));
+        else toast.success(t("passwordSaved"));
       } else setErr(t(`errors.${r.error}`));
     });
   };

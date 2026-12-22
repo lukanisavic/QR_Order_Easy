@@ -4,7 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import sr from "../../messages/sr.json";
 
-const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 import { StaffList } from "@/components/panel/staff-list";
 import type { StaffManageResult } from "@/lib/auth/staff";
@@ -23,6 +23,7 @@ afterEach(() => {
   cleanup();
   toast.success.mockClear();
   toast.error.mockClear();
+  toast.warning.mockClear();
 });
 
 describe("F064 StaffList", () => {
@@ -39,6 +40,15 @@ describe("F064 StaffList", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sačuvaj lozinku" }));
     await waitFor(() => expect(setPassword).toHaveBeenCalledWith("2", "Nova-lozinka-1"));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith(sr.PanelStaff.passwordSaved));
+  });
+  it("test_AS_146_password_changed_but_sessions_not_revoked_shows_warning_and_closes_dialog", async () => {
+    const { setPassword } = show(vi.fn(async (): Promise<StaffManageResult> => ({ ok: true, warning: "sessionsNotRevoked" })));
+    fireEvent.click(screen.getAllByRole("button", { name: "Nova lozinka" })[0]);
+    fireEvent.change(await screen.findByLabelText("Nova lozinka"), { target: { value: "Nova-lozinka-1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Sačuvaj lozinku" }));
+    await waitFor(() => expect(setPassword).toHaveBeenCalled());
+    await waitFor(() => expect(toast.warning).toHaveBeenCalledWith(sr.PanelStaff.passwordSavedNotRevoked));
+    expect(toast.success).not.toHaveBeenCalled();
   });
   it("test_AS_146_validation_error_is_shown_next_to_the_field_and_dialog_stays_open", async () => {
     show(vi.fn(async (): Promise<StaffManageResult> => ({ ok: false, error: "passwordShort", field: "password" })));

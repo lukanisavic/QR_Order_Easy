@@ -1,7 +1,7 @@
 import * as Sentry from "@sentry/nextjs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { registerSchema } from "./register-schema";
+import { registerSchema, STAFF_EMAIL_DOMAIN } from "./register-schema";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AdminClient = SupabaseClient<any, "public", any>;
@@ -18,7 +18,7 @@ export type StaffErrorKey = "usernameInvalid" | "passwordShort" | "passwordLong"
 export type StaffResult = { ok: true; data: { userId: string } } | { ok: false; error: StaffErrorKey; field?: StaffField };
 
 /** Zaposleni nema pravi email: interna adresa izvedena iz imena (domena .invalid ne prima poštu). */
-export const STAFF_EMAIL_DOMAIN = "staff.qr-order-easy.invalid";
+export { STAFF_EMAIL_DOMAIN };
 export const staffEmail = (username: string) => `${username}@${STAFF_EMAIL_DOMAIN}`;
 
 const ROLLBACK_ATTEMPTS = 3;
@@ -106,7 +106,8 @@ export async function createStaff(admin: AdminClient, actor: { venueId: string }
 }
 
 export type StaffManageErrorKey = "passwordShort" | "passwordLong" | "notFound" | "forbidden" | "generic";
-export type StaffManageResult = { ok: true } | { ok: false; error: StaffManageErrorKey; field?: "password" };
+/** `warning`: lozinka je promijenjena, ali odjava sa uređaja nije uspjela ni nakon ponovnog pokušaja (F177/AS-146). */
+export type StaffManageResult = { ok: true; warning?: "sessionsNotRevoked" } | { ok: false; error: StaffManageErrorKey; field?: "password" };
 
 /** Nova lozinka: ista pravila kao pri dodavanju (dijeljena šema). */
 export const staffPasswordSchema = staffSchema.shape.password;
@@ -139,11 +140,14 @@ export async function setStaffPassword(admin: AdminClient, actor: { venueId: str
     Sentry.captureException(u.error);
     return { ok: false, error: "generic" };
   }
-  // Nova lozinka odjavljuje zaposlenog sa svih uređaja (stara sesija prestaje da radi).
-  const rev = await admin.rpc("revoke_user_sessions", { p_user_id: t.id });
+  // Nova lozinka odjavljuje zaposlenog sa svih uređaja (refresh tokeni se brišu; već izdat access token važi
+  // najviše do isteka JWT-a, zadano 1 sat, pa se to podešavanje ne produžuje). Lozinka je već promijenjena i to se
+  // ne može poništiti, pa neuspjeh odjave ne vraća grešku: jedan ponovni pokušaj, pa uspjeh s upozorenjem.
+  let rev = await admin.rpc("revoke_user_sessions", { p_user_id: t.id });
+  if (rev.error) rev = await admin.rpc("revoke_user_sessions", { p_user_id: t.id });
   if (rev.error) {
     Sentry.captureException(rev.error);
-    return { ok: false, error: "generic" };
+    return { ok: true, warning: "sessionsNotRevoked" };
   }
   return { ok: true };
 }

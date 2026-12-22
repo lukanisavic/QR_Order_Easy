@@ -64,6 +64,11 @@ describe.skipIf(!have)("F073 zbirna statistika platforme (živa baza)", () => {
       expect((await admin.from("order_items").insert({ order_id: data.id, name_snapshot: "Kafa F073", price_snapshot: 2, quantity: 1 })).error).toBeNull();
       expect((await admin.from("orders").update({ status: "served", created_at: new Date(Date.parse(at) - 600_000).toISOString(), served_at: at }).eq("id", data.id)).error).toBeNull();
     }
+    // F177 odluka: odbijena porudžbina se NE broji u ukupnom broju (isto pravilo kao AS-149/AS-154/AS-152)
+    const rej = await admin.from("orders").insert({ venue_id: A, table_id: tblA, device_token: "dev-f073-aaaaaaaa" }).select("id").single();
+    if (rej.error || !rej.data) throw rej.error;
+    expect((await admin.from("order_items").insert({ order_id: rej.data.id, name_snapshot: "Odbijeno F073", price_snapshot: 2, quantity: 1 })).error).toBeNull();
+    expect((await admin.from("orders").update({ status: "rejected", reject_reason: "test" }).eq("id", rej.data.id)).error).toBeNull();
   }, 90_000);
 
   afterAll(async () => {
@@ -80,7 +85,13 @@ describe.skipIf(!have)("F073 zbirna statistika platforme (živa baza)", () => {
     expect(after.venuesByStatus.disabled - before.venuesByStatus.disabled).toBe(1);
     expect(after.venuesByStatus.active).toBe(before.venuesByStatus.active);
     expect(after.venuesTotal - before.venuesTotal).toBe(2);
-    expect(after.ordersTotal - before.ordersTotal).toBe(2);
+    expect(after.ordersTotal - before.ordersTotal).toBe(2); // 2 posluženo; treća (odbijena) se ne broji
+  });
+
+  it("test_AS_052_rejected_order_is_not_counted_in_platform_total_nor_in_venue_daily_rows", async () => {
+    const rows = await admin.from("daily_venue_stats").select("orders_count,rejected_count").eq("venue_id", A);
+    expect(rows.data?.reduce((x, r) => x + r.orders_count, 0)).toBe(2);
+    expect(rows.data?.reduce((x, r) => x + r.rejected_count, 0)).toBe(1);
   }, 60_000);
 
   it("test_AS_052_owner_and_staff_and_anon_cannot_call_the_aggregate", async () => {

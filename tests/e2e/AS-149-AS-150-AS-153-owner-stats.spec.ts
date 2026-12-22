@@ -30,7 +30,7 @@ test("test_AS_149_AS_150_owner_sees_counts_and_best_sellers", async ({ browser }
     await expect(page).toHaveURL(/\/panel$/, { timeout: 30_000 });
     await page.goto("/panel/statistika");
     await expect(page.getByTestId("stats-section")).toBeVisible({ timeout: 30_000 });
-    for (const k of ["today", "week", "month"]) await expect(page.getByTestId(`stats-count-${k}`)).toContainText("1");
+    for (const k of ["today", "week", "month"]) await expect(page.getByTestId(`stats-count-${k}`).locator("dd")).toHaveText("1"); // tačno 1: odbijena porudžbina se ne broji (F177)
     const list = page.getByTestId("stats-best-list");
     await expect(list).toContainText("Sok E2E");
     await expect(list).not.toContainText("Odbijeno E2E");

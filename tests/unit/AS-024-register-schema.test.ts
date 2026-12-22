@@ -41,3 +41,16 @@ describe("lozinka se mjeri u bajtovima (FU-8)", () => {
     expect(validateRegister({ ...base, password: tooLong })).toEqual({ ok: false, error: "passwordLong", field: "password" });
   });
 });
+
+describe("rezervisani domen osoblja (F177 FU-8)", () => {
+  const base = { username: "pera", password: "12345678", venueName: "Kafe" };
+  it("test_AS_144_email_in_staff_domain_is_rejected_case_insensitively_with_emailReserved", () => {
+    for (const email of ["x@staff.qr-order-easy.invalid", "X@STAFF.QR-Order-Easy.INVALID", "  konobar@Staff.qr-order-easy.invalid "]) {
+      expect(validateRegister({ ...base, email })).toEqual({ ok: false, error: "emailReserved", field: "email" });
+    }
+  });
+  it("test_AS_144_similar_but_different_domains_are_still_accepted", () => {
+    expect(validateRegister({ ...base, email: "x@notstaff.qr-order-easy.invalid" }).ok).toBe(true);
+    expect(validateRegister({ ...base, email: "x@staff.qr-order-easy.invalid.com" }).ok).toBe(true);
+  });
+});

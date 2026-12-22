@@ -38,22 +38,33 @@ async function webpToPng(bytes: Uint8Array): Promise<Uint8Array | null> {
 /** Vraća bajtove logoa spremne za PDF (PNG/JPG) ili null; kartice se štampaju i bez logoa. */
 export async function loadVenueLogo(
   logoUrl: string | null,
-  opts: { supabaseUrl?: string; fetchFn?: typeof fetch; convertWebp?: (b: Uint8Array) => Promise<Uint8Array | null> } = {},
+  opts: {
+    supabaseUrl?: string;
+    fetchFn?: typeof fetch;
+    convertWebp?: (b: Uint8Array) => Promise<Uint8Array | null>;
+    /** Poziva se kad je logo zadat, ali se ne može ugraditi (F177/AS-185): vlasnik dobija obavijest, greška ide u Sentry. */
+    onFail?: (reason: string) => void;
+  } = {},
 ): Promise<PdfLogo | null> {
-  if (!logoUrl || !isOwnStorageLogoUrl(logoUrl, opts.supabaseUrl ?? process.env.NEXT_PUBLIC_SUPABASE_URL)) return null;
+  if (!logoUrl) return null;
+  const fail = (reason: string) => {
+    opts.onFail?.(reason);
+    return null;
+  };
+  if (!isOwnStorageLogoUrl(logoUrl, opts.supabaseUrl ?? process.env.NEXT_PUBLIC_SUPABASE_URL)) return fail("foreign_url");
   try {
     const r = await (opts.fetchFn ?? fetch)(logoUrl);
-    if (!r.ok) return null;
+    if (!r.ok) return fail(`http_${r.status}`);
     const bytes = new Uint8Array(await r.arrayBuffer());
-    if (bytes.length === 0 || bytes.length > MAX_LOGO_BYTES) return null;
+    if (bytes.length === 0 || bytes.length > MAX_LOGO_BYTES) return fail("size");
     const kind = sniffImage(bytes);
     if (kind === "png" || kind === "jpg") return { bytes };
     if (kind === "webp") {
       const png = await (opts.convertWebp ?? webpToPng)(bytes);
-      return png ? { bytes: png } : null;
+      return png ? { bytes: png } : fail("webp_convert");
     }
-    return null;
+    return fail("unknown_format");
   } catch {
-    return null;
+    return fail("fetch_error");
   }
 }

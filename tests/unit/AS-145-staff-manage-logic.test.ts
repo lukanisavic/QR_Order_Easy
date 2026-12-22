@@ -25,8 +25,10 @@ describe("F064 setStaffPassword", () => {
     const { admin, calls } = mk({ data: own });
     await setStaffPassword(admin, actor, ID, "Nova-lozinka-1");
     expect(calls.rpcArgs).toEqual([["revoke_user_sessions", { p_user_id: ID }]]);
+    // F177: promjena lozinke se ne poništava; neuspjela odjava = jedan ponovni pokušaj, pa uspjeh s upozorenjem
     const bad = mk({ data: own }, { error: null }, { error: null }, { error: { m: 3 } });
-    expect(await setStaffPassword(bad.admin, actor, ID, "Nova-lozinka-1")).toEqual({ ok: false, error: "generic" });
+    expect(await setStaffPassword(bad.admin, actor, ID, "Nova-lozinka-1")).toEqual({ ok: true, warning: "sessionsNotRevoked" });
+    expect(bad.calls.rpc).toHaveBeenCalledTimes(2);
     expect(sentry).toHaveBeenCalledTimes(1);
     // odbijen zahtjev nikoga ne odjavljuje
     const rejected = mk({ data: { ...own, venue_id: "v2" } });

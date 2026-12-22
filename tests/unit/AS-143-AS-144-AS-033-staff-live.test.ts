@@ -120,4 +120,20 @@ describe.skipIf(!have)("F063 zaposleni (živa baza)", () => {
     expect(ok.ok).toBe(true);
     if (ok.ok) userIds.push(ok.data.userId);
   });
+
+  it("test_AS_144_owner_registration_with_reserved_staff_domain_fails_while_staff_name_still_works", async () => {
+    const o = await mkOwner("e");
+    const name = staffName("e");
+    const owners = async () => (await admin.from("venues").select("id", { count: "exact", head: true }).like("name", `test-f63 res ${sfx}%`)).count;
+    const before = await owners();
+    for (const email of [staffEmail(name), staffEmail(name).toUpperCase()]) {
+      const r = await registerOwner(admin, { username: `test.f63r.${sfx}`.slice(0, 30), email, password: "Lozinka-123", venueName: `test-f63 res ${sfx}` });
+      expect(r).toEqual({ ok: false, error: "emailReserved", field: "email" });
+    }
+    expect(await owners()).toBe(before);
+    // nalog nije kreiran, pa ime zaposlenog ostaje slobodno
+    const ok = await createStaff(admin, { venueId: o.venueId }, { username: name, password: "Konobar-123" });
+    expect(ok.ok).toBe(true);
+    if (ok.ok) userIds.push(ok.data.userId);
+  });
 });

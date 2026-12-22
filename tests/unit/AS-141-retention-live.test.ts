@@ -16,6 +16,9 @@ if (process.env.CI && !have) throw new Error("CI zahtijeva Supabase tajne za ži
 type Client = SupabaseClient<any, "public", any>;
 const DAY = 86_400_000;
 const ago = (days: number) => new Date(Date.now() - days * DAY).toISOString();
+// Granica od 7 dana: tačno iznad (7 d + 1 h) se briše, tik ispod (6 d 23 h) ostaje.
+const JUST_OVER = 7 + 1 / 24;
+const JUST_UNDER = 7 - 1 / 24;
 
 describe.skipIf(!have)("F068 brisanje starih porudžbina (živa baza)", () => {
   const admin: Client = createClient(url ?? "http://localhost:54321", secret ?? "missing", liveOpts);
@@ -76,11 +79,11 @@ describe.skipIf(!have)("F068 brisanje starih porudžbina (živa baza)", () => {
 
   it("test_AS_141_orders_and_requests_older_than_7_days_are_deleted_new_and_stats_stay", async () => {
     const oldServed = await mkOrder(A, tblA, "Pivo F068", 3);
-    await serve(oldServed, ago(8));
+    await serve(oldServed, ago(JUST_OVER));
     const oldOpen = await mkOrder(A, tblA, "Kafa F068");
-    expect((await admin.from("orders").update({ created_at: ago(9) }).eq("id", oldOpen)).error).toBeNull();
+    expect((await admin.from("orders").update({ created_at: ago(JUST_OVER) }).eq("id", oldOpen)).error).toBeNull();
     const newServed = await mkOrder(A, tblA, "Sok F068");
-    await serve(newServed, ago(6));
+    await serve(newServed, ago(JUST_UNDER));
     const newOpen = await mkOrder(A, tblA, "Čaj F068");
     const otherNew = await mkOrder(B, tblB, "Voda F068");
     const otherOld = await mkOrder(B, tblB, "Voda F068");
@@ -93,7 +96,8 @@ describe.skipIf(!have)("F068 brisanje starih porudžbina (živa baza)", () => {
       expect(r.error).toBeNull();
       return r.data!.id as string;
     };
-    const oldReq = await mkReq(A, tblA, ago(8));
+    const oldReq = await mkReq(A, tblA, ago(JUST_OVER));
+    const newReqEdge = await mkReq(A, tblA, ago(JUST_UNDER));
     const newReq = await mkReq(A, tblA, ago(1));
 
     const statsBefore = { A: await stats(A), B: await stats(B) };
@@ -109,7 +113,7 @@ describe.skipIf(!have)("F068 brisanje starih porudžbina (živa baza)", () => {
     expect(await ids("order_items", "order_id", oldServed)).toEqual([]);
     expect(await ids("order_items", "order_id", oldOpen)).toEqual([]);
     expect((await admin.from("order_items").select("id").eq("order_id", newServed)).data).toHaveLength(itemsBefore);
-    expect(await ids("service_requests", "venue_id", A)).toEqual([newReq]);
+    expect((await ids("service_requests", "venue_id", A)).sort()).toEqual([newReq, newReqEdge].sort());
     expect(oldReq).not.toBe(newReq);
     // drugi lokal: stara obrisana, nova ostaje
     expect((await ids("orders", "venue_id", B)).sort()).toEqual([otherNew]);
@@ -135,10 +139,11 @@ describe.skipIf(!have)("F068 brisanje starih porudžbina (živa baza)", () => {
   it("test_AS_141_cron_job_delete_old_orders_is_scheduled_daily_at_02_00_and_active", async () => {
     const r = await admin.rpc("cron_job_schedules");
     expect(r.error).toBeNull();
-    const job = (r.data as { jobname: string; schedule: string; active: boolean }[]).find((j) => j.jobname === "delete-old-orders");
+    const job = (r.data as { jobname: string; schedule: string; active: boolean; command: string }[]).find((j) => j.jobname === "delete-old-orders");
     expect(job).toBeDefined();
     expect(job!.schedule).toBe("0 2 * * *");
     expect(job!.active).toBe(true);
+    expect(job!.command).toMatch(/\bdelete_old_orders\s*\(\s*\)/);
     // aplikacione uloge ne smiju čitati raspored
     expect((await createClient(url!, anonKey!, liveOpts).rpc("cron_job_schedules")).error).not.toBeNull();
     expect((await ownerA.rpc("cron_job_schedules")).error).not.toBeNull();

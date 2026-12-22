@@ -63,24 +63,25 @@ function fit(font: PDFFont, s: string, max: number, width: number, min = 10): { 
   return { s: out === s ? s : `${out.trimEnd()}…`, size };
 }
 
-async function embedLogo(doc: PDFDocument, logo: PdfLogo) {
+async function embedLogo(doc: PDFDocument, logo: PdfLogo, onFail?: () => void) {
   const b = logo.bytes;
   try {
     if (b[0] === 0x89 && b[1] === 0x50) return await doc.embedPng(b);
     if (b[0] === 0xff && b[1] === 0xd8) return await doc.embedJpg(b);
   } catch {
-    /* logo je opcion; neispravan se preskače */
+    /* logo je opcion; neispravan se preskače (ali pozivaoc se obavještava) */
   }
+  onFail?.();
   return null;
 }
 
-export type BuildPdfInput = { tables: PdfTable[]; text: string; fontBytes: Uint8Array; logo?: PdfLogo | null };
+export type BuildPdfInput = { tables: PdfTable[]; text: string; fontBytes: Uint8Array; logo?: PdfLogo | null; onLogoFailed?: () => void };
 
 export async function buildQrPdf(input: BuildPdfInput): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
   const font = await doc.embedFont(input.fontBytes, { subset: true });
-  const logo = input.logo ? await embedLogo(doc, input.logo) : null;
+  const logo = input.logo ? await embedLogo(doc, input.logo, input.onLogoFailed) : null;
   const cards = layoutCards(input.tables, input.text);
   const pages = new Map<number, ReturnType<PDFDocument["addPage"]>>();
   const ink = rgb(0.1, 0.1, 0.1);

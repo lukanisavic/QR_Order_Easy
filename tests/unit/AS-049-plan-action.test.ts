@@ -18,6 +18,8 @@ vi.mock("@/lib/supabase/server", () => ({
 
 import { changeVenuePlanAction } from "@/app/admin/lokali/[id]/actions";
 
+const FAR_PAID = `${new Date().getUTCFullYear() + 5}-06-30`; // F177: gornja granica "plaćeno do" je 10 godina
+
 const ID = "11111111-1111-4111-8111-111111111111";
 beforeEach(() => {
   vi.clearAllMocks();
@@ -28,8 +30,8 @@ beforeEach(() => {
 
 describe("changeVenuePlanAction", () => {
   it("test_AS_049_superadmin_marks_paid_and_revalidates", async () => {
-    expect(await changeVenuePlanAction({ venueId: ID, change: "markPaid", paidUntil: "2999-03-31" })).toEqual({ ok: true, change: "markPaid" });
-    expect(m.updated).toHaveBeenCalledWith({ status: "active", paid_until: "2999-03-31" });
+    expect(await changeVenuePlanAction({ venueId: ID, change: "markPaid", paidUntil: FAR_PAID })).toEqual({ ok: true, change: "markPaid" });
+    expect(m.updated).toHaveBeenCalledWith({ status: "active", paid_until: FAR_PAID });
     expect(m.revalidate).toHaveBeenCalledWith("/admin");
   });
   it("test_AS_046_failure_owner_is_forbidden_and_nothing_updated", async () => {

@@ -51,6 +51,12 @@ export function countRanges(today: string) {
   };
 }
 
+/**
+ * Poznato ograničenje (F177): dnevna tabela proizvoda čuva samo naziv u trenutku porudžbine (name_snapshot), bez ID-a
+ * proizvoda, a stare porudžbine se brišu nakon 7 dana, pa se ID ne može dopuniti unazad. Zato se Top 10 grupiše po
+ * nazivu: preimenovan proizvod se prikazuje kao dva reda, a dva različita proizvoda istog naziva se spajaju.
+ * Rješenje traži novu kolonu product_id u daily_product_stats (veća promjena šeme), pa je ovdje samo dokumentovano.
+ */
 /** Spaja količine po nazivu preko svih razdoblja i vraća najviše 10 najprodavanijih (po količini, pa po nazivu). */
 export function topProducts(totals: readonly ProductTotals[], limit: number = TOP_PRODUCTS_LIMIT): Array<{ productName: string; quantity: number }> {
   const map = new Map<string, number>();

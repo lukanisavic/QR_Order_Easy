@@ -3,6 +3,12 @@ import { z } from "zod";
 export const VENUE_STATUSES = ["pending", "trial", "active", "disabled", "rejected"] as const;
 export type VenueStatusKey = (typeof VENUE_STATUSES)[number];
 
+/**
+ * Odluka (F177, M7): "ukupan broj porudžbina" na platformi NE uključuje odbijene porudžbine, isto kao broj porudžbina
+ * vlasnika (AS-149/AS-154). Pravilo živi u bazi: daily_venue_stats.orders_count se ne povećava za odbijene.
+ */
+export const ORDERS_TOTAL_EXCLUDES_REJECTED = true;
+
 const countSchema = z.coerce.number().int().min(0);
 const rpcSchema = z.object({
   venues_by_status: z.record(z.string(), countSchema),

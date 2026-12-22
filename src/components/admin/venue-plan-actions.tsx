@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import type { VenuePlanResult } from "@/lib/admin/venue-plan";
+import { maxPaidUntil, podgoricaToday, type VenuePlanResult } from "@/lib/admin/venue-plan";
 
 export type PlanFn = (
   input: { venueId: string; change: "disable" } | { venueId: string; change: "enable" } | { venueId: string; change: "markPaid"; paidUntil: string },
@@ -32,6 +32,10 @@ export function VenuePlanActions({
   const [date, setDate] = useState(paidUntil ?? "");
   const [dateError, setDateError] = useState<string | null>(null);
 
+  // AS-187: datum je ograničen na [danas, danas + 10 godina]; isto pravilo provjerava i server.
+  const minDate = podgoricaToday(new Date());
+  const maxDate = maxPaidUntil(minDate);
+
   const run = (input: Parameters<PlanFn>[0]) =>
     start(async () => {
       let r: VenuePlanResult;
@@ -53,7 +57,7 @@ export function VenuePlanActions({
     });
 
   const submitPaid = () => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < minDate || date > maxDate) {
       setDateError(t("planErrors.invalidDate"));
       return;
     }
@@ -101,7 +105,7 @@ export function VenuePlanActions({
             <label htmlFor={`paid-until-${venueId}`} className="text-sm font-medium">
               {t("paidUntilLabel")}
             </label>
-            <Input id={`paid-until-${venueId}`} type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-invalid={dateError ? true : undefined} />
+            <Input id={`paid-until-${venueId}`} type="date" min={minDate} max={maxDate} value={date} onChange={(e) => setDate(e.target.value)} aria-invalid={dateError ? true : undefined} />
             {dateError ? (
               <p role="alert" className="text-sm text-destructive" data-testid="paid-date-error">
                 {dateError}

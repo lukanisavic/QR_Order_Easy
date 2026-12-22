@@ -23,6 +23,7 @@
     "errors": {
       "usernameInvalid": "Username: 3–30 characters, lowercase letters, digits, dot and underscore.",
       "emailInvalid": "Enter a valid email.",
+      "emailReserved": "This email address cannot be used.",
       "passwordShort": "Password must be at least 8 characters.",
       "passwordLong": "Password is too long.",
       "venueNameInvalid": "Venue name must be 2–60 characters.",
@@ -99,7 +100,7 @@
   },
   "AdminTrialExpiring": {
     "heading": "Expiring in the next 7 days",
-    "empty": "No trial expires in the next 7 days.",
+    "empty": "No trial or paid period expires in the next 7 days.",
     "error": "The list cannot be loaded right now. Please try again.",
     "trial": "Trial ends",
     "paid": "Paid until"
@@ -180,6 +181,7 @@
     "errors": {
       "usernameInvalid": "Username: 3-30 characters, lowercase letters, digits, dot and underscore.",
       "emailInvalid": "Enter a valid email.",
+      "emailReserved": "This email address cannot be used.",
       "passwordShort": "Password must be at least 8 characters.",
       "passwordLong": "Password is too long.",
       "venueNameInvalid": "Venue name must be 2-60 characters.",
@@ -400,6 +402,7 @@
     "textLabel": "Card text",
     "download": "Download PDF",
     "empty": "No active tables for the PDF. Add your first table above.",
+    "logoNotice": "The PDF was created without the logo: it could not be loaded. Check the logo in your venue settings.",
     "errors": {
       "textRequired": "Enter the card text.",
       "textTooLong": "Text is too long (max 60 characters).",
@@ -650,6 +653,7 @@
     "passwordTitle": "New password for {name}",
     "passwordSubmit": "Save password",
     "passwordSaved": "The new password is set.",
+    "passwordSavedNotRevoked": "The password was changed, but signing the employee out of devices failed. An old sign-in may stay valid for up to an hour.",
     "removeTitle": "Remove employee {name}?",
     "removeBody": "The account is deleted and the employee can no longer sign in. Past orders keep their name.",
     "removeConfirm": "Remove employee",

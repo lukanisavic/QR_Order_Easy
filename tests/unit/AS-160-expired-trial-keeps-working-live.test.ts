@@ -129,3 +129,15 @@ describe("F170 nijedan pg_cron posao ne dira lokale ili trial_ends_at (migracije
     expect(offenders).toEqual([]);
   });
 });
+
+describe.skipIf(!have)("F177 pg_cron: samo poznati poslovi, nijedan ne dira lokale (živa baza)", () => {
+  it("test_AS_160_live_cron_jobs_are_exactly_the_allow_list_and_none_touches_venues", async () => {
+    const admin = createClient(url!, secret!, liveOpts) as Client;
+    const r = await admin.rpc("cron_job_schedules");
+    expect(r.error).toBeNull();
+    const jobs = r.data as { jobname: string; command: string; active: boolean }[];
+    // Allow-lista: svaki novi posao mora svjesno ući ovdje, uz provjeru da ne gasi lokale.
+    expect(jobs.map((j) => j.jobname).sort()).toEqual(["delete-old-orders", "purge-cron-history"]);
+    for (const j of jobs) expect(j.command).not.toMatch(/trial_ends_at|\bvenues\b|paid_until|disabled/i);
+  }, 30_000);
+});

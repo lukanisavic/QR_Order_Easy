@@ -23,6 +23,7 @@
     "errors": {
       "usernameInvalid": "Korisničko ime: 3–30 znakova, mala slova, brojevi, tačka i donja crta.",
       "emailInvalid": "Unesite ispravan email.",
+      "emailReserved": "Ovaj email se ne može koristiti.",
       "passwordShort": "Lozinka mora imati najmanje 8 znakova.",
       "passwordLong": "Lozinka je predugačka.",
       "venueNameInvalid": "Naziv lokala mora imati 2–60 znakova.",
@@ -99,7 +100,7 @@
   },
   "AdminTrialExpiring": {
     "heading": "Ističe u narednih 7 dana",
-    "empty": "Nijedna proba ne ističe u narednih 7 dana.",
+    "empty": "Nijedna proba ni plaćeni period ne ističe u narednih 7 dana.",
     "error": "Lista se trenutno ne može učitati. Pokušajte ponovo.",
     "trial": "Proba ističe",
     "paid": "Plaćeno do"
@@ -180,6 +181,7 @@
     "errors": {
       "usernameInvalid": "Korisničko ime: 3–30 znakova, mala slova, brojevi, tačka i donja crta.",
       "emailInvalid": "Unesite ispravan email.",
+      "emailReserved": "Ovaj email se ne može koristiti.",
       "passwordShort": "Lozinka mora imati najmanje 8 znakova.",
       "passwordLong": "Lozinka je predugačka.",
       "venueNameInvalid": "Naziv lokala mora imati 2–60 znakova.",
@@ -400,6 +402,7 @@
     "textLabel": "Tekst na kartici",
     "download": "Preuzmi PDF",
     "empty": "Nema aktivnih stolova za PDF. Dodajte prvi sto iznad.",
+    "logoNotice": "PDF je napravljen bez logoa: logo se nije mogao učitati. Provjerite logo u podešavanjima lokala.",
     "errors": {
       "textRequired": "Unesite tekst kartice.",
       "textTooLong": "Tekst je predugačak (najviše 60 znakova).",
@@ -650,6 +653,7 @@
     "passwordTitle": "Nova lozinka za {name}",
     "passwordSubmit": "Sačuvaj lozinku",
     "passwordSaved": "Nova lozinka je postavljena.",
+    "passwordSavedNotRevoked": "Lozinka je promijenjena, ali odjava zaposlenog sa uređaja nije uspjela. Stara prijava može važiti do sat vremena.",
     "removeTitle": "Ukloniti zaposlenog {name}?",
     "removeBody": "Nalog se briše i zaposleni se više ne može prijaviti. Stare porudžbine zadržavaju njegovo ime.",
     "removeConfirm": "Ukloni zaposlenog",
