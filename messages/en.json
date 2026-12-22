@@ -142,6 +142,7 @@
     "markPaid": "Active (paid)",
     "paidUntil": "Paid until",
     "paidUntilLabel": "Paid until (date)",
+    "paidExpired": "Paid period has expired — extend the paid-until date",
     "paidTitle": "Mark as paid?",
     "paidBody": "Venue \"{name}\" will be marked Active (paid) until the chosen date. There is no automatic shut-off.",
     "paidConfirm": "Save",

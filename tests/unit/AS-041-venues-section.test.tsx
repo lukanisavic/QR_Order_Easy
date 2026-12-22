@@ -42,7 +42,7 @@ describe("VenuesSection", () => {
     expect(within(card).getByTestId("venue-trial")).toHaveTextContent(/20\.\s?12\.\s?2026/);
   });
   it("test_AS_041_venue_without_trial_shows_placeholder", async () => {
-    state.result = { data: [row("Bez probe", "active")], error: null };
+    state.result = { data: [row("Bez probe", "trial")], error: null };
     render(await VenuesSection({ query: "" }));
     expect(screen.getByTestId("venue-trial")).toHaveTextContent("nema probe");
   });

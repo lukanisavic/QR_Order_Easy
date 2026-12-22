@@ -142,6 +142,7 @@
     "markPaid": "Aktivan (plaćen)",
     "paidUntil": "Plaćeno do",
     "paidUntilLabel": "Plaćeno do (datum)",
+    "paidExpired": "Plaćeni period je istekao — produžite datum „plaćeno do“",
     "paidTitle": "Označiti kao plaćen?",
     "paidBody": "Lokal „{name}“ će biti označen kao „Aktivan (plaćen)“ do izabranog datuma. Automatskog isključivanja nema.",
     "paidConfirm": "Sačuvaj",

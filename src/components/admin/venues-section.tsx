@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { filterVenuesByName, splitVenues, VENUE_COLUMNS, type VenueRow } from "@/lib/admin/venues";
+import { podgoricaDate } from "@/lib/admin/trial-expiring";
 import { requireRole } from "@/lib/auth/venue-access.server";
 import { createClient } from "@/lib/supabase/server";
 
@@ -67,6 +68,7 @@ export async function VenuesSection({ query }: { query: string }) {
         noTrial: t("noTrial"),
         paidUntil: t("paidUntil"),
         paidUntilValue: v.paid_until ? new Date(`${v.paid_until}T00:00:00Z`).toLocaleDateString(locale, { timeZone: "UTC" }) : null,
+        paidExpired: v.status === "active" && v.paid_until && v.paid_until < podgoricaDate(new Date()) ? t("paidExpired") : null,
         pendingFlag: v.status === "pending" ? t("pendingFlag") : null,
       }}
     />
