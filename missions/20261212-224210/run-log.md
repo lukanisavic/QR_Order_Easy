@@ -212,3 +212,4 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-22T19:42:15Z M7 UX PASS (29/29). Test podaci obrisani (provjereno: 0 test-ux-m7 lokala/profila). M7 GREEN. 22 pending test lokala (F008/F009/F010/test-f13/test-f15) upisana u F124; UX zapažanja (decimalni zarez, vrijednosti na grafikonu) u F178. Počinje M8.
 - 2026-12-22T20:30:56Z F074 COMPLETE (975a78f), CI success; landing shell (header Prijava/Registracija, SR/EN, hero CTA), stranica premještena u (marketing). Mobilni prikaz provjerava F085. Počinje F075.
 - 2026-12-22T21:06:58Z F075 COMPLETE (4d970e2), CI success; 7 sopstvenih SVG ikonica, test bez icon biblioteka. Počinje F076.
+- 2026-12-22T21:46:22Z F076 COMPLETE (94bbd9d), CI success; animacija Kako funkcioniše (motion, 4 koraka, reduced motion). Flaky: AS-030 login live. Počinje F077.
