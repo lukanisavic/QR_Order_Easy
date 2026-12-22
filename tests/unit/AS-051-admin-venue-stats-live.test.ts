@@ -73,8 +73,7 @@ describe.skipIf(!have)("F072 statistika lokala za superadmina (živa baza)", () 
 
   it("test_AS_051_superadmin_sees_counts_best_sellers_and_serve_time_of_any_venue", async () => {
     const r = await loadOwnerStats(sa, B, TODAY, "today", "week");
-    expect(r.ok).toBe(true);
-    if (!r.ok) return;
+    if (!r.ok) throw new Error("load");
     expect(r.data.counts).toEqual({ today: 2, week: 2, month: 2 });
     expect(r.data.best).toEqual([{ productName: "Espreso F072", quantity: 4 }, { productName: "Kafa F072", quantity: 1 }]);
     expect(r.data.serveMinutes.today).toBe(10);
@@ -82,9 +81,11 @@ describe.skipIf(!have)("F072 statistika lokala za superadmina (živa baza)", () 
 
   it("test_AS_051_owner_of_another_venue_and_staff_cannot_see_the_venue_stats", async () => {
     const other = await loadOwnerStats(ownerA, B, TODAY, "today", "week");
-    if (other.ok) { expect(other.data.counts.month).toBe(0); expect(other.data.best).toEqual([]); }
+    if (!other.ok) throw new Error("load");
+    expect(other.data.counts.month).toBe(0); expect(other.data.best).toEqual([]);
     const staff = await loadOwnerStats(staffB, B, TODAY, "today", "week");
-    if (staff.ok) { expect(staff.data.counts.month).toBe(0); expect(staff.data.best).toEqual([]); }
+    if (!staff.ok) throw new Error("load");
+    expect(staff.data.counts.month).toBe(0); expect(staff.data.best).toEqual([]);
   }, 60_000);
 
   it("test_AS_051_superadmin_reading_stats_does_not_change_other_venue_data", async () => {

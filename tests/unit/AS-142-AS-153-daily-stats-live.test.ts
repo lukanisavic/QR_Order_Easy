@@ -123,15 +123,15 @@ describe.skipIf(!have)("F067 dnevna statistika (živa baza)", () => {
     if (!week.ok) return;
     expect(week.data.map((w) => [w.start, w.orders, w.served, w.rejected, w.serveSecondsSum, w.avgServeSeconds])).toEqual([
       ["2026-10-26", 1, 1, 0, 1800, 1800],
-      ["2026-10-12", 2, 1, 1, 300, 300],
+      ["2026-10-12", 1, 1, 1, 300, 300],
       ["2026-10-05", 2, 2, 0, 1800, 900],
     ]);
     const month = await fetchVenueStats(ownerB, B, "2026-09-01", "2026-12-31", "month");
     if (!month.ok) throw new Error("month");
-    expect(month.data.map((m) => [m.start, m.orders, m.served, m.rejected])).toEqual([["2026-11-01", 1, 1, 0], ["2026-10-01", 4, 3, 1]]);
+    expect(month.data.map((m) => [m.start, m.orders, m.served, m.rejected])).toEqual([["2026-11-01", 1, 1, 0], ["2026-10-01", 3, 3, 1]]);
     // uži opseg uzima samo dane iz njega
     const one = await fetchVenueStats(ownerB, B, "2026-10-14", "2026-10-14", "month");
-    expect(one.ok && one.data.map((m) => m.orders)).toEqual([2]);
+    expect(one.ok && one.data.map((m) => m.orders)).toEqual([1]);
 
     const prod = await fetchProductStats(ownerB, B, "2026-10-01", "2026-11-30", "month");
     if (!prod.ok) throw new Error("prod");

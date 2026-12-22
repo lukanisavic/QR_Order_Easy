@@ -731,7 +731,7 @@
   "PanelHome": {
     "today": "Današnje porudžbine",
     "active": "Aktivne sada",
-    "serve": "Prosječno vrijeme posluženja",
+    "serve": "Prosječno vrijeme posluženja (danas)",
     "serveNone": "—",
     "serveMinutes": "{minutes} min",
     "loadError": "Sažetak nije moguće učitati. Pokušajte ponovo.",

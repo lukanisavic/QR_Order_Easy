@@ -80,10 +80,9 @@ describe.skipIf(!have)("F069 statistika vlasnika (živa baza)", () => {
 
   it("test_AS_149_owner_sees_order_counts_for_today_week_and_month", async () => {
     const r = await loadOwnerStats(ownerB, B, TODAY, "7d", "week");
-    expect(r.ok).toBe(true);
-    if (!r.ok) return;
-    // odbijena porudžbina 14.10. je završena porudžbina i ulazi u broj porudžbina mjeseca
-    expect(r.data.counts).toEqual({ today: 1, week: 1, month: 4 });
+    if (!r.ok) throw new Error("load");
+    // F169: broje se primljene porudžbine; odbijena (14.10.) se ne računa (AS-152)
+    expect(r.data.counts).toEqual({ today: 1, week: 1, month: 3 });
   }, 60_000);
 
   it("test_AS_150_top_products_by_quantity_for_selected_period", async () => {
@@ -114,7 +113,8 @@ describe.skipIf(!have)("F069 statistika vlasnika (živa baza)", () => {
     // sve poslužene u oktobru su trajale 300 s = 5 min; odbijena (14.10.) ne ulazi u prosjek
     expect(r.data.serveMinutes).toEqual({ today: 5, week: 5, month: 5 });
     const none = await loadOwnerStats(ownerA, B, TODAY, "month", "week"); // tuđi lokal: nema redova
-    if (none.ok) expect(none.data.serveMinutes).toEqual({ today: null, week: null, month: null });
+    if (!none.ok) throw new Error("load");
+    expect(none.data.serveMinutes).toEqual({ today: null, week: null, month: null });
   }, 60_000);
 
   it("test_AS_153_weekly_and_monthly_chart_include_periods_older_than_7_days", async () => {
@@ -123,19 +123,21 @@ describe.skipIf(!have)("F069 statistika vlasnika (živa baza)", () => {
     if (!w.ok || !m.ok) throw new Error("load");
     expect(w.data.chart).toHaveLength(12);
     expect(w.data.chart.find((c) => c.start === "2026-10-05")?.orders).toBe(1);
-    expect(w.data.chart.find((c) => c.start === "2026-10-12")?.orders).toBe(2);
+    expect(w.data.chart.find((c) => c.start === "2026-10-12")?.orders).toBe(1);
     expect(w.data.chart.at(-1)).toEqual({ start: "2026-10-19", orders: 1 });
     expect(m.data.chart.find((c) => c.start === "2026-09-01")?.orders).toBe(1);
-    expect(m.data.chart.at(-1)).toEqual({ start: "2026-10-01", orders: 4 });
+    expect(m.data.chart.at(-1)).toEqual({ start: "2026-10-01", orders: 3 });
   }, 60_000);
 
   it("test_AS_149_other_venue_and_staff_role_are_not_exposed", async () => {
     const other = await loadOwnerStats(ownerA, B, TODAY, "month", "week"); // tuđi lokal: RLS vraća prazno
-    expect(other).toMatchObject({ ok: true });
-    if (other.ok) { expect(other.data.counts).toEqual({ today: 0, week: 0, month: 0 }); expect(other.data.best).toEqual([]); }
+    if (!other.ok) throw new Error("load");
+    expect(other.data.counts).toEqual({ today: 0, week: 0, month: 0 }); expect(other.data.best).toEqual([]);
     const staff = await loadOwnerStats(staffB, B, TODAY, "month", "week"); // zaposleni ne vidi statistiku
-    if (staff.ok) expect(staff.data.counts.month).toBe(0);
+    if (!staff.ok) throw new Error("load");
+    expect(staff.data.counts.month).toBe(0);
     const own = await loadOwnerStats(ownerA, A, TODAY, "month", "week");
-    if (own.ok) expect(own.data.best).toEqual([{ productName: "Tudje F069", quantity: 9 }]);
+    if (!own.ok) throw new Error("load");
+    expect(own.data.best).toEqual([{ productName: "Tudje F069", quantity: 9 }]);
   }, 60_000);
 });

@@ -731,7 +731,7 @@
   "PanelHome": {
     "today": "Today's orders",
     "active": "Active now",
-    "serve": "Average serve time",
+    "serve": "Average serve time (today)",
     "serveNone": "—",
     "serveMinutes": "{minutes} min",
     "loadError": "Could not load the summary. Please try again.",

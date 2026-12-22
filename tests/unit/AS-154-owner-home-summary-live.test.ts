@@ -74,14 +74,16 @@ describe.skipIf(!have)("F071 početna strana vlasnika (živa baza)", () => {
 
   it("test_AS_154_owner_sees_active_orders_and_average_serve_time_of_own_venue", async () => {
     const r = await loadHomeSummary(ownerB, B, TODAY);
-    expect(r.ok).toBe(true);
-    if (r.ok) expect(r.data).toMatchObject({ active: 2, serveMinutes: 5 });
+    if (!r.ok) throw new Error("loadHomeSummary failed");
+    expect(r.data).toMatchObject({ active: 2, serveMinutes: 5 });
   }, 60_000);
 
   it("test_AS_154_other_venue_is_not_exposed", async () => {
     const r = await loadHomeSummary(ownerA, B, TODAY); // RLS: tuđi lokal je prazan
-    if (r.ok) expect(r.data).toEqual({ today: 0, active: 0, serveMinutes: null });
+    if (!r.ok) throw new Error("load");
+    expect(r.data).toEqual({ today: 0, active: 0, serveMinutes: null });
     const own = await loadHomeSummary(ownerA, A, TODAY);
-    if (own.ok) expect(own.data.active).toBe(1);
+    if (!own.ok) throw new Error("load");
+    expect(own.data.active).toBe(1);
   }, 60_000);
 });
