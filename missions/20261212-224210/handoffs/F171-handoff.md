@@ -40,3 +40,5 @@ SUGGESTED FOLLOWUP: add CHECK constraints for categories.image_url and products 
 Test data: no leftover test venues/users from this work (older test-f*/test-e2e-* venues from earlier features remain; not mine). No background processes left.
 
 E2E AS-098 logo test inserted a data: URL logo; updated to use own-storage URL with explicit venue id (CI e2e failure on first push).
+
+CI note: verify on 95f0257 failed once on unrelated flaky tests/unit/AS-155-venue-settings-ui.test.tsx (second click while first update pending; passes 3/3 locally); re-triggered with an empty commit. e2e passed on 95f0257.
