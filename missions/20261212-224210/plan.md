@@ -176,7 +176,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F071 | Početna strana vlasnika (sažetak) [CLARIFIED] [COMPLETE] | 30 | F069, F070, F066 | AS-154 |
 | F072 | Superadmin: statistika lokala [CLARIFIED] [COMPLETE] | 30 | F070, F069, F021 | AS-051 |
 | F073 | Superadmin: zbirna statistika [CLARIFIED] [COMPLETE] | 15 | F072 | AS-052 |
-| F102 | PDF: 4 kartice po A4 i logo lokala [CLARIFIED] | 30 | F037, F065 | AS-184, AS-185 |
+| F102 | PDF: 4 kartice po A4 i logo lokala [CLARIFIED] [COMPLETE] | 30 | F037, F065 | AS-184, AS-185 |
 | F103 | Izbor perioda za najprodavanije [CLARIFIED] | 15 | F069 | AS-186 |
 | F104 | Datum „plaćeno do“ za plaćene lokale [CLARIFIED] | 30 | F023, F026 | AS-187, AS-188 |
 

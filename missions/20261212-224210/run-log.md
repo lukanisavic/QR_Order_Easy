@@ -194,3 +194,4 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-21T22:59:32Z Korisnik ide na spavanje; laptop može zaspati za 3-4 h. Pri nastavku: pročitati kraj run-loga, git status/log, handoff F072 (ako postoji), CI, i provjeriti živu bazu za zaostale test podatke prije novog radnika.
 - 2026-12-21T23:13:49Z F072 COMPLETE (3a50bba), CI success; /admin/lokali/[id] statistika (loadOwnerStats, PageGuard admin + requireRole). Počinje F073.
 - 2026-12-22T07:47:03Z F073 COMPLETE (05281c5), CI success (pun paket prošao u CI); RPC admin_platform_stats (security invoker, samo superadmin) iz daily_venue_stats. Počinje F102.
+- 2026-12-22T08:13:29Z F102 COMPLETE (618abb5), CI success; logo samo iz sopstvenog Storage-a, magic bytes, WebP→PNG preko canvas-a, bez loga kartice se štampaju. Počinje F103.
