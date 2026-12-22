@@ -39,7 +39,7 @@ Supabase MCP execute_sql DO block drop+add new constraints then RAISE (rolled ba
 Supabase MCP apply_migration image_path_only_checks (ok; single history entry 20261222134816 = repo file 20261231150000, identical content)
 `npx tsc --noEmit` (0)
 `npx eslint .` (0)
-`npm test` (0) — 216 files, 1540 tests, branches 92.57%
+`npm test` (0) — 216 files, 1540 tests, branches 92.57%; first CI run failed on one env-dependent unit test (fixed, rerun)
 Supabase MCP leftover query: no test data from this run (only older pre-existing test-f* venues / 2 old storage objects)
 
 ## Decisions made
