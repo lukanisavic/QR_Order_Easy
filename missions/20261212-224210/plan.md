@@ -180,7 +180,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F103 | Izbor perioda za najprodavanije [CLARIFIED] [COMPLETE] | 15 | F069 | AS-186 |
 | F104 | Datum „plaćeno do“ za plaćene lokale [CLARIFIED] [COMPLETE] | 30 | F023, F026 | AS-187, AS-188 |
 | F169 | Broj porudžbina za period broji primljene porudžbine (M7 scr. FU-1) [CLARIFIED-AUTO] [COMPLETE] | 45 | F104 | AS-149, AS-154 |
-| F170 | Testovi: istekla proba ne gasi lokal (M7 scr. FU-2) [CLARIFIED-AUTO] | 30 | F169 | AS-160 |
+| F170 | Testovi: istekla proba ne gasi lokal (M7 scr. FU-2) [CLARIFIED-AUTO] [COMPLETE] | 30 | F169 | AS-160 |
 | F171 | Zaključati venues.logo_url na sopstveni Storage (M7 scr. FU-3) [CLARIFIED-AUTO] | 30 | F170 | AS-156 |
 | F172 | Sitne M7 popravke i testovi (M7 scr. FU-4) [CLARIFIED-AUTO] | 45 | F171 | AS-141, AS-144, AS-146, AS-151, AS-158, AS-159, AS-184, AS-186, AS-187 |
 
