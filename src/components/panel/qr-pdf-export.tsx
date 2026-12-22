@@ -4,20 +4,11 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { loadVenueLogo } from "@/lib/qr/logo";
 import { buildQrPdf, DEFAULT_CARD_TEXT, parseCardText, qrPdfFileName, type CardTextError, type PdfTable } from "@/lib/qr/pdf";
 import { tableUrl } from "@/lib/qr/token";
 
 export type PdfTableItem = { name: string; token: string };
-
-async function loadLogo(logoUrl: string | null) {
-  if (!logoUrl) return null;
-  try {
-    const r = await fetch(logoUrl);
-    return r.ok ? { bytes: new Uint8Array(await r.arrayBuffer()) } : null;
-  } catch {
-    return null;
-  }
-}
 
 export function QrPdfExport({ tables, logoUrl }: { tables: PdfTableItem[]; logoUrl: string | null }) {
   const t = useTranslations("PanelQrPdf");
@@ -45,7 +36,7 @@ export function QrPdfExport({ tables, logoUrl }: { tables: PdfTableItem[]; logoU
       const fr = await fetch("/fonts/NotoSans-Regular.ttf");
       if (!fr.ok) throw new Error("font");
       const items: PdfTable[] = tables.map((x) => ({ name: x.name, url: tableUrl(x.token), isActive: true }));
-      const bytes = await buildQrPdf({ tables: items, text: p.data, fontBytes: new Uint8Array(await fr.arrayBuffer()), logo: await loadLogo(logoUrl) });
+      const bytes = await buildQrPdf({ tables: items, text: p.data, fontBytes: new Uint8Array(await fr.arrayBuffer()), logo: await loadVenueLogo(logoUrl) });
       const href = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
       const a = document.createElement("a");
       a.href = href;
