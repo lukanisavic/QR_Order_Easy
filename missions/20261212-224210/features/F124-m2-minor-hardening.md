@@ -59,3 +59,7 @@ Lokali (0 porudžbina, prefiks `test-e2e-f154`): 9b3a0300-fbbd-4bff-98fb-418724e
 
 ## Dopuna (2026-12-22, nakon F171)
 - Live istorija migracija za F171 ima 2 unosa (`venues_logo_url_check` https-only i `venues_logo_url_check_allow_http_local`) naspram jednog repo fajla `20261231110000_venues_logo_url_check.sql` (konačna verzija). Uskladiti bez ponovnog izvršavanja.
+
+## Dopuna (2026-12-22, nakon F172)
+- `registerOwner` ima isti obrazac rollback-a kao stari `createStaff`: ako upis profila padne, a `deleteUser` ne uspije, ostaje auth korisnik bez profila. Primijeniti F172 pristup (retry deleteUser, Sentry, `orphan_auth_user_id`-slično čišćenje pri sljedećem pokušaju) + test.
+- 4 starija test auth korisnika (F012, F015, F031, 13.–20. dec) i dalje su u live bazi — dio postojećeg spiska za čišćenje.
