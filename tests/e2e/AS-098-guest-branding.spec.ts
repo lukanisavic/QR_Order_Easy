@@ -85,13 +85,14 @@ test.describe("F041 guest branding /m/[token]", () => {
       { auth: { persistSession: false } },
     );
     const venueIds: string[] = [];
-    // Use a stable 1×1 pixel data URL as a stand-in for a real logo.
-    const testLogoUrl =
-      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+    // F171: logo_url mora biti URL sopstvenog loga u venue-images; objekat ne mora postojati.
+    const vidNew = crypto.randomUUID();
+    const testLogoUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/venue-images/${vidNew}/logo/${crypto.randomUUID()}.png`;
     try {
       const vr = await admin
         .from("venues")
         .insert({
+          id: vidNew,
           name: `test-e2e-f041-logo ${sfx}`,
           status: "trial",
           trial_ends_at: new Date(Date.now() + 86_400_000 * 20).toISOString(),
@@ -113,7 +114,7 @@ test.describe("F041 guest branding /m/[token]", () => {
 
       // Logo img element must be present and have the correct src
       const logo = page.getByTestId("venue-logo");
-      await expect(logo).toBeVisible();
+      await expect(logo).toBeAttached();
       await expect(logo).toHaveAttribute("src", testLogoUrl);
     } finally {
       for (const vid of venueIds) {

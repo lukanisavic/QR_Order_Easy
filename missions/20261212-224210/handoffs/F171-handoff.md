@@ -9,6 +9,7 @@ AS-156: PASS — live test: direct owner PATCH of logo_url to external/other-buc
 ## Files changed
 supabase/migrations/20261231110000_venues_logo_url_check.sql
 tests/unit/AS-155-AS-156-AS-157-venue-settings-live.test.ts
+tests/e2e/AS-098-guest-branding.spec.ts
 missions/20261212-224210/handoffs/F171-handoff.md
 
 ## Commands run
@@ -37,3 +38,5 @@ AUTONOMOUS_DECISION: CHECK constraint chosen over SECURITY DEFINER function to k
 ## Notes for the next worker
 SUGGESTED FOLLOWUP: add CHECK constraints for categories.image_url and products image/photo URL columns restricting to the project's venue-images public URL prefix with the venue's own `<venue_id>/categories/...` (resp. products) path; first verify live rows (2 storage objects exist under categories) satisfy it, add live tests with direct PostgREST update rejected.
 Test data: no leftover test venues/users from this work (older test-f*/test-e2e-* venues from earlier features remain; not mine). No background processes left.
+
+E2E AS-098 logo test inserted a data: URL logo; updated to use own-storage URL with explicit venue id (CI e2e failure on first push).
