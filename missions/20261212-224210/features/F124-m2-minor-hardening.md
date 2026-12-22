@@ -66,3 +66,7 @@ Lokali (0 porudžbina, prefiks `test-e2e-f154`): 9b3a0300-fbbd-4bff-98fb-418724e
 
 ## Dopuna (2026-12-22, nakon M7 UX)
 - Live baza ima 22 lokala u statusu `pending`, svi su test ostaci (13.–21. dec): imena `F008 test <suffix>`, `F009 test <suffix>`, `F010 test <suffix>`, `test-f13 a <suffix>`, `test-f15 <suffix>`. Većina nema vlasnika. Imena `F00N test ...` NE počinju sa `test`, pa ih `scripts/test-data-rules.mjs` vjerovatno ne hvata — proširiti pravilo (tačan obrazac `^F0\d\d test [a-z0-9]+$`) i izvor testova promijeniti da koristi `test-` prefiks. Brisati tek nakon popisa tačnih redova.
+
+## Dopuna (2026-12-22, CI)
+- CI e2e job je dva puta (F177, F077) visio do 30-min timeout-a u `playwright install --with-deps`. Keširati Playwright browsere (actions/cache po verziji @playwright/test) ili koristiti zvanični Playwright container image, i dodati timeout na sam korak instalacije.
+- Povremeno nestabilni live testovi u punom suite-u (prolaze sami): AS-028 register-owner, AS-030 login, AS-034 roles, AS-032 throttle (F177 stabilizovao). Naći zajednički uzrok (paralelno opterećenje live baze / rate limit auth-a) — npr. ograničiti paralelizam live fajlova.

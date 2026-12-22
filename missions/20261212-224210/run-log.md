@@ -213,3 +213,4 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-22T20:30:56Z F074 COMPLETE (975a78f), CI success; landing shell (header Prijava/Registracija, SR/EN, hero CTA), stranica premještena u (marketing). Mobilni prikaz provjerava F085. Počinje F075.
 - 2026-12-22T21:06:58Z F075 COMPLETE (4d970e2), CI success; 7 sopstvenih SVG ikonica, test bez icon biblioteka. Počinje F076.
 - 2026-12-22T21:46:22Z F076 COMPLETE (94bbd9d), CI success; animacija Kako funkcioniše (motion, 4 koraka, reduced motion). Flaky: AS-030 login live. Počinje F077.
+- 2026-12-22T22:52:22Z F077 COMPLETE (c0d4536, retrigger 6ed9875 CI success); sekcija Šta dobijate. CI playwright install hang i flaky live auth testovi dodati u F124. Počinje F078.
