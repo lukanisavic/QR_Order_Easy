@@ -97,8 +97,13 @@ export async function confirmVenueLogo(deps: LogoDeps, path: unknown): Promise<L
     await deps.removeObject(path);
     return { ok: false, error: upd.error ? "generic" : "notFound" };
   }
-  const oldPath = old ? deps.pathFromUrl(old) : null;
-  if (oldPath && oldPath !== path) await deps.removeObject(oldPath);
+  // Upis je uspio: ništa odavde ne smije pretvoriti rezultat u grešku (čišćenje starog objekta je najbolji pokušaj).
+  try {
+    const oldPath = old ? deps.pathFromUrl(old) : null;
+    if (oldPath && oldPath !== path) await deps.removeObject(oldPath);
+  } catch {
+    // zaostali stari objekat je bezopasan
+  }
   return { ok: true, url };
 }
 
@@ -110,7 +115,11 @@ export async function removeVenueLogo(deps: LogoDeps): Promise<LogoResult> {
   const upd = await deps.setLogoUrl(actor.venueId, null);
   if (upd.error) return { ok: false, error: "generic" };
   if (!upd.data || upd.data.length === 0) return { ok: false, error: "notFound" };
-  const oldPath = old ? deps.pathFromUrl(old) : null;
-  if (oldPath) await deps.removeObject(oldPath);
+  try {
+    const oldPath = old ? deps.pathFromUrl(old) : null;
+    if (oldPath) await deps.removeObject(oldPath);
+  } catch {
+    // zaostali objekat je bezopasan
+  }
   return { ok: true, url: null };
 }

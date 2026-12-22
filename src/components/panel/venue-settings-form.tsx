@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { IMAGE_BUCKET, validateImageMeta } from "@/lib/menu/category-image";
 import { compressImage } from "@/lib/menu/image-compress";
+import { storedImagePath } from "@/lib/storage/stored-image";
 import { createClient } from "@/lib/supabase/client";
 import { uploadLogoDirect } from "@/lib/venue/logo-client";
 import { BRAND_PALETTE, HEX_COLOR, VENUE_NAME_MAX, readableTextColor, type VenueSettingsErrorKey, type VenueSettingsField, type VenueSettingsResult } from "@/lib/venue/settings";
@@ -70,6 +71,11 @@ export function VenueSettingsForm({ venueId, name: initialName, logoUrl, brandCo
             await supabase.storage.from(IMAGE_BUCKET).remove([path]);
           },
           confirm: confirmVenueLogoAction,
+          readStoredLogo: async () => {
+            const r = await supabase.from("venues").select("logo_url").eq("id", venueId).maybeSingle();
+            if (r.error) throw new Error("read failed");
+            return storedImagePath(r.data?.logo_url ?? null) ?? r.data?.logo_url ?? null;
+          },
           newId: () => crypto.randomUUID(),
         },
         venueId,

@@ -43,8 +43,21 @@ describe("AS-156 logo upload klijent", () => {
     const a = deps({ confirm: vi.fn(async () => ({ ok: false as const, error: "imageBadType" as const })) as never });
     expect(await uploadLogoDirect(a, V, file)).toEqual({ ok: false, error: "imageBadType" });
     expect(a.storageRemove).toHaveBeenCalledWith(`${V}/logo/id1.webp`);
-    const b = deps({ confirm: vi.fn(async () => { throw new Error("net"); }) as never, storageRemove: vi.fn(async () => { throw new Error("x"); }) as never });
+    const b = deps({ confirm: vi.fn(async () => { throw new Error("net"); }) as never, readStoredLogo: vi.fn(async () => null) as never, storageRemove: vi.fn(async () => { throw new Error("x"); }) as never });
     expect(await uploadLogoDirect(b, V, file)).toEqual({ ok: false, error: "generic" });
     expect(b.storageRemove).toHaveBeenCalled();
+  });
+  it("test_AS_156_confirm_throws_after_server_saved_keeps_file_and_succeeds", async () => {
+    const d = deps({ confirm: vi.fn(async () => { throw new Error("timeout"); }) as never, readStoredLogo: vi.fn(async () => `${V}/logo/id1.webp`) as never });
+    expect(await uploadLogoDirect(d, V, file)).toEqual({ ok: true, url: null });
+    expect(d.storageRemove).not.toHaveBeenCalled();
+  });
+  it("test_AS_156_confirm_throws_and_state_unknown_keeps_file", async () => {
+    const noRead = deps({ confirm: vi.fn(async () => { throw new Error("net"); }) as never });
+    expect(await uploadLogoDirect(noRead, V, file)).toEqual({ ok: false, error: "generic" });
+    expect(noRead.storageRemove).not.toHaveBeenCalled();
+    const failRead = deps({ confirm: vi.fn(async () => { throw new Error("net"); }) as never, readStoredLogo: vi.fn(async () => { throw new Error("db"); }) as never });
+    expect(await uploadLogoDirect(failRead, V, file)).toEqual({ ok: false, error: "generic" });
+    expect(failRead.storageRemove).not.toHaveBeenCalled();
   });
 });

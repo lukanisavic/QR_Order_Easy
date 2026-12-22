@@ -67,8 +67,12 @@ async function logoRun(fn: (d: LogoDeps) => Promise<LogoResult>): Promise<LogoRe
   try {
     const result = await fn(await logoDeps());
     if (result.ok) {
-      revalidatePath("/panel/podesavanja");
-      revalidatePath("/m", "layout");
+      try {
+        revalidatePath("/panel/podesavanja");
+        revalidatePath("/m", "layout");
+      } catch (e) {
+        Sentry.captureException(e); // logo je već sačuvan; keš greška ne smije prijaviti neuspjeh
+      }
     } else if (result.error === "generic") Sentry.captureMessage("venue logo change failed");
     return result;
   } catch (e) {

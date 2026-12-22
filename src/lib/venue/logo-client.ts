@@ -7,6 +7,8 @@ export type LogoUploadDeps = {
   storageUpload: (path: string, blob: Blob) => Promise<{ error: { message?: string; statusCode?: string | number } | null }>;
   storageRemove?: (path: string) => Promise<void>;
   confirm: (input: { path: string }) => Promise<LogoResult>;
+  /** Trenutna vrijednost `venues.logo_url` (putanja) — za provjeru kad je poziv servera pao nakon što je možda već upisao. */
+  readStoredLogo?: () => Promise<string | null>;
   newId: () => string;
 };
 
@@ -27,14 +29,26 @@ export async function uploadLogoDirect(deps: LogoUploadDeps, venueId: string, fi
   try {
     res = await deps.confirm({ path });
   } catch {
-    res = { ok: false, error: "generic" };
-  }
-  if (!res.ok) {
+    // Poziv je pukao (mreža/timeout): server je možda već upisao putanju. Brišemo samo ako je sigurno da nije.
+    let stored: string | null | undefined;
     try {
-      await deps.storageRemove?.(path);
+      stored = deps.readStoredLogo ? await deps.readStoredLogo() : undefined;
     } catch {
-      // najbolji pokušaj; server čisti loše objekte
+      stored = undefined;
     }
+    if (stored === path) return { ok: true, url: null };
+    if (stored === undefined) return { ok: false, error: "generic" }; // stanje nepoznato: ne diramo objekat
+    await removeQuietly(deps, path);
+    return { ok: false, error: "generic" };
   }
+  if (!res.ok) await removeQuietly(deps, path);
   return res;
+}
+
+async function removeQuietly(deps: LogoUploadDeps, path: string) {
+  try {
+    await deps.storageRemove?.(path);
+  } catch {
+    // najbolji pokušaj; server čisti loše objekte
+  }
 }
