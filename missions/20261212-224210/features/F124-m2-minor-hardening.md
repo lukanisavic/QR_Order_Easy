@@ -55,3 +55,4 @@ Lokali (0 porudžbina, prefiks `test-e2e-f154`): 9b3a0300-fbbd-4bff-98fb-418724e
 - Pravilo za prepoznavanje test podataka je u `scripts/test-data-rules.mjs` — čišćenje koristi ISTO pravilo (izvještaj prvo, brisanje tek nakon provjere liste).
 - AS-030 pravi korisnike na domenu `@staff.qr-order-easy.invalid`, koji pravilo ne pokriva: ili promijeniti test na dozvoljeni domen, ili dodati taj domen u pravilo (uz `test-` prefiks), pa i njihove ostatke uključiti u čišćenje.
 - F164 izvještaj: 43 stara test lokala i 25 korisnika u živoj bazi (pregledati prije brisanja).
+- Istorija migracija u živoj bazi (F169): postoje 3 unosa (`orders_count_received` = prazan `select 1`, `orders_count_received_impl`, `orders_count_received_prune_empty`) naspram jednog fajla `20261231100000_orders_count_received.sql` u repou. Uskladiti zapis istorije (bez ponovnog izvršavanja SQL-a) i dokumentovati.
