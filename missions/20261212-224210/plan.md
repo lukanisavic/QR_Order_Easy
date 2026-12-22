@@ -193,7 +193,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 
 | ID | Dio | Min | Zavisi od | Tvrdnje |
 |---|---|---|---|---|
-| F074 | Landing: raspored, navigacija, jezik [CLARIFIED] | 30 | F005, F002 | AS-001, AS-002, AS-003, AS-004, AS-023, AS-020 |
+| F074 | Landing: raspored, navigacija, jezik [CLARIFIED] [COMPLETE] | 30 | F005, F002 | AS-001, AS-002, AS-003, AS-004, AS-023, AS-020 |
 | F075 | Sopstvene SVG ikonice [CLARIFIED] | 30 | F074 | AS-021 |
 | F076 | Animacija „Kako funkcioniše“ [CLARIFIED] | 45 | F075 | AS-005 |
 | F077 | Sekcija „Šta dobijate“ [CLARIFIED] | 30 | F075 | AS-006 |
