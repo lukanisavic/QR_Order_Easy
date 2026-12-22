@@ -214,3 +214,4 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-22T21:06:58Z F075 COMPLETE (4d970e2), CI success; 7 sopstvenih SVG ikonica, test bez icon biblioteka. Počinje F076.
 - 2026-12-22T21:46:22Z F076 COMPLETE (94bbd9d), CI success; animacija Kako funkcioniše (motion, 4 koraka, reduced motion). Flaky: AS-030 login live. Počinje F077.
 - 2026-12-22T22:52:22Z F077 COMPLETE (c0d4536, retrigger 6ed9875 CI success); sekcija Šta dobijate. CI playwright install hang i flaky live auth testovi dodati u F124. Počinje F078.
+- 2026-12-22T22:55:13Z PAUZA na zahtjev korisnika (nastavak sjutra). Stanje: 153/178 COMPLETE, M1–M7 GREEN, M8 4/13; F078 radnik u toku. Pri nastavku: provjeriti F078 commit/handoff/CI; ako radnik nije završio, novi radnik dovršava F078.
