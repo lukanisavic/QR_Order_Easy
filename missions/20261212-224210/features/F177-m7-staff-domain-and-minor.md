@@ -32,3 +32,7 @@ Broj porudžbina svuda (vlasnik AS-149/154 i superadmin AS-052) NE uključuje od
 - AS-187: add an upper bound and a `min` on the date input.
 - Record the decision that "orders" counts exclude rejected orders, for AS-052 and AS-149.
 
+
+## Dopuna orkestratora (nakon F176)
+- Top 10 (stats_product_totals) grupiše po `name_snapshot`: preimenovan proizvod se dijeli na dva reda, a dva različita proizvoda istog imena se spajaju. Ako `daily_product_stats` ima product id, grupisati po njemu i prikazati posljednje ime; ako nema, dokumentisati ograničenje u kodu i testu (bez nove šeme ako bi to zahtijevalo veliki rad).
+- `tests/unit/AS-032-login-throttle.test.ts` je pao 3 puta u punom suite-u (prošao 7/7 sam). Naći uzrok (dijeljeno stanje / vrijeme / mreža) i stabilizovati bez povećanja timeout-a.
