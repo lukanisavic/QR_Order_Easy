@@ -13,14 +13,14 @@ missions/20261212-224210/handoffs/F171-handoff.md
 
 ## Commands run
 `npx vitest run tests/unit/AS-155-AS-156-AS-157-venue-settings-live.test.ts` before migration (1, new test failed: evil URL stored)
-Supabase MCP apply_migration venues_logo_url_check (ok); execute_sql count of non-null logo_url = 0 violators
+Supabase MCP apply_migration venues_logo_url_check (ok; then second migration venues_logo_url_check_allow_http_local because CI local Supabase serves http URLs); execute_sql count of non-null logo_url = 0 violators
 `npx vitest run` affected files after migration (0)
 `npx tsc --noEmit` (0)
 `npx eslint .` (0)
 `npm test` (0) — 213 files, 1521 tests, branches 92.34%
 
 ## Decisions made
-- Used a CHECK constraint (not a guard trigger): logo_url null or `https://<host>/storage/v1/object/public/venue-images/<venue_id>/logo/<lowercase-uuid>.(jpg|png|webp)`; venue id compared to row id so a foreign venue's path is rejected. Same path regex the app already uses (logoPathRegex).
+- Used a CHECK constraint (not a guard trigger): logo_url null or `http(s)://<host>/storage/v1/object/public/venue-images/<venue_id>/logo/<lowercase-uuid>.(jpg|png|webp)`; venue id compared to row id so a foreign venue's path is rejected. Same path regex the app already uses (logoPathRegex).
 - Live DB had 0 venues with a non-null logo_url, so no NOT VALID needed; demo venue unaffected. No superadmin flow sets logo_url (grep of src).
 - Proof test fails without fix: ran new test before applying migration; failed on the evil.example update.
 - Migration applied via MCP (name venues_logo_url_check; version stamp differs from file name, content identical).
