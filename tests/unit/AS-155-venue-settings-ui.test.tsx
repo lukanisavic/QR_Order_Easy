@@ -27,6 +27,11 @@ const V = "11111111-1111-4111-8111-111111111111";
 const wrap = (ui: React.ReactNode) => <NextIntlClientProvider locale="sr" messages={sr}>{ui}</NextIntlClientProvider>;
 const show = (p: Partial<{ name: string; logoUrl: string | null; brandColor: string | null }> = {}) =>
   render(wrap(<VenueSettingsForm venueId={V} name={p.name ?? "Kafić"} logoUrl={p.logoUrl ?? null} brandColor={p.brandColor ?? null} />));
+// Uzrok nestabilnosti: toast se poziva unutar tranzicije, prije nego što `pending` postane false. Dugme je tada još
+// onemogućeno pa bi sljedeći klik bio ignorisan i test bi čekao do isteka vremena. Prije svakog novog klika čekamo kraj tranzicije.
+const settled = () => waitFor(() => {
+  for (const b of screen.getAllByRole("button")) expect(b).toBeEnabled();
+});
 const png = () => new File([new Uint8Array([1, 2, 3])], "l.png", { type: "image/png" });
 
 beforeEach(() => {
@@ -65,6 +70,7 @@ describe("F065 forma — naziv", () => {
     show();
     fireEvent.click(screen.getByRole("button", { name: "Sačuvaj" }));
     await waitFor(() => expect(m.toast.error).toHaveBeenCalledWith("Nemate dozvolu za ovu radnju."));
+    await settled();
     m.update.mockRejectedValueOnce(new Error("net"));
     fireEvent.click(screen.getByRole("button", { name: "Sačuvaj" }));
     await waitFor(() => expect(m.toast.error).toHaveBeenCalledWith("Došlo je do greške. Pokušajte ponovo."));
@@ -129,6 +135,7 @@ describe("F065 forma — logo", () => {
     fireEvent.change(screen.getByLabelText("Dodaj logo"), { target: { files: [png()] } });
     await waitFor(() => expect(screen.getByTestId("logo-error").textContent).toBe("Dozvoljeni formati su JPG, PNG i WebP."));
     expect(m.removeObj).toHaveBeenCalled();
+    await settled();
     m.upload.mockResolvedValueOnce({ error: { statusCode: "403", message: "denied" } });
     fireEvent.change(screen.getByLabelText("Dodaj logo"), { target: { files: [png()] } });
     await waitFor(() => expect(m.toast.error).toHaveBeenCalledWith("Nemate dozvolu za ovu radnju."));
@@ -142,6 +149,7 @@ describe("F065 forma — logo", () => {
     fireEvent.click(await screen.findByTestId("logo-remove-confirm"));
     await waitFor(() => expect(m.remove).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(m.toast.success).toHaveBeenCalledWith("Logo je uklonjen."));
+    await settled();
     m.remove.mockResolvedValueOnce({ ok: false, error: "generic" });
     fireEvent.click(screen.getByRole("button", { name: "Ukloni logo" }));
     fireEvent.click(await screen.findByTestId("logo-remove-confirm"));

@@ -132,6 +132,18 @@ describe.skipIf(!have)("F068 brisanje starih porudžbina (živa baza)", () => {
     expect(await stats(B)).toEqual(before);
   }, 60_000);
 
+  it("test_AS_141_cron_job_delete_old_orders_is_scheduled_daily_at_02_00_and_active", async () => {
+    const r = await admin.rpc("cron_job_schedules");
+    expect(r.error).toBeNull();
+    const job = (r.data as { jobname: string; schedule: string; active: boolean }[]).find((j) => j.jobname === "delete-old-orders");
+    expect(job).toBeDefined();
+    expect(job!.schedule).toBe("0 2 * * *");
+    expect(job!.active).toBe(true);
+    // aplikacione uloge ne smiju čitati raspored
+    expect((await createClient(url!, anonKey!, liveOpts).rpc("cron_job_schedules")).error).not.toBeNull();
+    expect((await ownerA.rpc("cron_job_schedules")).error).not.toBeNull();
+  }, 30_000);
+
   it("test_AS_141_application_roles_cannot_run_cleanup", async () => {
     const anon = createClient(url!, anonKey!, liveOpts);
     expect((await anon.rpc("delete_old_orders")).error).not.toBeNull();

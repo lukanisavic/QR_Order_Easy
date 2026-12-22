@@ -30,6 +30,19 @@ describe("changeVenuePlan", () => {
     expect(r).toEqual({ ok: true, change: "markPaid" });
     expect(d.update).toHaveBeenCalledWith(ID, { status: "active", paid_until: "2999-03-31" }, expect.any(Array));
   });
+  it("test_AS_187_mark_paid_rejects_a_past_date_accepts_today_in_podgorica", async () => {
+    const now = () => new Date("2026-12-22T22:30:00Z"); // 23:30 u Podgorici, 22.12.
+    const past = mk({ now });
+    expect(await changeVenuePlan(past, { venueId: ID, change: "markPaid", paidUntil: "2026-12-21" })).toEqual({ ok: false, error: "invalidDate" });
+    expect(await changeVenuePlan(past, { venueId: ID, change: "markPaid", paidUntil: "2020-01-01" })).toEqual({ ok: false, error: "invalidDate" });
+    expect(past.update).not.toHaveBeenCalled();
+    const today = mk({ now });
+    expect(await changeVenuePlan(today, { venueId: ID, change: "markPaid", paidUntil: "2026-12-22" })).toEqual({ ok: true, change: "markPaid" });
+    expect(today.update).toHaveBeenCalledWith(ID, { status: "active", paid_until: "2026-12-22" }, expect.any(Array));
+    // posle ponoći u Podgorici je "danas" već 23.12., pa 22.12. više nije dozvoljen
+    const late = mk({ now: () => new Date("2026-12-22T23:30:00Z") });
+    expect(await changeVenuePlan(late, { venueId: ID, change: "markPaid", paidUntil: "2026-12-22" })).toEqual({ ok: false, error: "invalidDate" });
+  });
   it("test_AS_049_failure_invalid_dates_rejected_without_update", async () => {
     for (const paidUntil of ["", "31.12.2027", "2027-02-30"]) {
       const d = mk();

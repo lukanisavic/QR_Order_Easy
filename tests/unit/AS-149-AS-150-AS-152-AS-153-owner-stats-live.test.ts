@@ -4,6 +4,7 @@ import nextEnv from "@next/env";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { loadOwnerStats } from "@/lib/stats/owner-load";
+import { assertOk } from "../helpers/assert-ok";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { retryNet } from "../helpers/retry";
 
@@ -44,11 +45,11 @@ describe.skipIf(!have)("F069 statistika vlasnika (živa baza)", () => {
     expect((await c.auth.signInWithPassword({ email, password })).error).toBeNull();
     return c;
   }
-  async function finished(venue: string, table: string, status: "served" | "rejected", at: string, items: Array<[string, number]>) {
+  async function finished(venue: string, table: string, status: "served" | "rejected", at: string, items: Array<[string, number]>, secs = 300) {
     const { data, error } = await admin.from("orders").insert({ venue_id: venue, table_id: table, device_token: "dev-f069-aaaaaaaa" }).select("id").single();
     if (error || !data) throw error;
     expect((await admin.from("order_items").insert(items.map(([n, q]) => ({ order_id: data.id, name_snapshot: n, price_snapshot: 2, quantity: q })))).error).toBeNull();
-    const created = new Date(Date.parse(at) - 300_000).toISOString();
+    const created = new Date(Date.parse(at) - secs * 1000).toISOString();
     const upd = await admin.from("orders").update(
       status === "served" ? { status, created_at: created, served_at: at } : { status, created_at: created, rejected_at: at, reject_reason: "x" },
     ).eq("id", data.id);
@@ -80,7 +81,7 @@ describe.skipIf(!have)("F069 statistika vlasnika (živa baza)", () => {
 
   it("test_AS_149_owner_sees_order_counts_for_today_week_and_month", async () => {
     const r = await loadOwnerStats(ownerB, B, TODAY, "7d", "week");
-    if (!r.ok) throw new Error("load");
+    assertOk(r);
     // F169: broje se primljene porudžbine; odbijena (14.10.) se ne računa (AS-152)
     expect(r.data.counts).toEqual({ today: 1, week: 1, month: 3 });
   }, 60_000);
@@ -90,7 +91,7 @@ describe.skipIf(!have)("F069 statistika vlasnika (živa baza)", () => {
     const today = await loadOwnerStats(ownerB, B, TODAY, "today", "week");
     const month = await loadOwnerStats(ownerB, B, TODAY, "month", "week");
     const prev = await loadOwnerStats(ownerB, B, TODAY, "prev_month", "week");
-    if (!week.ok || !today.ok || !month.ok || !prev.ok) throw new Error("load");
+    assertOk(week); assertOk(today); assertOk(month); assertOk(prev);
     expect(week.data.best).toEqual([{ productName: "Beta F069", quantity: 3 }, { productName: "Alfa F069", quantity: 1 }]);
     expect(today.data.best).toEqual([{ productName: "Alfa F069", quantity: 1 }]);
     expect(month.data.best).toEqual([{ productName: "Alfa F069", quantity: 3 }, { productName: "Beta F069", quantity: 3 }]);
@@ -99,7 +100,7 @@ describe.skipIf(!have)("F069 statistika vlasnika (živa baza)", () => {
 
   it("test_AS_152_rejected_orders_are_not_counted_in_best_sellers", async () => {
     const r = await loadOwnerStats(ownerB, B, TODAY, "7d", "week");
-    if (!r.ok) throw new Error("load");
+    assertOk(r);
     // odbijeno je 5 x Alfa; u najprodavanijima je samo 1 posluženo
     expect(r.data.best.find((p) => p.productName === "Alfa F069")?.quantity).toBe(1);
     const rows = (await ownerB.from("daily_venue_stats").select("served_count, rejected_count, serve_seconds_sum").eq("venue_id", B).eq("day", "2026-10-14")).data!;
@@ -109,18 +110,36 @@ describe.skipIf(!have)("F069 statistika vlasnika (živa baza)", () => {
 
   it("test_AS_151_AS_152_average_serve_minutes_exclude_rejected_orders", async () => {
     const r = await loadOwnerStats(ownerB, B, TODAY, "month", "week");
-    if (!r.ok) throw new Error("load");
+    assertOk(r);
     // sve poslužene u oktobru su trajale 300 s = 5 min; odbijena (14.10.) ne ulazi u prosjek
     expect(r.data.serveMinutes).toEqual({ today: 5, week: 5, month: 5 });
     const none = await loadOwnerStats(ownerA, B, TODAY, "month", "week"); // tuđi lokal: nema redova
-    if (!none.ok) throw new Error("load");
+    assertOk(none);
     expect(none.data.serveMinutes).toEqual({ today: null, week: null, month: null });
   }, 60_000);
+
+  it("test_AS_151_average_serve_time_is_weighted_by_served_count_across_days_through_the_db", async () => {
+    // Različita trajanja po danima: težinski prosjek (ukupne sekunde / broj posluženih) != prosjek dnevnih prosjeka.
+    const C = await mkVenue("C");
+    const ownerC = await mkUser(C, "oc", "owner");
+    const tblC = (await admin.from("tables").insert({ venue_id: C, number: 1, name: "Sto C" }).select("id").single()).data!.id;
+    const day = "2026-11-18"; // srijeda; sedmica počinje 2026-11-16
+    await finished(C, tblC, "served", "2026-11-18T10:00:00Z", [["Kafa F069", 1]], 60);
+    await finished(C, tblC, "served", "2026-11-17T10:00:00Z", [["Kafa F069", 1]], 600);
+    await finished(C, tblC, "served", "2026-11-17T11:00:00Z", [["Kafa F069", 1]], 120);
+    await finished(C, tblC, "served", "2026-11-03T10:00:00Z", [["Kafa F069", 1]], 1500);
+    await finished(C, tblC, "rejected", "2026-11-17T12:00:00Z", [["Kafa F069", 1]], 9000); // odbijena ne ulazi u prosjek
+    const r = await loadOwnerStats(ownerC, C, day, "today", "week");
+    assertOk(r);
+    // danas: 60 s = 1,0 min; sedmica: (60+600+120)/3 = 260 s = 4,3 min (prosjek dnevnih prosjeka bi dao 3,5);
+    // mjesec: (60+600+120+1500)/4 = 570 s = 9,5 min (prosjek dnevnih prosjeka bi dao 10,7)
+    expect(r.data.serveMinutes).toEqual({ today: 1, week: 4.3, month: 9.5 });
+  }, 90_000);
 
   it("test_AS_153_weekly_and_monthly_chart_include_periods_older_than_7_days", async () => {
     const w = await loadOwnerStats(ownerB, B, TODAY, "7d", "week");
     const m = await loadOwnerStats(ownerB, B, TODAY, "7d", "month");
-    if (!w.ok || !m.ok) throw new Error("load");
+    assertOk(w); assertOk(m);
     expect(w.data.chart).toHaveLength(12);
     expect(w.data.chart.find((c) => c.start === "2026-10-05")?.orders).toBe(1);
     expect(w.data.chart.find((c) => c.start === "2026-10-12")?.orders).toBe(1);
@@ -131,13 +150,13 @@ describe.skipIf(!have)("F069 statistika vlasnika (živa baza)", () => {
 
   it("test_AS_149_other_venue_and_staff_role_are_not_exposed", async () => {
     const other = await loadOwnerStats(ownerA, B, TODAY, "month", "week"); // tuđi lokal: RLS vraća prazno
-    if (!other.ok) throw new Error("load");
+    assertOk(other);
     expect(other.data.counts).toEqual({ today: 0, week: 0, month: 0 }); expect(other.data.best).toEqual([]);
     const staff = await loadOwnerStats(staffB, B, TODAY, "month", "week"); // zaposleni ne vidi statistiku
-    if (!staff.ok) throw new Error("load");
+    assertOk(staff);
     expect(staff.data.counts.month).toBe(0);
     const own = await loadOwnerStats(ownerA, A, TODAY, "month", "week");
-    if (!own.ok) throw new Error("load");
+    assertOk(own);
     expect(own.data.best).toEqual([{ productName: "Tudje F069", quantity: 9 }]);
   }, 60_000);
 });

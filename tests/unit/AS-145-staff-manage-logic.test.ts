@@ -6,10 +6,10 @@ vi.mock("@sentry/nextjs", () => ({ captureException: sentry }));
 import { removeStaff, setStaffPassword } from "@/lib/auth/staff";
 
 const ID = "11111111-1111-4111-8111-111111111111";
-const mk = (profile: { data: unknown; error?: unknown }, upd: unknown = { error: null }, del: unknown = { error: null }) => {
-  const calls = { upd: vi.fn(async () => upd), del: vi.fn(async () => del) };
+const mk = (profile: { data: unknown; error?: unknown }, upd: unknown = { error: null }, del: unknown = { error: null }, rev: unknown = { error: null }) => {
+  const calls = { upd: vi.fn(async () => upd), del: vi.fn(async () => del), rpcArgs: [] as unknown[], rpc: vi.fn(async () => rev) };
   const q: Record<string, unknown> = { select: () => q, eq: () => q, maybeSingle: async () => ({ data: profile.data, error: profile.error ?? null }) };
-  return { calls, admin: { from: () => q, auth: { admin: { updateUserById: calls.upd, deleteUser: calls.del } } } as never };
+  return { calls, admin: { from: () => q, rpc: (...a: unknown[]) => { calls.rpcArgs.push(a); return calls.rpc(); }, auth: { admin: { updateUserById: calls.upd, deleteUser: calls.del } } } as never };
 };
 const own = { id: ID, role: "staff", venue_id: "v1" };
 const actor = { venueId: "v1" };
@@ -20,6 +20,19 @@ describe("F064 setStaffPassword", () => {
     const { admin, calls } = mk({ data: own });
     expect(await setStaffPassword(admin, actor, ID, "Nova-lozinka-1")).toEqual({ ok: true });
     expect(calls.upd).toHaveBeenCalledWith(ID, { password: "Nova-lozinka-1" });
+  });
+  it("test_AS_146_new_password_signs_staff_out_of_all_devices_and_failure_is_reported", async () => {
+    const { admin, calls } = mk({ data: own });
+    await setStaffPassword(admin, actor, ID, "Nova-lozinka-1");
+    expect(calls.rpcArgs).toEqual([["revoke_user_sessions", { p_user_id: ID }]]);
+    const bad = mk({ data: own }, { error: null }, { error: null }, { error: { m: 3 } });
+    expect(await setStaffPassword(bad.admin, actor, ID, "Nova-lozinka-1")).toEqual({ ok: false, error: "generic" });
+    expect(sentry).toHaveBeenCalledTimes(1);
+    // odbijen zahtjev nikoga ne odjavljuje
+    const rejected = mk({ data: { ...own, venue_id: "v2" } });
+    await setStaffPassword(rejected.admin, actor, ID, "Nova-lozinka-1");
+    await setStaffPassword(rejected.admin, actor, ID, "kratko");
+    expect(rejected.calls.rpc).not.toHaveBeenCalled();
   });
   it("test_AS_146_short_and_long_password_rejected_without_calls", async () => {
     const { admin, calls } = mk({ data: own });

@@ -6,7 +6,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { login } from "@/lib/auth/login";
 import { registerOwner } from "@/lib/auth/register-owner";
-import { createStaff } from "@/lib/auth/staff";
+import { createStaff, staffEmail } from "@/lib/auth/staff";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -73,6 +73,24 @@ describe.skipIf(!have)("F063 zaposleni (živa baza)", () => {
       expect(await createStaff(admin, { venueId: o2.venueId }, { username: taken, password: "Konobar-123" })).toEqual({ ok: false, error: "usernameTaken", field: "username" });
     }
     expect(await count()).toBe(before);
+  });
+
+  it("test_AS_144_fresh_auth_user_without_profile_is_not_stolen_and_old_orphan_lookup_is_service_only", async () => {
+    const o = await mkOwner("o1");
+    const name = staffName("o");
+    // nalog tek kreiran bez profila (npr. dodavanje je u toku): ne smije se obrisati, ime ostaje zauzeto
+    const fresh = await admin.auth.admin.createUser({ email: staffEmail(name), password: "Konobar-123", email_confirm: true });
+    expect(fresh.error).toBeNull();
+    userIds.push(fresh.data.user!.id);
+    expect(await createStaff(admin, { venueId: o.venueId }, { username: name, password: "Konobar-123" })).toEqual({ ok: false, error: "usernameTaken", field: "username" });
+    expect((await admin.auth.admin.getUserById(fresh.data.user!.id)).data.user).not.toBeNull();
+    expect((await admin.rpc("orphan_auth_user_id", { p_email: staffEmail(name) })).data).toBeNull(); // mlađi od minute
+    // nalog s profilom nije siroče, a primjena nije dozvoljena anon ulozi
+    const real = await createStaff(admin, { venueId: o.venueId }, { username: staffName("p"), password: "Konobar-123" });
+    expect(real.ok).toBe(true);
+    if (real.ok) userIds.push(real.data.userId);
+    expect((await admin.rpc("orphan_auth_user_id", { p_email: staffEmail(staffName("p")) })).data).toBeNull();
+    expect((await anon().rpc("orphan_auth_user_id", { p_email: staffEmail(name) })).error).not.toBeNull();
   });
 
   it("test_AS_143_side_effects_other_venue_unchanged_and_owner_rls_sees_only_own_staff", async () => {

@@ -38,6 +38,25 @@ describe("AS-184 four cards per A4", () => {
   });
 });
 
+describe("AS-184 A4 size and inactive tables", () => {
+  it("test_AS_184_every_page_is_a4_not_letter", async () => {
+    const pdf = await PDFDocument.load(await buildQrPdf({ tables: tables(6), text: "t", fontBytes: font }));
+    for (const page of pdf.getPages()) {
+      const { width, height } = page.getSize();
+      expect(width).toBeCloseTo(595.28, 1);
+      expect(height).toBeCloseTo(841.89, 1);
+    }
+  });
+  it("test_AS_184_inactive_tables_get_no_card_and_do_not_add_pages", async () => {
+    const list = [...tables(4), { name: "Neaktivan", url: "https://x.test/m/off", isActive: false }];
+    const bytes = await buildQrPdf({ tables: list, text: "t", fontBytes: font });
+    expect((await PDFDocument.load(bytes)).getPageCount()).toBe(1);
+    const texts = (await inspectPdf(bytes, 0)).texts;
+    expect(texts.filter((t) => /^Sto \d$/.test(t))).toHaveLength(4);
+    expect(texts).not.toContain("Neaktivan");
+  });
+});
+
 describe("AS-185 venue logo on every card", () => {
   it("test_AS_185_logo_is_drawn_on_every_card_when_set", async () => {
     const bytes = await buildQrPdf({ tables: tables(6), text: "t", fontBytes: font, logo: { bytes: PNG } });

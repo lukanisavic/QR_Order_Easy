@@ -51,6 +51,13 @@ describe("kartica lokala: plaćeno do", () => {
     expect(within(card).getByTestId("venue-trial")).toBeInTheDocument();
     expect(within(card).queryByTestId("venue-paid-until")).toBeNull();
   });
+  it("test_AS_187_pending_card_shows_no_trial_row_even_with_trial_date_by_design", async () => {
+    state.result = { data: [row("Na cekanju", "pending", "2026-12-20T12:00:00Z", null)], error: null };
+    render(await VenuesSection({ query: "" }));
+    const card = screen.getByTestId("venue-card");
+    expect(within(card).queryByTestId("venue-trial")).toBeNull();
+    expect(within(card).queryByTestId("venue-paid-until")).toBeNull();
+  });
   it("test_AS_187_disabled_card_hides_trial_row", async () => {
     state.result = { data: [row("Ugasen", "disabled", null, null)], error: null };
     render(await VenuesSection({ query: "" }));

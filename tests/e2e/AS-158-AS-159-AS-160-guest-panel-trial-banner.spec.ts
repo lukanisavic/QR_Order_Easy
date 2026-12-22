@@ -24,7 +24,7 @@ test("test_AS_158_AS_159_AS_160_owner_sees_trial_days_warning_and_expired_venue_
     await login(page, email);
     await expect(page).toHaveURL(/\/panel$/, { timeout: 30_000 });
     // 20 dana: vidi dane, nema upozorenja
-    await expect(page.getByTestId("trial-days-left")).toContainText(/preostalo je 2[01] dana|preostalo je 20/, { timeout: 30_000 });
+    await expect(page.getByTestId("trial-days-left")).toContainText(/preostalo je 20 dana|preostao je 21 dan(?!a)/, { timeout: 30_000 });
     await expect(page.getByTestId("trial-warning")).toHaveCount(0);
     // 3 dana: upozorenje
     await setTrial(admin, vid, 3);

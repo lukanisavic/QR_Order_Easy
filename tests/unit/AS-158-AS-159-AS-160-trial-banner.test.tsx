@@ -45,9 +45,32 @@ describe("TrialBanner", () => {
     expect(screen.getByTestId("trial-banner").getAttribute("role")).toBe("alert");
   });
   it("test_AS_159_last_day_shows_today_message", async () => {
-    setRow("trial", new Date(Date.now() + 60_000).toISOString());
-    await show();
-    expect(screen.getByTestId("trial-banner")).toBeTruthy();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-06-15T08:00:00Z")); // podne u Podgorici
+      setRow("trial", "2026-06-15T18:00:00Z"); // isti kalendarski dan
+      await show();
+      expect(screen.getByTestId("trial-days-left").textContent).toBe(sr.PanelTrial.lastDay);
+      expect(screen.getByTestId("trial-banner").getAttribute("data-state")).toBe("warning");
+      expect(screen.getByTestId("trial-warning")).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it("test_AS_158_serbian_singular_and_few_forms_are_used_for_21_and_22_days", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-06-15T08:00:00Z"));
+      setRow("trial", "2026-07-06T18:00:00Z"); // 21 dan
+      await show();
+      expect(screen.getByTestId("trial-days-left").textContent).toBe("Proba: preostao je 21 dan.");
+      cleanup();
+      setRow("trial", "2026-07-07T18:00:00Z"); // 22 dana
+      await show();
+      expect(screen.getByTestId("trial-days-left").textContent).toBe("Proba: preostala su 22 dana.");
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it("test_AS_160_expired_trial_shows_notice_and_does_not_switch_venue_off", async () => {
     setRow("trial", "2020-01-01T00:00:00Z");

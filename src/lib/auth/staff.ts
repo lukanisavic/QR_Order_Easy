@@ -21,8 +21,28 @@ export type StaffResult = { ok: true; data: { userId: string } } | { ok: false; 
 export const STAFF_EMAIL_DOMAIN = "staff.qr-order-easy.invalid";
 export const staffEmail = (username: string) => `${username}@${STAFF_EMAIL_DOMAIN}`;
 
-const USERNAME_CONSTRAINT = "profiles_username_key";
-const isUsernameConflict = (e: { message?: string; details?: string | null }) => `${e.message ?? ""} ${e.details ?? ""}`.includes(USERNAME_CONSTRAINT);
+const ROLLBACK_ATTEMPTS = 3;
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/**
+ * Briše auth nalog (uz ponovne pokušaje). Ako ni tada ne uspije, nalog ostaje bez profila ("siroče"):
+ * prijavljuje se u Sentry sa ID-jem, a sljedeći pokušaj istog imena ga sam briše (vidi createStaff).
+ */
+async function rollbackAuthUser(admin: AdminClient, userId: string): Promise<boolean> {
+  let last: unknown = null;
+  for (let i = 1; i <= ROLLBACK_ATTEMPTS; i++) {
+    try {
+      const r = await admin.auth.admin.deleteUser(userId);
+      if (!r.error) return true;
+      last = r.error;
+    } catch (e) {
+      last = e;
+    }
+    if (i < ROLLBACK_ATTEMPTS) await sleep(150 * i);
+  }
+  Sentry.captureException(last, { extra: { orphanAuthUserId: userId } });
+  return false;
+}
 
 const KNOWN: StaffErrorKey[] = ["usernameInvalid", "passwordShort", "passwordLong"];
 
@@ -53,24 +73,32 @@ export async function createStaff(admin: AdminClient, actor: { venueId: string }
   }
   if (existing.data) return { ok: false, error: "usernameTaken", field: "username" };
 
-  const created = await admin.auth.admin.createUser({ email: staffEmail(username), password, email_confirm: true });
+  const email = staffEmail(username);
+  let created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  if (created.error && (created.error.code === "email_exists" || created.error.code === "user_already_exists")) {
+    // Ime je zauzeto samo ako postoji profil; nalog bez profila (stariji od minuta) je "siroče" od prekinutog dodavanja.
+    const orphan = await admin.rpc("orphan_auth_user_id", { p_email: email });
+    const orphanId = typeof orphan.data === "string" ? orphan.data : null;
+    if (orphan.error || !orphanId || !(await rollbackAuthUser(admin, orphanId))) return { ok: false, error: "usernameTaken", field: "username" };
+    created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+    if (created.error && (created.error.code === "email_exists" || created.error.code === "user_already_exists")) {
+      return { ok: false, error: "usernameTaken", field: "username" };
+    }
+  }
   if (created.error || !created.data.user) {
-    const e = created.error;
-    if (e && (e.code === "email_exists" || e.code === "user_already_exists")) return { ok: false, error: "usernameTaken", field: "username" };
-    Sentry.captureException(e ?? new Error("createStaff: createUser returned no user"));
+    Sentry.captureException(created.error ?? new Error("createStaff: createUser returned no user"));
     return { ok: false, error: "generic" };
   }
   const userId = created.data.user.id;
 
   const profile = await admin.from("profiles").insert({ id: userId, role: "staff", username, venue_id: actor.venueId, display_name: username });
   if (profile.error) {
-    try {
-      const r = await admin.auth.admin.deleteUser(userId);
-      if (r.error) Sentry.captureException(r.error);
-    } catch (e) {
-      Sentry.captureException(e);
+    await rollbackAuthUser(admin, userId);
+    if (profile.error.code === "23505") {
+      // Ne oslanjamo se na ime ograničenja: ako je profil s tim imenom sada u bazi, ime je zauzeto.
+      const now = await admin.from("profiles").select("id").eq("username", username).maybeSingle();
+      if (!now.error && now.data) return { ok: false, error: "usernameTaken", field: "username" };
     }
-    if (profile.error.code === "23505" && isUsernameConflict(profile.error)) return { ok: false, error: "usernameTaken", field: "username" };
     Sentry.captureException(profile.error);
     return { ok: false, error: "generic" };
   }
@@ -109,6 +137,12 @@ export async function setStaffPassword(admin: AdminClient, actor: { venueId: str
   const u = await admin.auth.admin.updateUserById(t.id, { password: p.data });
   if (u.error) {
     Sentry.captureException(u.error);
+    return { ok: false, error: "generic" };
+  }
+  // Nova lozinka odjavljuje zaposlenog sa svih uređaja (stara sesija prestaje da radi).
+  const rev = await admin.rpc("revoke_user_sessions", { p_user_id: t.id });
+  if (rev.error) {
+    Sentry.captureException(rev.error);
     return { ok: false, error: "generic" };
   }
   return { ok: true };

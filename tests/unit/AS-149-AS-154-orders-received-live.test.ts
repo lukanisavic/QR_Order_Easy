@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { podgoricaDate } from "@/lib/admin/trial-expiring";
 import { loadHomeSummary } from "@/lib/panel/home-summary";
 import { loadOwnerStats } from "@/lib/stats/owner-load";
+import { assertOk } from "../helpers/assert-ok";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { retryNet } from "../helpers/retry";
 
@@ -63,12 +64,12 @@ describe.skipIf(!have)("F169 broj primljenih porudžbina (živa baza)", () => {
     await mkOrder(open.venue, open.table);
     await mkOrder(open.venue, open.table);
     const stats = await loadOwnerStats(open.owner, open.venue, NOW_DAY, "today", "week");
-    if (!stats.ok) throw new Error("loadOwnerStats failed");
+    assertOk(stats);
     expect(stats.data.counts.today).toBe(2);
     expect(stats.data.counts.week).toBeGreaterThanOrEqual(2);
     expect(stats.data.counts.month).toBeGreaterThanOrEqual(2);
     const home = await loadHomeSummary(open.owner, open.venue, NOW_DAY);
-    if (!home.ok) throw new Error("loadHomeSummary failed");
+    assertOk(home);
     expect(home.data.today).toBe(2);
     expect(home.data.active).toBe(2);
   }, 60_000);
@@ -78,7 +79,7 @@ describe.skipIf(!have)("F169 broj primljenih porudžbina (živa baza)", () => {
     const keep = await mkOrder(c.venue, c.table);
     const rej = await mkOrder(c.venue, c.table);
     await mkOrder(c.venue, c.table);
-    const load = async () => { const r = await loadOwnerStats(c.owner, c.venue, NOW_DAY, "today", "week"); if (!r.ok) throw new Error("load"); return r.data.counts.today; };
+    const load = async () => { const r = await loadOwnerStats(c.owner, c.venue, NOW_DAY, "today", "week"); assertOk(r); return r.data.counts.today; };
     expect(await load()).toBe(3);
     expect((await admin.from("orders").update({ status: "rejected", rejected_at: new Date().toISOString(), reject_reason: "x" }).eq("id", rej)).error).toBeNull();
     expect(await load()).toBe(2);
@@ -94,7 +95,7 @@ describe.skipIf(!have)("F169 broj primljenih porudžbina (živa baza)", () => {
     await mkOrder(c.venue, c.table, { status: "served", created_at: "2026-11-10T22:50:00Z", served_at: "2026-11-10T23:10:00Z" });
     const d1 = await loadOwnerStats(c.owner, c.venue, "2026-11-10", "today", "week");
     const d2 = await loadOwnerStats(c.owner, c.venue, "2026-11-11", "today", "week");
-    if (!d1.ok || !d2.ok) throw new Error("load");
+    assertOk(d1); assertOk(d2);
     expect(d1.data.counts.today).toBe(1); // dan prijema
     expect(d2.data.counts.today).toBe(0); // dan posluženja se ne broji kao dan prijema
     expect(d2.data.counts.week).toBe(1); // ukupno i dalje tačno jednom (sedmica 9.-15.11.)
@@ -108,7 +109,7 @@ describe.skipIf(!have)("F169 broj primljenih porudžbina (živa baza)", () => {
     const id = await mkOrder(c.venue, c.table, { created_at: "2026-11-03T10:00:00Z" });
     expect((await admin.from("orders").delete().eq("id", id)).error).toBeNull();
     const r = await loadOwnerStats(c.owner, c.venue, "2026-11-03", "today", "week");
-    if (!r.ok) throw new Error("load");
+    assertOk(r);
     expect(r.data.counts.today).toBe(1);
   }, 60_000);
 });

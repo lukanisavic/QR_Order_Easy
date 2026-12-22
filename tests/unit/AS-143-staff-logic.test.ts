@@ -6,11 +6,15 @@ vi.mock("@sentry/nextjs", () => ({ captureException: sentry, captureMessage: sen
 import { createStaff, staffEmail, validateStaff } from "@/lib/auth/staff";
 
 type Err = { code?: string; message?: string; details?: string } | null;
-function fake(o: { existing?: { id: string } | null; existingErr?: Err; create?: { user: { id: string } | null; error: Err }; profileErr?: Err; deleteThrows?: boolean } = {}) {
-  const calls = { createUser: [] as unknown[], insert: [] as unknown[], deleteUser: [] as string[] };
+function fake(o: {
+  existing?: { id: string } | null; existingErr?: Err; existingAfterFailedInsert?: { id: string } | null;
+  create?: { user: { id: string } | null; error: Err }; createSecond?: { user: { id: string } | null; error: Err };
+  profileErr?: Err; deleteThrows?: boolean; deleteError?: boolean; orphanId?: string | null; orphanErr?: boolean;
+} = {}) {
+  const calls = { createUser: [] as unknown[], insert: [] as unknown[], deleteUser: [] as string[], rpc: [] as unknown[], lookups: 0 };
   const admin = {
     from: () => ({
-      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: o.existing ?? null, error: o.existingErr ?? null }) }) }),
+      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: calls.lookups++ === 0 ? (o.existing ?? null) : (o.existingAfterFailedInsert ?? null), error: o.existingErr ?? null }) }) }),
       insert: async (r: unknown) => {
         calls.insert.push(r);
         return { error: o.profileErr ?? null };
@@ -20,15 +24,19 @@ function fake(o: { existing?: { id: string } | null; existingErr?: Err; create?:
       admin: {
         createUser: async (a: unknown) => {
           calls.createUser.push(a);
-          const c = o.create ?? { user: { id: "u1" }, error: null };
+          const c = (calls.createUser.length > 1 ? o.createSecond : o.create) ?? o.create ?? { user: { id: "u1" }, error: null };
           return { data: { user: c.user }, error: c.error };
         },
         deleteUser: async (id: string) => {
           calls.deleteUser.push(id);
           if (o.deleteThrows) throw new Error("net");
-          return { error: null };
+          return { error: o.deleteError ? { message: "x" } : null };
         },
       },
+    },
+    rpc: async (name: string, args: unknown) => {
+      calls.rpc.push([name, args]);
+      return { data: o.orphanId ?? null, error: o.orphanErr ? { message: "x" } : null };
     },
   };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -61,9 +69,35 @@ describe("F063 createStaff", () => {
   });
 
   it("test_AS_144_race_on_unique_index_maps_to_usernameTaken_and_removes_auth_user", async () => {
-    const { admin, calls } = fake({ profileErr: { code: "23505", message: 'duplicate key value violates unique constraint "profiles_username_key"' } });
+    // ime ograničenja se namjerno ne gleda: odlučuje ono što je stvarno u bazi
+    const { admin, calls } = fake({ profileErr: { code: "23505", message: "any text" }, existingAfterFailedInsert: { id: "winner" } });
     expect(await createStaff(admin, { venueId: "v1" }, input)).toEqual({ ok: false, error: "usernameTaken", field: "username" });
     expect(calls.deleteUser).toEqual(["u1"]);
+  });
+
+  it("test_AS_144_when_profile_insert_and_rollback_both_fail_it_retries_reports_orphan_and_next_try_heals_it", async () => {
+    const f = fake({ profileErr: { code: "23503", message: "fk" }, deleteError: true });
+    expect(await createStaff(f.admin, { venueId: "v1" }, input)).toEqual({ ok: false, error: "generic" });
+    expect(f.calls.deleteUser).toEqual(["u1", "u1", "u1"]); // više pokušaja brisanja
+    expect(sentry).toHaveBeenCalledWith(expect.anything(), { extra: { orphanAuthUserId: "u1" } }); // prijavljen ID siročeta
+    // sljedeći pokušaj istog imena: nalog postoji bez profila, briše se i ime se dodjeljuje
+    const g = fake({ create: { user: null, error: { code: "email_exists" } }, createSecond: { user: { id: "u2" }, error: null }, orphanId: "u1" });
+    expect(await createStaff(g.admin, { venueId: "v1" }, input)).toEqual({ ok: true, data: { userId: "u2" } });
+    expect(g.calls.rpc).toEqual([["orphan_auth_user_id", { p_email: "konobar.1@staff.qr-order-easy.invalid" }]]);
+    expect(g.calls.deleteUser).toEqual(["u1"]);
+    expect(g.calls.createUser).toHaveLength(2);
+    expect(g.calls.insert).toEqual([{ id: "u2", role: "staff", username: "konobar.1", venue_id: "v1", display_name: "konobar.1" }]);
+  });
+
+  it("test_AS_144_email_exists_with_a_real_profile_or_unhealable_orphan_stays_username_taken", async () => {
+    for (const o of [{ orphanId: null }, { orphanErr: true }, { orphanId: "u9", deleteError: true }]) {
+      const f = fake({ create: { user: null, error: { code: "user_already_exists" } }, ...o });
+      expect(await createStaff(f.admin, { venueId: "v1" }, input)).toEqual({ ok: false, error: "usernameTaken", field: "username" });
+      expect(f.calls.insert).toHaveLength(0);
+    }
+    // nalog je uklonjen, ali se ime u međuvremenu opet zauzelo
+    const g = fake({ create: { user: null, error: { code: "email_exists" } }, createSecond: { user: null, error: { code: "email_exists" } }, orphanId: "u1" });
+    expect(await createStaff(g.admin, { venueId: "v1" }, input)).toEqual({ ok: false, error: "usernameTaken", field: "username" });
   });
 
   it("test_AS_144_existing_internal_email_means_username_taken", async () => {
@@ -101,7 +135,7 @@ describe("F063 createStaff", () => {
     expect(await createStaff(f.admin, { venueId: "v1" }, input)).toEqual({ ok: false, error: "generic" });
     f = fake({ profileErr: { code: "23503", message: "fk" }, deleteThrows: true });
     expect(await createStaff(f.admin, { venueId: "v1" }, input)).toEqual({ ok: false, error: "generic" });
-    expect(f.calls.deleteUser).toEqual(["u1"]);
+    expect(f.calls.deleteUser).toEqual(["u1", "u1", "u1"]);
     f = fake({ profileErr: { code: "23505", message: "other_constraint" } });
     expect(await createStaff(f.admin, { venueId: "v1" }, input)).toEqual({ ok: false, error: "generic" });
     expect(sentry).toHaveBeenCalled();

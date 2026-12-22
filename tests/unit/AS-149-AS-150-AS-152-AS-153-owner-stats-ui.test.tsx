@@ -119,6 +119,20 @@ describe("F069 sekcija", () => {
     expect(m.load.mock.calls[0][1]).toBe("v1"); // samo lokal iz sesije
     expect(m.load.mock.calls[0][3]).toBe("month");
   });
+  it("test_AS_186_picker_renders_all_four_period_links_with_working_hrefs_and_one_selected", async () => {
+    m.load.mockResolvedValue({ ok: true, data });
+    render(wrap(await OwnerStatsSection({ period: "prev_month", chart: "week" })));
+    const periods = ["today", "7d", "month", "prev_month"];
+    for (const p of periods) {
+      const a = screen.getByTestId(`stats-period-${p}`);
+      expect(a.tagName).toBe("A");
+      expect(a.getAttribute("href")).toBe(`/panel/statistika?period=${p}&chart=week`);
+      expect(a.textContent?.trim().length).toBeGreaterThan(0);
+    }
+    expect(screen.getAllByTestId(/^stats-period-/)).toHaveLength(4);
+    expect(periods.filter((p) => screen.getByTestId(`stats-period-${p}`).getAttribute("aria-current") === "true")).toEqual(["prev_month"]);
+    expect(m.load.mock.calls[0][3]).toBe("prev_month");
+  });
   it("test_AS_153_chart_switch_links_keep_selected_period", async () => {
     m.load.mockResolvedValue({ ok: true, data });
     render(wrap(await OwnerStatsSection({})));

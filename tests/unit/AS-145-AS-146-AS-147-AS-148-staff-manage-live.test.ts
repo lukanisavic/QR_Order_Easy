@@ -81,6 +81,23 @@ describe.skipIf(!have)("F064 upravljanje zaposlenima (živa baza)", () => {
     expect((await signIn(s.username, "Nova-lozinka-9")).r.ok).toBe(true);
   });
 
+  it("test_AS_146_new_password_ends_the_old_session_but_not_other_staff_sessions", async () => {
+    const o = await mkOwner("g");
+    const s = await mkStaff(o.venueId, "g");
+    const other = await mkStaff(o.venueId, "g2");
+    const old = await signIn(s.username, "Konobar-123");
+    const bystander = await signIn(other.username, "Konobar-123");
+    expect(old.r.ok).toBe(true);
+    expect((await old.c.auth.getUser()).error).toBeNull(); // sesija radi prije promjene
+    expect(await setStaffPassword(admin, { venueId: o.venueId }, s.id, "Nova-lozinka-9")).toEqual({ ok: true });
+    const after = await old.c.auth.getUser();
+    expect(after.error).not.toBeNull();
+    expect(after.data.user).toBeNull();
+    expect((await old.c.auth.refreshSession()).error).not.toBeNull();
+    expect((await bystander.c.auth.getUser()).error).toBeNull();
+    expect((await signIn(s.username, "Nova-lozinka-9")).r.ok).toBe(true);
+  });
+
   it("test_AS_146_AS_147_owner_of_another_venue_is_rejected_and_nothing_changes", async () => {
     const o1 = await mkOwner("c1");
     const o2 = await mkOwner("c2");
