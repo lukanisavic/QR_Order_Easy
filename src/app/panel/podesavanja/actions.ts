@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
 import { IMAGE_BUCKET } from "@/lib/menu/category-image";
 import { confirmVenueLogo, removeVenueLogo, updateVenueSettings, type LogoDeps, type LogoResult, type VenueSettingsResult } from "@/lib/venue/settings";
+import { storedImagePath } from "@/lib/storage/stored-image";
 import { createClient } from "@/lib/supabase/server";
 
 async function ownerVenue(supabase: Awaited<ReturnType<typeof createClient>>) {
@@ -58,11 +59,7 @@ async function logoDeps(): Promise<LogoDeps> {
     removeObject: async (path) => {
       await bucket.remove([path]);
     },
-    pathFromUrl: (url) => {
-      const marker = `/${IMAGE_BUCKET}/`;
-      const i = url.indexOf(marker);
-      return i < 0 ? null : url.slice(i + marker.length);
-    },
+    pathFromUrl: storedImagePath,
   };
 }
 

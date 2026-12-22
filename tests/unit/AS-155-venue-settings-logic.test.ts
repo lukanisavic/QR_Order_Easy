@@ -86,7 +86,7 @@ describe("AS-156 logo", () => {
   it("test_AS_156_confirm_sets_url_and_deletes_previous_logo", async () => {
     const { d, removed } = logoDeps({ currentUrl: async () => `http://x/venue-images/${V}/logo/old.png` });
     expect(await confirmVenueLogo(d, PATH)).toEqual({ ok: true, url: `http://x/venue-images/${PATH}` });
-    expect(d.setLogoUrl).toHaveBeenCalledWith(V, `http://x/venue-images/${PATH}`);
+    expect(d.setLogoUrl).toHaveBeenCalledWith(V, PATH);
     expect(removed).toEqual([`${V}/logo/old.png`]);
   });
   it("test_AS_156_path_outside_own_logo_folder_forbidden", async () => {

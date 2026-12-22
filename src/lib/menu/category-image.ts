@@ -70,7 +70,7 @@ export async function confirmCategoryImage(deps: ImageDeps, categoryId: unknown,
   }
   const old = await deps.currentUrl(actor.venueId, idP.data);
   const url = deps.publicUrl(path);
-  const upd = await deps.setImageUrl(actor.venueId, idP.data, url);
+  const upd = await deps.setImageUrl(actor.venueId, idP.data, path);
   if (upd.error || !upd.data || upd.data.length === 0) {
     await deps.removeObject(path);
     return { ok: false, error: upd.error ? "generic" : "notFound" };

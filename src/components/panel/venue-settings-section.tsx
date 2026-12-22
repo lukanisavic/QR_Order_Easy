@@ -1,3 +1,4 @@
+import { storedImageUrl } from "@/lib/storage/stored-image";
 import { getTranslations } from "next-intl/server";
 import { VenueSettingsForm } from "@/components/panel/venue-settings-form";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
@@ -20,7 +21,7 @@ export async function VenueSettingsSection() {
   return (
     <div className="flex flex-col gap-4" data-testid="settings-section">
       <h1 className="text-xl font-semibold">{t("title")}</h1>
-      <VenueSettingsForm venueId={r.data.id} name={r.data.name} logoUrl={r.data.logo_url} brandColor={r.data.brand_color} />
+      <VenueSettingsForm venueId={r.data.id} name={r.data.name} logoUrl={storedImageUrl(r.data.logo_url)} brandColor={r.data.brand_color} />
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { storedImageUrl } from "@/lib/storage/stored-image";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
@@ -49,7 +50,7 @@ export async function VenueMenuSection({ venueId }: { venueId: string }) {
   const rows: CategoryRow[] = (cats.data ?? []).map((c) => ({
     id: c.id,
     name: c.name,
-    imageUrl: c.image_url,
+    imageUrl: storedImageUrl(c.image_url),
     productCount: Array.isArray(c.products) ? (c.products[0]?.count ?? 0) : 0,
   }));
   const categories: ProductCategory[] = (cats.data ?? []).map((c) => ({ id: c.id, name: c.name }));

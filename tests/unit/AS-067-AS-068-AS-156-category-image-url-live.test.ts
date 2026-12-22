@@ -42,20 +42,25 @@ describe.skipIf(!have)("F173 URL slike kategorije (živa baza)", () => {
     for (const id of venueIds) await admin.from("venues").delete().eq("id", id);
   }, 60_000);
 
-  it("test_AS_067_AS_068_AS_156_owner_cannot_write_arbitrary_category_image_url_directly", async () => {
+  it("test_AS_067_AS_068_AS_156_owner_cannot_write_arbitrary_category_image_url_directly_only_own_path_accepted", async () => {
     const a = await mk("a");
     const b = await mk("b");
     const pub = (p: string) => a.c.storage.from(IMAGE_BUCKET).getPublicUrl(p).data.publicUrl;
     const bad = [
+      // FU-5: strani host sa tačnom putanjom vlastite kategorije, i pun javni URL vlastitog Storage-a
+      `https://evil.example/storage/v1/object/public/venue-images/${a.venueId}/categories/${a.catId}-${UUID}.png`,
+      pub(`${a.venueId}/categories/${a.catId}-${UUID}.png`),
+      `/${a.venueId}/categories/${a.catId}-${UUID}.png`,
+      `${a.venueId}/categories/../${a.catId}-${UUID}.png`,
       "https://evil.example/x.png",
       "javascript:alert(1)",
       "data:image/png;base64,AAAA",
       "/galerija/../../etc/passwd.webp",
       "/galerija/nepostojeca.webp",
       pub(`${a.venueId}/categories/${a.catId}-${UUID}.png`).replace("venue-images", "other-bucket"),
-      pub(`${b.venueId}/categories/${a.catId}-${UUID}.png`), // tuđi lokal
-      pub(`${a.venueId}/categories/${b.catId}-${UUID}.png`), // tuđa kategorija
-      pub(`${a.venueId}/logo/${UUID}.png`), // pogrešan folder
+      `${b.venueId}/categories/${a.catId}-${UUID}.png`, // tuđi lokal
+      `${a.venueId}/categories/${b.catId}-${UUID}.png`, // tuđa kategorija
+      `${a.venueId}/logo/${UUID}.png`, // pogrešan folder
     ];
     for (const u of bad) {
       const r = await a.c.from("categories").update({ image_url: u }).eq("id", a.catId).select("id");
@@ -63,7 +68,7 @@ describe.skipIf(!have)("F173 URL slike kategorije (živa baza)", () => {
     }
     const cur = async () => (await admin.from("categories").select("image_url").eq("id", a.catId).single()).data!.image_url;
     expect(await cur()).toBeNull();
-    const own = pub(`${a.venueId}/categories/${a.catId}-${UUID}.webp`);
+    const own = `${a.venueId}/categories/${a.catId}-${UUID}.webp`;
     expect((await a.c.from("categories").update({ image_url: own }).eq("id", a.catId).select("id")).error).toBeNull();
     expect(await cur()).toBe(own);
     for (const g of GALLERY) {

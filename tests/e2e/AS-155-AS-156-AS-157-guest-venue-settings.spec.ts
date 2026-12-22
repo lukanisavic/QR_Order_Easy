@@ -38,14 +38,14 @@ test("test_AS_155_AS_156_AS_157_owner_sets_name_colour_logo_and_guest_menu_uses_
     const row = (await admin.from("venues").select("name, logo_url, brand_color").eq("id", vid).single()).data!;
     expect(row.name).toBe(newName);
     expect(row.brand_color).toBe("#2563eb");
-    expect(row.logo_url).toContain(`${vid}/logo/`);
+    expect(row.logo_url).toMatch(new RegExp(`^${vid}/logo/[0-9a-f-]{36}\\.(jpg|png|webp)$`));
     expect((await admin.from("venues").select("name, logo_url, brand_color").eq("id", other).single()).data).toEqual(otherBefore);
 
     const guest = await guestCtx.newPage();
     await guest.goto(`/m/${token}`);
     await expect(guest.getByTestId("guest-menu")).toBeVisible({ timeout: 30_000 });
     await expect(guest.getByTestId("venue-name")).toHaveText(newName);
-    await expect(guest.getByTestId("venue-logo")).toHaveAttribute("src", row.logo_url!);
+    await expect(guest.getByTestId("venue-logo")).toHaveAttribute("src", `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/venue-images/${row.logo_url}`);
     await openCategory(guest);
     const cart = guest.getByTestId("cart-button");
     await expect(cart).toHaveCSS("background-color", "rgb(37, 99, 235)");

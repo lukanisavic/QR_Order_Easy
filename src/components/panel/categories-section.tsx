@@ -1,3 +1,4 @@
+import { storedImageUrl } from "@/lib/storage/stored-image";
 import { getTranslations } from "next-intl/server";
 import { CategoriesPanel } from "@/components/panel/categories-panel";
 import type { CategoryRow } from "@/components/panel/categories-manager";
@@ -25,7 +26,7 @@ export async function CategoriesSection() {
   const rows: CategoryRow[] = (data ?? []).map((c) => ({
     id: c.id,
     name: c.name,
-    imageUrl: c.image_url,
+    imageUrl: storedImageUrl(c.image_url),
     productCount: Array.isArray(c.products) ? (c.products[0]?.count ?? 0) : 0,
   }));
   return <CategoriesPanel categories={rows} venueId={access.venueId} />;

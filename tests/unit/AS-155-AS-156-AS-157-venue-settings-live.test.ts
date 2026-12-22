@@ -7,6 +7,7 @@ import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { registerOwner } from "@/lib/auth/register-owner";
 import { createStaff } from "@/lib/auth/staff";
 import { login } from "@/lib/auth/login";
+import { storedImagePath } from "@/lib/storage/stored-image";
 import { IMAGE_BUCKET } from "@/lib/menu/category-image";
 import { confirmVenueLogo, removeVenueLogo, updateVenueSettings, type LogoDeps } from "@/lib/venue/settings";
 
@@ -56,7 +57,7 @@ describe.skipIf(!have)("F065 podešavanja lokala (živa baza)", () => {
       return { data: r.data, error: r.error };
     },
     removeObject: async (p) => void (await c.storage.from(IMAGE_BUCKET).remove([p])),
-    pathFromUrl: (u) => (u.includes(`/${IMAGE_BUCKET}/`) ? u.split(`/${IMAGE_BUCKET}/`)[1] : null),
+    pathFromUrl: storedImagePath,
   });
   const row = async (id: string) => (await admin.from("venues").select("name, logo_url, brand_color").eq("id", id).single()).data!;
 
@@ -116,7 +117,7 @@ describe.skipIf(!have)("F065 podešavanja lokala (živa baza)", () => {
     const d = logoDeps(a.c, a.venueId);
     const r1 = await confirmVenueLogo(d, `${a.venueId}/logo/${id1}.png`);
     expect(r1.ok).toBe(true);
-    expect((await row(a.venueId)).logo_url).toContain(`${a.venueId}/logo/${id1}.png`);
+    expect((await row(a.venueId)).logo_url).toBe(`${a.venueId}/logo/${id1}.png`);
     expect((await up(a.venueId, id2)).error).toBeNull();
     expect((await confirmVenueLogo(d, `${a.venueId}/logo/${id2}.png`)).ok).toBe(true);
     const names = async () => ((await admin.storage.from(IMAGE_BUCKET).list(`${a.venueId}/logo`)).data ?? []).map((o) => o.name);
@@ -132,24 +133,29 @@ describe.skipIf(!have)("F065 podešavanja lokala (živa baza)", () => {
     expect((await row(a.venueId)).logo_url).toBeNull();
     expect(await names()).toEqual([]);
   }, 90_000);
-  it("test_AS_156_owner_cannot_write_arbitrary_logo_url_directly_but_own_storage_url_is_accepted", async () => {
+  it("test_AS_156_owner_cannot_write_arbitrary_logo_url_directly_but_own_storage_path_is_accepted", async () => {
     const a = await mk("g");
     const b = await mk("h");
     const bad = [
       "https://evil.example/x.png",
       `https://evil.example/storage/v1/object/public/other-bucket/${a.venueId}/logo/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.png`,
       "javascript:alert(1)",
+      // FU-5: URL na stranom hostu sa tačnom putanjom vlastitog loga mora biti odbijen
+      `https://evil.example/storage/v1/object/public/venue-images/${a.venueId}/logo/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.png`,
+      a.c.storage.from(IMAGE_BUCKET).getPublicUrl(`${a.venueId}/logo/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.png`).data.publicUrl,
+      `/${a.venueId}/logo/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.png`,
+      `${a.venueId}/logo/../x.png`,
     ];
     for (const u of bad) {
       const r = await a.c.from("venues").update({ logo_url: u }).eq("id", a.venueId).select("id");
       expect(r.error, u).not.toBeNull();
     }
     // tuđi lokal u putanji se odbija
-    const other = a.c.storage.from(IMAGE_BUCKET).getPublicUrl(`${b.venueId}/logo/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.png`).data.publicUrl;
+    const other = `${b.venueId}/logo/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.png`;
     expect((await a.c.from("venues").update({ logo_url: other }).eq("id", a.venueId).select("id")).error).not.toBeNull();
     expect((await row(a.venueId)).logo_url).toBeNull();
-    // sopstveni javni URL i null prolaze
-    const own = a.c.storage.from(IMAGE_BUCKET).getPublicUrl(`${a.venueId}/logo/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.webp`).data.publicUrl;
+    // sopstvena putanja i null prolaze
+    const own = `${a.venueId}/logo/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.webp`;
     expect((await a.c.from("venues").update({ logo_url: own }).eq("id", a.venueId).select("id")).error).toBeNull();
     expect((await row(a.venueId)).logo_url).toBe(own);
     expect((await a.c.from("venues").update({ logo_url: null }).eq("id", a.venueId).select("id")).error).toBeNull();

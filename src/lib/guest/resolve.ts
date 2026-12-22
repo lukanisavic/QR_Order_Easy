@@ -1,3 +1,5 @@
+import { storedImageUrl } from "@/lib/storage/stored-image";
+
 /**
  * Pure types and functions for the guest menu feature.
  * No server-only imports — safe to use in unit tests.
@@ -51,7 +53,14 @@ export function resolveState(raw: unknown): GuestMenuState {
   if (d.venue_status !== "trial" && d.venue_status !== "active") {
     return { kind: "disabled", venue_name: d.venue_name };
   }
-  return { kind: "menu", data: d };
+  return {
+    kind: "menu",
+    data: {
+      ...d,
+      venue_logo_url: storedImageUrl(d.venue_logo_url),
+      categories: (d.categories ?? []).map((c) => ({ ...c, image_url: storedImageUrl(c.image_url) })),
+    },
+  };
 }
 
 /**

@@ -83,9 +83,10 @@ test.describe("F030 upload slike kategorije", () => {
       expect(storagePosts).toBe(1);
       expect(appPosts.length).toBeGreaterThan(0);
       expect(Math.max(...appPosts)).toBeLessThan(1024 * 1024);
-      const bigUrl = (await admin.from("categories").select("image_url").eq("id", cat).single()).data!.image_url as string;
-      expect(bigUrl).toContain(`/venue-images/${vid}/categories/${cat}-`);
-      expect(bigUrl).toMatch(/\.(webp|jpg)$/);
+      const bigPath = (await admin.from("categories").select("image_url").eq("id", cat).single()).data!.image_url as string;
+      expect(bigPath.startsWith(`${vid}/categories/${cat}-`)).toBe(true);
+      expect(bigPath).toMatch(/\.(webp|jpg)$/);
+      const bigUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/venue-images/${bigPath}`;
       const bigRes = await page.request.get(bigUrl);
       expect(bigRes.status()).toBe(200);
       expect(bigRes.headers()["content-type"]).toMatch(/^image\//);
@@ -101,8 +102,9 @@ test.describe("F030 upload slike kategorije", () => {
       await expect(page.getByTestId("category-image-preview")).toBeVisible();
       await page.getByRole("button", { name: "Sačuvaj sliku" }).click();
       await expect(page.getByTestId("category-image")).toBeVisible({ timeout: 30_000 });
-      const url = (await admin.from("categories").select("image_url").eq("id", cat).single()).data!.image_url as string;
-      expect(url).toContain(`/venue-images/${vid}/categories/${cat}-`);
+      const path = (await admin.from("categories").select("image_url").eq("id", cat).single()).data!.image_url as string;
+      expect(path.startsWith(`${vid}/categories/${cat}-`)).toBe(true);
+      const url = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/venue-images/${path}`;
       const res = await page.request.get(url);
       expect(res.status()).toBe(200);
       // nuspojava: tuđa kategorija netaknuta

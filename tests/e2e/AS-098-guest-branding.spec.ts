@@ -85,9 +85,10 @@ test.describe("F041 guest branding /m/[token]", () => {
       { auth: { persistSession: false } },
     );
     const venueIds: string[] = [];
-    // F171: logo_url mora biti URL sopstvenog loga u venue-images; objekat ne mora postojati.
+    // F174: logo_url je putanja u venue-images; objekat ne mora postojati, javni URL gradi aplikacija.
     const vidNew = crypto.randomUUID();
-    const testLogoUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/venue-images/${vidNew}/logo/${crypto.randomUUID()}.png`;
+    const testLogoPath = `${vidNew}/logo/${crypto.randomUUID()}.png`;
+    const testLogoUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/venue-images/${testLogoPath}`;
     try {
       const vr = await admin
         .from("venues")
@@ -96,7 +97,7 @@ test.describe("F041 guest branding /m/[token]", () => {
           name: `test-e2e-f041-logo ${sfx}`,
           status: "trial",
           trial_ends_at: new Date(Date.now() + 86_400_000 * 20).toISOString(),
-          logo_url: testLogoUrl,
+          logo_url: testLogoPath,
         })
         .select("id")
         .single();

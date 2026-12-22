@@ -92,7 +92,7 @@ export async function confirmVenueLogo(deps: LogoDeps, path: unknown): Promise<L
   }
   const old = await deps.currentUrl(actor.venueId);
   const url = deps.publicUrl(path);
-  const upd = await deps.setLogoUrl(actor.venueId, url);
+  const upd = await deps.setLogoUrl(actor.venueId, path);
   if (upd.error || !upd.data || upd.data.length === 0) {
     await deps.removeObject(path);
     return { ok: false, error: upd.error ? "generic" : "notFound" };

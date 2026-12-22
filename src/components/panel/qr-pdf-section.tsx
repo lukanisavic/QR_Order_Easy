@@ -1,3 +1,4 @@
+import { storedImageUrl } from "@/lib/storage/stored-image";
 import { QrPdfExport } from "@/components/panel/qr-pdf-export";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
 import { createClient } from "@/lib/supabase/server";
@@ -12,5 +13,5 @@ export async function QrPdfSection() {
     supabase.from("venues").select("logo_url").eq("id", access.venueId).maybeSingle(),
   ]);
   if (tables.error) return null;
-  return <QrPdfExport tables={(tables.data ?? []).map((x) => ({ name: x.name, token: x.token }))} logoUrl={venue.data?.logo_url ?? null} />;
+  return <QrPdfExport tables={(tables.data ?? []).map((x) => ({ name: x.name, token: x.token }))} logoUrl={storedImageUrl(venue.data?.logo_url)} />;
 }

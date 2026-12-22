@@ -6,6 +6,7 @@ import { z } from "zod";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
 import { createCategory, deleteCategory, renameCategory, reorderCategories, type CategoryDeps, type CategoryResult, type ReorderDeps } from "@/lib/menu/categories";
 import { IMAGE_BUCKET } from "@/lib/menu/category-image";
+import { storedImagePath } from "@/lib/storage/stored-image";
 import { createClient } from "@/lib/supabase/server";
 
 async function run(fn: (deps: CategoryDeps) => Promise<CategoryResult>): Promise<CategoryResult> {
@@ -31,11 +32,7 @@ async function run(fn: (deps: CategoryDeps) => Promise<CategoryResult>): Promise
         const r = await supabase.from("categories").select("image_url").eq("id", id).eq("venue_id", venueId).maybeSingle();
         return r.data?.image_url ?? null;
       },
-      pathFromUrl: (url) => {
-        const marker = `/${IMAGE_BUCKET}/`;
-        const i = url.indexOf(marker);
-        return i < 0 ? null : url.slice(i + marker.length);
-      },
+      pathFromUrl: storedImagePath,
       removeObject: async (path) => {
         await supabase.storage.from(IMAGE_BUCKET).remove([path]);
       },

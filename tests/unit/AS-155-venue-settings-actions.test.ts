@@ -69,7 +69,7 @@ describe("F065 akcije", () => {
     m.currentLogo = `http://x/venue-images/${V}/logo/old.png`;
     const path = `${V}/logo/22222222-2222-4222-8222-222222222222.png`;
     expect(await confirmVenueLogoAction({ path })).toEqual({ ok: true, url: `http://x/venue-images/${path}` });
-    expect(m.payloads).toEqual([{ logo_url: `http://x/venue-images/${path}` }]);
+    expect(m.payloads).toEqual([{ logo_url: path }]);
     expect(m.eqs).toEqual([["id", V]]);
     expect(m.removed).toEqual([[`${V}/logo/old.png`]]);
     expect(m.revalidate).toHaveBeenCalledWith("/panel/podesavanja");

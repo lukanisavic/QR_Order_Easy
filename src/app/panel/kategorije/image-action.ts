@@ -10,6 +10,7 @@ import {
   type ImageResult,
 } from "@/lib/menu/category-image";
 import { selectGalleryImage } from "@/lib/menu/category-gallery";
+import { storedImagePath } from "@/lib/storage/stored-image";
 import { createClient } from "@/lib/supabase/server";
 
 async function buildDeps(): Promise<ImageDeps> {
@@ -47,11 +48,7 @@ async function buildDeps(): Promise<ImageDeps> {
     removeObject: async (path) => {
       await bucket.remove([path]);
     },
-    pathFromUrl: (url) => {
-      const marker = `/${IMAGE_BUCKET}/`;
-      const i = url.indexOf(marker);
-      return i < 0 ? null : url.slice(i + marker.length);
-    },
+    pathFromUrl: storedImagePath,
     currentUrl: async (venueId, id) => {
       const r = await supabase
         .from("categories")
