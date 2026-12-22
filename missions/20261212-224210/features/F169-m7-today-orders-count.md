@@ -12,6 +12,7 @@
 M7 scrutiny (milestones/M7-scrutiny.md), FU-1. Pročitaj i red(ove) tvrdnji u tabeli Assertions.
 
 ## Scope (iz izvještaja)
+**FU-1 — "Today's orders" counts orders received today (AS-149, AS-154).** The owner's "today / this week / this month" counts and the home-page "Današnje porudžbine" card must include every order created in the period in Europe/Podgorica time, including ones still pending, accepted, preparing or ready. Either add the live count of non-finished orders created in the period to the daily_venue_stats total, or record `orders_count` at insert time bucketed by created_at. Avoid double counting when an order later completes. Decide and document whether rejected orders count. Add live tests: create 2 pending orders today and assert `today === 2` on both loadOwnerStats and loadHomeSummary. Serve an order created at 23:50 at 00:10 and assert which day it counts on. Remove the `if (r.ok)` and `if (own.ok)` guards in the AS-154 and AS-149 live tests so failures surface. Relabel the home serve-time card as "today".
 
 ## Clarified implementation (naslijeđeno)
 Vidi handoffe F063–F104 za ovaj dio, F067-handoff (dnevne tabele, stats_counted_at), clarifications/FUNKCIONALNE-ODLUKE.md. Migracije samo nove, primijeniti uživo kroz MCP i provjeriti.
