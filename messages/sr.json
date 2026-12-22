@@ -14,6 +14,16 @@
         "receive": { "title": "Osoblje dobija porudžbinu", "description": "Porudžbina odmah stiže na panel osoblja." }
       }
     },
+    "features": {
+      "title": "Šta dobijate",
+      "items": {
+        "menu": { "title": "Digitalni meni", "description": "Jela i pića na jednom mjestu, uvijek ažurno i na jeziku gosta." },
+        "qr": { "title": "QR kodovi po stolu", "description": "Svaki sto ima svoj QR kod, pa porudžbina stiže na pravi sto." },
+        "orders": { "title": "Porudžbine uživo", "description": "Nove porudžbine se pojavljuju odmah, bez osvježavanja stranice." },
+        "stats": { "title": "Statistika", "description": "Pregled prodaje i najtraženijih artikala za bolje odluke." },
+        "staff": { "title": "Nalozi za zaposlene", "description": "Svaki zaposleni ima svoj nalog sa ulogom i pristupom koji mu treba." }
+      }
+    },
     "nav": { "login": "Prijava", "register": "Registracija" }
   },
   "LocaleSwitcher": {

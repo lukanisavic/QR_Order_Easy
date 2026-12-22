@@ -14,6 +14,16 @@
         "receive": { "title": "Staff receive the order", "description": "The order arrives instantly on the staff panel." }
       }
     },
+    "features": {
+      "title": "What you get",
+      "items": {
+        "menu": { "title": "Digital menu", "description": "Food and drinks in one place, always up to date and in the guest's language." },
+        "qr": { "title": "QR codes per table", "description": "Every table has its own QR code, so the order reaches the right table." },
+        "orders": { "title": "Live orders", "description": "New orders show up instantly, no page refresh needed." },
+        "stats": { "title": "Statistics", "description": "An overview of sales and best-selling items for better decisions." },
+        "staff": { "title": "Staff accounts", "description": "Every employee gets their own account with the role and access they need." }
+      }
+    },
     "nav": { "login": "Log in", "register": "Register" }
   },
   "LocaleSwitcher": {
