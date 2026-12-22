@@ -1,7 +1,11 @@
 {
   "Landing": {
-    "title": "QR Order Easy — coming soon",
-    "cta": "Learn more"
+    "brand": "QR Order Easy",
+    "title": "QR Order Easy",
+    "subtitle": "Guests order by scanning a QR code, and staff receive orders live.",
+    "cta": "Register your venue",
+    "navLabel": "Main navigation",
+    "nav": { "login": "Log in", "register": "Register" }
   },
   "LocaleSwitcher": {
     "label": "Language",

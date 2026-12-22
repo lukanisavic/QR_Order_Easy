@@ -17,7 +17,7 @@ test.describe("AS-020 landing renders dark with orange primary", () => {
   test("test_AS_020_primary_button_is_orange", async ({ page }) => {
     await page.goto("/");
     const bg = await page
-      .getByRole("button", { name: /saznaj/i })
+      .getByRole("link", { name: "Registruj svoj lokal" })
       .evaluate((el) => getComputedStyle(el).backgroundColor);
     const [r, g, b] = parse(bg).map((v) => v / 255);
     const max = Math.max(r, g, b);
@@ -40,6 +40,6 @@ test.describe("AS-020 landing renders dark with orange primary", () => {
   test("test_AS_002_html_lang_is_serbian_latin_without_cookie", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("lang", "sr-Latn");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("uskoro");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("QR Order Easy");
   });
 });

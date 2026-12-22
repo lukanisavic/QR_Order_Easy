@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
+import { resolveAsync } from "../helpers/resolve-async";
 import sr from "../../messages/sr.json";
 import en from "../../messages/en.json";
 
@@ -11,8 +12,8 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("next-intl/server", () => ({
   getRequestConfig: (fn: unknown) => fn,
   getTranslations: async (ns: string) => {
-    const msgs = (sr as unknown as Record<string, Record<string, string>>)[ns];
-    return (k: string) => msgs[k];
+    const msgs = (sr as unknown as Record<string, unknown>)[ns];
+    return (k: string) => k.split(".").reduce<unknown>((o, p) => (o as Record<string, unknown>)[p], msgs) as string;
   },
 }));
 
@@ -20,7 +21,7 @@ import { defaultLocale, fromIntlLocale, isLocale, resolveLocale, toIntlLocale } 
 import requestConfig from "@/i18n/request";
 import { setLocale } from "@/i18n/actions";
 import { LocaleSwitcher } from "@/components/locale-switcher";
-import Home from "@/app/page";
+import Home from "@/app/(marketing)/page";
 
 const getConfig = requestConfig as unknown as () => Promise<{ locale: string; messages: typeof sr }>;
 
@@ -34,13 +35,13 @@ describe("AS-002 landing is Serbian by default", () => {
     cookieStore.get.mockReturnValue(undefined);
     const cfg = await getConfig();
     expect(cfg.locale).toBe("sr-Latn");
-    expect(cfg.messages.Landing.title).toBe("QR Order Easy — uskoro");
+    expect(cfg.messages.Landing.title).toBe("QR Order Easy");
   });
 
   it("test_AS_002_landing_page_renders_serbian_text_without_cookie", async () => {
-    render(<NextIntlClientProvider locale="sr" messages={sr}>{await Home()}</NextIntlClientProvider>);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("uskoro");
-    expect(screen.getByRole("button", { name: "Saznaj više" })).toBeInTheDocument();
+    render(<NextIntlClientProvider locale="sr" messages={sr}>{await resolveAsync(await Home())}</NextIntlClientProvider>);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("QR Order Easy");
+    expect(screen.getByRole("link", { name: "Registruj svoj lokal" })).toBeInTheDocument();
   });
 
   it("test_AS_002_unknown_cookie_value_falls_back_to_serbian", () => {
@@ -53,7 +54,7 @@ describe("AS-002 landing is Serbian by default", () => {
     cookieStore.get.mockReturnValue({ value: "en" });
     const cfg = await getConfig();
     expect(cfg.locale).toBe("en");
-    expect(cfg.messages.Landing.cta).toBe("Learn more");
+    expect(cfg.messages.Landing.cta).toBe("Register your venue");
     cookieStore.get.mockReturnValue(undefined);
     expect((await getConfig()).locale).toBe("sr-Latn");
   });
@@ -64,14 +65,14 @@ describe("AS-002 hardening (FU-6)", () => {
     cookieStore.get.mockReturnValue({ value });
     const cfg = await getConfig();
     expect(cfg.locale).toBe("sr-Latn");
-    expect(cfg.messages.Landing.cta).toBe("Saznaj više");
+    expect(cfg.messages.Landing.cta).toBe("Registruj svoj lokal");
   });
 
   it("test_AS_002_accept_language_en_without_cookie_still_resolves_serbian", async () => {
     // request config reads only the cookie; an English browser header must not matter
     cookieStore.get.mockReturnValue(undefined);
     const cfg = await getConfig();
-    expect(cfg.messages.Landing.title).toBe("QR Order Easy — uskoro");
+    expect(cfg.messages.Landing.title).toBe("QR Order Easy");
   });
 
   it("test_AS_002_serbian_dates_format_in_latin_script", async () => {

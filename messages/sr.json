@@ -1,7 +1,11 @@
 {
   "Landing": {
-    "title": "QR Order Easy — uskoro",
-    "cta": "Saznaj više"
+    "brand": "QR Order Easy",
+    "title": "QR Order Easy",
+    "subtitle": "Gosti naručuju skeniranjem QR koda, a osoblje prima porudžbine uživo.",
+    "cta": "Registruj svoj lokal",
+    "navLabel": "Glavna navigacija",
+    "nav": { "login": "Prijava", "register": "Registracija" }
   },
   "LocaleSwitcher": {
     "label": "Jezik",
