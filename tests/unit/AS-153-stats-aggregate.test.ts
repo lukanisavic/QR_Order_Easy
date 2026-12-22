@@ -39,10 +39,13 @@ describe("F067 sedmični i mjesečni zbirovi", () => {
   });
 });
 
+// F176: čitanje ide kroz RPC sa straničenjem (.range); lažni klijent vraća odgovor po stranici.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const fakeClient = (result: { data: unknown; error: unknown }): any => ({
-  from: () => { const q: Record<string, unknown> = {}; for (const m of ["select", "eq", "gte", "lte"]) q[m] = () => q; q.order = () => Promise.resolve(result); return q; },
-});
+const fakeClient = (result: { data: unknown; error: unknown } | Array<{ data: unknown; error: unknown }>): any => {
+  const pages = Array.isArray(result) ? result : [result];
+  let i = 0;
+  return { rpc: () => ({ range: () => Promise.resolve(pages[Math.min(i++, pages.length - 1)]) }) };
+};
 
 describe("F067 čitanje: grane greške", () => {
   it("test_AS_153_invalid_range_is_refused_without_query", async () => {
@@ -54,14 +57,21 @@ describe("F067 čitanje: grane greške", () => {
     const err = fakeClient({ data: null, error: { message: "net" } });
     expect(await fetchVenueStats(err, "v", "2026-10-01", "2026-10-10", "week")).toEqual({ ok: false, error: "forbidden_or_failed" });
     expect(await fetchProductStats(err, "v", "2026-10-01", "2026-10-10", "week")).toEqual({ ok: false, error: "forbidden_or_failed" });
-    const bad = fakeClient({ data: [{ day: "x" }], error: null });
+    const bad = fakeClient({ data: [{ period_start: "x" }], error: null });
     expect(await fetchVenueStats(bad, "v", "2026-10-01", "2026-10-10", "week")).toEqual({ ok: false, error: "forbidden_or_failed" });
     expect(await fetchProductStats(bad, "v", "2026-10-01", "2026-10-10", "week")).toEqual({ ok: false, error: "forbidden_or_failed" });
   });
   it("test_AS_153_valid_rows_are_aggregated", async () => {
-    const c = fakeClient({ data: [row("2026-10-05", 1, 1, 0, 60)], error: null });
+    const c = fakeClient({ data: [{ period_start: "2026-10-01", orders_count: 1, served_count: 1, rejected_count: 0, serve_seconds_sum: 60 }], error: null });
     expect(await fetchVenueStats(c, "v", "2026-10-01", "2026-10-10", "month")).toMatchObject({ ok: true, data: [{ start: "2026-10-01", avgServeSeconds: 60 }] });
-    const p = fakeClient({ data: [{ day: "2026-10-05", product_name: "A", quantity: 2 }], error: null });
+    const p = fakeClient({ data: [{ period_start: "2026-09-28", product_name: "A", quantity: 2 }], error: null });
     expect(await fetchProductStats(p, "v", "2026-10-01", "2026-10-10", "week")).toMatchObject({ ok: true, data: [{ productName: "A", quantity: 2 }] });
+  });
+  it("test_AS_150_pages_are_followed_until_a_short_page_so_nothing_is_cut_at_1000", async () => {
+    const full = Array.from({ length: 1000 }, (_, k) => ({ period_start: "2026-10-01", product_name: `P${k}`, quantity: 1 }));
+    const last = [{ period_start: "2026-10-01", product_name: "Zadnji", quantity: 9 }];
+    const c = fakeClient([{ data: full, error: null }, { data: last, error: null }]);
+    const r = await fetchProductStats(c, "v", "2026-10-01", "2026-10-31", "month");
+    expect(r.ok && r.data).toHaveLength(1001);
   });
 });

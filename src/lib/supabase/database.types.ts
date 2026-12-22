@@ -515,6 +515,20 @@ export type Database = {
         }
         Returns: Json
       }
+      stats_product_totals: {
+        Args: { p_venue_id: string; p_from: string; p_to: string; p_period: string }
+        Returns: { period_start: string; product_name: string; quantity: number }[]
+      }
+      stats_venue_totals: {
+        Args: { p_venue_id: string; p_from: string; p_to: string; p_period: string }
+        Returns: {
+          period_start: string
+          orders_count: number
+          served_count: number
+          rejected_count: number
+          serve_seconds_sum: number
+        }[]
+      }
     }
     Enums: {
       order_status:

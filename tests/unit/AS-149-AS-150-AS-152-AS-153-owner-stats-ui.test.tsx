@@ -80,13 +80,8 @@ describe("F069 čiste funkcije", () => {
 
 describe("F069 loadOwnerStats (grane greške)", () => {
   function fake(venue: { data: unknown; error: unknown }, product: { data: unknown; error: unknown }) {
-    const q = (res: { data: unknown; error: unknown }) => {
-      const b: Record<string, unknown> = {};
-      for (const k of ["select", "eq", "gte", "lte"]) b[k] = () => b;
-      b.order = async () => res;
-      return b;
-    };
-    return { from: (t: string) => q(t === "daily_venue_stats" ? venue : product) } as never;
+    // F176: čitanje ide kroz RPC (.range) umjesto direktnog čitanja tabele
+    return { rpc: (fn: string) => ({ range: async () => (fn === "stats_venue_totals" ? venue : product) }) } as never;
   }
   it("test_AS_149_load_fails_when_any_query_fails_and_succeeds_with_empty_data", async () => {
     const { loadOwnerStats } = await vi.importActual<typeof import("@/lib/stats/owner-load")>("@/lib/stats/owner-load");
