@@ -57,7 +57,7 @@ Temporary revert of src fixes (revoke call, orphan RPC, isActive filter, A4 size
 - `registerOwner` (src/lib/auth/register-owner.ts) has the same rollback pattern and could leave an orphan auth user; not part of FU-4.
 
 ## Blockers
-None.
+None. CI (verify + e2e) green on f092d90. Live DB check after run: no leftovers from F172; 4 old test auth users from F012/F015/F031 (Dec 13-20) remain in auth.users, unrelated to this run.
 
 ## Autonomous decisions
 AUTONOMOUS_DECISION: orphan self-heal via new RPC rather than only retry+report, because retry alone cannot guarantee no permanent name reservation.
