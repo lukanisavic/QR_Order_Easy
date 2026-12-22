@@ -10,3 +10,18 @@ if (liveProblem) throw new Error(liveProblem);
 
 // QR adrese zahtijevaju apsolutni sajt (NEXT_PUBLIC_SITE_URL); testovi dobijaju zadanu vrijednost.
 process.env.NEXT_PUBLIC_SITE_URL ||= "https://qr.example.test";
+
+// jsdom nema IntersectionObserver (koristi ga useInView na landing stranici): neutralan stub, nikad ne javlja presjek.
+if (typeof globalThis.IntersectionObserver === "undefined") {
+  globalThis.IntersectionObserver = class {
+    readonly root = null;
+    readonly rootMargin = "";
+    readonly thresholds = [];
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+    takeRecords() {
+      return [];
+    }
+  } as unknown as typeof IntersectionObserver;
+}

@@ -5,6 +5,15 @@
     "subtitle": "Gosti naručuju skeniranjem QR koda, a osoblje prima porudžbine uživo.",
     "cta": "Registruj svoj lokal",
     "navLabel": "Glavna navigacija",
+    "howItWorks": {
+      "title": "Kako funkcioniše",
+      "steps": {
+        "scan": { "title": "Skeniraj QR", "description": "Gost skenira QR kod sa stola svojim telefonom." },
+        "choose": { "title": "Izaberi", "description": "Otvara se meni i gost bira jela i pića." },
+        "order": { "title": "Poruči", "description": "Gost šalje porudžbinu iz korpe, bez čekanja konobara." },
+        "receive": { "title": "Osoblje dobija porudžbinu", "description": "Porudžbina odmah stiže na panel osoblja." }
+      }
+    },
     "nav": { "login": "Prijava", "register": "Registracija" }
   },
   "LocaleSwitcher": {
