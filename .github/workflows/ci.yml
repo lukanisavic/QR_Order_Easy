@@ -52,23 +52,15 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-webkit
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium
       - name: Install Playwright browsers (cache miss)
         if: steps.pw-cache.outputs.cache-hit != 'true'
         timeout-minutes: 22
-        uses: nick-fields/retry@v4
-        with:
-          timeout_minutes: 10
-          max_attempts: 2
-          command: npx playwright install --with-deps chromium webkit
+        run: bash scripts/ci-playwright-install.sh install chromium
       - name: Install Playwright system deps (cache hit)
         if: steps.pw-cache.outputs.cache-hit == 'true'
         timeout-minutes: 22
-        uses: nick-fields/retry@v4
-        with:
-          timeout_minutes: 10
-          max_attempts: 2
-          command: npx playwright install-deps chromium webkit
+        run: bash scripts/ci-playwright-install.sh deps chromium
       - run: node scripts/check-prerender-warnings.mjs
       - name: Mutation proof of RLS move tests (local stack only)
         run: bash scripts/ci-rls-mutation.sh
@@ -112,19 +104,11 @@ jobs:
       - name: Install Playwright browsers (cache miss)
         if: steps.pw-cache.outputs.cache-hit != 'true'
         timeout-minutes: 22
-        uses: nick-fields/retry@v4
-        with:
-          timeout_minutes: 10
-          max_attempts: 2
-          command: npx playwright install --with-deps chromium webkit
+        run: bash scripts/ci-playwright-install.sh install chromium webkit
       - name: Install Playwright system deps (cache hit)
         if: steps.pw-cache.outputs.cache-hit == 'true'
         timeout-minutes: 22
-        uses: nick-fields/retry@v4
-        with:
-          timeout_minutes: 10
-          max_attempts: 2
-          command: npx playwright install-deps chromium webkit
+        run: bash scripts/ci-playwright-install.sh deps chromium webkit
       - name: Playwright (desktop-chromium, pixel-7 samo testovi gosta, safari i iphone samo AS-067)
         run: npx playwright test --project=desktop-chromium --project=pixel-7 --project=desktop-safari --project=iphone --reporter=list,json,github
         env:
