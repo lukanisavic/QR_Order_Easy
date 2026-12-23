@@ -6,6 +6,7 @@ import sr from "../../messages/sr.json";
 import en from "../../messages/en.json";
 
 const cookieStore = { get: vi.fn(), set: vi.fn() };
+vi.mock("@/app/(marketing)/actions", () => ({ submitContactAction: vi.fn() })); // F081: kontakt forma uvozi server akciju
 vi.mock("next/headers", () => ({ cookies: async () => cookieStore }));
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));

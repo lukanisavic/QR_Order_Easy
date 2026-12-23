@@ -4,6 +4,7 @@ import { render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import sr from "../../messages/sr.json";
 
+vi.mock("@/components/landing/contact-form", () => ({ ContactForm: () => <div data-testid="contact-stub" /> })); // F081: forma je klijentska; pokrivena u AS-013 testovima
 vi.mock("next/font/google", () => ({
   Inter: () => ({ variable: "inter-var" }),
   Geist_Mono: () => ({ variable: "mono-var" }),

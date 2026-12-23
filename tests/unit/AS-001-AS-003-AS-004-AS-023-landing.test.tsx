@@ -6,6 +6,7 @@ import sr from "../../messages/sr.json";
 import en from "../../messages/en.json";
 
 let current: Record<string, unknown> = sr;
+vi.mock("@/app/(marketing)/actions", () => ({ submitContactAction: vi.fn() })); // F081: kontakt forma uvozi server akciju
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("next-intl/server", () => ({
   getTranslations: async (ns: string) => (k: string) =>
