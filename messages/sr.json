@@ -24,6 +24,7 @@
         "staff": { "title": "Nalozi za zaposlene", "description": "Svaki zaposleni ima svoj nalog sa ulogom i pristupom koji mu treba." }
       }
     },
+    "disclaimer": { "title": "Napomena", "text": "Aplikacija ne izdaje račune i ne zamjenjuje kasu. Ona samo ubrzava naručivanje: porudžbina stiže osoblju brže, a naplata i fiskalizacija ostaju kako ste ih do sada radili." },
     "nav": { "login": "Prijava", "register": "Registracija" }
   },
   "LocaleSwitcher": {
