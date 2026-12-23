@@ -6,8 +6,19 @@ import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 
 const PROJECTS = ["desktop-chromium", "pixel-7"];
-// Obavezni fajlovi gosta -> najmanji broj prošlih testova po projektu.
+// Landing specovi se izvršavaju samo na desktop-chromium (pixel-7 vodi samo specove gosta).
+const DESKTOP_ONLY = ["desktop-chromium"];
+// Obavezni fajlovi -> najmanji broj prošlih testova po projektu (broj = oba projekta; {min, projects} = samo navedeni).
 export const REQUIRED_SPECS = {
+  "AS-001-AS-003-AS-004-AS-023-landing.spec.ts": { min: 2, projects: DESKTOP_ONLY },
+  "AS-005-how-it-works.spec.ts": { min: 2, projects: DESKTOP_ONLY },
+  "AS-006-features.spec.ts": { min: 1, projects: DESKTOP_ONLY },
+  "AS-007-disclaimer.spec.ts": { min: 1, projects: DESKTOP_ONLY },
+  "AS-008-faq.spec.ts": { min: 1, projects: DESKTOP_ONLY },
+  "AS-010-pricing.spec.ts": { min: 1, projects: DESKTOP_ONLY },
+  "AS-017-social-buttons.spec.ts": { min: 3, projects: DESKTOP_ONLY },
+  "AS-020.spec.ts": { min: 3, projects: DESKTOP_ONLY },
+  "AS-022-AS-020-landing-responsive.spec.ts": { min: 4, projects: DESKTOP_ONLY },
   "AS-048-AS-066-AS-075-AS-093-guest-route-reopen.spec.ts": 6,
   "AS-087-AS-094-AS-097-AS-047-AS-092-AS-116-AS-117-guest-route.spec.ts": 1,
   "AS-098-guest-branding.spec.ts": 1,
@@ -53,7 +64,9 @@ export function checkReport(report) {
     for (const [file, s] of Object.entries(stats[p] ?? {})) {
       if (!(file in REQUIRED_SPECS) && s.notPassed > 0) errors.push(`${p}: ${file} ima ${s.notPassed} preskočenih ili neuspjelih testova`);
     }
-    for (const [file, min] of Object.entries(REQUIRED_SPECS)) {
+    for (const [file, req] of Object.entries(REQUIRED_SPECS)) {
+      const min = typeof req === "number" ? req : req.min;
+      if (typeof req !== "number" && !req.projects.includes(p)) continue;
       const s = stats[p]?.[file];
       if (!s) errors.push(`${p}: nedostaje obavezni fajl ${file}`);
       else if (s.notPassed > 0) errors.push(`${p}: ${file} ima ${s.notPassed} preskočenih ili neuspjelih testova`);

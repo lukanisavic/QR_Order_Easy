@@ -1,9 +1,10 @@
 import * as Sentry from "@sentry/nextjs";
 import { Resend } from "resend";
+import { isTestContactMessage } from "../../../scripts/test-data-rules.mjs";
 
 export type ContactEmailInput = { name: string; venue_name?: string | null; email: string | null; phone: string | null; message: string };
 type Sender = { emails: { send: (p: { from: string; to: string; subject: string; text: string; replyTo?: string }) => Promise<{ data: unknown; error: { name?: string; message?: string } | null }> } };
-export type ContactEmailResult = { ok: true } | { ok: false; reason: "not_configured" | "send_failed" };
+export type ContactEmailResult = { ok: true } | { ok: false; reason: "not_configured" | "send_failed" | "skipped_test_data" };
 
 /** Najduže čekanje na Resend; hang ne smije pretvoriti već upisanu poruku u grešku za posjetioca. */
 export const CONTACT_EMAIL_TIMEOUT_MS = 5000;
@@ -21,6 +22,8 @@ export function buildContactEmail(m: ContactEmailInput) {
  */
 export async function sendContactEmail(m: ContactEmailInput, client?: Sender): Promise<ContactEmailResult> {
   try {
+    // F184: poruka test pošiljaoca (test-...@example.invalid) se nikad ne šalje na pravi inbox, čak ni sa pravim ključem; bez Sentry signala.
+    if (isTestContactMessage({ email: m.email, name: m.name })) return { ok: false, reason: "skipped_test_data" };
     const to = process.env.CONTACT_TO_EMAIL;
     const from = process.env.CONTACT_FROM_EMAIL;
     const key = process.env.RESEND_API_KEY;

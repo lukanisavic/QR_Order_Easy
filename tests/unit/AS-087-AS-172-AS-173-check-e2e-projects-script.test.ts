@@ -34,6 +34,18 @@ const REQUIRED: Record<string, number> = {
   "AS-155-AS-156-AS-157-guest-venue-settings.spec.ts": 1,
   "AS-158-AS-159-AS-160-guest-panel-trial-banner.spec.ts": 1,
 };
+// F184: landing specovi (AS-020 i dr.) su obavezni samo na desktop-chromium; pixel-7 vodi samo specove gosta.
+const LANDING: Record<string, number> = {
+  "AS-001-AS-003-AS-004-AS-023-landing.spec.ts": 2,
+  "AS-005-how-it-works.spec.ts": 2,
+  "AS-006-features.spec.ts": 1,
+  "AS-007-disclaimer.spec.ts": 1,
+  "AS-008-faq.spec.ts": 1,
+  "AS-010-pricing.spec.ts": 1,
+  "AS-017-social-buttons.spec.ts": 3,
+  "AS-020.spec.ts": 3,
+  "AS-022-AS-020-landing-responsive.spec.ts": 4,
+};
 type Spec = { file: string; tests: { projectName: string; status?: string; results: { status: string }[] }[] };
 const mkTest = (projectName: string, status = "passed") => ({ projectName, results: [{ status }] });
 
@@ -48,7 +60,12 @@ function report(opts: { drop?: { project?: string; file: string }; override?: (f
     }
     specs.push({ file, tests });
   }
-  specs.push({ file: "AS-020.spec.ts", tests: [mkTest("desktop-chromium")] }, ...(opts.extra ?? []));
+  for (const [file, n] of Object.entries(LANDING)) {
+    if (opts.drop && opts.drop.file === file) continue;
+    const statuses = opts.override?.(file, "desktop-chromium") ?? Array(n).fill("passed");
+    specs.push({ file, tests: statuses.map((st) => mkTest("desktop-chromium", st)) });
+  }
+  specs.push(...(opts.extra ?? []));
   return { suites: [{ title: "x", specs: [], suites: [{ title: "y", specs }] }] };
 }
 
@@ -106,5 +123,19 @@ describe("scripts/check-e2e-projects.mjs", () => {
 
   it("test_AS_087_empty_report_fails", () => {
     expect(run({ suites: [] }).code).toBe(1);
+  });
+
+  it("test_AS_020_fails_when_any_landing_spec_vanishes_or_is_skipped_on_desktop", () => {
+    for (const file of Object.keys(LANDING)) {
+      const gone = run(report({ drop: { file } }));
+      expect(gone.code, file).toBe(1);
+      expect(gone.err).toContain(file);
+      const skipped = run(report({ override: (f, p) => (f === file && p === "desktop-chromium" ? ["skipped"] : undefined) }));
+      expect(skipped.code, file).toBe(1);
+    }
+  });
+
+  it("test_AS_020_landing_specs_are_not_required_on_pixel_7", () => {
+    expect(run(report()).code).toBe(0);
   });
 });

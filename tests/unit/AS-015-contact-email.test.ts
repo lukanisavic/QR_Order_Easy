@@ -136,4 +136,22 @@ describe("F181 signal greške, timeout, env provjera", () => {
     expect(warn.mock.calls[0][0]).toContain("RESEND_API_KEY");
     warn.mockRestore();
   });
+  it("test_AS_015_test_data_sender_is_never_emailed_even_with_real_config_and_no_sentry", async () => {
+    const c = ok();
+    const r = await sendContactEmail({ ...msg, name: "Test F184", email: "test-f184-abc123xyz@example.invalid" }, c);
+    expect(r).toEqual({ ok: false, reason: "skipped_test_data" });
+    expect(c.emails.send).not.toHaveBeenCalled();
+    expect(m.capture).not.toHaveBeenCalled();
+  });
+  it("test_AS_015_phone_only_test_name_sender_is_not_emailed", async () => {
+    const c = ok();
+    const r = await sendContactEmail({ ...msg, name: "test-f081 qwerty", email: null, phone: "+382 67 123 456" }, c);
+    expect(r).toEqual({ ok: false, reason: "skipped_test_data" });
+    expect(c.emails.send).not.toHaveBeenCalled();
+  });
+  it("test_AS_015_real_looking_sender_is_still_emailed", async () => {
+    const c = ok();
+    expect(await sendContactEmail({ ...msg, email: "pravi@kafic.me" }, c)).toEqual({ ok: true });
+    expect(c.emails.send).toHaveBeenCalledTimes(1);
+  });
 });

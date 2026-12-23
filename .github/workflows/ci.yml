@@ -55,7 +55,7 @@ jobs:
           key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-webkit
       - name: Install Playwright browsers (cache miss)
         if: steps.pw-cache.outputs.cache-hit != 'true'
-        timeout-minutes: 10
+        timeout-minutes: 22
         uses: nick-fields/retry@v4
         with:
           timeout_minutes: 10
@@ -63,7 +63,7 @@ jobs:
           command: npx playwright install --with-deps chromium webkit
       - name: Install Playwright system deps (cache hit)
         if: steps.pw-cache.outputs.cache-hit == 'true'
-        timeout-minutes: 10
+        timeout-minutes: 22
         uses: nick-fields/retry@v4
         with:
           timeout_minutes: 10
@@ -111,7 +111,7 @@ jobs:
           key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-webkit
       - name: Install Playwright browsers (cache miss)
         if: steps.pw-cache.outputs.cache-hit != 'true'
-        timeout-minutes: 10
+        timeout-minutes: 22
         uses: nick-fields/retry@v4
         with:
           timeout_minutes: 10
@@ -119,7 +119,7 @@ jobs:
           command: npx playwright install --with-deps chromium webkit
       - name: Install Playwright system deps (cache hit)
         if: steps.pw-cache.outputs.cache-hit == 'true'
-        timeout-minutes: 10
+        timeout-minutes: 22
         uses: nick-fields/retry@v4
         with:
           timeout_minutes: 10
