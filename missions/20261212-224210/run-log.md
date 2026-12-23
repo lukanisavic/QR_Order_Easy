@@ -219,3 +219,4 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-23T08:43:49Z F078 COMPLETE (e811bfb, retrigger 54743f8 CI success). Treći uzastopni CI hang u playwright install → AUTONOMNA ODLUKA: odmah F179 (keš/container) prije F079. Ostaci test podataka upisani u F124.
 - 2026-12-23T09:08:54Z F179 COMPLETE (4cf3b09/53281d4, CI success miss+hit); Playwright keš (actions/cache@v6, ključ po verziji), install-deps pri pogotku, retry@v4 2x10min. Instalacija ~30 s umjesto visenja. Počinje F079.
 - 2026-12-23T09:52:22Z F079 COMPLETE (7044fbe), CI success; cijena iz NEXT_PUBLIC_SUBSCRIPTION_PRICE_EUR, proba iz TRIAL_DAYS, kontakti iz site config (lokalno sve postavljeno; za produkciju provjeriti Vercel env u M9 deploy). Čeka se kraj pozadinskog rada radnika, pa F080.
+- 2026-12-23T10:31:10Z F080 COMPLETE (56d2aa6), CI success; FAQ 6 pitanja (details/summary, bez nove zavisnosti), brojevi iz F079 konstanti. Počinje F081.

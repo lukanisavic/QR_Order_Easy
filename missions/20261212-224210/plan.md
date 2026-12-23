@@ -199,7 +199,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F077 | Sekcija „Šta dobijate“ [CLARIFIED] [COMPLETE] | 30 | F075 | AS-006 |
 | F078 | Napomena: ne izdaje račune, ne zamjenjuje kasu [CLARIFIED] [COMPLETE] | 15 | F074 | AS-007 |
 | F079 | Cijena, proba i način plaćanja [CLARIFIED] [COMPLETE] | 30 | F074 | AS-010, AS-011, AS-012 |
-| F080 | Česta pitanja [CLARIFIED] | 30 | F074 | AS-008, AS-009 |
+| F080 | Česta pitanja [CLARIFIED] [COMPLETE] | 30 | F074 | AS-008, AS-009 |
 | F081 | Kontakt forma i čuvanje poruka [CLARIFIED] | 30 | F074, F011 | AS-013, AS-014, AS-016 |
 | F082 | Slanje kontakt poruke na email (Resend) [CLARIFIED] | 15 | F081 | AS-015 |
 | F083 | Instagram, WhatsApp i Viber dugmad [CLARIFIED] | 15 | F074 | AS-017, AS-018, AS-019 |
