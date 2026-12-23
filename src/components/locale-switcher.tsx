@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
+import * as Sentry from "@sentry/nextjs";
 import { useTransition } from "react";
 import { toast } from "sonner";
 import { setLocale } from "@/i18n/actions";
@@ -30,8 +31,9 @@ export function LocaleSwitcher() {
                 const res = await setLocale(loc);
                 if (res.ok) router.refresh();
                 else toast.error(t("error"));
-              } catch {
-                // Neuspjelo spremanje jezika: ostaje trenutni jezik.
+              } catch (e) {
+                // Neuspjelo spremanje jezika: ostaje trenutni jezik; Sentry dobija samo grešku, bez ličnih podataka.
+                Sentry.captureException(e);
                 toast.error(t("error"));
               }
             })

@@ -17,14 +17,14 @@ function block(selector: RegExp) {
 }
 
 describe("AS-020 landing uses dark theme with orange primary", () => {
-  it("test_AS_020_dark_theme_has_dark_background_and_orange_primary", () => {
+  it("test_AS_020_static_check_dark_theme_has_dark_background_and_orange_primary", () => {
     const dark = block(/:root,\s*\.theme-dark\s*\{([^}]*)\}/);
     expect(dark).toMatch(/--background:\s*#0b0b0f/i);
     expect(dark).toMatch(/--primary:\s*#f97316/i);
     expect(dark).toMatch(/--primary-foreground:\s*#1a0f05/i); // dark text on orange
   });
 
-  it("test_AS_020_guest_theme_is_light", () => {
+  it("test_AS_020_static_check_guest_theme_is_light", () => {
     const guest = block(/\.theme-guest\s*\{([^}]*)\}/);
     expect(guest).toMatch(/--background:\s*#fafaf9/i);
   });
@@ -48,14 +48,14 @@ describe("AS-020 landing uses dark theme with orange primary", () => {
     expect(screen.getByPlaceholderText("ime")).toBeTruthy();
   });
 
-  it("test_AS_020_landing_layout_applies_dark_theme_class", () => {
+  it("test_AS_020_static_check_landing_layout_applies_dark_theme_class", () => {
     const layout = readFileSync(path.resolve(__dirname, "../../src/app/layout.tsx"), "utf8");
     expect(layout).toContain("theme-dark");
   });
 });
 
-describe("AS-020 theme CSS guards", () => {
-  it("test_AS_020_dark_variant_excludes_guest_areas", () => {
+describe("AS-020 theme CSS guards (STATIC checks of CSS source text; behaviour is covered by the component tests)", () => {
+  it("test_AS_020_static_check_dark_variant_excludes_guest_areas", () => {
     const m = css.match(/@custom-variant dark \((.*)\);/);
     expect(m).not.toBeNull();
     expect(m![1]).toContain(".theme-guest");

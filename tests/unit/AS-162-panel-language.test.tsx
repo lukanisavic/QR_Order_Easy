@@ -11,6 +11,8 @@ vi.mock("next/headers", () => ({ cookies: async () => cookieStore }));
 const refresh = vi.fn();
 const { toastErr } = vi.hoisted(() => ({ toastErr: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { error: toastErr } }));
+const { sentryCapture } = vi.hoisted(() => ({ sentryCapture: vi.fn() }));
+vi.mock("@sentry/nextjs", () => ({ captureException: sentryCapture }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }), usePathname: () => "/panel" }));
 vi.mock("next-intl/server", () => ({ getRequestConfig: (fn: unknown) => fn, getTranslations: async () => (k: string) => (sr.Areas as Record<string, string>)[k] }));
 vi.mock("next/server", () => ({ connection: async () => undefined }));
@@ -85,6 +87,19 @@ describe("AS-163 prebacivanje na engleski i pamćenje", () => {
     expect(refresh).not.toHaveBeenCalled();
     await waitFor(() => expect(toastErr).toHaveBeenCalledWith(sr.LocaleSwitcher.error));
     expect(screen.getByRole("button", { name: "Srpski" })).toHaveAttribute("aria-pressed", "true");
+  });
+  it("test_AS_163_set_locale_failure_is_reported_to_sentry_with_error_only_and_user_sees_toast", async () => {
+    sentryCapture.mockClear();
+    toastErr.mockClear();
+    const boom = new Error("net");
+    cookieStore.set.mockImplementationOnce(() => {
+      throw boom;
+    });
+    render(wrap(<PanelLanguageSwitch />));
+    fireEvent.click(screen.getByRole("button", { name: "English" }));
+    await waitFor(() => expect(sentryCapture).toHaveBeenCalledTimes(1));
+    expect(sentryCapture.mock.calls[0]).toEqual([boom]); // samo greška: bez korisničkih podataka ili dodatnog konteksta
+    expect(toastErr).toHaveBeenCalledWith(sr.LocaleSwitcher.error);
   });
   it("test_AS_163_root_layout_mounts_toaster_once", async () => {
     const src = (await import("node:fs")).readFileSync("src/app/layout.tsx", "utf8");

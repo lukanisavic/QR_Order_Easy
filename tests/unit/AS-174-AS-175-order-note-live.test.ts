@@ -4,6 +4,7 @@ import nextEnv from "@next/env";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
+import { retryNet } from "../helpers/retry";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -26,14 +27,21 @@ describe.skipIf(!have)("F094 opšta napomena porudžbine (živa baza)", () => {
     anon.rpc("submit_order", { p_table_token: tok, p_device_token: DEV, p_items: items ?? [{ product_id: product, quantity: 1 }], p_note: note });
   const noteOf = async (id: string) => (await admin.from("orders").select("note").eq("id", id).single()).data!.note as string | null;
 
+  // Seed: svaki insert provjerava `error` (ne puca na null data) i ponavlja se samo na mrežnoj grešci
+  async function seed<T>(label: string, run: () => PromiseLike<{ data: T | null; error: { message: string } | null }>): Promise<T> {
+    const r = await retryNet(run);
+    if (r.error || r.data == null) throw new Error(`seed ${label} nije uspio: ${r.error?.message ?? "prazan odgovor"}`);
+    return r.data;
+  }
+
   beforeAll(async () => {
     admin = createClient(url!, secret!, opts);
     anon = createClient(url!, anonKey!, opts);
     const trial = new Date(Date.now() + 86_400_000 * 20).toISOString();
-    vid = (await admin.from("venues").insert({ name: `test-f094 ${sfx}`, status: "trial", trial_ends_at: trial }).select("id").single()).data!.id;
-    const cat = (await admin.from("categories").insert({ venue_id: vid, name: "Pića" }).select("id").single()).data!.id;
-    product = (await admin.from("products").insert({ venue_id: vid, category_id: cat, name: "Espresso", price: 1.5 }).select("id").single()).data!.id;
-    tok = (await admin.from("tables").insert({ venue_id: vid, number: 1, name: "Sto 1" }).select("token").single()).data!.token;
+    vid = (await seed<{ id: string }>("venue", () => admin.from("venues").insert({ name: `test-f094 ${sfx}`, status: "trial", trial_ends_at: trial }).select("id").single())).id;
+    const cat = (await seed<{ id: string }>("category", () => admin.from("categories").insert({ venue_id: vid, name: "Pića" }).select("id").single())).id;
+    product = (await seed<{ id: string }>("product", () => admin.from("products").insert({ venue_id: vid, category_id: cat, name: "Espresso", price: 1.5 }).select("id").single())).id;
+    tok = (await seed<{ token: string }>("table", () => admin.from("tables").insert({ venue_id: vid, number: 1, name: "Sto 1" }).select("token").single())).token;
   });
   afterAll(async () => {
     if (!vid) return;

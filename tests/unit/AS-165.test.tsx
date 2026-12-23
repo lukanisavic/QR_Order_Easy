@@ -5,15 +5,15 @@ import { cn } from "@/lib/utils";
 
 const root = path.resolve(__dirname, "../..");
 
-describe("AS-165 coverage reporting with 90% threshold", () => {
-  it("test_AS_165_coverage_config_enforces_90_percent_lines", () => {
+describe("AS-165 coverage reporting with 90% threshold (STATIC config checks: read config source, not runtime behaviour)", () => {
+  it("test_AS_165_static_check_coverage_config_enforces_90_percent_lines", () => {
     const cfg = readFileSync(path.join(root, "vitest.config.mts"), "utf8");
     expect(cfg).toMatch(/lines:\s*90/);
     expect(cfg).toMatch(/functions:\s*90/);
     expect(cfg).toMatch(/branches:\s*90/);
   });
 
-  it("test_AS_165_coverage_script_exists", () => {
+  it("test_AS_165_static_check_coverage_script_exists", () => {
     const pkg = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
     expect(pkg.scripts["test:coverage"]).toContain("--coverage");
   });

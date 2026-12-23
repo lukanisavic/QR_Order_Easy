@@ -21,8 +21,9 @@ export default defineConfig({
     { name: "iphone", use: { ...devices["iPhone 14"] }, testMatch: /AS-067\.spec\.ts/ },
   ],
   webServer: {
-    command: "npm run dev",
-    timeout: 120_000,
+    // CI testira produkcijski režim (next build + next start); lokalno ostaje dev server
+    command: process.env.CI ? "npm run build && npm run start" : "npm run dev",
+    timeout: process.env.CI ? 600_000 : 120_000,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     // Fiksne testne vrijednosti (nisu tajne) da AS-017/018/019 e2e tvrdo provjeri dugmad; nadjačavaju .env

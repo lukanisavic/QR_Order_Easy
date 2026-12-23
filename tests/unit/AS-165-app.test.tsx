@@ -10,11 +10,16 @@ vi.mock("next/font/google", () => ({
   Geist_Mono: () => ({ variable: "mono-var" }),
 }));
 vi.mock("@/app/globals.css", () => ({}));
-vi.mock("next-intl/server", () => ({
-  getLocale: async () => "sr-Latn",
+// Jezik se izvodi iz (simuliranog) kolačića kroz pravu logiku iz @/i18n/config, a ne fiksnim stringom
+const cookieJar = vi.hoisted(() => ({ value: undefined as string | undefined }));
+vi.mock("next-intl/server", async () => {
+  const { resolveLocale, toIntlLocale } = await import("@/i18n/config");
+  return {
+  getLocale: async () => toIntlLocale(resolveLocale(cookieJar.value)),
   getTranslations: async () => (key: string) =>
     key.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown>)[k], sr.Landing) as string,
-}));
+  };
+});
 vi.mock("next-intl", () => ({
   NextIntlClientProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
@@ -41,5 +46,13 @@ describe("AS-165 app shell is covered by tests", () => {
     expect(html).toContain("inter-var");
     expect(html).toContain("<p>dijete</p>");
     expect(metadata.title).toBe("QR Order Easy");
+  });
+
+  it("test_AS_165_layout_lang_follows_locale_cookie_en_and_falls_back_to_serbian_latin", async () => {
+    cookieJar.value = "en";
+    expect(renderToStaticMarkup(await RootLayout({ children: <p>x</p> }))).toContain('lang="en"');
+    cookieJar.value = "xx";
+    expect(renderToStaticMarkup(await RootLayout({ children: <p>x</p> }))).toContain('lang="sr-Latn"');
+    cookieJar.value = undefined;
   });
 });
