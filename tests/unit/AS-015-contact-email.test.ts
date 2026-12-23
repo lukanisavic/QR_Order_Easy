@@ -86,3 +86,54 @@ describe("F082 upis ne zavisi od emaila", () => {
     expect(notify).not.toHaveBeenCalled();
   });
 });
+
+describe("F181 signal greške, timeout, env provjera", () => {
+  it("test_AS_015_not_configured_is_reported_to_sentry_with_tag_and_no_personal_data", async () => {
+    const cap = vi.fn();
+    vi.doMock("@sentry/nextjs", () => ({ captureException: m.capture, captureMessage: cap }));
+    vi.resetModules();
+    const { submitContact: sc } = await import("@/lib/landing/contact");
+    const notify = vi.fn().mockResolvedValue({ ok: false, reason: "not_configured" });
+    const r = await sc(fakeAdmin(true), input, "1.1.1.1", notify);
+    expect(r).toEqual({ ok: true, data: { id: "id1" } });
+    expect(cap).toHaveBeenCalledTimes(1);
+    const [msg1, opts] = cap.mock.calls[0];
+    expect(opts.tags.reason).toBe("not_configured");
+    expect(JSON.stringify([msg1, opts])).not.toContain("ana");
+    vi.doUnmock("@sentry/nextjs");
+  });
+  it("test_AS_015_send_failed_is_reported_and_success_notify_is_not", async () => {
+    const cap = vi.fn();
+    vi.doMock("@sentry/nextjs", () => ({ captureException: m.capture, captureMessage: cap }));
+    vi.resetModules();
+    const { submitContact: sc } = await import("@/lib/landing/contact");
+    await sc(fakeAdmin(true), input, "1.1.1.1", vi.fn().mockResolvedValue({ ok: true }));
+    expect(cap).not.toHaveBeenCalled();
+    await sc(fakeAdmin(true), input, "1.1.1.1", vi.fn().mockResolvedValue({ ok: false, reason: "send_failed" }));
+    expect(cap.mock.calls[0][1].tags.reason).toBe("send_failed");
+    vi.doUnmock("@sentry/nextjs");
+  });
+  it("test_AS_015_hanging_resend_times_out_without_throwing", async () => {
+    vi.useFakeTimers();
+    const c = { emails: { send: vi.fn().mockReturnValue(new Promise(() => {})) } };
+    const p = sendContactEmail(msg, c);
+    await vi.advanceTimersByTimeAsync(5001);
+    expect(await p).toEqual({ ok: false, reason: "send_failed" });
+    vi.useRealTimers();
+  });
+  it("test_AS_015_env_check_lists_only_names_of_missing_vars", async () => {
+    const { missingContactEnv } = await import("@/lib/email/env-check");
+    expect(missingContactEnv({ CONTACT_TO_EMAIL: "x", RESEND_API_KEY: "k" })).toEqual(["CONTACT_FROM_EMAIL"]);
+    expect(missingContactEnv({ CONTACT_TO_EMAIL: "x", CONTACT_FROM_EMAIL: "y", RESEND_API_KEY: "k" })).toEqual([]);
+  });
+  it("test_AS_015_env_check_warns_only_in_production", async () => {
+    const { warnIfContactEmailMisconfigured } = await import("@/lib/email/env-check");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    warnIfContactEmailMisconfigured({ NODE_ENV: "development" });
+    expect(warn).not.toHaveBeenCalled();
+    warnIfContactEmailMisconfigured({ NODE_ENV: "production" });
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toContain("RESEND_API_KEY");
+    warn.mockRestore();
+  });
+});

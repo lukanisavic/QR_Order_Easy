@@ -74,7 +74,11 @@ export async function submitContact(admin: AdminClient, raw: { name?: unknown; v
     }
     // Email je sporedan: upis je već uspio, pa greška slanja nikad ne mijenja rezultat.
     try {
-      await notify(v.data);
+      const r = (await notify(v.data)) as { ok?: boolean; reason?: string } | undefined;
+      if (r && r.ok === false) {
+        // Vidljivo u Sentry-ju da produkcija ne isporučuje mailove; bez ličnih podataka (samo tag razloga).
+        Sentry.captureMessage("contact email not delivered", { level: "error", tags: { area: "contact_email", reason: r.reason ?? "unknown" } });
+      }
     } catch {
       Sentry.captureException(new Error("contact notify failed"));
     }

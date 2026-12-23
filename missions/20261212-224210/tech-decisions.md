@@ -131,3 +131,8 @@ npm run typecheck
 - **Testovi:** jedinični testovi pored logike u `tests/unit`, testovi RLS-a u `tests/integration` (protiv Supabase projekta, sa test lokalima koji se brišu nakon testa), e2e u `tests/e2e`. Prag pokrivenosti 90% linija.
 - **Konfiguracija sajta:** cijena, telefon, Instagram, email — samo u `src/config/site.ts` / `.env`, ne razbacano po komponentama.
 - **Commit:** svaki dio (feature) se završava commit-om sa porukom `F<NNN>: <naslov>`.
+
+## Kontakt email: isporuka (F181)
+- Pošiljalac `onboarding@resend.dev` isporučuje samo na email vlasnika Resend naloga. Prije objave treba verifikovan domen u Resend/DNS (korisnička radnja) i `CONTACT_FROM_EMAIL` na tom domenu; dodati u spisak za kraj misije.
+- Slanje ima timeout 5 s; `not_configured` i `send_failed` idu u Sentry kao poruka sa tagom `area=contact_email` (bez ličnih podataka); pri startu produkcije upozorenje ako fali CONTACT_TO_EMAIL / CONTACT_FROM_EMAIL / RESEND_API_KEY.
+- Dokaz: jedno stvarno slanje 2026-12-23, Resend id 01a2a34b-87fa-7b32-8de7-a2046cecf63d, status sent.

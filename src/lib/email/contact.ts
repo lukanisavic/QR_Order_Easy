@@ -5,6 +5,9 @@ export type ContactEmailInput = { name: string; venue_name?: string | null; emai
 type Sender = { emails: { send: (p: { from: string; to: string; subject: string; text: string; replyTo?: string }) => Promise<{ data: unknown; error: { name?: string; message?: string } | null }> } };
 export type ContactEmailResult = { ok: true } | { ok: false; reason: "not_configured" | "send_failed" };
 
+/** Najduže čekanje na Resend; hang ne smije pretvoriti već upisanu poruku u grešku za posjetioca. */
+export const CONTACT_EMAIL_TIMEOUT_MS = 5000;
+
 /** Tekst emaila (srpski; email ide platformi, ne posjetiocu). */
 export function buildContactEmail(m: ContactEmailInput) {
   const text = [`Ime: ${m.name}`, `Naziv lokala: ${m.venue_name ?? "-"}`, `Email: ${m.email ?? "-"}`, `Telefon: ${m.phone ?? "-"}`, "", m.message].join("\n");
@@ -24,7 +27,16 @@ export async function sendContactEmail(m: ContactEmailInput, client?: Sender): P
     if (!to || !from || (!client && (!key || process.env.VITEST))) return { ok: false, reason: "not_configured" };
     const sender: Sender = client ?? (new Resend(key) as unknown as Sender);
     const { subject, text } = buildContactEmail(m);
-    const res = await sender.emails.send({ from, to, subject, text, ...(m.email ? { replyTo: m.email } : {}) });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error("timeout")), CONTACT_EMAIL_TIMEOUT_MS);
+    });
+    let res;
+    try {
+      res = await Promise.race([sender.emails.send({ from, to, subject, text, ...(m.email ? { replyTo: m.email } : {}) }), timeout]);
+    } finally {
+      clearTimeout(timer);
+    }
     if (res.error) {
       Sentry.captureException(new Error(`contact email failed: ${res.error.name ?? "unknown"}`));
       return { ok: false, reason: "send_failed" };
