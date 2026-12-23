@@ -21,3 +21,6 @@ Vidi `milestones/M7-scrutiny.md` (3. prolaz), FU-10, FU-11, FU-12 — prenijeti 
 ## Dopuna (M7 UX zapažanja, ne krše tvrdnje)
 - Prosječno vrijeme posluživanja prikazuje se sa tačkom ("3.4 min"); za sr koristiti zarez ("3,4 min") preko Intl formatiranja po jeziku.
 - Stubići grafikona statistike nemaju vidljive vrijednosti ni datume (samo aria-label); dodati vidljivu oznaku vrijednosti i ose/datume.
+
+## Dopuna (M8 scrutiny FU-5, minor)
+**FU-5 (minor, landing polish and test hardening; can fold into F178 or M9).** Have the AS-003 e2e switch to English and assert one string from every section (how-it-works, features, pricing, FAQ, contact, social, disclaimer). Make the AS-021 test render every exported icon, scan `src/app/(marketing)` and `locale-switcher.tsx`, match dynamic/require/subpath imports, and ban simple-icons/@iconify/@fortawesome/react-feather/@mui/icons-material. Make how-it-works steps visible without JS (noscript override or a JS-gated `initial`). Add `toBeVisible`/`toBeHidden` on the FAQ answer in e2e. Validate NEXT_PUBLIC_SUBSCRIPTION_PRICE_EUR as a positive number with locale formatting, falling back to "price on request". Check the € sign in the pricing e2e. Move the disclaimer earlier or give it a specific heading ("Ne zamjenjuje kasu"). Translate the root metadata description. Add the staff role to the AS-055 live negative test.

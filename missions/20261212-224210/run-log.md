@@ -229,3 +229,4 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-23T13:13:15Z F084 COMPLETE (16f8d9e), CI success; /admin/poruke (novo/pročitano, brisanje, 20 po strani), migracija read_at + superadmin update/delete RLS (rolled-back dokaz, 1 unos). Počinje F105.
 - 2026-12-23T13:38:15Z F105 COMPLETE (6a5a60b), CI success; polje naziv lokala (venue_name, nullable + check), forma/zod/email/admin lista. Počinje F085 (posljednji M8).
 - 2026-12-23T14:06:51Z F085 COMPLETE (6af76b9), CI success; tap targeti ≥44px na cijeloj landing stranici, bez horizontalnog skrola na 360–1280px. Svi M8 COMPLETE → M8 scrutiny.
+- 2026-12-23T14:24:00Z M8 scrutiny 1. prolaz FAIL (AS-015 nema dokaza isporuke/tihi preskok, AS-017 prazan e2e; krhki AS-013/014/018/019, CI retry ne radi). Follow-up F181–F184; FU-5 → F178, FU-6 → F124.

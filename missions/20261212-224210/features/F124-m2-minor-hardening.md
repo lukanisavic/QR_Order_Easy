@@ -73,3 +73,6 @@ Lokali (0 porudžbina, prefiks `test-e2e-f154`): 9b3a0300-fbbd-4bff-98fb-418724e
 
 ## Dopuna (2026-12-23, nakon F078)
 - Ostaci iz prekinutog F078 run-a i ranijih: korisnici `test-f067-{su,ob,sa,oa}-mxztp3zld55r8@example.invalid` (23.12. 07:40); lokali `test-f148 mxwndc27`, `test-f031 a/b mxw5o8gy`, `test-e2e-f154 A/B` (sufiksi `mxw2d8t822x16`, `mxw29jj8mi416`) sa vlasnicima. Svi odgovaraju scripts/test-data-rules.mjs.
+
+## Dopuna (M8 scrutiny FU-6)
+**FU-6 (minor, out of M8 scope): AS-141 live fixture.** In tests/unit/AS-141-retention-live.test.ts `beforeAll`, check `error` on the `tables` inserts (and wrap them in the existing `retryNet`), so a transient failure is retried or reported with a cause instead of `Cannot read properties of null`. Track this with the other flaky live fixtures in F124.
