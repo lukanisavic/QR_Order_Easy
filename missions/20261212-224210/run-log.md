@@ -227,3 +227,4 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-23T12:01:19Z F083 COMPLETE (8f1ab35), CI success; Instagram/WhatsApp/Viber dugmad iz site config, sakrivena ako nisu podešena. Počinje F082.
 - 2026-12-23T12:33:52Z F082 COMPLETE (7fb7002), CI success; Resend slanje nakon uspješnog upisa, greška samo u Sentry. Pravo slanje nije isprobano (izbjegnuto slanje na korisnikovu adresu) — jedan stvarni test poslati u M8 UX ili M9 deploy provjeri. Počinje F084.
 - 2026-12-23T13:13:15Z F084 COMPLETE (16f8d9e), CI success; /admin/poruke (novo/pročitano, brisanje, 20 po strani), migracija read_at + superadmin update/delete RLS (rolled-back dokaz, 1 unos). Počinje F105.
+- 2026-12-23T13:38:15Z F105 COMPLETE (6a5a60b), CI success; polje naziv lokala (venue_name, nullable + check), forma/zod/email/admin lista. Počinje F085 (posljednji M8).
