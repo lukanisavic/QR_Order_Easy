@@ -198,7 +198,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F076 | Animacija „Kako funkcioniše“ [CLARIFIED] [COMPLETE] | 45 | F075 | AS-005 |
 | F077 | Sekcija „Šta dobijate“ [CLARIFIED] [COMPLETE] | 30 | F075 | AS-006 |
 | F078 | Napomena: ne izdaje račune, ne zamjenjuje kasu [CLARIFIED] [COMPLETE] | 15 | F074 | AS-007 |
-| F079 | Cijena, proba i način plaćanja [CLARIFIED] | 30 | F074 | AS-010, AS-011, AS-012 |
+| F079 | Cijena, proba i način plaćanja [CLARIFIED] [COMPLETE] | 30 | F074 | AS-010, AS-011, AS-012 |
 | F080 | Česta pitanja [CLARIFIED] | 30 | F074 | AS-008, AS-009 |
 | F081 | Kontakt forma i čuvanje poruka [CLARIFIED] | 30 | F074, F011 | AS-013, AS-014, AS-016 |
 | F082 | Slanje kontakt poruke na email (Resend) [CLARIFIED] | 15 | F081 | AS-015 |
