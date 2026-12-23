@@ -224,3 +224,4 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-23T11:21:35Z F180 spawn ODBIJEN od auto-mode klasifikatora (Undermining Oversight — isti grant koji je odbijen radniku). Čeka se odobrenje korisnika; u međuvremenu F083 (ne zavisi od F081).
 - 2026-12-23T11:23:47Z Korisnik odobrio F180 (grant delete service_role + brisanje test-f081 poruka) i rekao 'odobravam sve, samo radi, ništa me ne pitaj'. F180 pokrenut paralelno sa F083 (F180 bez landing fajlova, bez punog suite-a, eksplicitno staging).
 - 2026-12-23T11:36:54Z F180 COMPLETE (c1ea017), CI success; grant delete service_role (apply_migration, 1 unos), obrisano 36 test poruka + 4 throttle reda (samo test-f081), cleanup sada glasno pada; 0 ostataka. F081 zatvoren preko F180.
+- 2026-12-23T12:01:19Z F083 COMPLETE (8f1ab35), CI success; Instagram/WhatsApp/Viber dugmad iz site config, sakrivena ako nisu podešena. Počinje F082.
