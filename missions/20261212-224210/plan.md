@@ -206,7 +206,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F182 | Društvene mreže: normalizacija linkova i pravi e2e (M8 scr. FU-2) [CLARIFIED-AUTO] [COMPLETE] | 30 | F181 | AS-017, AS-018, AS-019 |
 | F183 | Kontakt forma čuva unos poslije greške + submit e2e (M8 scr. FU-3) [CLARIFIED-AUTO] [COMPLETE] | 30 | F182 | AS-013, AS-014 |
 | F184 | CI retry timeout + landing REQUIRED_SPECS (M8 scr. FU-4) [CLARIFIED-AUTO] [COMPLETE] | 15 | F183 | AS-020 |
-| F185 | CI: install retry kao shell petlja sa timeout (M8 scr.2 FU-A) [CLARIFIED-AUTO] | 30 | F184 | AS-020 |
+| F185 | CI: install retry kao shell petlja sa timeout (M8 scr.2 FU-A) [CLARIFIED-AUTO] [COMPLETE] | 30 | F184 | AS-020 |
 | F082 | Slanje kontakt poruke na email (Resend) [CLARIFIED] [COMPLETE] | 15 | F081 | AS-015 |
 | F083 | Instagram, WhatsApp i Viber dugmad [CLARIFIED] [COMPLETE] | 15 | F074 | AS-017, AS-018, AS-019 |
 | F084 | Superadmin: kontakt poruke [CLARIFIED] [COMPLETE] | 15 | F081, F020 | AS-055 |
