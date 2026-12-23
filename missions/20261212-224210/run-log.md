@@ -232,3 +232,4 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-23T14:24:00Z M8 scrutiny 1. prolaz FAIL (AS-015 nema dokaza isporuke/tihi preskok, AS-017 prazan e2e; krhki AS-013/014/018/019, CI retry ne radi). Follow-up F181–F184; FU-5 → F178, FU-6 → F124.
 - 2026-12-23T14:49:28Z F181 COMPLETE (05d18c2), CI success; Sentry signal (not_configured/send_failed), 5 s timeout, prod env provjera; jedno stvarno slanje (Resend status sent). Počinje F182.
 - KRAJ MISIJE — korisničke radnje (spisak): (1) Supabase Dashboard: isključiti javni signup; (2) Resend: verifikovati domenu i postaviti CONTACT_FROM_EMAIL na nju (resend.dev šalje samo vlasniku naloga).
+- 2026-12-23T15:20:50Z F182 COMPLETE (c1855db), CI success; Instagram/telefon normalizacija (lokalni broj sakriva dugme — provjereno: podešeni broj je međunarodnog oblika), tvrdi e2e, prod env provjera. Počinje F183.

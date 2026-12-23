@@ -203,7 +203,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F081 | Kontakt forma i čuvanje poruka [CLARIFIED] [PARTIAL→F180] [COMPLETE] | 30 | F074, F011 | AS-013, AS-014, AS-016 |
 | F180 | contact_messages: delete za service_role, čišćenje test poruka (F081 follow-up) [CLARIFIED-AUTO] [COMPLETE] | 15 | F081 | AS-016 |
 | F181 | Kontakt email: signal greške, timeout, stvarno slanje (M8 scr. FU-1) [CLARIFIED-AUTO] [COMPLETE] | 30 | F085 | AS-015 |
-| F182 | Društvene mreže: normalizacija linkova i pravi e2e (M8 scr. FU-2) [CLARIFIED-AUTO] | 30 | F181 | AS-017, AS-018, AS-019 |
+| F182 | Društvene mreže: normalizacija linkova i pravi e2e (M8 scr. FU-2) [CLARIFIED-AUTO] [COMPLETE] | 30 | F181 | AS-017, AS-018, AS-019 |
 | F183 | Kontakt forma čuva unos poslije greške + submit e2e (M8 scr. FU-3) [CLARIFIED-AUTO] | 30 | F182 | AS-013, AS-014 |
 | F184 | CI retry timeout + landing REQUIRED_SPECS (M8 scr. FU-4) [CLARIFIED-AUTO] | 15 | F183 | AS-020 |
 | F082 | Slanje kontakt poruke na email (Resend) [CLARIFIED] [COMPLETE] | 15 | F081 | AS-015 |
