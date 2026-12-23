@@ -24,7 +24,7 @@ export default defineConfig({
         "src/app/m/**",
         "src/lib/guest/fetch.ts",
       ],
-      thresholds: { lines: 90, functions: 90, branches: 90 },
+      thresholds: { statements: 90, lines: 90, functions: 90, branches: 90 },
     },
   },
 });
