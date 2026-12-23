@@ -222,7 +222,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F087 | E2E: gost → osoblje → posluženo [CLARIFIED] [COMPLETE] | 45 | F062, F048 | AS-166 |
 | F088 | E2E: registracija, odobrenje, isključivanje [CLARIFIED] [COMPLETE] | 45 | F023, F013 | AS-043, AS-047, AS-092 |
 | F089 | Brzina menija za gosta [CLARIFIED] [COMPLETE] | 30 | F045 | AS-119 |
-| F090 | Dopuna testova do 90% pokrivenosti [CLARIFIED] | 45 | F087 | AS-165 |
+| F090 | Dopuna testova do 90% pokrivenosti [CLARIFIED] [COMPLETE] | 45 | F087 | AS-165 |
 | F112 | Učvršćivanje Sentry/objave i čišćenje testova (M1 FU-A..FU-E) [CLARIFIED] | 45 | F110 | AS-167, AS-168, AS-036 |
 | F124 | Sitna ojačanja M2 (M2 scr. 2 FU-4) [CLARIFIED] | 30 | F112 | AS-035, AS-161, AS-057 |
 | F126 | Atomski i pravedan throttle (M2 scr. 3 FU-2) [CLARIFIED] | 45 | F124 | AS-032, AS-024 |

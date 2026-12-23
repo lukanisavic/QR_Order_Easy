@@ -244,3 +244,4 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-23T18:39:58Z F087 COMPLETE (4019eb8), CI success; e2e gost→osoblje→posluženo (desktop 3/3, pixel-7 3/3), u REQUIRED_SPECS. Flaky: AS-171 live insert null. Počinje F088.
 - 2026-12-23T19:18:57Z F088 COMPLETE (f88ff8b), CI success; e2e registracija→odobrenje→isključivanje→gost, 3x desktop i pixel-7, REQUIRED_SPECS, 0 ostataka. Počinje F089.
 - 2026-12-23T20:22:29Z F089 COMPLETE (eaa1607, retrigger c47a2fd CI success); LCP hladno 1.32–1.37 s (bilo 2.4 s) na slow-4G Pixel 7, next/image kartice kategorija, perf test lokalno (npm run test:perf). CI install-deps brza greška → F124. Počinje F090.
+- 2026-12-23T20:50:22Z F090 COMPLETE (03ef9e6), CI success; statements prag 90 dodat (sva 4 praga 90), 20 testova za staff/inbox akcije. Gostova ruta (src/app/m, guest/fetch) isključena iz unit pokrivenosti — pokrivena e2e testovima (AS-166, AS-092 itd.). Počinje F112.
