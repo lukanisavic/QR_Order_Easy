@@ -34,7 +34,7 @@ No MCP tools used (no DB changes).
 None required.
 
 ## Blockers
-Not blocking, but: CI run 51375894108 verify job failed at step "Install Playwright system deps (cache hit)" after exactly 10:00 minutes (16:05:10 to 16:15:10), even though the step timeout is now 22 and nick-fields/retry source says a timed-out attempt is retried. The e2e job passed the same step. Looks like a transient apt hang; the log is not readable without auth, so the cause of no second attempt is unconfirmed. The handoff commit re-triggers CI; the orchestrator should check the result of that run.
+Not blocking, but: CI run 51375894108 verify job failed at step "Install Playwright system deps (cache hit)" after exactly 10:00 minutes (16:05:10 to 16:15:10), even though the step timeout is now 22 and nick-fields/retry source says a timed-out attempt is retried. The e2e job passed the same step. Looks like a transient apt hang; the log is not readable without auth, so the cause of no second attempt is unconfirmed. Re-run on 8689dd0 (handoff commit) was fully green: verify and e2e success, check-e2e-projects step passed with the new REQUIRED_SPECS, install step took 33 s. The earlier hang looks transient.
 SUGGESTED FOLLOWUP: if the verify job hangs at that install step again, add `retry_on: any` explicitly and `retry_wait_seconds`, and consider `sudo apt-get update` as on_retry_command; inspect the job log with an authorised session to see whether attempt 2 ever started.
 
 ## Autonomous decisions
