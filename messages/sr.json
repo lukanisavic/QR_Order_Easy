@@ -24,6 +24,15 @@
         "staff": { "title": "Nalozi za zaposlene", "description": "Svaki zaposleni ima svoj nalog sa ulogom i pristupom koji mu treba." }
       }
     },
+    "pricing": {
+      "title": "Cijena",
+      "price": "{price} € mjesečno",
+      "priceOnRequest": "Cijena na upit",
+      "trial": "{days} dana besplatne probe",
+      "payment": "Pretplata se ne plaća u aplikaciji. Plaćanje se dogovara direktno s nama, preko telefona, emaila ili Instagrama.",
+      "contactLabel": "Kontakt za dogovor o plaćanju",
+      "channels": { "phone": "Telefon", "email": "E-pošta", "instagram": "Instagram profil" }
+    },
     "disclaimer": { "title": "Napomena", "text": "Aplikacija ne izdaje račune i ne zamjenjuje kasu. Ona samo ubrzava naručivanje: porudžbina stiže osoblju brže, a naplata i fiskalizacija ostaju kako ste ih do sada radili." },
     "nav": { "login": "Prijava", "register": "Registracija" }
   },

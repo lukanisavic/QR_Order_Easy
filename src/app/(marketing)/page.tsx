@@ -2,6 +2,7 @@ import { LandingHeader } from "@/components/landing/landing-header";
 import { HowItWorks } from "@/components/landing/how-it-works";
 import { LandingHero } from "@/components/landing/landing-hero";
 import { Features } from "@/components/landing/features";
+import { Pricing } from "@/components/landing/pricing";
 import { Disclaimer } from "@/components/landing/disclaimer";
 
 export default async function Home() {
@@ -12,6 +13,7 @@ export default async function Home() {
         <LandingHero />
         <HowItWorks />
         <Features />
+        <Pricing />
         <Disclaimer />
       </main>
     </>

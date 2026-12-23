@@ -1,0 +1,13 @@
+import { expect, test } from "@playwright/test";
+
+test.describe("pricing", () => {
+  test("test_AS_010_AS_011_AS_012_landing_pricing_section", async ({ page }) => {
+    await page.goto("/");
+    const section = page.getByRole("region", { name: "Cijena" });
+    await expect(section).toBeVisible();
+    await expect(section.getByTestId("pricing-price")).toBeVisible();
+    await expect(section.getByTestId("pricing-trial")).toContainText("30 dana besplatne probe");
+    await expect(section.getByTestId("pricing-payment")).toContainText("ne plaća u aplikaciji");
+    await expect(section.getByTestId("pricing-payment")).toContainText("Instagram");
+  });
+});
