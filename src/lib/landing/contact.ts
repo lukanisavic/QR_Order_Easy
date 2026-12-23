@@ -1,6 +1,7 @@
 import * as Sentry from "@sentry/nextjs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { sendContactEmail, type ContactEmailInput } from "@/lib/email/contact";
 import { isThrottled, recordAttempt, type ThrottleRule } from "@/lib/auth/login-throttle";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -57,7 +58,7 @@ export function validateContact(raw: unknown): { ok: true; data: { name: string;
  * ograničenje pokušaja (fail-closed) i upis u bazu preko admin klijenta. Slanje emaila (F082) je odvojeno i
  * nikad ne smije uticati na upis. U logove i Sentry ne ide sadržaj poruke ni lični podaci.
  */
-export async function submitContact(admin: AdminClient, raw: { name?: unknown; contact?: unknown; message?: unknown; website?: unknown }, ip: string): Promise<ContactResult> {
+export async function submitContact(admin: AdminClient, raw: { name?: unknown; contact?: unknown; message?: unknown; website?: unknown }, ip: string, notify: (m: ContactEmailInput) => Promise<unknown> = sendContactEmail): Promise<ContactResult> {
   if (typeof raw.website === "string" && raw.website.trim() !== "") return { ok: true, data: { id: null } };
   const v = validateContact({ name: String(raw.name ?? ""), contact: String(raw.contact ?? ""), message: String(raw.message ?? "") });
   if (!v.ok) return v;
@@ -69,6 +70,12 @@ export async function submitContact(admin: AdminClient, raw: { name?: unknown; c
     if (ins.error || !ins.data) {
       Sentry.captureException(new Error(`contact insert failed: ${ins.error?.code ?? "no row"}`));
       return { ok: false, error: "generic" };
+    }
+    // Email je sporedan: upis je već uspio, pa greška slanja nikad ne mijenja rezultat.
+    try {
+      await notify(v.data);
+    } catch {
+      Sentry.captureException(new Error("contact notify failed"));
     }
     return { ok: true, data: { id: ins.data.id as string } };
   } catch (e) {
