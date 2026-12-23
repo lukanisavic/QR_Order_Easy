@@ -225,3 +225,4 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-23T11:23:47Z Korisnik odobrio F180 (grant delete service_role + brisanje test-f081 poruka) i rekao 'odobravam sve, samo radi, ništa me ne pitaj'. F180 pokrenut paralelno sa F083 (F180 bez landing fajlova, bez punog suite-a, eksplicitno staging).
 - 2026-12-23T11:36:54Z F180 COMPLETE (c1ea017), CI success; grant delete service_role (apply_migration, 1 unos), obrisano 36 test poruka + 4 throttle reda (samo test-f081), cleanup sada glasno pada; 0 ostataka. F081 zatvoren preko F180.
 - 2026-12-23T12:01:19Z F083 COMPLETE (8f1ab35), CI success; Instagram/WhatsApp/Viber dugmad iz site config, sakrivena ako nisu podešena. Počinje F082.
+- 2026-12-23T12:33:52Z F082 COMPLETE (7fb7002), CI success; Resend slanje nakon uspješnog upisa, greška samo u Sentry. Pravo slanje nije isprobano (izbjegnuto slanje na korisnikovu adresu) — jedan stvarni test poslati u M8 UX ili M9 deploy provjeri. Počinje F084.

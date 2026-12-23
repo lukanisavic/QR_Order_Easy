@@ -202,7 +202,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F080 | Česta pitanja [CLARIFIED] [COMPLETE] | 30 | F074 | AS-008, AS-009 |
 | F081 | Kontakt forma i čuvanje poruka [CLARIFIED] [PARTIAL→F180] [COMPLETE] | 30 | F074, F011 | AS-013, AS-014, AS-016 |
 | F180 | contact_messages: delete za service_role, čišćenje test poruka (F081 follow-up) [CLARIFIED-AUTO] [COMPLETE] | 15 | F081 | AS-016 |
-| F082 | Slanje kontakt poruke na email (Resend) [CLARIFIED] | 15 | F081 | AS-015 |
+| F082 | Slanje kontakt poruke na email (Resend) [CLARIFIED] [COMPLETE] | 15 | F081 | AS-015 |
 | F083 | Instagram, WhatsApp i Viber dugmad [CLARIFIED] [COMPLETE] | 15 | F074 | AS-017, AS-018, AS-019 |
 | F084 | Superadmin: kontakt poruke [CLARIFIED] | 15 | F081, F020 | AS-055 |
 | F085 | Landing na mobilnom i završno poliranje [CLARIFIED] | 30 | F076, F077, F079, F080, F083, F078, F081 | AS-022, AS-020 |
