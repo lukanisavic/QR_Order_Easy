@@ -33,6 +33,18 @@
       "contactLabel": "Kontakt za dogovor o plaćanju",
       "channels": { "phone": "Telefon", "email": "E-pošta", "instagram": "Instagram profil" }
     },
+    "faq": {
+      "title": "Česta pitanja",
+      "items": {
+        "what": { "q": "Šta je QR Order Easy?", "a": "To je aplikacija za naručivanje u lokalu: gost skenira QR kod sa stola i šalje porudžbinu, a osoblje je odmah vidi na svom panelu." },
+        "guestApp": { "q": "Treba li gost da instalira aplikaciju?", "a": "Ne. Gost samo skenira QR kod telefonom i meni se otvara u pregledaču, bez instalacije i bez naloga." },
+        "receipt": { "q": "Šta je s računima i kasom?", "a": "Vaš lokal i dalje izdaje račun kao i do sada. Aplikacija ne izdaje račune i ne zamjenjuje kasu, a naplata i fiskalizacija ostaju kako ste ih radili." },
+        "trial": { "q": "Postoji li besplatna proba?", "a": "Da, prvih {days} dana možete koristiti aplikaciju besplatno." },
+        "price": { "q": "Koliko košta?", "a": "Cijena je {price} € mjesečno. Plaćanje se dogovara direktno s nama, a ne u aplikaciji." },
+        "priceOnRequest": { "q": "Koliko košta?", "a": "Cijenu dogovaramo direktno s vama. Plaćanje se ne vrši u aplikaciji." },
+        "start": { "q": "Kako da počnem?", "a": "Registrujte svoj lokal, sačekajte odobrenje, dodajte meni i stolove i odštampajte QR kodove." }
+      }
+    },
     "disclaimer": { "title": "Napomena", "text": "Aplikacija ne izdaje račune i ne zamjenjuje kasu. Ona samo ubrzava naručivanje: porudžbina stiže osoblju brže, a naplata i fiskalizacija ostaju kako ste ih do sada radili." },
     "nav": { "login": "Prijava", "register": "Registracija" }
   },

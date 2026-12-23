@@ -33,6 +33,18 @@
       "contactLabel": "Contact to arrange payment",
       "channels": { "phone": "Phone", "email": "Email", "instagram": "Instagram" }
     },
+    "faq": {
+      "title": "Frequently asked questions",
+      "items": {
+        "what": { "q": "What is QR Order Easy?", "a": "It is an ordering app for venues: guests scan the QR code on the table and send an order, and staff see it on their panel right away." },
+        "guestApp": { "q": "Does a guest need to install an app?", "a": "No. Guests just scan the QR code with their phone and the menu opens in the browser, with no install and no account." },
+        "receipt": { "q": "What about receipts and the cash register?", "a": "Your venue keeps issuing receipts exactly as before. The app does not issue receipts or replace the register; payment and fiscalization stay the way you have always done them." },
+        "trial": { "q": "Is there a free trial?", "a": "Yes, you can use the app free for the first {days} days." },
+        "price": { "q": "How much does it cost?", "a": "The price is €{price} per month. Payment is arranged directly with us, not inside the app." },
+        "priceOnRequest": { "q": "How much does it cost?", "a": "We agree the price directly with you. Payment is not made inside the app." },
+        "start": { "q": "How do I get started?", "a": "Register your venue, wait for approval, add your menu and tables, then print the QR codes." }
+      }
+    },
     "disclaimer": { "title": "Please note", "text": "The app does not issue receipts and does not replace your cash register. It only speeds up ordering: the order reaches staff faster, while billing and fiscal receipts stay exactly as you do them today." },
     "nav": { "login": "Log in", "register": "Register" }
   },

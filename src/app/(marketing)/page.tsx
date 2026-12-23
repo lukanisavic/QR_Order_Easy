@@ -3,6 +3,7 @@ import { HowItWorks } from "@/components/landing/how-it-works";
 import { LandingHero } from "@/components/landing/landing-hero";
 import { Features } from "@/components/landing/features";
 import { Pricing } from "@/components/landing/pricing";
+import { Faq } from "@/components/landing/faq";
 import { Disclaimer } from "@/components/landing/disclaimer";
 
 export default async function Home() {
@@ -14,6 +15,7 @@ export default async function Home() {
         <HowItWorks />
         <Features />
         <Pricing />
+        <Faq />
         <Disclaimer />
       </main>
     </>
