@@ -1,0 +1,472 @@
+{
+  "AS-001": {
+    "status": "PASS",
+    "h1": "QR Order Easy",
+    "h1Box": {
+      "x": 438.421875,
+      "y": 133,
+      "width": 403.140625,
+      "height": 60
+    },
+    "ctaText": "Registruj svoj lokal",
+    "ctaHref": "/registracija",
+    "ctaBox": {
+      "x": 552.484375,
+      "y": 349,
+      "width": 175.03125,
+      "height": 44
+    },
+    "viewportHeight": 800,
+    "mobileCtaInFirstScreen": {
+      "360-sr": true,
+      "360-en": true,
+      "375-sr": true,
+      "375-en": true,
+      "390-sr": true,
+      "390-en": true
+    }
+  },
+  "AS-002": {
+    "status": "PASS",
+    "htmlLang": "sr-Latn",
+    "serbianHeadingsFound": [
+      "Kako funkcioniše",
+      "Šta dobijate",
+      "Cijena",
+      "Česta pitanja",
+      "Kontakt",
+      "Prijava"
+    ]
+  },
+  "AS-023": {
+    "status": "PASS",
+    "login": "/prijava",
+    "register": "/registracija",
+    "registerBox": {
+      "x": 961.25,
+      "y": 12,
+      "width": 112,
+      "height": 44
+    }
+  },
+  "AS-020": {
+    "status": "CHECK",
+    "htmlClass": "inter_1240aec7-module__d87yUW__variable geist_mono_8d43a2aa-module__8Li5zG__variable h-full antialiased",
+    "bodyBg": "rgb(11, 11, 15)",
+    "bodyColor": "rgb(245, 245, 244)",
+    "brandColor": "rgb(249, 115, 22)",
+    "activeLocaleBtnBg": "rgb(249, 115, 22)",
+    "ctaBg": "rgb(249, 115, 22)"
+  },
+  "AS-021": {
+    "status": "PASS",
+    "total": 19,
+    "lucideClassed": 0,
+    "classes": [
+      "size-7",
+      "size-10",
+      null
+    ],
+    "sampleInner": [
+      "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\" data-landing-icon=\"qr\" class=\"size-7\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx",
+      "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\" data-landing-icon=\"cart\" class=\"size-7\"><path d=\"M3 4h2.5l2 11h10l2-8H6.5\"></pa"
+    ],
+    "heroIcons": 7
+  },
+  "AS-005": {
+    "status": "FAIL",
+    "before": {
+      "state": "playing",
+      "items": [
+        {
+          "step": "scan",
+          "opacity": "1",
+          "transform": "none"
+        },
+        {
+          "step": "choose",
+          "opacity": "0.361727",
+          "transform": "matrix(1, 0, 0, 1, 0, 15.3339)"
+        },
+        {
+          "step": "order",
+          "opacity": "0.001",
+          "transform": "matrix(1, 0, 0, 1, 0, 24)"
+        },
+        {
+          "step": "receive",
+          "opacity": "0.001",
+          "transform": "matrix(1, 0, 0, 1, 0, 24)"
+        }
+      ]
+    },
+    "mid": {
+      "state": "playing",
+      "items": [
+        {
+          "step": "scan",
+          "opacity": "1.00"
+        },
+        {
+          "step": "choose",
+          "opacity": "0.82"
+        },
+        {
+          "step": "order",
+          "opacity": "0.00"
+        },
+        {
+          "step": "receive",
+          "opacity": "0.00"
+        }
+      ]
+    },
+    "after": {
+      "state": "playing",
+      "items": [
+        {
+          "step": "scan",
+          "opacity": "1",
+          "title": "Skeniraj QR"
+        },
+        {
+          "step": "choose",
+          "opacity": "1",
+          "title": "Izaberi"
+        },
+        {
+          "step": "order",
+          "opacity": "1",
+          "title": "Poruči"
+        },
+        {
+          "step": "receive",
+          "opacity": "1",
+          "title": "Osoblje dobija porudžbinu"
+        }
+      ]
+    },
+    "expectedOrder": [
+      "Skeniraj QR",
+      "Izaberi",
+      "Poruči",
+      "Osoblje dobija porudžbinu"
+    ]
+  },
+  "AS-006": {
+    "status": "PASS",
+    "featItems": [
+      {
+        "k": "menu",
+        "title": "Digitalni meni",
+        "found": true
+      },
+      {
+        "k": "qr",
+        "title": "QR kodovi po stolu",
+        "found": true
+      },
+      {
+        "k": "orders",
+        "title": "Porudžbine uživo",
+        "found": true
+      },
+      {
+        "k": "stats",
+        "title": "Statistika",
+        "found": true
+      },
+      {
+        "k": "staff",
+        "title": "Nalozi za zaposlene",
+        "found": true
+      }
+    ]
+  },
+  "AS-007": {
+    "status": "PASS",
+    "discText": "Napomena\n\nAplikacija ne izdaje račune i ne zamjenjuje kasu. Ona samo ubrzava naručivanje: porudžbina stiže osoblju brže, a naplata i fiskalizacija ostaju kako ste ih do sada radili."
+  },
+  "AS-010": {
+    "status": "PASS",
+    "price": "15 € mjesečno",
+    "pricePlans": 1
+  },
+  "AS-011": {
+    "status": "PASS",
+    "trial": "30 dana besplatne probe"
+  },
+  "AS-012": {
+    "status": "PASS",
+    "pay": "Pretplata se ne plaća u aplikaciji. Plaćanje se dogovara direktno s nama, preko telefona, emaila ili Instagrama.",
+    "payLinks": [
+      {
+        "text": "Telefon: <platform phone>",
+        "href": "tel:<platform phone>"
+      },
+      {
+        "text": "E-pošta: <platform email>",
+        "href": "mailto:<platform email>"
+      },
+      {
+        "text": "Instagram profil: Instagram",
+        "href": "https://instagram.com/lukanisavic"
+      }
+    ],
+    "priceSecText": "Cijena\n\n15 € mjesečno\n\n30 dana besplatne probe\n\nPretplata se ne plaća u aplikaciji. Plaćanje se dogovara direktno s nama, preko telefona, emaila ili Instagrama.\n\nTelefon: <platform phone>\nE-pošta: <platform email>\nInstagram profil: Instagram"
+  },
+  "AS-008": {
+    "status": "PASS",
+    "question": "Šta je s računima i kasom?",
+    "answer": "Vaš lokal i dalje izdaje račun kao i do sada. Aplikacija ne izdaje račune i ne zamjenjuje kasu, a naplata i fiskalizacija ostaju kako ste ih radili."
+  },
+  "AS-009": {
+    "status": "PASS",
+    "s0": {
+      "open": false,
+      "answerVisible": false
+    },
+    "s1": {
+      "open": true,
+      "answerVisible": true
+    },
+    "s2": {
+      "open": false,
+      "answerVisible": false
+    }
+  },
+  "AS-189": {
+    "status": "FAIL",
+    "labels": [
+      "Ime",
+      "Naziv lokala",
+      "Email ili telefon",
+      "Poruka",
+      "Ne popunjavajte ovo polje"
+    ],
+    "fieldNames": [
+      "$ACTION_REF_1",
+      "$ACTION_1:0",
+      "$ACTION_1:1",
+      "$ACTION_KEY",
+      "name",
+      "venueName",
+      "contact",
+      "message"
+    ]
+  },
+  "AS-014": {
+    "status": "PASS",
+    "emptySubmit": {
+      "error": "Unesite ime (2 do 100 znakova).",
+      "invalid": "true"
+    },
+    "cases": [
+      {
+        "emptyField": "venueName",
+        "error": "Unesite naziv lokala (2 do 100 znakova).",
+        "invalid": "true",
+        "valuesKept": true,
+        "otherErrors": 1
+      },
+      {
+        "emptyField": "contact",
+        "error": "Unesite ispravan email ili broj telefona.",
+        "invalid": "true",
+        "valuesKept": true,
+        "otherErrors": 1
+      },
+      {
+        "emptyField": "message",
+        "error": "Unesite poruku (5 do 2000 znakova).",
+        "invalid": "true",
+        "valuesKept": true,
+        "otherErrors": 1
+      },
+      {
+        "invalidContact": "abc",
+        "error": "Unesite ispravan email ili broj telefona.",
+        "valuesKept": true
+      }
+    ],
+    "dbRowsBefore": 0,
+    "dbRowsAfter": 0
+  },
+  "AS-013": {
+    "status": "PASS",
+    "successText": "Hvala! Vaša poruka je poslata, javićemo vam se uskoro.",
+    "dbRows": [
+      {
+        "id": "5f1ae85e-7f21-45c4-ab34-eb35065dc509",
+        "name": "test-ux-m8 Ana my0dz97s",
+        "venue_name": "test-ux-m8 Kafe my0dz97s",
+        "email": "test-ux-m8-a-my0dz97s@example.invalid",
+        "phone": null,
+        "created_at": "2026-12-23T17:08:19.760049+00:00"
+      }
+    ],
+    "mobile390": {
+      "success": "Hvala! Vaša poruka je poslata, javićemo vam se uskoro.",
+      "dbRows": 1
+    }
+  },
+  "AS-017": {
+    "status": "PASS",
+    "count": 1,
+    "href": "https://instagram.com/lukanisavic",
+    "target": "_blank",
+    "label": "Otvori Instagram profil",
+    "popupOpened": true,
+    "popupRequested": [
+      "https://instagram.com/lukanisavic"
+    ]
+  },
+  "AS-018": {
+    "status": "PASS",
+    "href": "https://wa.me/<platform phone digits>",
+    "target": "_blank",
+    "popupOpened": true,
+    "hrefEqualsWaMePlatformNumber": true
+  },
+  "AS-019": {
+    "status": "PASS",
+    "href": "viber://chat?number=%2B<platform phone digits>",
+    "target": "_blank",
+    "popupOpened": false,
+    "popupUrl": null,
+    "hrefEqualsViberPlatformNumber": true
+  },
+  "AS-003": {
+    "status": "PASS",
+    "htmlLang": "en",
+    "serbianStringsStillVisible": [],
+    "textNodesWithSerbianDiacritics": [],
+    "englishHeadingsFound": [
+      "How it works",
+      "What you get",
+      "Pricing",
+      "Frequently asked questions",
+      "Contact",
+      "Log in",
+      "Register",
+      "Please note",
+      "Register your venue"
+    ],
+    "switchBackToSr": "sr-Latn"
+  },
+  "AS-004": {
+    "status": "PASS",
+    "htmlLangAfterReload": "en",
+    "localeCookies": [
+      {
+        "name": "NEXT_LOCALE",
+        "value": "en",
+        "expires": 1829581714.299175
+      }
+    ],
+    "enErrorText": "Enter your name (2 to 100 characters)."
+  },
+  "AS-022": {
+    "status": "PASS",
+    "360-sr": {
+      "lang": "sr-Latn",
+      "clientWidth": 360,
+      "scrollWidth": 360,
+      "bodyScrollWidth": 360,
+      "scrollXAfterTryingToScrollRight": 0,
+      "overflowingElements": [],
+      "ctaInFirstScreen": true,
+      "smallTapTargets": []
+    },
+    "360-en": {
+      "lang": "en",
+      "clientWidth": 360,
+      "scrollWidth": 360,
+      "bodyScrollWidth": 360,
+      "scrollXAfterTryingToScrollRight": 0,
+      "overflowingElements": [],
+      "ctaInFirstScreen": true,
+      "smallTapTargets": []
+    },
+    "375-sr": {
+      "lang": "sr-Latn",
+      "clientWidth": 375,
+      "scrollWidth": 375,
+      "bodyScrollWidth": 375,
+      "scrollXAfterTryingToScrollRight": 0,
+      "overflowingElements": [],
+      "ctaInFirstScreen": true,
+      "smallTapTargets": []
+    },
+    "375-en": {
+      "lang": "en",
+      "clientWidth": 375,
+      "scrollWidth": 375,
+      "bodyScrollWidth": 375,
+      "scrollXAfterTryingToScrollRight": 0,
+      "overflowingElements": [],
+      "ctaInFirstScreen": true,
+      "smallTapTargets": []
+    },
+    "390-sr": {
+      "lang": "sr-Latn",
+      "clientWidth": 390,
+      "scrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "scrollXAfterTryingToScrollRight": 0,
+      "overflowingElements": [],
+      "ctaInFirstScreen": true,
+      "smallTapTargets": []
+    },
+    "mobileSubmit": {
+      "success": "Hvala! Vaša poruka je poslata, javićemo vam se uskoro.",
+      "dbRows": 1
+    },
+    "390-en": {
+      "lang": "en",
+      "clientWidth": 390,
+      "scrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "scrollXAfterTryingToScrollRight": 0,
+      "overflowingElements": [],
+      "ctaInFirstScreen": true,
+      "smallTapTargets": []
+    }
+  },
+  "AS-055": {
+    "status": "PASS",
+    "landedAfterLogin": "/admin",
+    "totalItemsOnPage": 2,
+    "testItemsShown": [
+      {
+        "name": "test-ux-m8 Mob my0dz97s",
+        "venue": "test-ux-m8 Bar my0dz97s",
+        "contact": "test-ux-m8-mobile-my0dz97s@example.invalid",
+        "body": "test-ux-m8 mobilna poruka my0dz97s",
+        "read": "false"
+      },
+      {
+        "name": "test-ux-m8 Ana my0dz97s",
+        "venue": "test-ux-m8 Kafe my0dz97s",
+        "contact": "test-ux-m8-a-my0dz97s@example.invalid",
+        "body": "test-ux-m8 poruka sa landing stranice my0dz97s",
+        "read": "false"
+      }
+    ],
+    "anonymousRedirectedTo": "/prijava"
+  },
+  "AS-016": {
+    "status": "PASS",
+    "note": "dev server started with RESEND_API_KEY/CONTACT_TO_EMAIL/CONTACT_FROM_EMAIL empty, so the email step reports not_configured (and test senders are skipped); messages still stored and listed",
+    "testItemsShown": 2,
+    "emailEnvEmptyInServer": "see dev-server start command"
+  },
+  "_consoleErrorsDesktopSr": [
+    "Failed to load resource: net::ERR_FAILED"
+  ],
+  "_externalRequestsBlocked": [
+    "https://o4512591123054592.ingest.de.sentry.io/api/4512591129346128/envelope/?sentry_version=7&sentry_key=be6f2d60658a09b6927258f3b1a02dc6&sentry_client=sentry.javascript.nextjs%2F11.27.0",
+    "https://instagram.com/lukanisavic",
+    "https://wa.me/<platform phone>"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "deleted": {
+    "throttleRows": 2,
+    "contactMessages": 2,
+    "profiles": 1,
+    "authUsers": 1
+  },
+  "left": {
+    "contactMessages": 0,
+    "profiles": 0,
+    "venues": 0,
+    "throttleRows": 0,
+    "authUsersByEmail": 0
+  },
+  "errors": [],
+  "throttleRowsBefore": [
+    {
+      "scope": "contact",
+      "n": 2
+    }
+  ]
+}

@@ -189,7 +189,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F176 | Statistika bez odsijecanja na 1000 redova (M7 scr.2 FU-7) [CLARIFIED-AUTO] [COMPLETE] | 30 | F175 | AS-150, AS-153 |
 | F177 | Rezervisan domen osoblja + sitne M7 popravke (M7 scr.2 FU-8/9) [CLARIFIED-AUTO] [COMPLETE] | 45 | F176 | AS-144, AS-141, AS-146, AS-149, AS-154, AS-160, AS-185, AS-187, AS-188, AS-052 |
 
-## M8 — Landing stranica  — scrutiny ✓ 2. prolaz (26/26), ux u toku
+## M8 — Landing stranica  — GREEN (scrutiny ✓ 2. prolaz, ux ✓ 24/25; AS-015 isporuka potvrđena slanjem F181 — korisnik potvrđuje prijem na kraju)
 
 | ID | Dio | Min | Zavisi od | Tvrdnje |
 |---|---|---|---|---|

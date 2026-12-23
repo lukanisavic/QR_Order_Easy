@@ -1,0 +1,59 @@
+▲ Next.js 16.5.1 (Turbopack)
+- Local:         http://localhost:3118
+- Network:       http://172.29.32.1:3118
+- Environments: .env.local, .env
+✓ Ready in 1553ms
+✓ Running next.config.ts took 1353ms
+- Cache Components enabled
+- Partial Prefetching enabled
+- Experiments (use with caution):
+  · clientTraceMetadata
+
+○ Compiling / ...
+ GET / 200 in 5.8s (next.js: 3.8s, proxy.ts: 253ms, application-code: 1737ms)
+Route / is rendering with server caches disabled. Next.js skips Instant Navigation validation for this request, so you won't see its errors or insights. Component Metadata in React DevTools cannot reliably show which parts of the route Next.js can prerender or prefetch at runtime. Learn more: https://nextjs.org/docs/messages/cache-bypass-in-dev
+ GET / 200 in 200ms (next.js: 64ms, proxy.ts: 12ms, application-code: 123ms)
+ POST / 200 in 108ms (next.js: 46ms, proxy.ts: 11ms, application-code: 51ms)
+  └─ ƒ submitContactAction(null, {}) in 8ms src/app/(marketing)/actions.ts
+ POST / 200 in 143ms (next.js: 98ms, proxy.ts: 10ms, application-code: 35ms)
+  └─ ƒ submitContactAction({"error":"nameInvalid","field":"name","ok":false,"...":"1 item not stringified"}, {}) in 17ms src/app/(marketing)/actions.ts
+ POST / 200 in 126ms (next.js: 90ms, proxy.ts: 10ms, application-code: 26ms)
+  └─ ƒ submitContactAction({"error":"venueNameInvalid","field":"venueName","ok":false,"...":"1 item not stringified"}, {}) in 8ms src/app/(marketing)/actions.ts
+ POST / 200 in 138ms (next.js: 108ms, proxy.ts: 7ms, application-code: 22ms)
+  └─ ƒ submitContactAction({"error":"contactInvalid","field":"contact","ok":false,"...":"1 item not stringified"}, {}) in 9ms src/app/(marketing)/actions.ts
+ POST / 200 in 137ms (next.js: 112ms, proxy.ts: 9ms, application-code: 16ms)
+  └─ ƒ submitContactAction({"error":"messageInvalid","field":"message","ok":false,"...":"1 item not stringified"}, {}) in 4ms src/app/(marketing)/actions.ts
+ POST / 200 in 1041ms (next.js: 133ms, proxy.ts: 28ms, application-code: 879ms)
+  └─ ƒ submitContactAction({"error":"contactInvalid","field":"contact","ok":false,"...":"1 item not stringified"}, {}) in 861ms src/app/(marketing)/actions.ts
+ GET / 200 in 219ms (next.js: 129ms, proxy.ts: 7ms, application-code: 83ms)
+ POST / 200 in 102ms (next.js: 14ms, proxy.ts: 12ms, application-code: 76ms)
+  └─ ƒ setLocale("en") in 13ms src/i18n/actions.ts
+ GET / 200 in 71ms (next.js: 10ms, proxy.ts: 8ms, application-code: 52ms)
+ POST / 200 in 140ms (next.js: 106ms, proxy.ts: 9ms, application-code: 25ms)
+  └─ ƒ submitContactAction(null, {}) in 9ms src/app/(marketing)/actions.ts
+ GET / 200 in 293ms (next.js: 181ms, proxy.ts: 4ms, application-code: 107ms)
+ POST / 200 in 222ms (next.js: 146ms, proxy.ts: 11ms, application-code: 65ms)
+  └─ ƒ setLocale("sr") in 6ms src/i18n/actions.ts
+ GET / 200 in 75ms (next.js: 16ms, proxy.ts: 7ms, application-code: 53ms)
+ GET / 200 in 99ms (next.js: 11ms, proxy.ts: 8ms, application-code: 80ms)
+ GET / 200 in 109ms (next.js: 26ms, proxy.ts: 6ms, application-code: 78ms)
+ GET / 200 in 320ms (next.js: 222ms, proxy.ts: 6ms, application-code: 92ms)
+ GET / 200 in 91ms (next.js: 26ms, proxy.ts: 5ms, application-code: 59ms)
+ GET / 200 in 111ms (next.js: 29ms, proxy.ts: 6ms, application-code: 76ms)
+ POST / 200 in 30ms (next.js: 9ms, proxy.ts: 7ms, application-code: 14ms)
+  └─ ƒ submitContactAction(null, {}) in 1ms src/app/(marketing)/actions.ts
+ POST / 200 in 1182ms (next.js: 104ms, proxy.ts: 7ms, application-code: 1071ms)
+  └─ ƒ submitContactAction({"error":"nameInvalid","field":"name","ok":false,"...":"1 item not stringified"}, {}) in 1058ms src/app/(marketing)/actions.ts
+ GET / 200 in 166ms (next.js: 88ms, proxy.ts: 6ms, application-code: 72ms)
+ GET /prijava 200 in 279ms (next.js: 163ms, proxy.ts: 4ms, application-code: 112ms)
+ GET /admin 200 in 1058ms (next.js: 254ms, proxy.ts: 118ms, application-code: 686ms)
+ POST /prijava 200 in 2.5s (next.js: 9ms, proxy.ts: 8ms, application-code: 2.5s)
+  └─ ƒ loginAction(null, {}) in 1412ms src/app/(auth)/prijava/actions.ts
+ GET /admin/poruke 200 in 1827ms (next.js: 1228ms, proxy.ts: 18ms, application-code: 581ms)
+ GET /prijava?next=%2Fadmin%2Fporuke 200 in 130ms (next.js: 45ms, proxy.ts: 5ms, application-code: 80ms)
+ GET / 200 in 153ms (next.js: 51ms, proxy.ts: 4ms, application-code: 97ms)
+ GET / 200 in 155ms (next.js: 95ms, proxy.ts: 5ms, application-code: 55ms)
+ GET / 200 in 430ms (next.js: 343ms, proxy.ts: 6ms, application-code: 81ms)
+[browser] You have Reduced Motion enabled on your device. Animations may not appear as expected.. For more information and steps for solving, visit https://motion.dev/troubleshooting/reduced-motion-disabled (src/components/landing/how-it-works-animation.tsx:14:35)
+ GET / 200 in 165ms (next.js: 103ms, proxy.ts: 5ms, application-code: 57ms)
+[?25h
