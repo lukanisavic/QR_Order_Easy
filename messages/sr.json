@@ -1,4 +1,9 @@
 {
+  "NotFound": {
+    "title": "Stranica nije pronađena",
+    "body": "Adresa koju tražite ne postoji ili je premještena.",
+    "home": "Nazad na početnu"
+  },
   "Landing": {
     "brand": "QR Order Easy",
     "title": "QR Order Easy",

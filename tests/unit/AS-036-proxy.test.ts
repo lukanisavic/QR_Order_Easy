@@ -26,8 +26,15 @@ const matches = (url: string) => unstable_doesMiddlewareMatch({ config, url });
 
 describe("AS-036 proxy matcher", () => {
   it("test_AS_036_matcher_covers_protected_routes_and_assets_under_them", () => {
-    for (const u of ["/admin/lokali/mexico", "/osoblje/svg", "/panel/x.png", "/admin", "/admin/"]) {
+    for (const u of ["/admin/lokali/mexico", "/osoblje/svg", "/panel/x.png", "/admin/x.png", "/admin", "/admin/"]) {
       expect(matches(u), u).toBe(true);
+    }
+  });
+  it("test_AS_036_matcher_skips_unprotected_lookalike_assets", () => {
+    // /admin.png i /paneli/x.png nisu zaštićene putanje (nema granice "/" iza prefiksa), pa smiju zaobići proxy
+    for (const u of ["/admin.png", "/paneli/x.png", "/osoblje.svg"]) {
+      expect(matches(u), u).toBe(false);
+      expect(isProtectedPath(u), u).toBe(false);
     }
   });
   it("test_AS_036_matcher_skips_static_assets", () => {
@@ -55,6 +62,20 @@ describe("AS-036 proxy fail-closed i zaglavlja", () => {
     const res = await proxy(new NextRequest("http://localhost:3000/admin"));
     expect(res.status).toBe(307);
   });
+  it("test_AS_036_claims_together_with_error_still_redirects", async () => {
+    setEnv();
+    claimsMock.mockResolvedValue({ data: { claims: { sub: "u1" } }, error: new Error("expired") });
+    const { proxy } = await import("@/proxy");
+    const res = await proxy(new NextRequest("http://localhost:3000/panel"));
+    expect(res.status).toBe(307);
+    expect(new URL(res.headers.get("location") as string).pathname).toBe("/prijava");
+  });
+  it("test_AS_036_missing_supabase_env_fails_closed_with_error_not_pass_through", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "");
+    const { proxy } = await import("@/proxy");
+    await expect(proxy(new NextRequest("http://localhost:3000/panel"))).rejects.toThrow("NEXT_PUBLIC_SUPABASE_URL");
+  });
   it("test_AS_036_anonymous_redirect_has_no_store_cache_control", async () => {
     setEnv();
     claimsMock.mockResolvedValue({ data: null, error: null });
@@ -79,7 +100,7 @@ describe("AS-036 proxy fail-closed i zaglavlja", () => {
 
 describe("AS-036 normalizacija putanje", () => {
   it("test_AS_036_encoded_and_double_slash_paths_are_protected", () => {
-    for (const p of ["//admin", "/%61dmin", "/admin//x", "/panel%2Fmeni", "/osoblje/", "/\admin"]) {
+    for (const p of ["//admin", "/%61dmin", "/admin//x", "/panel%2Fmeni", "/osoblje/", "/\\admin", String.raw`/\admin`]) {
       expect(isProtectedPath(p), p).toBe(true);
     }
     for (const p of ["/adminx", "/%E0%A4%A", "/"]) expect(isProtectedPath(p), p).toBe(false);

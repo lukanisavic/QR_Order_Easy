@@ -13,7 +13,7 @@ export default defineConfig({
     globalSetup: ["tests/helpers/live-global-setup.ts"], // oznaka pokretanja + čišćenje sopstvenih ostataka živih testova
     coverage: {
       provider: "v8",
-      reporter: ["text", "html"],
+      reporter: ["text", "html", "json-summary"],
       include: ["src/**/*.{ts,tsx}"],
       exclude: [
         "src/components/ui/**",

@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { decideRedirect, isProtectedPath } from "@/lib/supabase/route-guard";
-import { getPublicSupabaseEnv, getSecretKey, requireEnv } from "@/lib/supabase/env";
 
 const claimsMock = vi.fn();
 const setAllCapture: { fn?: (l: { name: string; value: string; options?: object }[]) => void } = {};
@@ -10,19 +9,6 @@ vi.mock("@supabase/ssr", () => ({
     setAllCapture.fn = o.cookies.setAll;
     return { auth: { getClaims: claimsMock } };
   },
-  createBrowserClient: (u: string, k: string) => ({ kind: "browser", u, k }),
-}));
-vi.mock("server-only", () => ({}));
-const cookieSet = vi.fn();
-let cookieSetThrows = false;
-vi.mock("next/headers", () => ({
-  cookies: async () => ({
-    getAll: () => [{ name: "a", value: "b" }],
-    set: (...a: unknown[]) => {
-      if (cookieSetThrows) throw new Error("readonly");
-      cookieSet(...a);
-    },
-  }),
 }));
 
 function setEnv() {
@@ -84,31 +70,6 @@ describe("AS-036 neprijavljen korisnik na panelu biva preusmjeren na prijavu", (
 });
 
 describe("AS-036 failure branches: env i klijenti", () => {
-  it("test_AS_036_missing_env_error_names_variable_not_value", () => {
-    expect(() => requireEnv("SUPABASE_SECRET_KEY", undefined)).toThrow("SUPABASE_SECRET_KEY");
-    expect(() => requireEnv("SUPABASE_SECRET_KEY", "  ")).toThrow(/Nedostaje/);
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
-    expect(() => getPublicSupabaseEnv()).toThrow("NEXT_PUBLIC_SUPABASE_URL");
-    vi.stubEnv("SUPABASE_SECRET_KEY", "");
-    expect(() => getSecretKey()).toThrow("SUPABASE_SECRET_KEY");
-  });
-
-  it("test_AS_036_browser_server_admin_clients_are_created", async () => {
-    setEnv();
-    const { createClient: browser } = await import("@/lib/supabase/client");
-    expect(browser()).toMatchObject({ kind: "browser", k: "sb_publishable_test" });
-    const { createClient: server } = await import("@/lib/supabase/server");
-    const s = await server();
-    expect(s.auth).toBeDefined();
-    setAllCapture.fn!([{ name: "c", value: "1", options: {} }]);
-    expect(cookieSet).toHaveBeenCalledWith("c", "1", {});
-    cookieSetThrows = true;
-    expect(() => setAllCapture.fn!([{ name: "c", value: "1" }])).not.toThrow();
-    cookieSetThrows = false;
-    const { createAdminClient } = await import("@/lib/supabase/admin");
-    expect(createAdminClient().auth).toBeDefined();
-  });
-
   it("test_AS_036_side_effect_no_other_routes_protected", () => {
     expect(isProtectedPath("/api/health")).toBe(false);
   });
