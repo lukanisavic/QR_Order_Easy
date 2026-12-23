@@ -13,6 +13,7 @@ nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const secret = process.env.SUPABASE_SECRET_KEY;
+const PHONE_KEY = "+38267123456";
 const have = Boolean(url && anonKey && secret);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Client = SupabaseClient<any, "public", any>;
@@ -62,13 +63,18 @@ describe.skipIf(!have)("F081 kontakt poruke (živa baza)", () => {
   }, 60_000);
 
   afterAll(async () => {
-    for (const e of emails) {
-      await admin.from("contact_messages").delete().eq("email", e);
-      await clearAttempts(admin, CONTACT_RULE, e, ip).catch(() => undefined);
-    }
-    for (const id of userIds) await admin.from("profiles").delete().eq("id", id);
-    for (const id of userIds) await admin.auth.admin.deleteUser(id);
-    for (const id of venueIds) await admin.from("venues").delete().eq("id", id);
+    // F180: greška brisanja se NE guta; test pada ako cleanup ne uspije.
+    const failures: string[] = [];
+    const note = (what: string, error: { message: string } | null) => {
+      if (error) failures.push(`${what}: ${error.message}`);
+    };
+    for (const e of emails) note("contact_messages", (await admin.from("contact_messages").delete().eq("email", e)).error);
+    note("contact_messages(phone)", (await admin.from("contact_messages").delete().is("email", null).like("name", `test-f081 %${sfx}`)).error);
+    for (const key of [...emails, PHONE_KEY]) await clearAttempts(admin, CONTACT_RULE, key, ip).catch((e: unknown) => failures.push(`throttle: ${String(e)}`));
+    for (const id of userIds) note("profiles", (await admin.from("profiles").delete().eq("id", id)).error);
+    for (const id of userIds) note("auth user", (await admin.auth.admin.deleteUser(id)).error);
+    for (const id of venueIds) note("venues", (await admin.from("venues").delete().eq("id", id)).error);
+    if (failures.length > 0) throw new Error(`cleanup nije uspio: ${failures.join("; ")}`);
   }, 60_000);
 
   const body = { name: `test-f081 ${sfx}`, message: "Poruka iz automatskog testa." };
@@ -86,12 +92,12 @@ describe.skipIf(!have)("F081 kontakt poruke (živa baza)", () => {
   it("test_AS_016_phone_only_message_is_stored", async () => {
     const email = mkEmail("p");
     // telefon se čuva bez e-maila; red se pronalazi po imenu sa sufiksom, a čisti preko ID-a
-    const r = await submitContact(admin, { ...body, name: `test-f081 phone ${sfx}`, contact: "+38267123456" }, ip);
+    const r = await submitContact(admin, { ...body, name: `test-f081 phone ${sfx}`, contact: PHONE_KEY }, ip);
     expect(r.ok).toBe(true);
     if (!r.ok || !r.data.id) throw new Error("no id");
     const row = await superadmin.from("contact_messages").select("email,phone").eq("id", r.data.id).single();
-    expect(row.data).toEqual({ email: null, phone: "+38267123456" });
-    await admin.from("contact_messages").delete().eq("id", r.data.id);
+    expect(row.data).toEqual({ email: null, phone: PHONE_KEY });
+    expect((await admin.from("contact_messages").delete().eq("id", r.data.id)).error).toBeNull();
     void email;
   });
 

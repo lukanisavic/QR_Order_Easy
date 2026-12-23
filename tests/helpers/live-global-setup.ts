@@ -5,7 +5,7 @@
 // korisnik ili mu naziv počinje sa "test" i sadrži sufiks. Pravi podaci se nikad ne diraju.
 import nextEnv from "@next/env";
 import { createClient } from "@supabase/supabase-js";
-import { isTestUserEmail, selectUsers, selectVenues } from "../../scripts/test-data-rules.mjs";
+import { isTestContactMessage, selectUsers, selectVenues } from "../../scripts/test-data-rules.mjs";
 
 const TAG_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
 
@@ -42,9 +42,12 @@ export async function teardown() {
       await admin.from("venues").delete().eq("id", v.id);
     }
     // F081: test poruke kontakt forme (e-mail test-...@example.invalid sa sufiksom pokretanja)
-    const { data: msgs } = await admin.from("contact_messages").select("id,email").like("email", "test-%").limit(1000);
-    const msgIds = (msgs ?? []).filter((m) => isTestUserEmail(m.email, tag)).map((m) => m.id);
-    if (msgIds.length > 0) await admin.from("contact_messages").delete().in("id", msgIds);
+    const { data: msgs } = await admin.from("contact_messages").select("id,email,name").or("email.like.test-%,email.is.null").limit(1000);
+    const msgIds = (msgs ?? []).filter((m) => isTestContactMessage(m, tag)).map((m) => m.id);
+    if (msgIds.length > 0) {
+      const del = await admin.from("contact_messages").delete().in("id", msgIds);
+      if (del.error) console.error(`[teardown] brisanje test kontakt poruka nije uspjelo: ${del.error.message}`);
+    }
     for (const u of selectUsers(allUsers, tag)) await admin.auth.admin.deleteUser(u.id);
   } catch {
     // čišćenje je rezervna mreža; ne smije oboriti pokretanje

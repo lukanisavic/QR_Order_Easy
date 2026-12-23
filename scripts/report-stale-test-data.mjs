@@ -3,7 +3,7 @@
 // Čita ključeve iz .env; vrijednosti ključeva se nikad ne ispisuju.
 import nextEnv from "@next/env";
 import { createClient } from "@supabase/supabase-js";
-import { isTestUserEmail, isTestVenue } from "./test-data-rules.mjs";
+import { isTestContactMessage, isTestUserEmail, isTestVenue } from "./test-data-rules.mjs";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -39,7 +39,7 @@ console.log(`Zaostali test lokali stariji od ${minutes} min: ${staleVenues.lengt
 for (const v of staleVenues) console.log(`  venue ${v.id} ${v.created_at}`);
 console.log(`Zaostali test korisnici stariji od ${minutes} min: ${staleUsers.length}`);
 for (const u of staleUsers) console.log(`  user ${u.id} ${u.created_at}`);
-const { data: msgs } = await admin.from("contact_messages").select("id,email,created_at").like("email", "test-%").limit(2000);
-const staleMsgs = (msgs ?? []).filter((m) => isTestUserEmail(m.email, null) && Date.parse(m.created_at) < cutoff);
+const { data: msgs } = await admin.from("contact_messages").select("id,email,name,created_at").or("email.like.test-%,email.is.null").limit(2000);
+const staleMsgs = (msgs ?? []).filter((m) => isTestContactMessage(m, null) && Date.parse(m.created_at) < cutoff);
 console.log(`Zaostale test kontakt poruke starije od ${minutes} min: ${staleMsgs.length}`);
 for (const m of staleMsgs) console.log(`  contact_message ${m.id} ${m.created_at}`);

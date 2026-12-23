@@ -1,7 +1,7 @@
 // @vitest-environment node
 // F164 (dopuna F163) / AS-165: teardown briše samo test podatke ovog pokretanja; pravi korisnici i lokali se ne biraju.
 import { describe, expect, it } from "vitest";
-import { isTestUserEmail, selectUsers, selectVenues } from "../../scripts/test-data-rules.mjs";
+import { isTestContactMessage, isTestUserEmail, selectUsers, selectVenues } from "../../scripts/test-data-rules.mjs";
 
 const TAG = "k7q";
 const SFX = `m1abc2d${TAG}z9`; // vrijeme (7 znakova) + tag + 2 znaka
@@ -60,5 +60,13 @@ describe("AS-165 test-data-rules", () => {
     expect(selectUsers(users, TAG).map((u: { id: string }) => u.id)).toEqual(["1", "2"]);
     expect(isTestUserEmail("test.x@staff.qr-order-easy.invalid", null)).toBe(true);
     expect(isTestUserEmail("ana@staff.qr-order-easy.invalid", null)).toBe(false);
+  });
+  it("test_AS_016_contact_message_rule_selects_only_test_rows", () => {
+    expect(isTestContactMessage({ email: `test-f081-a-${SFX}@example.invalid`, name: "x" }, TAG)).toBe(true);
+    expect(isTestContactMessage({ email: null, name: `test-f081 phone ${SFX}` }, TAG)).toBe(true);
+    expect(isTestContactMessage({ email: null, name: "test-f081 phone" }, null)).toBe(true);
+    expect(isTestContactMessage({ email: null, name: "Marko Markovic" }, null)).toBe(false);
+    expect(isTestContactMessage({ email: "marko@gmail.com", name: `test-f081 ${SFX}` }, TAG)).toBe(false);
+    expect(isTestContactMessage({ email: null, name: `test-f081 phone ${SFX}` }, "zzz")).toBe(false);
   });
 });

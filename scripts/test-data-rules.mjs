@@ -38,3 +38,11 @@ export function selectVenues(venues, ownersByVenue, tag) {
 export function selectUsers(users, tag) {
   return users.filter((u) => isTestUserEmail(u.email, tag));
 }
+
+/** F180: test poruka kontakt forme: e-mail je test korisnik (isTestUserEmail), ILI (poruka samo sa telefonom, email null) ime je "test-f081 ..." i (ako je tag zadat) sadrži sufiks. */
+export function isTestContactMessage(msg, tag) {
+  if (typeof msg?.email === "string") return isTestUserEmail(msg.email, tag);
+  if (msg?.email != null) return false;
+  const name = typeof msg?.name === "string" ? msg.name : "";
+  return name.toLowerCase().startsWith("test-f081 ") && hasSuffix(name.toLowerCase(), suffixRegex(tag));
+}
