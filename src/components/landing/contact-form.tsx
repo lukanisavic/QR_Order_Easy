@@ -37,6 +37,7 @@ export function ContactForm() {
               <div key={f.name} className="flex flex-col gap-1.5">
                 <Label htmlFor={`contact-${f.name}`}>{t(`fields.${f.name}`)}</Label>
                 <Input
+                  className="h-11"
                   id={`contact-${f.name}`}
                   name={f.name}
                   type={f.type}
@@ -81,7 +82,7 @@ export function ContactForm() {
                 {t(`errors.${err.error}`)}
               </p>
             )}
-            <Button type="submit" disabled={pending}>
+            <Button type="submit" size="lg" className="h-11" disabled={pending}>
               {t("submit")}
             </Button>
           </form>

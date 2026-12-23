@@ -15,11 +15,11 @@ export async function Faq() {
         </h2>
         <div className="mt-6 divide-y rounded-lg border">
           {items.map((item) => (
-            <details key={item.key} className="group p-4" data-testid={`faq-item-${item.key}`}>
-              <summary className="cursor-pointer list-none font-medium focus-visible:outline focus-visible:outline-2">
+            <details key={item.key} className="group px-4" data-testid={`faq-item-${item.key}`}>
+              <summary className="flex min-h-11 cursor-pointer list-none items-center font-medium focus-visible:outline focus-visible:outline-2">
                 {t(`faq.items.${item.key}.q`)}
               </summary>
-              <p className="mt-2 text-sm text-muted-foreground">{t(`faq.items.${item.key}.a`, item.values)}</p>
+              <p className="pb-4 text-sm text-muted-foreground">{t(`faq.items.${item.key}.a`, item.values)}</p>
             </details>
           ))}
         </div>

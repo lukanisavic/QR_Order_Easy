@@ -20,6 +20,7 @@ export function LocaleSwitcher() {
         <Button
           key={loc}
           size="sm"
+          className="h-11 min-w-11 px-4 text-sm"
           variant={loc === current ? "default" : "outline"}
           aria-pressed={loc === current}
           disabled={pending}

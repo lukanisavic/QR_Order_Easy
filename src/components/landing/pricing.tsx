@@ -21,10 +21,10 @@ export async function Pricing() {
           {t("pricing.payment")}
         </p>
         {contacts.length > 0 && (
-          <ul className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm" aria-label={t("pricing.contactLabel")}>
+          <ul className="mt-3 flex flex-wrap justify-center gap-x-4 text-sm" aria-label={t("pricing.contactLabel")}>
             {contacts.map((c) => (
               <li key={c.key}>
-                <a href={c.href} className="underline underline-offset-2 focus-visible:outline focus-visible:outline-2">
+                <a href={c.href} className="inline-flex min-h-11 items-center break-all underline underline-offset-2 focus-visible:outline focus-visible:outline-2">
                   {t(`pricing.channels.${c.key}`)}: {c.label}
                 </a>
               </li>

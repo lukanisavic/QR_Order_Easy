@@ -8,7 +8,7 @@ export async function LandingHeader() {
   const t = await getTranslations("Landing");
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-8">
-      <Link href="/" className="text-lg font-semibold text-primary">
+      <Link href="/" className="inline-flex min-h-11 items-center text-lg font-semibold text-primary">
         {t("brand")}
       </Link>
       <nav aria-label={t("navLabel")} className="flex flex-wrap items-center gap-2">
@@ -16,7 +16,7 @@ export async function LandingHeader() {
           <Link
             key={item.key}
             href={item.href}
-            className={buttonVariants({ variant: item.key === "register" ? "outline" : "ghost", size: "sm" })}
+            className={buttonVariants({ variant: item.key === "register" ? "outline" : "ghost", size: "default", className: "h-11 px-4" })}
           >
             {t(`nav.${item.key}`)}
           </Link>

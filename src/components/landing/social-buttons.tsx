@@ -27,7 +27,7 @@ export async function SocialButtons() {
                   rel="noopener noreferrer"
                   data-testid={`social-${l.key}`}
                   aria-label={t(`social.open.${l.key}`)}
-                  className="inline-flex items-center gap-2 rounded-md border px-4 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-md border px-4 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2"
                 >
                   <Icon />
                   {NAMES[l.key]}
