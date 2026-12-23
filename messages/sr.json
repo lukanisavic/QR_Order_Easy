@@ -45,6 +45,7 @@
         "start": { "q": "Kako da počnem?", "a": "Registrujte svoj lokal, sačekajte odobrenje, dodajte meni i stolove i odštampajte QR kodove." }
       }
     },
+    "social": { "title": "Pišite nam putem društvenih mreža", "open": { "instagram": "Otvori Instagram profil", "whatsapp": "Otvori WhatsApp razgovor", "viber": "Otvori Viber razgovor" } },
     "disclaimer": { "title": "Napomena", "text": "Aplikacija ne izdaje račune i ne zamjenjuje kasu. Ona samo ubrzava naručivanje: porudžbina stiže osoblju brže, a naplata i fiskalizacija ostaju kako ste ih do sada radili." },
     "nav": { "login": "Prijava", "register": "Registracija" },
     "contact": {

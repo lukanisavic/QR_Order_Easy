@@ -80,3 +80,31 @@ export const LANDING_ICONS = {
 } as const;
 
 export type LandingIconName = keyof typeof LANDING_ICONS;
+
+export function InstagramIcon(p: LandingIconProps) {
+  return (
+    <IconBase name="instagram" {...p}>
+      <rect x="3" y="3" width="18" height="18" rx="5" />
+      <circle cx="12" cy="12" r="4" />
+      <circle cx="17.25" cy="6.75" r="0.75" />
+    </IconBase>
+  );
+}
+
+export function WhatsappIcon(p: LandingIconProps) {
+  return (
+    <IconBase name="whatsapp" {...p}>
+      <path d="M4 20l1.2-4A8 8 0 1 1 8 18.8z" />
+      <path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-.8.8c-.8-.4-1.6-1.2-2-2l.8-.8-1-2z" />
+    </IconBase>
+  );
+}
+
+export function ViberIcon(p: LandingIconProps) {
+  return (
+    <IconBase name="viber" {...p}>
+      <path d="M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-6l-4 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" />
+      <path d="M9 8.5c0 3 1.5 4.5 4.5 4.5l.8-1-1.5-1-.6.6c-.6-.3-1.1-.8-1.4-1.4l.6-.6-1-1.5z" />
+    </IconBase>
+  );
+}

@@ -45,6 +45,7 @@
         "start": { "q": "How do I get started?", "a": "Register your venue, wait for approval, add your menu and tables, then print the QR codes." }
       }
     },
+    "social": { "title": "Message us on social apps", "open": { "instagram": "Open our Instagram profile", "whatsapp": "Open a WhatsApp chat with us", "viber": "Open a Viber chat with us" } },
     "disclaimer": { "title": "Please note", "text": "The app does not issue receipts and does not replace your cash register. It only speeds up ordering: the order reaches staff faster, while billing and fiscal receipts stay exactly as you do them today." },
     "nav": { "login": "Log in", "register": "Register" },
     "contact": {

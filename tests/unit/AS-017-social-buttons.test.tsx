@@ -1,0 +1,77 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { resolveAsync } from "../helpers/resolve-async";
+import sr from "../../messages/sr.json";
+import en from "../../messages/en.json";
+import { buildSocialLinks } from "@/lib/landing/social";
+
+let current: Record<string, unknown> = sr;
+vi.mock("next-intl/server", () => ({
+  getTranslations: async (ns: string) => (k: string) =>
+    k.split(".").reduce<unknown>((o, p) => (o as Record<string, unknown>)[p], current[ns]) as string,
+}));
+
+import { SocialButtons } from "@/components/landing/social-buttons";
+
+async function renderSection(locale: "sr" | "en" = "sr") {
+  current = locale === "sr" ? sr : en;
+  render(await resolveAsync(await SocialButtons()));
+}
+
+beforeEach(() => {
+  vi.stubEnv("NEXT_PUBLIC_CONTACT_PHONE", "+387 61 123 456");
+  vi.stubEnv("NEXT_PUBLIC_INSTAGRAM_URL", "https://instagram.com/qrordereasy");
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+});
+
+describe("social buttons", () => {
+  it("test_AS_017_instagram_button_opens_platform_profile", async () => {
+    await renderSection();
+    const a = screen.getByTestId("social-instagram");
+    expect(a.getAttribute("href")).toBe("https://instagram.com/qrordereasy");
+    expect(a.getAttribute("target")).toBe("_blank");
+    expect(a.getAttribute("rel")).toContain("noopener");
+  });
+
+  it("test_AS_018_whatsapp_button_opens_chat_with_platform_number", async () => {
+    await renderSection();
+    expect(screen.getByTestId("social-whatsapp").getAttribute("href")).toBe("https://wa.me/38761123456");
+  });
+
+  it("test_AS_019_viber_button_opens_chat_with_platform_number", async () => {
+    await renderSection();
+    expect(screen.getByTestId("social-viber").getAttribute("href")).toBe("viber://chat?number=%2B38761123456");
+  });
+
+  it("test_AS_017_AS_018_AS_019_buttons_have_localized_accessible_names", async () => {
+    await renderSection("en");
+    expect(screen.getByTestId("social-whatsapp").getAttribute("aria-label")).toBe("Open a WhatsApp chat with us");
+    cleanup();
+    await renderSection("sr");
+    expect(screen.getByTestId("social-whatsapp").getAttribute("aria-label")).toBe("Otvori WhatsApp razgovor");
+  });
+
+  it("test_AS_017_missing_config_hides_buttons_not_invented", async () => {
+    vi.stubEnv("NEXT_PUBLIC_CONTACT_PHONE", "");
+    vi.stubEnv("NEXT_PUBLIC_INSTAGRAM_URL", "");
+    await renderSection();
+    expect(screen.queryByTestId("social-instagram")).toBeNull();
+    expect(screen.queryByTestId("social-whatsapp")).toBeNull();
+    expect(screen.queryByTestId("social-viber")).toBeNull();
+    expect(screen.queryByRole("region")).toBeNull();
+  });
+
+  it("test_AS_018_phone_only_shows_whatsapp_and_viber_but_not_instagram", () => {
+    const l = buildSocialLinks({ instagramUrl: "", whatsappUrl: "https://wa.me/1", viberUrl: "viber://chat?number=%2B1" });
+    expect(l.map((x) => x.key)).toEqual(["whatsapp", "viber"]);
+  });
+
+  it("test_AS_019_side_effect_only_social_section_rendered_no_forms", async () => {
+    await renderSection();
+    expect(document.querySelectorAll("form, input, button")).toHaveLength(0);
+    expect(screen.getAllByRole("link")).toHaveLength(3);
+  });
+});
