@@ -31,6 +31,7 @@ tests/unit/AS-168-version.test.ts
 ## Commands run
 `npm run lint` (0)
 `npx tsc --noEmit` (0)
+`git push + CI run on e8e38f3 (success: verify and e2e)`
 `npm run build` (0; /api/version, /api/dev/sentry-probe, /dev/sentry-probe shown as ƒ)
 `npm test` (0; 243/244 files first run, 1761 tests pass, coverage thresholds met; AS-174-AS-175-order-note-live.test.ts failed once with a transient null insert result and passed alone on rerun, 5/5)
 
