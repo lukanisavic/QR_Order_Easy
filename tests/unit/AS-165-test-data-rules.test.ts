@@ -69,4 +69,16 @@ describe("AS-165 test-data-rules", () => {
     expect(isTestContactMessage({ email: "marko@gmail.com", name: `test-f081 ${SFX}` }, TAG)).toBe(false);
     expect(isTestContactMessage({ email: null, name: `test-f081 phone ${SFX}` }, "zzz")).toBe(false);
   });
+
+  it("test_AS_165_legacy_F0NN_test_venue_names_are_selected_without_tag_but_real_names_are_not", () => {
+    const venues = [
+      { id: "a", name: "F008 test mxabc123" },
+      { id: "b", name: "F010 test mxabc123" },
+      { id: "c", name: "F0123 test x" }, // pogrešan obrazac
+      { id: "d", name: "F008 test mxabc123 Kafana" }, // dodatak
+      { id: "e", name: "Caffe Bar Demo" },
+      { id: "f", name: "F008 testovi abc" },
+    ];
+    expect(selectVenues(venues, new Map(), null).map((v: { id: string }) => v.id)).toEqual(["a", "b"]);
+  });
 });

@@ -6,3 +6,20 @@ file names; this is known and accepted (CI only uses local Supabase).
 Never rename migrations to match live versions if that changes the order: base
 migrations (venues_profiles, menu, tables_orders) must always sort before the ones
 that reference them.
+
+## Live history vs repo files (F124 reconciliation)
+
+Live `supabase_migrations.schema_migrations` records the versions at which each change was applied
+through the Supabase MCP (timestamps of the apply moment), while the repo files use ordered synthetic
+versions. The SQL is the same; nothing is re-executed and live history is not edited (no `migration repair`).
+Mapping of the entries where the counts differ (live entry -> repo file):
+
+| Repo file | Live history entries (version name) |
+|---|---|
+| `20261231100000_orders_count_received.sql` | `20261222094032 orders_count_received` (empty `select 1`), `20261222094102 orders_count_received_impl`, `20261222094341 orders_count_received_prune_empty` - repo file holds the final, combined result |
+| `20261231110000_venues_logo_url_check.sql` | `20261222111246 venues_logo_url_check` (https only), `20261222114050 venues_logo_url_check_allow_http_local` - repo file holds the final version |
+| `20261228100000_daily_stats.sql` | `20261221184259 daily_stats`, `20261221184311 daily_stats_trigger_definer` - repo file already has the SECURITY DEFINER triggers |
+| base migrations (`venues_profiles`, `venues_profiles_grants`, `menu`, `tables_orders`, `rls_policies`) | applied before MCP history tracking; no live entries |
+
+Rule: when adding a new migration, apply it once with MCP `apply_migration` and keep exactly one repo file;
+never re-run the old entries. Fresh databases (local Supabase, CI) are built from the repo files only.

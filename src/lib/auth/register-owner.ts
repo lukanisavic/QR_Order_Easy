@@ -1,5 +1,6 @@
 import * as Sentry from "@sentry/nextjs";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { rollbackAuthUser } from "./staff";
 import { validateRegister, type RegisterResult } from "./register-schema";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -52,12 +53,8 @@ export async function registerOwner(
         Sentry.captureException(e);
       }
     }
-    try {
-      const r = await admin.auth.admin.deleteUser(userId);
-      if (r.error) Sentry.captureException(r.error);
-    } catch (e) {
-      Sentry.captureException(e);
-    }
+    // F124: isto kao createStaff (F172): ponovni pokušaji brisanja naloga; ako ni tada ne uspije, Sentry sa orphanAuthUserId.
+    await rollbackAuthUser(admin, userId);
   };
 
   const venue = await admin.from("venues").insert(opts ? { name: venueName, status: "trial", trial_ends_at: opts.approvedTrialEndsAt } : { name: venueName, status: "pending" }).select("id").single();

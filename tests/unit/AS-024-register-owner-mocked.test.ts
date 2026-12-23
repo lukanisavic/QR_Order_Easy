@@ -154,6 +154,13 @@ describe("AS-024 / AS-028 registerOwner (mock admin, bez baze)", () => {
     capture.mockClear();
     const { admin } = mkAdmin({ venueError: true, deleteUserError: true });
     expect(await registerOwner(admin, input)).toEqual({ ok: false, error: "generic" });
-    expect(capture).toHaveBeenCalledWith(expect.objectContaining({ message: "deleteUser failed" }));
+    expect(capture).toHaveBeenCalledWith(expect.objectContaining({ message: "deleteUser failed" }), expect.anything());
+  });
+  it("test_AS_024_rollback_retries_deleteUser_and_reports_orphan_id_when_all_attempts_fail", async () => {
+    capture.mockClear();
+    const { admin, calls } = mkAdmin({ profileError: { code: "XX", message: "x" }, deleteUserError: true });
+    expect(await registerOwner(admin, input)).toEqual({ ok: false, error: "generic" });
+    expect(calls.deleteUser.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(capture).toHaveBeenCalledWith(expect.anything(), { extra: { orphanAuthUserId: "u1" } });
   });
 });

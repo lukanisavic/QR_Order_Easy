@@ -28,7 +28,7 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
  * Briše auth nalog (uz ponovne pokušaje). Ako ni tada ne uspije, nalog ostaje bez profila ("siroče"):
  * prijavljuje se u Sentry sa ID-jem, a sljedeći pokušaj istog imena ga sam briše (vidi createStaff).
  */
-async function rollbackAuthUser(admin: AdminClient, userId: string): Promise<boolean> {
+export async function rollbackAuthUser(admin: AdminClient, userId: string): Promise<boolean> {
   let last: unknown = null;
   for (let i = 1; i <= ROLLBACK_ATTEMPTS; i++) {
     try {

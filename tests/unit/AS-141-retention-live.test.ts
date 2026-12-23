@@ -64,8 +64,14 @@ describe.skipIf(!have)("F068 brisanje starih porudžbina (živa baza)", () => {
     expect((await admin.from("profiles").insert({ id: data.user.id, role: "owner", username: `f068oa.${sfx}`, venue_id: A, display_name: "F068 oa" })).error).toBeNull();
     ownerA = createClient(url!, anonKey!, liveOpts);
     expect((await ownerA.auth.signInWithPassword({ email, password })).error).toBeNull();
-    tblA = (await admin.from("tables").insert({ venue_id: A, number: 1, name: "Sto A" }).select("id").single()).data!.id;
-    tblB = (await admin.from("tables").insert({ venue_id: B, number: 1, name: "Sto B" }).select("id").single()).data!.id;
+    // F124 (M8 FU-6): provjera greške + ponavljanje na mrežnoj grešci, da pad ne završi sa "Cannot read properties of null".
+    const mkTable = async (venue: string, name: string) => {
+      const { data, error } = await retryNet(async () => admin.from("tables").insert({ venue_id: venue, number: 1, name }).select("id").single());
+      if (error || !data) throw new Error(`tables insert (${name}) failed: ${error?.message ?? "no row"}`);
+      return data.id as string;
+    };
+    tblA = await mkTable(A, "Sto A");
+    tblB = await mkTable(B, "Sto B");
   }, 60_000);
 
   afterAll(async () => {

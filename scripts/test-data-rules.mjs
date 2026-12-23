@@ -26,7 +26,10 @@ export function isTestUserEmail(email, tag) {
 /** Test lokal: vlasnik je test korisnik (prema isTestUserEmail) ILI naziv počinje sa "test" (bilo koja veličina slova) i sadrži sufiks. */
 export function isTestVenue(venue, ownerEmails, tag) {
   if ((ownerEmails ?? []).some((e) => isTestUserEmail(e, tag))) return true;
-  return /^test/i.test(venue.name ?? "") && hasSuffix(venue.name ?? "", suffixRegex(tag));
+  const name = venue.name ?? "";
+  // F124: stari testovi (F008/F009/F010) su imenovali lokale "F0NN test <sufiks>" (bez test- prefiksa).
+  if (/^F0\d\d test [a-z0-9]+$/.test(name)) return hasSuffix(name, suffixRegex(tag));
+  return /^test/i.test(name) && hasSuffix(name, suffixRegex(tag));
 }
 
 /** venues: [{id,name}], ownersByVenue: Map<venueId, string[] e-mailova vlasnika>. Vraća lokale za brisanje. */
