@@ -19,6 +19,9 @@ export async function AdminLayoutContent({ children }: { children: React.ReactNo
         <Link className="underline focus-visible:outline-2" href="/admin/lokali/novi">
           {t("adminNewVenue")}
         </Link>
+        <Link className="underline focus-visible:outline-2" href="/admin/poruke">
+          {t("adminMessages")}
+        </Link>
         <a className="underline focus-visible:outline-2" href="/nalog">
           {t("changePassword")}
         </a>

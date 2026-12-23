@@ -136,7 +136,35 @@
     "adminNav": "Navigacija superadmina",
     "adminHome": "Pregled",
     "changePassword": "Promijeni lozinku",
-    "adminNewVenue": "Novi lokal"
+    "adminNewVenue": "Novi lokal",
+    "adminMessages": "Poruke"
+  },
+  "AdminMessages": {
+    "title": "Kontakt poruke",
+    "heading": "Primljene poruke",
+    "empty": "Još nema primljenih poruka sa kontakt forme.",
+    "error": "Poruke se trenutno ne mogu učitati. Pokušajte ponovo.",
+    "read": "Pročitano",
+    "unread": "Novo",
+    "markRead": "Označi pročitano",
+    "markUnread": "Označi kao novo",
+    "delete": "Obriši",
+    "deleteTitle": "Obrisati poruku?",
+    "deleteBody": "Poruka se trajno briše i ne može se vratiti.",
+    "deleteConfirm": "Obriši poruku",
+    "cancel": "Otkaži",
+    "updated": "Poruka je ažurirana.",
+    "deleted": "Poruka je obrisana.",
+    "pagination": "Stranice poruka",
+    "prev": "Prethodna",
+    "next": "Sljedeća",
+    "pageOf": "Stranica {page} od {pages}",
+    "errors": {
+      "invalidInput": "Neispravan zahtjev.",
+      "forbidden": "Nemate dozvolu za ovu radnju.",
+      "notFound": "Poruka više ne postoji.",
+      "generic": "Došlo je do greške. Pokušajte ponovo."
+    }
   },
   "Account": {
     "title": "Moj nalog",

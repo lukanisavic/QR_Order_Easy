@@ -123,15 +123,17 @@ describe.skipIf(!have)("F081 kontakt poruke (živa baza)", () => {
     expect(read.data ?? []).toHaveLength(0);
     expect((await owner.from("contact_messages").insert({ name: "Test", email: mkEmail("own2"), message: "direktan upis" })).error).not.toBeNull();
     expect((await owner.from("contact_messages").update({ name: "x" }).eq("email", email)).error).not.toBeNull();
-    expect((await owner.from("contact_messages").delete().eq("email", email)).error).not.toBeNull();
+    // F084: delete je odobren samo superadminu (RLS); vlasnik ne dobija grešku, ali ne briše nijedan red
+    expect((await owner.from("contact_messages").delete().eq("email", email).select("id")).data ?? []).toHaveLength(0);
     expect((await admin.from("contact_messages").select("name").eq("email", email)).data).toEqual([{ name: body.name }]);
   });
 
-  it("test_AS_016_failure_superadmin_cannot_edit_or_delete_via_api", async () => {
+  it("test_AS_016_failure_superadmin_cannot_edit_message_content_via_api", async () => {
+    // F084: superadmin sme mijenjati samo read_at i brisati (vidi AS-055 test); sadrzaj poruke ostaje nepromjenjiv.
     const email = mkEmail("sa");
     expect((await submitContact(admin, { ...body, contact: email }, ip)).ok).toBe(true);
     expect((await superadmin.from("contact_messages").update({ name: "x" }).eq("email", email)).error).not.toBeNull();
-    expect((await superadmin.from("contact_messages").delete().eq("email", email)).error).not.toBeNull();
+    expect((await superadmin.from("contact_messages").update({ message: "izmijenjeno" }).eq("email", email)).error).not.toBeNull();
     expect((await admin.from("contact_messages").select("name").eq("email", email)).data).toEqual([{ name: body.name }]);
   });
 

@@ -136,7 +136,35 @@
     "adminNav": "Superadmin navigation",
     "adminHome": "Overview",
     "changePassword": "Change password",
-    "adminNewVenue": "New venue"
+    "adminNewVenue": "New venue",
+    "adminMessages": "Messages"
+  },
+  "AdminMessages": {
+    "title": "Contact messages",
+    "heading": "Received messages",
+    "empty": "No messages from the contact form yet.",
+    "error": "Messages cannot be loaded right now. Please try again.",
+    "read": "Read",
+    "unread": "New",
+    "markRead": "Mark as read",
+    "markUnread": "Mark as new",
+    "delete": "Delete",
+    "deleteTitle": "Delete this message?",
+    "deleteBody": "The message is permanently deleted and cannot be restored.",
+    "deleteConfirm": "Delete message",
+    "cancel": "Cancel",
+    "updated": "Message updated.",
+    "deleted": "Message deleted.",
+    "pagination": "Message pages",
+    "prev": "Previous",
+    "next": "Next",
+    "pageOf": "Page {page} of {pages}",
+    "errors": {
+      "invalidInput": "Invalid request.",
+      "forbidden": "You do not have permission for this action.",
+      "notFound": "The message no longer exists.",
+      "generic": "Something went wrong. Please try again."
+    }
   },
   "Account": {
     "title": "My account",
