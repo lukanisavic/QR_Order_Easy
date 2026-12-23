@@ -42,7 +42,31 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - run: npx playwright install --with-deps chromium webkit
+      - name: Playwright version (cache key)
+        id: pw
+        run: echo "version=$(node -p \"require('@playwright/test/package.json').version\")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-webkit
+      - name: Install Playwright browsers (cache miss)
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        timeout-minutes: 10
+        uses: nick-fields/retry@v4
+        with:
+          timeout_minutes: 10
+          max_attempts: 2
+          command: npx playwright install --with-deps chromium webkit
+      - name: Install Playwright system deps (cache hit)
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        timeout-minutes: 10
+        uses: nick-fields/retry@v4
+        with:
+          timeout_minutes: 10
+          max_attempts: 2
+          command: npx playwright install-deps chromium webkit
       - run: node scripts/check-prerender-warnings.mjs
       - name: Mutation proof of RLS move tests (local stack only)
         run: bash scripts/ci-rls-mutation.sh
@@ -72,7 +96,31 @@ jobs:
       - name: Export local Supabase URL and keys
         run: bash scripts/ci-supabase-env.sh
       - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit
+      - name: Playwright version (cache key)
+        id: pw
+        run: echo "version=$(node -p \"require('@playwright/test/package.json').version\")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-webkit
+      - name: Install Playwright browsers (cache miss)
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        timeout-minutes: 10
+        uses: nick-fields/retry@v4
+        with:
+          timeout_minutes: 10
+          max_attempts: 2
+          command: npx playwright install --with-deps chromium webkit
+      - name: Install Playwright system deps (cache hit)
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        timeout-minutes: 10
+        uses: nick-fields/retry@v4
+        with:
+          timeout_minutes: 10
+          max_attempts: 2
+          command: npx playwright install-deps chromium webkit
       - name: Playwright (desktop-chromium, pixel-7 samo testovi gosta, safari i iphone samo AS-067)
         run: npx playwright test --project=desktop-chromium --project=pixel-7 --project=desktop-safari --project=iphone --reporter=list,json,github
         env:
