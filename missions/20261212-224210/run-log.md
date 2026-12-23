@@ -243,3 +243,4 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-23T18:03:10Z F086 COMPLETE (b6bb895), CI success; demo lokal 'Caffe Bar Demo' (7 kategorija, 25 proizvoda, 6 stolova, demo.vlasnik/demo.konobar), npm run seed-demo idempotentan, lozinke samo u .env. Provjereno: 1 demo lokal. Za produkciju: DEMO_* env + jednom pokrenuti seed (F091). Počinje F087.
 - 2026-12-23T18:39:58Z F087 COMPLETE (4019eb8), CI success; e2e gost→osoblje→posluženo (desktop 3/3, pixel-7 3/3), u REQUIRED_SPECS. Flaky: AS-171 live insert null. Počinje F088.
 - 2026-12-23T19:18:57Z F088 COMPLETE (f88ff8b), CI success; e2e registracija→odobrenje→isključivanje→gost, 3x desktop i pixel-7, REQUIRED_SPECS, 0 ostataka. Počinje F089.
+- 2026-12-23T20:22:29Z F089 COMPLETE (eaa1607, retrigger c47a2fd CI success); LCP hladno 1.32–1.37 s (bilo 2.4 s) na slow-4G Pixel 7, next/image kartice kategorija, perf test lokalno (npm run test:perf). CI install-deps brza greška → F124. Počinje F090.

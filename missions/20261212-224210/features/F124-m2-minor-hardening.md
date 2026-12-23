@@ -79,3 +79,6 @@ Lokali (0 porudžbina, prefiks `test-e2e-f154`): 9b3a0300-fbbd-4bff-98fb-418724e
 
 ## Dopuna (2026-12-23, nakon F184)
 - CI verify je jednom (783ed0f) visio tačno 10 min na "Install Playwright system deps" i drugi pokušaj nije krenuo iako je step timeout 22 min. Pogledati log tog run-a (zahtijeva auth — `gh run view --log` ako se gh instalira, ili GitHub UI), provjeriti ponašanje nick-fields/retry pri timeout-u (npr. `retry_on: any`, `timeout_minutes` 5) i apt lock/mirror.
+
+## Dopuna (2026-12-23, nakon F089)
+- CI e2e (eaa1607) je pao na "Install Playwright system deps (cache hit)" za ~3 min — oba pokušaja nove skripte su pala brzo (ne visenje). Vjerovatno apt mirror/lock greška. Provjeriti log (traži auth); razmotriti `sudo apt-get update` prije `install-deps`, ili preskakanje install-deps kad su paketi već prisutni na runner image-u (ubuntu-latest već ima većinu), ili zvanični Playwright container za e2e.
