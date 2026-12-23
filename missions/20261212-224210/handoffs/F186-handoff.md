@@ -26,7 +26,7 @@ missions/20261212-224210/handoffs/F186-handoff.md
 Supabase MCP execute_sql leftovers query (0)
 
 ## Decisions made
-- Playwright webServer: when CI is set, command is `npm run build && npm run start` with timeout 600 s; locally stays `npm run dev`. The webServer env (NEXT_PUBLIC_INSTAGRAM_URL etc.) is inherited by the build so the baked values match what e2e expects. CI run 1 on 1d2be43: e2e 4m54s, verify 5m45s, run total 5m53s (earlier green runs on main: 6m38s to 9m03s), so not slower. Second consecutive green run is checked on the handoff commit (see Notes).
+- Playwright webServer: when CI is set, command is `npm run build && npm run start` with timeout 600 s; locally stays `npm run dev`. The webServer env (NEXT_PUBLIC_INSTAGRAM_URL etc.) is inherited by the build so the baked values match what e2e expects. CI run 1 on 1d2be43: e2e 4m54s, verify 5m45s, run total 5m53s (earlier green runs on main: 6m38s to 9m03s), so not slower. Second consecutive green run: 51450118910 on bfb4ff8, 6m46s.
 - setLocale failure: the toast already existed in LocaleSwitcher; added Sentry.captureException(e) in the catch (error only, no extra context or user data). Test asserts exactly one call with only the error, plus the toast.
 - AS-020 / AS-165 regex-on-source tests renamed with `static_check` in test names and describe labels; none removed or weakened.
 - AS-165-app: getLocale mock now derives locale from a simulated cookie via the real resolveLocale/toIntlLocale, instead of a hard-coded "sr-Latn"; added a test that the cookie "en" gives lang="en" and unknown value falls back to sr-Latn.
