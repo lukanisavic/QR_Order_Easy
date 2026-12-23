@@ -225,7 +225,12 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F090 | Dopuna testova do 90% pokrivenosti [CLARIFIED] [COMPLETE] | 45 | F087 | AS-165 |
 | F112 | Učvršćivanje Sentry/objave i čišćenje testova (M1 FU-A..FU-E) [CLARIFIED] [PARTIAL→F186,F091] [COMPLETE] | 45 | F110 | AS-167, AS-168, AS-036 |
 | F186 | Ostaci F112 FU-E: CI prod server, setLocale greška, regex testovi (F112 follow-up) [CLARIFIED-AUTO] [COMPLETE] | 30 | F112 | AS-036, AS-168 |
-| F124 | Sitna ojačanja M2 (M2 scr. 2 FU-4) [CLARIFIED] | 30 | F112 | AS-035, AS-161, AS-057 |
+| F124 | Sitna ojačanja M2 (M2 scr. 2 FU-4) [CLARIFIED] [PARTIAL→F187-F191] [COMPLETE] | 30 | F112 | AS-035, AS-161, AS-057 |
+| F187 | Preostali test podaci + test- prefiks u testovima (F124 FU) [CLARIFIED-AUTO] | 30 | F124 | AS-161, AS-165 |
+| F188 | CI install-deps pouzdan (F124 FU 9) [CLARIFIED-AUTO] | 30 | F187 | AS-020 |
+| F189 | ci-rls-mutation.sh ojačanje (F124 FU 5) [CLARIFIED-AUTO] | 30 | F188 | AS-161, AS-057 |
+| F190 | registerOwner siročad + DB tipovi + fixture strani redovi (F124 FU 1, 8) [CLARIFIED-AUTO] | 45 | F189 | AS-035, AS-024 |
+| F191 | Ruta odbijenog vlasnika, prerender provjere, superadmin slika kategorije (F124 FU 6, 7) [CLARIFIED-AUTO] | 45 | F190 | AS-035, AS-067, AS-068 |
 | F126 | Atomski i pravedan throttle (M2 scr. 3 FU-2) [CLARIFIED] | 45 | F124 | AS-032, AS-024 |
 | F132 | Pretraga i lista lokala na serveru (M3 scr. #6) [CLARIFIED] | 45 | F112 | AS-041, AS-056, AS-053, AS-044 |
 | F133 | Ojačavanje M3 testova i opoziv tokena (M3 scr. 2) [CLARIFIED] | 45 | F132 | AS-048, AS-037, AS-038, AS-046, AS-169, AS-040 |
