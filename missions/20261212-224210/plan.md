@@ -219,7 +219,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | ID | Dio | Min | Zavisi od | Tvrdnje |
 |---|---|---|---|---|
 | F086 | Demo lokal za isprobavanje [CLARIFIED] [COMPLETE] | 30 | F031, F063, F034 | AS-164 |
-| F087 | E2E: gost → osoblje → posluženo [CLARIFIED] | 45 | F062, F048 | AS-166 |
+| F087 | E2E: gost → osoblje → posluženo [CLARIFIED] [COMPLETE] | 45 | F062, F048 | AS-166 |
 | F088 | E2E: registracija, odobrenje, isključivanje [CLARIFIED] | 45 | F023, F013 | AS-043, AS-047, AS-092 |
 | F089 | Brzina menija za gosta [CLARIFIED] | 30 | F045 | AS-119 |
 | F090 | Dopuna testova do 90% pokrivenosti [CLARIFIED] | 45 | F087 | AS-165 |
