@@ -240,3 +240,4 @@ Orchestrator decisions during /mission-run (no user prompts).
 - KRAJ MISIJE — korisničke radnje (dopuna): (3) potvrditi da je stigla probna poruka "[QR Order Easy] probna kontakt poruka" (23.12.).
 - 2026-12-23T17:16:37Z Korisnik potvrdio prijem F181 probne kontakt poruke u inbox (stigla u 15:26). AS-015 isporuka potvrđena — M8 potpuno GREEN; stavka (3) sa spiska za kraj misije zatvorena.
 - 2026-12-23T17:24:25Z F185 COMPLETE (b330930, run 51391172264 success); nick-fields/retry zamijenjen skriptom scripts/ci-playwright-install.sh (2 pokušaja, timeout -k 30s 9m), dokaz na privremenoj grani (obrisana, trigger vraćen na main). verify instalira samo chromium.
+- 2026-12-23T18:03:10Z F086 COMPLETE (b6bb895), CI success; demo lokal 'Caffe Bar Demo' (7 kategorija, 25 proizvoda, 6 stolova, demo.vlasnik/demo.konobar), npm run seed-demo idempotentan, lozinke samo u .env. Provjereno: 1 demo lokal. Za produkciju: DEMO_* env + jednom pokrenuti seed (F091). Počinje F087.
