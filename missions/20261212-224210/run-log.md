@@ -233,3 +233,4 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-23T14:49:28Z F181 COMPLETE (05d18c2), CI success; Sentry signal (not_configured/send_failed), 5 s timeout, prod env provjera; jedno stvarno slanje (Resend status sent). Počinje F182.
 - KRAJ MISIJE — korisničke radnje (spisak): (1) Supabase Dashboard: isključiti javni signup; (2) Resend: verifikovati domenu i postaviti CONTACT_FROM_EMAIL na nju (resend.dev šalje samo vlasniku naloga).
 - 2026-12-23T15:20:50Z F182 COMPLETE (c1855db), CI success; Instagram/telefon normalizacija (lokalni broj sakriva dugme — provjereno: podešeni broj je međunarodnog oblika), tvrdi e2e, prod env provjera. Počinje F183.
+- 2026-12-23T15:46:49Z F183 COMPLETE (bd6179b), CI success; forma čuva unos poslije greške, pravi submit e2e bez slanja e-pošte, 0 ostataka. Flaky pod opterećenjem: AS-081 RLS, AS-108… submit robustness live. Zaštita od slanja e-pošte za test pošiljaoce dodata u F184. Počinje F184.

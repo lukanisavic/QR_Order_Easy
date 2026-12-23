@@ -13,3 +13,6 @@
 
 ## Definition of done
 - Sve stavke iz Scope urađene; novi testovi padaju bez popravke (dokaz u handoff-u); live migracije (ako ih ima) = tačno jedan unos po repo fajlu; puni suite + CI zeleni; bez zaostalih test podataka.
+
+## Dopuna orkestratora (nakon F183)
+- Zaštita od slučajnog slanja prave e-pošte iz testova: ako je pošiljalac test podatak (`isTestContactMessage` / scripts/test-data-rules.mjs — npr. `@example.invalid`, `test-` prefiks), `sendContactEmail` NE šalje i vraća poseban rezultat (npr. `skipped_test_data`) bez Sentry signala. Razlog: e2e sa `reuseExistingServer` ili lokalni dev server sa pravim Resend ključem inače bi poslao poruku na korisnikov inbox. Unit test za to.
