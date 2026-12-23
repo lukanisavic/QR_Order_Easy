@@ -12,6 +12,7 @@
     "test:coverage": "vitest run --coverage",
     "test:smoke": "vitest run --config vitest.smoke.config.mts",
     "test:e2e": "playwright test",
+    "test:perf": "playwright test --config playwright.perf.config.ts",
     "create-superadmin": "node scripts/create-superadmin.ts",
     "seed-demo": "node scripts/seed-demo.ts",
     "db:types": "supabase gen types typescript --project-id $SUPABASE_PROJECT_REF --schema public > src/lib/supabase/database.types.ts"

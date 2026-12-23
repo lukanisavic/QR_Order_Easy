@@ -15,6 +15,7 @@
  *   products plus a back button. Browser back also returns to the cards.
  *   Selection lives here; the cart lives in the parent and is untouched.
  */
+import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ProductList } from "@/components/guest/product-list";
 import { getVisibleCategories, getCategoryProducts } from "@/lib/guest/categories";
@@ -155,7 +156,7 @@ export function CategoryGrid({ categories, products, onAdd }: CategoryGridProps)
 
   return (
     <div ref={rootRef} data-testid="category-grid" className="grid gap-4 sm:grid-cols-2">
-      {visibleCategories.map((cat) => (
+      {visibleCategories.map((cat, index) => (
         <button
           key={cat.id}
           type="button"
@@ -166,10 +167,14 @@ export function CategoryGrid({ categories, products, onAdd }: CategoryGridProps)
         >
           {/* Category image card header — supports Supabase Storage URLs and /galerija/ paths */}
           {cat.image_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            // F089: next/image (srcset + sizes, WebP); prve dvije kartice (iznad pregiba) se učitavaju odmah, ostale lijeno
+            <Image
               src={cat.image_url}
               alt=""
+              width={640}
+              height={288}
+              sizes="(min-width: 672px) 320px, 100vw"
+              priority={index < 2}
               className="h-36 w-full object-cover"
               data-testid="category-image"
             />

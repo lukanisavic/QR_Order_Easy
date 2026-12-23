@@ -7,12 +7,28 @@ if (!/^https?:\/\/[^/]+/i.test((process.env.NEXT_PUBLIC_SITE_URL ?? "").trim()))
   throw new Error("NEXT_PUBLIC_SITE_URL nije postavljen (npr. https://qr-order-easy.vercel.app). Postavi ga prije build/start.");
 }
 
+// F089: slike kategorija idu kroz next/image; dozvoljen je samo javni bucket ovog Supabase projekta.
+const supabaseHost = (() => {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").hostname;
+  } catch {
+    return null;
+  }
+})();
+
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  images: {
+    remotePatterns: supabaseHost
+      ? [{ protocol: supabaseHost === "127.0.0.1" || supabaseHost === "localhost" ? "http" : "https", hostname: supabaseHost, pathname: "/storage/v1/object/public/venue-images/**" }]
+      : [],
+    // lokalni Supabase (CI) je na 127.0.0.1: next/image inače odbija privatne adrese
+    dangerouslyAllowLocalIP: supabaseHost === "127.0.0.1" || supabaseHost === "localhost",
+  },
   // Slike se NE šalju kroz Server Action (Vercel odbija tijelo >4,5 MB): browser ih smanjuje i šalje pravo u Supabase Storage (F138).
   turbopack: {
     rules: {

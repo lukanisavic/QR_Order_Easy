@@ -130,6 +130,12 @@ describe("getCategoryProducts", () => {
 
 // ── CategoryGrid component: AS-099 ────────────────────────────────────────
 
+// F089: slika ide kroz next/image, pa je src optimizator (/_next/image?url=<izvor>); izvor mora ostati nepromijenjen
+const imageSource = (img: HTMLElement): string => {
+  const src = img.getAttribute("src") ?? "";
+  return src.startsWith("/_next/image") ? new URL(src, "http://localhost").searchParams.get("url")! : src;
+};
+
 describe("test_AS_099_CategoryGrid_shows_categories_as_cards_with_image", () => {
   it("renders a card section for each visible category", () => {
     const categories = [
@@ -150,7 +156,7 @@ describe("test_AS_099_CategoryGrid_shows_categories_as_cards_with_image", () => 
     const products = [makeProduct({ id: "p1", category_id: "c1" })];
     render(<CategoryGrid categories={categories} products={products} />);
     const img = screen.getByTestId("category-image");
-    expect(img).toHaveAttribute("src", "https://xyz.supabase.co/storage/v1/object/public/cat.jpg");
+    expect(imageSource(img)).toBe("https://xyz.supabase.co/storage/v1/object/public/cat.jpg");
   });
 
   it("renders category image when image_url is a relative /galerija/ path", () => {
@@ -158,7 +164,7 @@ describe("test_AS_099_CategoryGrid_shows_categories_as_cards_with_image", () => 
     const products = [makeProduct({ id: "p1", category_id: "c1" })];
     render(<CategoryGrid categories={categories} products={products} />);
     const img = screen.getByTestId("category-image");
-    expect(img).toHaveAttribute("src", "/galerija/kafa.jpg");
+    expect(imageSource(img)).toBe("/galerija/kafa.jpg");
   });
 
   it("renders a placeholder (no img) when image_url is null", () => {
