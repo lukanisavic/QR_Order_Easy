@@ -31,11 +31,21 @@ describe("kontakt forma: server akcija", () => {
   });
   it("test_AS_014_action_returns_field_error_from_logic", async () => {
     m.submit.mockResolvedValue({ ok: false, error: "nameInvalid", field: "name" });
-    expect(await submitContactAction(null, fd({}))).toEqual({ ok: false, error: "nameInvalid", field: "name" });
+    expect(await submitContactAction(null, fd({}))).toEqual({ ok: false, error: "nameInvalid", field: "name", values: { name: "", venueName: "", contact: "", message: "" } });
+  });
+  it("test_AS_014_action_returns_typed_values_with_validation_error_so_form_keeps_them", async () => {
+    m.submit.mockResolvedValue({ ok: false, error: "nameInvalid", field: "name" });
+    const r = await submitContactAction(null, fd({ name: "", venueName: "Bar Ana", contact: "a@b.co", message: "zdravo svima" }));
+    expect(r).toEqual({ ok: false, error: "nameInvalid", field: "name", values: { name: "", venueName: "Bar Ana", contact: "a@b.co", message: "zdravo svima" } });
+  });
+  it("test_AS_014_action_returns_typed_values_with_throttle_error", async () => {
+    m.submit.mockResolvedValue({ ok: false, error: "tooManyAttempts" });
+    const r = await submitContactAction(null, fd({ name: "Ana", venueName: "Bar", contact: "a@b.co", message: "zdravo svima" }));
+    expect(r).toMatchObject({ ok: false, error: "tooManyAttempts", values: { name: "Ana", message: "zdravo svima" } });
   });
   it("test_AS_013_unexpected_exception_returns_generic_and_reports_to_sentry", async () => {
     m.submit.mockRejectedValue(new Error("boom"));
-    expect(await submitContactAction(null, fd({}))).toEqual({ ok: false, error: "generic" });
+    expect(await submitContactAction(null, fd({ name: "Ana" }))).toEqual({ ok: false, error: "generic", values: { name: "Ana", venueName: "", contact: "", message: "" } });
     expect(m.capture).toHaveBeenCalledTimes(1);
   });
 });

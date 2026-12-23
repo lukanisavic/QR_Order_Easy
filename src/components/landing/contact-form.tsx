@@ -18,6 +18,7 @@ export function ContactForm() {
   const t = useTranslations("Landing.contact");
   const [state, action, pending] = useActionState<ContactResult | null, FormData>(submitContactAction, null);
   const err = state && !state.ok ? state : null;
+  const kept = err?.values;
   const sent = state?.ok === true;
 
   return (
@@ -44,6 +45,7 @@ export function ContactForm() {
                   autoComplete={f.autoComplete}
                   maxLength={f.maxLength}
                   required
+                  defaultValue={kept?.[f.name]}
                   aria-invalid={err?.field === f.name || undefined}
                   aria-describedby={err?.field === f.name ? `contact-${f.name}-error` : undefined}
                 />
@@ -62,6 +64,7 @@ export function ContactForm() {
                 rows={5}
                 maxLength={CONTACT_LIMITS.messageMax}
                 required
+                defaultValue={kept?.message}
                 aria-invalid={err?.field === "message" || undefined}
                 aria-describedby={err?.field === "message" ? "contact-message-error" : undefined}
                 className="min-h-24 w-full rounded-md border bg-transparent px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2"

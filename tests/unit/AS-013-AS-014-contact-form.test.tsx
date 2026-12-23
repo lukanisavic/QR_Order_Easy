@@ -70,6 +70,13 @@ describe("kontakt forma: prikaz", () => {
     renderForm(en, "en");
     expect(screen.getByRole("alert")).toHaveTextContent("valid email or phone");
   });
+  it("test_AS_014_inputs_keep_typed_values_from_error_state", () => {
+    state.value = { ok: false, error: "nameInvalid", field: "name", values: { name: "", venueName: "Bar Ana", contact: "a@b.co", message: "zdravo svima" } };
+    renderForm();
+    expect(screen.getByLabelText("Naziv lokala")).toHaveValue("Bar Ana");
+    expect(screen.getByLabelText("Email ili telefon")).toHaveValue("a@b.co");
+    expect(screen.getByLabelText("Poruka")).toHaveValue("zdravo svima");
+  });
   it("test_AS_014_error_without_field_is_shown_as_general_alert", () => {
     state.value = { ok: false, error: "tooManyAttempts" };
     renderForm();

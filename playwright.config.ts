@@ -26,6 +26,11 @@ export default defineConfig({
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     // Fiksne testne vrijednosti (nisu tajne) da AS-017/018/019 e2e tvrdo provjeri dugmad; nadjačavaju .env
-    env: { NEXT_PUBLIC_INSTAGRAM_URL: "@qrordereasy.test", NEXT_PUBLIC_CONTACT_PHONE: "+387 61 123 456" },
+    env: { NEXT_PUBLIC_INSTAGRAM_URL: "@qrordereasy.test", NEXT_PUBLIC_CONTACT_PHONE: "+387 61 123 456",
+      // F183: e2e pravog slanja kontakt forme ne smije slati pravi email: prazne vrijednosti nadjačavaju .env (dotenv ne prepisuje postojeće)
+      RESEND_API_KEY: "",
+      CONTACT_TO_EMAIL: "",
+      CONTACT_FROM_EMAIL: "",
+    },
   },
 });

@@ -32,7 +32,9 @@ export const contactSchema = z.object({
 export const contactFields = ["name", "venueName", "contact", "message"] as const;
 export type ContactField = (typeof contactFields)[number];
 export type ContactErrorKey = "nameInvalid" | "venueNameInvalid" | "contactInvalid" | "messageInvalid" | "tooManyAttempts" | "generic";
-export type ContactResult = { ok: true; data: { id: string | null } } | { ok: false; error: ContactErrorKey; field?: ContactField };
+/** Vrijednosti polja koje je posjetilac unio; vraćaju se uz grešku da forma ne izgubi unos (React 19 resetuje formu nakon svake akcije). */
+export type ContactValues = Record<ContactField, string>;
+export type ContactResult = { ok: true; data: { id: string | null } } | { ok: false; error: ContactErrorKey; field?: ContactField; values?: ContactValues };
 
 /** Validira sirovi unos; vraća prvi problem po polju (redom: name, venueName, contact, message). */
 export function validateContact(raw: unknown): { ok: true; data: { name: string; venue_name: string; email: string | null; phone: string | null; message: string } } | { ok: false; error: ContactErrorKey; field: ContactField } {
