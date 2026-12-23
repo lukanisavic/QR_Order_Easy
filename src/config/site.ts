@@ -9,9 +9,31 @@ export type SiteConfig = {
   viberUrl: string;
 };
 
-/** Samo cifre telefona (bez +, razmaka, crtica). */
+/**
+ * Cifre telefona u međunarodnom obliku (bez +, razmaka, crtica). Prihvata samo "+..." ili "00...";
+ * lokalni broj (npr. 061...) ili preveliko/premalo cifara => "" (dugme se sakriva, ne izmišlja se).
+ */
 export function phoneDigits(phone: string): string {
-  return phone.replace(/\D/g, "");
+  const t = phone.trim();
+  if (!t.startsWith("+") && !t.startsWith("00")) return "";
+  let d = t.replace(/\D/g, "");
+  if (!t.startsWith("+")) d = d.slice(2);
+  return /^[1-9]\d{0,14}$/.test(d) ? d : "";
+}
+
+/** `@handle`, `handle` ili pun URL (instagram.com/handle) => `https://instagram.com/<handle>`; sve drugo => "". */
+export function normalizeInstagram(raw: string): string {
+  const t = raw.trim();
+  if (!t) return "";
+  let handle = t;
+  if (/^(https?:\/\/)?(www\.)?instagram\.com\//i.test(t)) {
+    const m = t.replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, "").match(/^([^/?#]+)\/?(?:[?#].*)?$/);
+    if (!m) return "";
+    handle = m[1];
+  } else if (t.startsWith("@")) {
+    handle = t.slice(1);
+  }
+  return /^(?!.*\.\.)[A-Za-z0-9._]{1,30}$/.test(handle) ? `https://instagram.com/${handle}` : "";
 }
 
 export function whatsappLink(phone: string): string {
@@ -28,7 +50,7 @@ export function viberLink(phone: string): string {
 export function getSiteConfig(): SiteConfig {
   const contactEmail = (process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "").trim();
   const contactPhone = (process.env.NEXT_PUBLIC_CONTACT_PHONE ?? "").trim();
-  const instagramUrl = (process.env.NEXT_PUBLIC_INSTAGRAM_URL ?? "").trim();
+  const instagramUrl = normalizeInstagram(process.env.NEXT_PUBLIC_INSTAGRAM_URL ?? "");
   const subscriptionPriceEur = (process.env.NEXT_PUBLIC_SUBSCRIPTION_PRICE_EUR ?? "").trim();
   return {
     name: "QR Order Easy",

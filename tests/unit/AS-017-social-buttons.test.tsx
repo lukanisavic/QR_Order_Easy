@@ -75,3 +75,39 @@ describe("social buttons", () => {
     expect(screen.getAllByRole("link")).toHaveLength(3);
   });
 });
+
+import { normalizeInstagram, phoneDigits, whatsappLink, viberLink } from "@/config/site";
+import { missingSocialEnv, warnIfSocialMisconfigured } from "@/lib/email/env-check";
+
+describe("F182 hardening", () => {
+  it("test_AS_017_instagram_accepts_handle_at_handle_and_full_url", () => {
+    for (const v of ["qrorder.easy", "@qrorder.easy", "https://instagram.com/qrorder.easy", "http://www.instagram.com/qrorder.easy/", "instagram.com/qrorder.easy?igsh=abc"]) {
+      expect(normalizeInstagram(v)).toBe("https://instagram.com/qrorder.easy");
+    }
+  });
+  it("test_AS_017_instagram_rejects_foreign_or_malformed_values", () => {
+    for (const v of ["", "javascript:alert(1)", "https://evil.com/x", "https://instagram.com.evil.com/x", "a b", "https://instagram.com/a/b", "@", "x".repeat(31)]) {
+      expect(normalizeInstagram(v)).toBe("");
+    }
+  });
+  it("test_AS_018_AS_019_phone_00_prefix_is_international", () => {
+    expect(phoneDigits("00387 61 123 456")).toBe("38761123456");
+    expect(whatsappLink("00387 61 123 456")).toBe("https://wa.me/38761123456");
+    expect(viberLink("00387 61 123 456")).toBe("viber://chat?number=%2B38761123456");
+  });
+  it("test_AS_018_AS_019_local_number_is_rejected_not_published", () => {
+    expect(phoneDigits("061 123 456")).toBe("");
+    expect(whatsappLink("061123456")).toBe("");
+    expect(viberLink("061123456")).toBe("");
+  });
+  it("test_AS_017_AS_018_AS_019_production_env_check_names_social_vars", () => {
+    expect(missingSocialEnv({})).toEqual(["NEXT_PUBLIC_INSTAGRAM_URL", "NEXT_PUBLIC_CONTACT_PHONE"]);
+    expect(missingSocialEnv({ NEXT_PUBLIC_INSTAGRAM_URL: "x", NEXT_PUBLIC_CONTACT_PHONE: "+1" })).toEqual([]);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    warnIfSocialMisconfigured({ NODE_ENV: "development" });
+    expect(warn).not.toHaveBeenCalled();
+    warnIfSocialMisconfigured({ NODE_ENV: "production" });
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+});

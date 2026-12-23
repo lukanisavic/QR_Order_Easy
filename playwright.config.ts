@@ -25,5 +25,7 @@ export default defineConfig({
     timeout: 120_000,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
+    // Fiksne testne vrijednosti (nisu tajne) da AS-017/018/019 e2e tvrdo provjeri dugmad; nadjačavaju .env
+    env: { NEXT_PUBLIC_INSTAGRAM_URL: "@qrordereasy.test", NEXT_PUBLIC_CONTACT_PHONE: "+387 61 123 456" },
   },
 });

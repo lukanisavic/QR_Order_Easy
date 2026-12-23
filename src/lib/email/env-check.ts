@@ -16,3 +16,20 @@ export function warnIfContactEmailMisconfigured(env: Record<string, string | und
   }
   return missing;
 }
+
+const SOCIAL = ["NEXT_PUBLIC_INSTAGRAM_URL", "NEXT_PUBLIC_CONTACT_PHONE"] as const;
+
+/** Imena nedostajućih javnih env varijabli za dugmad društvenih mreža (samo imena). */
+export function missingSocialEnv(env: Record<string, string | undefined> = process.env): string[] {
+  return SOCIAL.filter((k) => !env[k]?.trim());
+}
+
+/** Pri startu u produkciji upozori da dugmad Instagram/WhatsApp/Viber neće biti prikazana. */
+export function warnIfSocialMisconfigured(env: Record<string, string | undefined> = process.env): string[] {
+  const missing = missingSocialEnv(env);
+  if (missing.length > 0 && env.NODE_ENV === "production") {
+    console.warn(`[social-links] nedostaje u produkciji: ${missing.join(", ")}`);
+    Sentry.captureMessage("social links env missing in production", { level: "warning", tags: { area: "social_links", missing: missing.join(",") } });
+  }
+  return missing;
+}
