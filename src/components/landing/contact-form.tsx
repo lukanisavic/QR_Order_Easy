@@ -10,6 +10,7 @@ import { CONTACT_LIMITS, type ContactField, type ContactResult } from "@/lib/lan
 
 const inputFields: { name: Exclude<ContactField, "message">; type: string; autoComplete: string; maxLength: number }[] = [
   { name: "name", type: "text", autoComplete: "name", maxLength: CONTACT_LIMITS.nameMax },
+  { name: "venueName", type: "text", autoComplete: "organization", maxLength: CONTACT_LIMITS.venueMax },
   { name: "contact", type: "text", autoComplete: "email", maxLength: CONTACT_LIMITS.contactMax },
 ];
 

@@ -28,11 +28,12 @@ describe("kontakt forma: prikaz", () => {
     state.value = null;
     const { container } = renderForm();
     expect(screen.getByLabelText("Ime")).toBeInTheDocument();
+    expect(screen.getByLabelText("Naziv lokala")).toBeInTheDocument();
     expect(screen.getByLabelText("Email ili telefon")).toBeInTheDocument();
     expect(screen.getByLabelText("Poruka")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Pošalji poruku" })).toBeInTheDocument();
     const names = Array.from(container.querySelectorAll("input,textarea")).map((e) => (e as HTMLInputElement).name);
-    expect(names).toEqual(["name", "contact", "message", "website"]);
+    expect(names).toEqual(["name", "venueName", "contact", "message", "website"]);
     const trap = container.querySelector('input[name="website"]') as HTMLInputElement;
     expect(trap.tabIndex).toBe(-1);
     expect(trap.closest('[aria-hidden="true"]')).not.toBeNull();
@@ -50,6 +51,7 @@ describe("kontakt forma: prikaz", () => {
   });
   it.each([
     ["name", "nameInvalid", "Ime", "Unesite ime"],
+    ["venueName", "venueNameInvalid", "Naziv lokala", "Unesite naziv lokala"],
     ["contact", "contactInvalid", "Email ili telefon", "ispravan email"],
     ["message", "messageInvalid", "Poruka", "Unesite poruku"],
   ])("test_AS_014_error_is_shown_next_to_%s_field", (field, error, label, text) => {

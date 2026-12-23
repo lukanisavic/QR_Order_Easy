@@ -27,7 +27,7 @@ import { ContactMessagesSection, ContactMessagesSkeleton } from "@/components/ad
 import { ContactMessageActions } from "@/components/admin/contact-message-actions";
 
 const row = (i: number, over: Record<string, unknown> = {}) => ({
-  id: `id-${i}`, name: `Ime ${i}`, email: `a${i}@example.invalid`, phone: null, message: `Poruka broj ${i}`,
+  id: `id-${i}`, name: `Ime ${i}`, venue_name: `Lokal ${i}`, email: `a${i}@example.invalid`, phone: null, message: `Poruka broj ${i}`,
   created_at: `2026-12-2${i}T10:00:00Z`, read_at: null, ...over,
 });
 const wrap = (node: React.ReactNode, messages: object = sr) => render(<NextIntlClientProvider locale="sr" messages={messages}>{node}</NextIntlClientProvider>);
@@ -52,6 +52,7 @@ describe("F084 lista kontakt poruka", () => {
     expect(screen.getAllByTestId("message-body")[0].textContent).toBe("Poruka broj 3");
     expect(items[0].getAttribute("data-read")).toBe("false");
     expect(items[1].getAttribute("data-read")).toBe("true");
+    expect(screen.getAllByTestId("message-venue").map((e) => e.textContent)).toEqual(["Lokal 3", "Lokal 2", "Lokal 1"]);
     expect(screen.getAllByTestId("message-contact")[1].textContent).toBe("+38267123456");
     // nova ide prije pročitane i označena je
     expect(screen.getAllByTestId("message-unread")).toHaveLength(2);

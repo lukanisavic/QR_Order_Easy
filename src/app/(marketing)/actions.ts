@@ -12,7 +12,7 @@ export async function submitContactAction(_prev: ContactResult | null, formData:
     const ip = clientIp(await headers());
     return await submitContact(
       createAdminClient(),
-      { name: formData.get("name"), contact: formData.get("contact"), message: formData.get("message"), website: formData.get("website") },
+      { name: formData.get("name"), venueName: formData.get("venueName"), contact: formData.get("contact"), message: formData.get("message"), website: formData.get("website") },
       ip,
     );
   } catch (e) {

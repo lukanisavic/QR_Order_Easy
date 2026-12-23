@@ -59,6 +59,7 @@ export type Database = {
           name: string
           phone: string | null
           read_at: string | null
+          venue_name: string | null
         }
         ComputedFields: never
         Insert: {
@@ -69,6 +70,7 @@ export type Database = {
           name: string
           phone?: string | null
           read_at?: string | null
+          venue_name?: string | null
         }
         Update: {
           created_at?: string
@@ -78,6 +80,7 @@ export type Database = {
           name?: string
           phone?: string | null
           read_at?: string | null
+          venue_name?: string | null
         }
         Relationships: []
       }

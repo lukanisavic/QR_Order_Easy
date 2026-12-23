@@ -23,7 +23,7 @@ const admin = {
   }),
 } as never;
 
-const good = { name: "Marko Marković", contact: "marko@example.com", message: "Zanima me aplikacija za moj kafić." };
+const good = { name: "Marko Marković", venueName: "Kafić Test", contact: "marko@example.com", message: "Zanima me aplikacija za moj kafić." };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -34,16 +34,16 @@ describe("kontakt forma: slanje (AS-013)", () => {
   it("test_AS_013_filled_form_is_stored_and_returns_ok", async () => {
     const r = await submitContact(admin, good, "1.1.1.1");
     expect(r).toEqual({ ok: true, data: { id: "id-1" } });
-    expect(store.inserts).toEqual([{ name: "Marko Marković", email: "marko@example.com", phone: null, message: good.message }]);
+    expect(store.inserts).toEqual([{ name: "Marko Marković", venue_name: "Kafić Test", email: "marko@example.com", phone: null, message: good.message }]);
   });
   it("test_AS_013_phone_instead_of_email_is_accepted", async () => {
     const r = await submitContact(admin, { ...good, contact: "+382 67 123 456" }, "1.1.1.1");
     expect(r.ok).toBe(true);
-    expect(store.inserts).toEqual([{ name: "Marko Marković", email: null, phone: "+382 67 123 456", message: good.message }]);
+    expect(store.inserts).toEqual([{ name: "Marko Marković", venue_name: "Kafić Test", email: null, phone: "+382 67 123 456", message: good.message }]);
   });
   it("test_AS_013_email_is_lowercased_and_input_trimmed", () => {
-    const v = validateContact({ name: "  Ana  ", contact: "  ANA@Example.COM ", message: "  zdravo svima  " });
-    expect(v).toEqual({ ok: true, data: { name: "Ana", email: "ana@example.com", phone: null, message: "zdravo svima" } });
+    const v = validateContact({ name: "  Ana  ", venueName: "  Bar Ana ", contact: "  ANA@Example.COM ", message: "  zdravo svima  " });
+    expect(v).toEqual({ ok: true, data: { name: "Ana", venue_name: "Bar Ana", email: "ana@example.com", phone: null, message: "zdravo svima" } });
   });
 });
 
@@ -51,6 +51,8 @@ describe("kontakt forma: prazna/neispravna polja (AS-014)", () => {
   it.each([
     ["name", { ...good, name: "" }, "nameInvalid"],
     ["name", { ...good, name: "   " }, "nameInvalid"],
+    ["venueName", { ...good, venueName: "" }, "venueNameInvalid"],
+    ["venueName", { ...good, venueName: "   " }, "venueNameInvalid"],
     ["contact", { ...good, contact: "" }, "contactInvalid"],
     ["message", { ...good, message: "" }, "messageInvalid"],
     ["message", { ...good, message: "    " }, "messageInvalid"],
@@ -65,9 +67,10 @@ describe("kontakt forma: prazna/neispravna polja (AS-014)", () => {
     expect(r).toEqual({ ok: false, error: "nameInvalid", field: "name" });
   });
   it("test_AS_014_first_problem_follows_field_order", () => {
-    expect(validateContact({ name: "", contact: "", message: "" })).toMatchObject({ field: "name" });
-    expect(validateContact({ name: "Ana", contact: "", message: "" })).toMatchObject({ field: "contact" });
-    expect(validateContact({ name: "Ana", contact: "a@b.co", message: "" })).toMatchObject({ field: "message" });
+    expect(validateContact({ name: "", venueName: "", contact: "", message: "" })).toMatchObject({ field: "name" });
+    expect(validateContact({ name: "Ana", venueName: "", contact: "", message: "" })).toMatchObject({ field: "venueName" });
+    expect(validateContact({ name: "Ana", venueName: "Bar", contact: "", message: "" })).toMatchObject({ field: "contact" });
+    expect(validateContact({ name: "Ana", venueName: "Bar", contact: "a@b.co", message: "" })).toMatchObject({ field: "message" });
   });
   it.each(["abc", "a@", "@b.com", "12", "1234", "+++++++", "ana@@x.com", "12345678901234567890123456789012"])("test_AS_014_invalid_contact_%s_is_rejected", (contact) => {
     expect(validateContact({ ...good, contact })).toMatchObject({ ok: false, error: "contactInvalid", field: "contact" });
@@ -75,6 +78,9 @@ describe("kontakt forma: prazna/neispravna polja (AS-014)", () => {
   it("test_AS_014_length_limits_are_enforced", () => {
     expect(validateContact({ ...good, name: "A" })).toMatchObject({ field: "name" });
     expect(validateContact({ ...good, name: "A".repeat(101) })).toMatchObject({ field: "name" });
+    expect(validateContact({ ...good, venueName: "A" })).toMatchObject({ field: "venueName" });
+    expect(validateContact({ ...good, venueName: "A".repeat(101) })).toMatchObject({ field: "venueName" });
+    expect(validateContact({ ...good, venueName: "A".repeat(100) }).ok).toBe(true);
     expect(validateContact({ ...good, message: "abcd" })).toMatchObject({ field: "message" });
     expect(validateContact({ ...good, message: "x".repeat(2001) })).toMatchObject({ field: "message" });
     expect(validateContact({ ...good, message: "x".repeat(2000) }).ok).toBe(true);

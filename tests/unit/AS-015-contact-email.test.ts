@@ -8,7 +8,7 @@ vi.mock("@sentry/nextjs", () => ({ captureException: m.capture }));
 import { sendContactEmail } from "@/lib/email/contact";
 import { submitContact } from "@/lib/landing/contact";
 
-const msg = { name: "Ana Test", email: "ana@example.invalid", phone: null, message: "Zanima me QR narudžba" };
+const msg = { name: "Ana Test", venue_name: "Bar Test", email: "ana@example.invalid", phone: null, message: "Zanima me QR narudžba" };
 const ok = () => ({ emails: { send: vi.fn().mockResolvedValue({ data: { id: "x" }, error: null }) } });
 
 beforeEach(() => {
@@ -65,7 +65,7 @@ function fakeAdmin(insertOk: boolean) {
     from: () => ({ insert: () => ({ select: () => ({ single: async () => (insertOk ? { data: { id: "id1" }, error: null } : { data: null, error: { code: "X" } }) }) }) }),
   } as never;
 }
-const input = { name: "Ana Test", contact: "ana@example.invalid", message: "dovoljno dugačka poruka" };
+const input = { name: "Ana Test", venueName: "Bar Test", contact: "ana@example.invalid", message: "dovoljno dugačka poruka" };
 
 describe("F082 upis ne zavisi od emaila", () => {
   it("test_AS_015_stored_message_succeeds_even_if_notify_throws", async () => {

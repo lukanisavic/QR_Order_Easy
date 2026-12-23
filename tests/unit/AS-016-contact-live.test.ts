@@ -77,16 +77,16 @@ describe.skipIf(!have)("F081 kontakt poruke (živa baza)", () => {
     if (failures.length > 0) throw new Error(`cleanup nije uspio: ${failures.join("; ")}`);
   }, 60_000);
 
-  const body = { name: `test-f081 ${sfx}`, message: "Poruka iz automatskog testa." };
+  const body = { name: `test-f081 ${sfx}`, venueName: `test-f081 lokal ${sfx}`, message: "Poruka iz automatskog testa." };
 
   it("test_AS_016_submitted_message_is_stored_and_visible_to_superadmin_even_without_any_email_sending", async () => {
     const email = mkEmail("a");
     // Nijedan servis za email nije povezan sa submitContact (F082 je odvojen): upis uspijeva sam po sebi.
     const r = await submitContact(admin, { ...body, contact: email }, ip);
     expect(r.ok).toBe(true);
-    const seen = await superadmin.from("contact_messages").select("name,email,phone,message").eq("email", email);
+    const seen = await superadmin.from("contact_messages").select("name,venue_name,email,phone,message").eq("email", email);
     expect(seen.error).toBeNull();
-    expect(seen.data).toEqual([{ name: body.name, email, phone: null, message: body.message }]);
+    expect(seen.data).toEqual([{ name: body.name, venue_name: body.venueName, email, phone: null, message: body.message }]);
   });
 
   it("test_AS_016_phone_only_message_is_stored", async () => {
@@ -145,6 +145,8 @@ describe.skipIf(!have)("F081 kontakt poruke (živa baza)", () => {
       { name: "Test", email: e, message: "x".repeat(2001) },
       { name: "Test", message: "bez kontakta" },
       { name: "T".repeat(101), email: e, message: "dovoljno dugo" },
+      { name: "Test", venue_name: "x", email: e, message: "dovoljno dugo" },
+      { name: "Test", venue_name: "V".repeat(101), email: e, message: "dovoljno dugo" },
     ];
     for (const row of rows) {
       expect((await admin.from("contact_messages").insert(row)).error).not.toBeNull();

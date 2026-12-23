@@ -5,10 +5,10 @@ export const CONTACT_PAGE_SIZE = 20;
 
 export type ContactMessageRow = Pick<
   Database["public"]["Tables"]["contact_messages"]["Row"],
-  "id" | "name" | "email" | "phone" | "message" | "created_at" | "read_at"
+  "id" | "name" | "venue_name" | "email" | "phone" | "message" | "created_at" | "read_at"
 >;
 
-export const CONTACT_COLUMNS = "id, name, email, phone, message, created_at, read_at";
+export const CONTACT_COLUMNS = "id, name, venue_name, email, phone, message, created_at, read_at";
 
 /** Broj stranice iz URL-a: samo cio broj >= 1, sve ostalo je stranica 1. */
 export function parsePage(value: string | string[] | undefined): number {

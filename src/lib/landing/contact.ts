@@ -8,7 +8,7 @@ import { isThrottled, recordAttempt, type ThrottleRule } from "@/lib/auth/login-
 type AdminClient = SupabaseClient<any, "public", any>;
 
 /** Ograničenja dužine; ista su i u bazi (CHECK u contact_messages). */
-export const CONTACT_LIMITS = { nameMin: 2, nameMax: 100, contactMax: 254, phoneMin: 5, phoneMax: 30, messageMin: 5, messageMax: 2000 } as const;
+export const CONTACT_LIMITS = { nameMin: 2, nameMax: 100, venueMin: 2, venueMax: 100, contactMax: 254, phoneMin: 5, phoneMax: 30, messageMin: 5, messageMax: 2000 } as const;
 
 /** Najviše 3 poruke po (kontakt + IP), 10 po IP-u i 5 po kontaktu na sat; broji se svaki pokušaj. */
 export const CONTACT_RULE: ThrottleRule = { scope: "contact", maxPair: 3, maxIp: 10, maxKey: 5, windowSeconds: 60 * 60 };
@@ -19,6 +19,7 @@ const digits = (s: string) => s.replace(/\D/g, "");
 /** Zajednička šema za formu i server. Poruke su ključevi prevoda (Landing.contact.errors.*). "contact" je email ILI telefon. */
 export const contactSchema = z.object({
   name: z.string().trim().min(CONTACT_LIMITS.nameMin, "nameInvalid").max(CONTACT_LIMITS.nameMax, "nameInvalid"),
+  venueName: z.string().trim().min(CONTACT_LIMITS.venueMin, "venueNameInvalid").max(CONTACT_LIMITS.venueMax, "venueNameInvalid"),
   contact: z
     .string()
     .trim()
@@ -28,13 +29,13 @@ export const contactSchema = z.object({
   message: z.string().trim().min(CONTACT_LIMITS.messageMin, "messageInvalid").max(CONTACT_LIMITS.messageMax, "messageInvalid"),
 });
 
-export const contactFields = ["name", "contact", "message"] as const;
+export const contactFields = ["name", "venueName", "contact", "message"] as const;
 export type ContactField = (typeof contactFields)[number];
-export type ContactErrorKey = "nameInvalid" | "contactInvalid" | "messageInvalid" | "tooManyAttempts" | "generic";
+export type ContactErrorKey = "nameInvalid" | "venueNameInvalid" | "contactInvalid" | "messageInvalid" | "tooManyAttempts" | "generic";
 export type ContactResult = { ok: true; data: { id: string | null } } | { ok: false; error: ContactErrorKey; field?: ContactField };
 
-/** Validira sirovi unos; vraća prvi problem po polju (redom: name, contact, message). */
-export function validateContact(raw: unknown): { ok: true; data: { name: string; email: string | null; phone: string | null; message: string } } | { ok: false; error: ContactErrorKey; field: ContactField } {
+/** Validira sirovi unos; vraća prvi problem po polju (redom: name, venueName, contact, message). */
+export function validateContact(raw: unknown): { ok: true; data: { name: string; venue_name: string; email: string | null; phone: string | null; message: string } } | { ok: false; error: ContactErrorKey; field: ContactField } {
   const r = contactSchema.safeParse(raw);
   if (!r.success) {
     const byField = new Map<string, ContactErrorKey>();
@@ -48,9 +49,9 @@ export function validateContact(raw: unknown): { ok: true; data: { name: string;
     }
     return { ok: false, error: "nameInvalid", field: "name" };
   }
-  const { name, contact, message } = r.data;
+  const { name, venueName, contact, message } = r.data;
   const isEmail = contact.includes("@");
-  return { ok: true, data: { name, email: isEmail ? contact.toLowerCase() : null, phone: isEmail ? null : contact, message } };
+  return { ok: true, data: { name, venue_name: venueName, email: isEmail ? contact.toLowerCase() : null, phone: isEmail ? null : contact, message } };
 }
 
 /**
@@ -58,9 +59,9 @@ export function validateContact(raw: unknown): { ok: true; data: { name: string;
  * ograničenje pokušaja (fail-closed) i upis u bazu preko admin klijenta. Slanje emaila (F082) je odvojeno i
  * nikad ne smije uticati na upis. U logove i Sentry ne ide sadržaj poruke ni lični podaci.
  */
-export async function submitContact(admin: AdminClient, raw: { name?: unknown; contact?: unknown; message?: unknown; website?: unknown }, ip: string, notify: (m: ContactEmailInput) => Promise<unknown> = sendContactEmail): Promise<ContactResult> {
+export async function submitContact(admin: AdminClient, raw: { name?: unknown; venueName?: unknown; contact?: unknown; message?: unknown; website?: unknown }, ip: string, notify: (m: ContactEmailInput) => Promise<unknown> = sendContactEmail): Promise<ContactResult> {
   if (typeof raw.website === "string" && raw.website.trim() !== "") return { ok: true, data: { id: null } };
-  const v = validateContact({ name: String(raw.name ?? ""), contact: String(raw.contact ?? ""), message: String(raw.message ?? "") });
+  const v = validateContact({ name: String(raw.name ?? ""), venueName: String(raw.venueName ?? ""), contact: String(raw.contact ?? ""), message: String(raw.message ?? "") });
   if (!v.ok) return v;
   try {
     const key = (v.data.email ?? v.data.phone ?? "").toLowerCase();

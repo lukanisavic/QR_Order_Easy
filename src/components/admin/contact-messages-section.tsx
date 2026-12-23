@@ -61,6 +61,7 @@ export async function ContactMessagesSection({ page }: { page: number }) {
                 <time dateTime={m.created_at}>{new Date(m.created_at).toLocaleString(locale, { timeZone: "Europe/Podgorica" })}</time>
               </span>
             </div>
+            {m.venue_name && <p className="text-sm text-muted-foreground" data-testid="message-venue">{m.venue_name}</p>}
             <p className="text-sm" data-testid="message-contact">{m.email ?? m.phone}</p>
             <p className="whitespace-pre-wrap break-words" data-testid="message-body">{m.message}</p>
             <ContactMessageActions id={m.id} isRead={Boolean(m.read_at)} change={changeContactMessageAction} />

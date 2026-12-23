@@ -51,10 +51,11 @@
     "contact": {
       "title": "Kontakt",
       "subtitle": "Pošaljite nam poruku i javićemo vam se.",
-      "fields": { "name": "Ime", "contact": "Email ili telefon", "message": "Poruka", "website": "Ne popunjavajte ovo polje" },
+      "fields": { "venueName": "Naziv lokala", "name": "Ime", "contact": "Email ili telefon", "message": "Poruka", "website": "Ne popunjavajte ovo polje" },
       "submit": "Pošalji poruku",
       "success": "Hvala! Vaša poruka je poslata, javićemo vam se uskoro.",
       "errors": {
+        "venueNameInvalid": "Unesite naziv lokala (2 do 100 znakova).",
         "nameInvalid": "Unesite ime (2 do 100 znakova).",
         "contactInvalid": "Unesite ispravan email ili broj telefona.",
         "messageInvalid": "Unesite poruku (5 do 2000 znakova).",

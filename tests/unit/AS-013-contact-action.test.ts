@@ -25,9 +25,9 @@ beforeEach(() => {
 describe("kontakt forma: server akcija", () => {
   it("test_AS_013_action_passes_form_fields_and_client_ip_to_logic", async () => {
     m.submit.mockResolvedValue({ ok: true, data: { id: "1" } });
-    const r = await submitContactAction(null, fd({ name: "Ana", contact: "a@b.co", message: "zdravo svima", website: "" }));
+    const r = await submitContactAction(null, fd({ name: "Ana", venueName: "Bar Ana", contact: "a@b.co", message: "zdravo svima", website: "" }));
     expect(r).toEqual({ ok: true, data: { id: "1" } });
-    expect(m.submit).toHaveBeenCalledWith({ tag: "admin" }, { name: "Ana", contact: "a@b.co", message: "zdravo svima", website: "" }, "5.5.5.5");
+    expect(m.submit).toHaveBeenCalledWith({ tag: "admin" }, { name: "Ana", venueName: "Bar Ana", contact: "a@b.co", message: "zdravo svima", website: "" }, "5.5.5.5");
   });
   it("test_AS_014_action_returns_field_error_from_logic", async () => {
     m.submit.mockResolvedValue({ ok: false, error: "nameInvalid", field: "name" });

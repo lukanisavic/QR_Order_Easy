@@ -1,13 +1,13 @@
 import * as Sentry from "@sentry/nextjs";
 import { Resend } from "resend";
 
-export type ContactEmailInput = { name: string; email: string | null; phone: string | null; message: string };
+export type ContactEmailInput = { name: string; venue_name?: string | null; email: string | null; phone: string | null; message: string };
 type Sender = { emails: { send: (p: { from: string; to: string; subject: string; text: string; replyTo?: string }) => Promise<{ data: unknown; error: { name?: string; message?: string } | null }> } };
 export type ContactEmailResult = { ok: true } | { ok: false; reason: "not_configured" | "send_failed" };
 
 /** Tekst emaila (srpski; email ide platformi, ne posjetiocu). */
 export function buildContactEmail(m: ContactEmailInput) {
-  const text = [`Ime: ${m.name}`, `Email: ${m.email ?? "-"}`, `Telefon: ${m.phone ?? "-"}`, "", m.message].join("\n");
+  const text = [`Ime: ${m.name}`, `Naziv lokala: ${m.venue_name ?? "-"}`, `Email: ${m.email ?? "-"}`, `Telefon: ${m.phone ?? "-"}`, "", m.message].join("\n");
   return { subject: `Nova kontakt poruka: ${m.name}`.replace(/[\r\n]+/g, " ").slice(0, 150), text };
 }
 
