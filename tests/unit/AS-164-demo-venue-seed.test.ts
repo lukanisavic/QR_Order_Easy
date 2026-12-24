@@ -30,23 +30,33 @@ function fakeDb(failOn?: string) {
   const ins = (kind: string, rows: Row[], v: object) => { if (failOn === kind) return bad(); const r = { id: id(), ...v } as Row; rows.push(r); return ok({ id: r.id }); };
   const admin: DemoAdmin = {
     findProfile: (u) => ok((t.profiles.find((p) => p.username === u) as { id: string; role: string; venue_id: string | null } | undefined) ?? null),
-    createUser: (a) => { if (failOn === "user") return bad(); const r = { id: id(), email: a.email }; t.users.push(r); return ok({ id: r.id }); },
+    findAuthUser: (email) => { const u = t.users.find((x) => x.email === email); return ok(u ? { id: u.id, hasProfile: t.profiles.some((p) => p.id === u.id) } : null); },
+    // Kao prava Auth baza: ista adresa se ne može upisati dvaput.
+    createUser: (a) => { if (failOn === "user") return bad(); if (t.users.some((x) => x.email === a.email)) return Promise.resolve({ data: null, error: { message: "email_exists" } }); const r = { id: id(), email: a.email }; t.users.push(r); return ok({ id: r.id }); },
     deleteUser: (i) => del(t.users, i),
     insertVenue: (v) => ins("venue", t.venues, v),
     deleteVenueRow: (i) => del(t.venues, i),
     insertProfile: (p) => (failOn === "profile" ? Promise.resolve({ error: { message: "x" } }) : (t.profiles.push({ ...p }), Promise.resolve({ error: null }))),
     deleteProfile: (i) => del(t.profiles, i),
-    listCategories: (v) => ok(t.categories.filter((c) => c.venue_id === v) as { id: string; name: string }[]),
-    insertCategory: (c) => ins("category", t.categories, c),
+    getVenue: (i) => ok((t.venues.find((v) => v.id === i) as { paid_until: string | null } | undefined) ?? null),
+    setPaidUntil: (i, d) => { const v = t.venues.find((x) => x.id === i); if (v) v.paid_until = d; return Promise.resolve({ error: null }); },
+    listCategories: (v) => ok(t.categories.filter((c) => c.venue_id === v) as { id: string; name: string; position: number }[]),
+    // Kao prava šema: unique(venue_id, position).
+    insertCategory: (c) => (t.categories.some((x) => x.venue_id === c.venue_id && x.position === c.position) ? Promise.resolve({ data: null, error: { message: "categories_venue_position_key" } }) : ins("category", t.categories, c)),
     deleteCategory: (i) => del(t.categories, i),
-    listProducts: (v) => ok(t.products.filter((c) => c.venue_id === v) as { id: string; category_id: string; name: string }[]),
+    listProducts: (v) => ok(t.products.filter((c) => c.venue_id === v) as { id: string; category_id: string; name: string; position: number }[]),
     insertProduct: (p) => (failOn === "product" && t.products.length >= 3 ? bad() : ins("productX", t.products, p)),
     deleteProduct: (i) => del(t.products, i),
     listTables: (v) => ok(t.tables.filter((c) => c.venue_id === v) as { id: string; number: number }[]),
     insertTable: (x) => ins("table", t.tables, x),
     deleteTable: (i) => del(t.tables, i),
   };
-  return { t, admin };
+  /** Brisanje lokala kao u bazi: redovi i profili se kaskadno brišu, auth nalozi OSTAJU. */
+  const dropVenue = (vid: string) => {
+    for (const rows of [t.profiles, t.categories, t.products, t.tables]) for (let k = rows.length - 1; k >= 0; k--) if (rows[k].venue_id === vid) rows.splice(k, 1);
+    del(t.venues, vid);
+  };
+  return { t, admin, dropVenue };
 }
 const snapshot = (t: ReturnType<typeof fakeDb>["t"]) => JSON.stringify(t);
 
@@ -157,6 +167,121 @@ describe("AS-164 demo lokal: punjenje", () => {
       const r = await seedDemoVenue(a, {});
       expect(r.ok).toBe(false);
     }
+  });
+});
+
+describe("AS-164 demo lokal: ponovno punjenje (F197)", () => {
+  const dan = (d: string) => new Date(`${d}T12:00:00Z`);
+
+  it("AS-164 lažna baza kao prava: duple adrese i duple pozicije kategorija se odbijaju", async () => {
+    const { admin } = fakeDb();
+    await admin.createUser({ email: "a@example.invalid", password: "x" });
+    expect((await admin.createUser({ email: "a@example.invalid", password: "x" })).error).toBeTruthy();
+    const c = { venue_id: "v", name: "A", position: 1, image_url: "/galerija/kafa.webp" };
+    expect((await admin.insertCategory(c)).error).toBeNull();
+    expect((await admin.insertCategory({ ...c, name: "B" })).error).toBeTruthy();
+  });
+
+  it("AS-164 poslije brisanja lokala seed ponovo uspijeva: zaostali nalozi bez profila se uklanjaju", async () => {
+    const { t, admin, dropVenue } = fakeDb();
+    await seedDemoVenue(admin, {});
+    const oldUsers = t.users.map((u) => u.id);
+    dropVenue(t.venues[0].id);
+    expect(t.users).toHaveLength(2);
+    const r = await seedDemoVenue(admin, {});
+    expect(r.ok && r.summary).toMatchObject({ venue: "created", owner: "created", staff: "created", productsAdded: 25, tablesAdded: 6 });
+    expect(t.users.map((u) => u.email).sort()).toEqual([DEMO_STAFF_EMAIL, DEMO_OWNER_EMAIL].sort());
+    expect(t.users.some((u) => oldUsers.includes(u.id))).toBe(false);
+  });
+
+  it("AS-164 demo adresa na nalogu sa drugim profilom: greška, nalog se ne briše i ništa se ne upisuje", async () => {
+    const { t, admin } = fakeDb();
+    t.users.push({ id: "u1", email: DEMO_STAFF_EMAIL });
+    t.profiles.push({ id: "u1", username: "neko.drugi", role: "staff", venue_id: "tudji" });
+    const before = snapshot(t);
+    const r = await seedDemoVenue(admin, {});
+    expect(r.ok).toBe(false);
+    expect(snapshot(t)).toBe(before);
+  });
+
+  it("AS-164 greška provjere adrese ili brisanja zaostalog naloga: ništa se ne upisuje", async () => {
+    for (const broken of ["findAuthUser", "deleteUser"] as const) {
+      const { t, admin } = fakeDb();
+      t.users.push({ id: "orphan", email: DEMO_OWNER_EMAIL });
+      const a = { ...admin, [broken]: () => Promise.resolve({ data: null, error: { message: "x" } }) } as DemoAdmin;
+      const r = await seedDemoVenue(a, {});
+      expect(r.ok).toBe(false);
+      expect(t.venues).toHaveLength(0);
+    }
+  });
+
+  it("AS-164 obrisana kategorija se vraća iza trenutnog maksimuma (bez sudara pozicija)", async () => {
+    const { t, admin } = fakeDb();
+    await seedDemoVenue(admin, {});
+    // Kao živi demo: pozicije 0..6, pa druga kategorija (nekad ci+1) sjedi na mjestu koje bi stari kod uzeo.
+    t.categories.forEach((c, i) => (c.position = i));
+    const [first] = t.categories.splice(0, 1);
+    t.products.splice(0, t.products.length, ...t.products.filter((p) => p.category_id !== first.id));
+    const r = await seedDemoVenue(admin, {});
+    expect(r.ok && r.summary).toMatchObject({ categoriesAdded: 1, productsAdded: 5 });
+    expect(t.categories.find((c) => c.name === first.name)?.position).toBe(7);
+    expect(new Set(t.categories.map((c) => c.position)).size).toBe(t.categories.length);
+  });
+
+  it("AS-164 obrisan proizvod se vraća iza maksimuma svoje kategorije", async () => {
+    const { t, admin } = fakeDb();
+    await seedDemoVenue(admin, {});
+    const [first] = t.products.splice(0, 1);
+    await seedDemoVenue(admin, {});
+    expect(t.products.find((p) => p.name === first.name)?.position).toBe(5);
+  });
+
+  it("AS-164 nalog demo.konobar iz drugog lokala: greška i ništa se ne mijenja", async () => {
+    const { t, admin } = fakeDb();
+    await seedDemoVenue(admin, {});
+    t.profiles.find((p) => p.username === DEMO_STAFF_USERNAME)!.venue_id = "drugi-lokal";
+    const before = snapshot(t);
+    const r = await seedDemoVenue(admin, {});
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.error).toContain("ne pripada demo lokalu");
+    expect(snapshot(t)).toBe(before);
+  });
+
+  it("AS-164 svako ponovno pokretanje produžava paid_until, a duži rok ne skraćuje", async () => {
+    const { t, admin } = fakeDb();
+    await seedDemoVenue(admin, {}, dan("2026-01-10"));
+    expect(t.venues[0].paid_until).toBe("2027-01-10");
+    await seedDemoVenue(admin, {}, dan("2026-12-01"));
+    expect(t.venues[0].paid_until).toBe("2027-12-01");
+    t.venues[0].paid_until = "2030-01-01";
+    await seedDemoVenue(admin, {}, dan("2026-12-02"));
+    expect(t.venues[0].paid_until).toBe("2030-01-01");
+    t.venues[0].paid_until = null;
+    await seedDemoVenue(admin, {}, dan("2026-12-02"));
+    expect(t.venues[0].paid_until).toBe("2027-12-02");
+  });
+
+  it("AS-164 neuspjelo čitanje ili produženje roka je greška", async () => {
+    for (const broken of ["getVenue", "setPaidUntil"] as const) {
+      const { admin } = fakeDb();
+      await seedDemoVenue(admin, {}, dan("2026-01-10"));
+      const a = { ...admin, [broken]: () => Promise.resolve({ data: null, error: { message: "x" } }) } as DemoAdmin;
+      expect((await seedDemoVenue(a, {}, dan("2026-06-01"))).ok).toBe(false);
+    }
+  });
+
+  it("AS-164 greške poništavanja (vraćene i bačene) ulaze u poruku, a ostala brisanja se i dalje izvršavaju", async () => {
+    const { t, admin } = fakeDb("table");
+    admin.deleteVenueRow = () => Promise.resolve({ error: { message: "zabranjeno" } });
+    admin.deleteUser = () => Promise.reject(new Error("mreza"));
+    const r = await seedDemoVenue(admin, {});
+    expect(r.ok).toBe(false);
+    const msg = r.ok ? "" : r.error;
+    expect(msg).toContain("Sto 1 nije kreiran");
+    expect(msg).toContain("zabranjeno");
+    expect(msg).toContain(`nalog ${DEMO_OWNER_EMAIL}: mreza`);
+    expect(t.categories).toHaveLength(0);
+    expect(t.products).toHaveLength(0);
   });
 });
 

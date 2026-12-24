@@ -40,6 +40,16 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      # F197: AS-164 živi test traži demo lokal; na lokalnom steku ga pravi ista skripta kao uživo.
+      - name: Seed demo venue (local stack)
+        run: |
+          for name in DEMO_OWNER_PASSWORD DEMO_STAFF_PASSWORD; do
+            value=$(openssl rand -hex 16)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+            export "$name=$value"
+          done
+          npm run seed-demo
       - run: npm test
       - run: npm run build
       - name: Playwright version (cache key)

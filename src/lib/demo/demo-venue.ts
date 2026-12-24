@@ -109,16 +109,20 @@ type Res<T> = Promise<{ data: T; error: Err }>;
 /** Minimalni oblik admin pristupa koji seed koristi (olakšava test bez baze). */
 export interface DemoAdmin {
   findProfile(username: string): Res<{ id: string; role: string; venue_id: string | null } | null>;
+  /** Auth nalog sa tom adresom (i da li uopšte ima profil); null ako adresa nije zauzeta. */
+  findAuthUser(email: string): Res<{ id: string; hasProfile: boolean } | null>;
   createUser(a: { email: string; password: string }): Res<{ id: string } | null>;
   deleteUser(id: string): Promise<{ error: Err }>;
   insertVenue(v: { name: string; status: "active"; paid_until: string }): Res<{ id: string } | null>;
   deleteVenueRow(id: string): Promise<{ error: Err }>;
+  getVenue(id: string): Res<{ paid_until: string | null } | null>;
+  setPaidUntil(id: string, paidUntil: string): Promise<{ error: Err }>;
   insertProfile(p: { id: string; role: "owner" | "staff"; username: string; display_name: string; venue_id: string }): Promise<{ error: Err }>;
   deleteProfile(id: string): Promise<{ error: Err }>;
-  listCategories(venueId: string): Res<{ id: string; name: string }[] | null>;
+  listCategories(venueId: string): Res<{ id: string; name: string; position: number }[] | null>;
   insertCategory(c: { venue_id: string; name: string; position: number; image_url: string }): Res<{ id: string } | null>;
   deleteCategory(id: string): Promise<{ error: Err }>;
-  listProducts(venueId: string): Res<{ id: string; category_id: string; name: string }[] | null>;
+  listProducts(venueId: string): Res<{ id: string; category_id: string; name: string; position: number }[] | null>;
   insertProduct(p: { venue_id: string; category_id: string; name: string; description: string; price: number; position: number }): Res<{ id: string } | null>;
   deleteProduct(id: string): Promise<{ error: Err }>;
   listTables(venueId: string): Res<{ id: string; number: number }[] | null>;
@@ -140,24 +144,29 @@ export type DemoSummary = {
 export type DemoResult = { ok: true; summary: DemoSummary } | { ok: false; error: string };
 
 /**
- * Idempotentno pravi demo lokal. Postojeći redovi (po nazivu/broju) se ne dupliraju i ne mijenjaju;
- * ako neki korak padne, briše se SVE što je napravljeno u ovom pokretanju (bez djelimičnih podataka).
+ * Idempotentno pravi demo lokal. Postojeći redovi (po nazivu/broju) se ne dupliraju i ne mijenjaju (osim
+ * paid_until, koji se pri svakom pokretanju produžava na godinu dana od danas);
+ * ako neki korak padne, briše se SVE što je napravljeno u ovom pokretanju (bez djelimičnih podataka),
+ * a neuspjela brisanja se navode u poruci greške.
+ * Auth nalog bez profila na fiksnoj demo adresi (ostatak obrisanog lokala) se uklanja i pravi iznova.
  * Lokal se pronalazi preko profila demo vlasnika, nikad po nazivu, pa pravi lokal sa istim imenom ostaje netaknut.
  */
 export async function seedDemoVenue(admin: DemoAdmin, cfg: Pick<DemoConfig, "DEMO_OWNER_PASSWORD" | "DEMO_STAFF_PASSWORD">, now: Date = new Date()): Promise<DemoResult> {
   const content = demoContentSchema.safeParse(DEMO_CATEGORIES);
   if (!content.success) return { ok: false, error: "Ugrađeni sadržaj demo lokala nije ispravan." };
 
-  const undo: (() => Promise<unknown>)[] = [];
+  const undo: { what: string; run: () => Promise<{ error: Err }> }[] = [];
   const fail = async (msg: string): Promise<DemoResult> => {
+    const left: string[] = [];
     for (const u of undo.reverse()) {
       try {
-        await u();
-      } catch {
-        // najbolji pokušaj čišćenja
+        const { error } = await u.run();
+        if (error) left.push(`${u.what}: ${error.message ?? error.code ?? "nepoznata greška"}`);
+      } catch (x) {
+        left.push(`${u.what}: ${x instanceof Error ? x.message : "nepoznata greška"}`);
       }
     }
-    return { ok: false, error: msg };
+    return { ok: false, error: left.length ? `${msg} Čišćenje nije uspjelo (ručno provjeriti): ${left.join("; ")}.` : msg };
   };
 
   try {
@@ -167,18 +176,32 @@ export async function seedDemoVenue(admin: DemoAdmin, cfg: Pick<DemoConfig, "DEM
     if (staffProfile.error) return fail("Provjera demo zaposlenog nije uspjela.");
     if (ownerProfile.data && (ownerProfile.data.role !== "owner" || !ownerProfile.data.venue_id)) return fail(`Korisničko ime ${DEMO_OWNER_USERNAME} već koristi drugi nalog.`);
     if (staffProfile.data && staffProfile.data.role !== "staff") return fail(`Korisničko ime ${DEMO_STAFF_USERNAME} već koristi drugi nalog.`);
+    if (staffProfile.data && staffProfile.data.venue_id !== ownerProfile.data?.venue_id) return fail(`Nalog ${DEMO_STAFF_USERNAME} ne pripada demo lokalu.`);
+
+    // Oba naloga se provjeravaju prije ijednog upisa; brišu se samo nalozi BEZ profila na fiksnim demo adresama.
+    const leftovers: string[] = [];
+    for (const [missing, email] of [[!ownerProfile.data, DEMO_OWNER_EMAIL], [!staffProfile.data, DEMO_STAFF_EMAIL]] as const) {
+      if (!missing) continue;
+      const found = await admin.findAuthUser(email);
+      if (found.error) return fail(`Provjera adrese ${email} nije uspjela.`);
+      if (found.data?.hasProfile) return fail(`Adresu ${email} već koristi drugi nalog.`);
+      if (found.data) leftovers.push(found.data.id);
+    }
+    for (const id of leftovers) {
+      if ((await admin.deleteUser(id)).error) return fail("Zaostali demo nalog bez profila nije obrisan.");
+    }
 
     const generated: DemoSummary["generatedPasswords"] = {};
     let venueId = ownerProfile.data?.venue_id ?? null;
     const venueState: "created" | "exists" = venueId ? "exists" : "created";
+    const paidUntil = new Date(now.getTime() + 365 * 86400000).toISOString().slice(0, 10);
 
     if (!venueId) {
-      const paidUntil = new Date(now.getTime() + 365 * 86400000).toISOString().slice(0, 10);
       const v = await admin.insertVenue({ name: DEMO_VENUE_NAME, status: "active", paid_until: paidUntil });
       if (v.error || !v.data) return fail("Lokal nije kreiran.");
       venueId = v.data.id;
       const vid = venueId;
-      undo.push(() => admin.deleteVenueRow(vid));
+      undo.push({ what: `lokal ${vid}`, run: () => admin.deleteVenueRow(vid) });
     }
     const vId: string = venueId;
 
@@ -188,10 +211,10 @@ export async function seedDemoVenue(admin: DemoAdmin, cfg: Pick<DemoConfig, "DEM
       const u = await admin.createUser({ email: DEMO_OWNER_EMAIL, password });
       if (u.error || !u.data) return fail("Nalog demo vlasnika nije kreiran (možda adresa već postoji).");
       const uid = u.data.id;
-      undo.push(() => admin.deleteUser(uid));
+      undo.push({ what: `nalog ${DEMO_OWNER_EMAIL}`, run: () => admin.deleteUser(uid) });
       const pr = await admin.insertProfile({ id: uid, role: "owner", username: DEMO_OWNER_USERNAME, display_name: "Demo vlasnik", venue_id: vId });
       if (pr.error) return fail("Profil demo vlasnika nije kreiran.");
-      undo.push(() => admin.deleteProfile(uid));
+      undo.push({ what: `profil ${DEMO_OWNER_USERNAME}`, run: () => admin.deleteProfile(uid) });
       ownerState = "created";
       if (!cfg.DEMO_OWNER_PASSWORD) generated.owner = password;
     }
@@ -202,10 +225,10 @@ export async function seedDemoVenue(admin: DemoAdmin, cfg: Pick<DemoConfig, "DEM
       const u = await admin.createUser({ email: DEMO_STAFF_EMAIL, password });
       if (u.error || !u.data) return fail("Nalog demo zaposlenog nije kreiran (možda adresa već postoji).");
       const uid = u.data.id;
-      undo.push(() => admin.deleteUser(uid));
+      undo.push({ what: `nalog ${DEMO_STAFF_EMAIL}`, run: () => admin.deleteUser(uid) });
       const pr = await admin.insertProfile({ id: uid, role: "staff", username: DEMO_STAFF_USERNAME, display_name: "Demo konobar", venue_id: vId });
       if (pr.error) return fail("Profil demo zaposlenog nije kreiran.");
-      undo.push(() => admin.deleteProfile(uid));
+      undo.push({ what: `profil ${DEMO_STAFF_USERNAME}`, run: () => admin.deleteProfile(uid) });
       staffState = "created";
       if (!cfg.DEMO_STAFF_PASSWORD) generated.staff = password;
     }
@@ -220,23 +243,26 @@ export async function seedDemoVenue(admin: DemoAdmin, cfg: Pick<DemoConfig, "DEM
     let categoriesAdded = 0;
     let productsAdded = 0;
     let tablesAdded = 0;
-    for (const [ci, c] of DEMO_CATEGORIES.entries()) {
+    // Nove pozicije idu IZA postojećeg maksimuma (kategorije: unique(venue_id, position)).
+    let categoryPosition = Math.max(0, ...cats.data.map((x) => x.position));
+    for (const c of DEMO_CATEGORIES) {
       let cat = cats.data.find((x) => x.name === c.name);
       if (!cat) {
-        const r = await admin.insertCategory({ venue_id: vId, name: c.name, position: ci + 1, image_url: c.image });
+        const r = await admin.insertCategory({ venue_id: vId, name: c.name, position: ++categoryPosition, image_url: c.image });
         if (r.error || !r.data) return fail(`Kategorija „${c.name}“ nije kreirana.`);
         const id = r.data.id;
-        undo.push(() => admin.deleteCategory(id));
-        cat = { id, name: c.name };
+        undo.push({ what: `kategorija ${c.name}`, run: () => admin.deleteCategory(id) });
+        cat = { id, name: c.name, position: categoryPosition };
         categoriesAdded++;
       }
       const catId = cat.id;
-      for (const [pi, pr] of c.products.entries()) {
+      let productPosition = Math.max(-1, ...prods.data.filter((x) => x.category_id === catId).map((x) => x.position));
+      for (const pr of c.products) {
         if (prods.data.some((x) => x.category_id === catId && x.name === pr.name)) continue;
-        const r = await admin.insertProduct({ venue_id: vId, category_id: catId, name: pr.name, description: pr.description, price: pr.price, position: pi });
+        const r = await admin.insertProduct({ venue_id: vId, category_id: catId, name: pr.name, description: pr.description, price: pr.price, position: ++productPosition });
         if (r.error || !r.data) return fail(`Proizvod „${pr.name}“ nije kreiran.`);
         const id = r.data.id;
-        undo.push(() => admin.deleteProduct(id));
+        undo.push({ what: `proizvod ${pr.name}`, run: () => admin.deleteProduct(id) });
         productsAdded++;
       }
     }
@@ -245,8 +271,17 @@ export async function seedDemoVenue(admin: DemoAdmin, cfg: Pick<DemoConfig, "DEM
       const r = await admin.insertTable({ venue_id: vId, name: `Sto ${n}`, number: n });
       if (r.error || !r.data) return fail(`Sto ${n} nije kreiran.`);
       const id = r.data.id;
-      undo.push(() => admin.deleteTable(id));
+      undo.push({ what: `sto ${n}`, run: () => admin.deleteTable(id) });
       tablesAdded++;
+    }
+
+    // Posljednji korak (nema šta poništavati poslije njega); duži postojeći rok se ne skraćuje.
+    if (venueState === "exists") {
+      const current = await admin.getVenue(vId);
+      if (current.error || !current.data) return fail("Čitanje demo lokala nije uspjelo.");
+      if (!current.data.paid_until || current.data.paid_until < paidUntil) {
+        if ((await admin.setPaidUntil(vId, paidUntil)).error) return fail("Produženje paid_until nije uspjelo.");
+      }
     }
 
     return { ok: true, summary: { venueId: vId, venue: venueState, owner: ownerState, staff: staffState, categoriesAdded, productsAdded, tablesAdded, generatedPasswords: generated } };
