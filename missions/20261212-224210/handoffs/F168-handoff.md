@@ -67,4 +67,4 @@ AUTONOMOUS_DECISION: recoveredUsers() obrisan (spec dopušta „use or delete“
 
 ## Notes for the next worker
 - Fajlovi u repou su CRLF; Edit alat može tražiti tačno poklapanje, bezbjednije je skriptom normalizovati prelome.
-- CI rezultat: upisan u dodatni commit ispod ako se razlikuje od ovog zapisa.
+- CI (verify + e2e, uključujući AS-140 provjeru "Moj nalog" na 375 px) na SHA ff08cafe75e710c21aacf9fcfd5fe63b87a96cb0: success.
