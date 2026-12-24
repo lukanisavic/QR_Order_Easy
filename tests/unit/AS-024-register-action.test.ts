@@ -19,8 +19,8 @@ vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     rpc: async (fn: string, a: unknown) => {
       if (store.fail) return { data: null, error: { message: "db down" } };
-      if (fn === "auth_throttle_record") store.records.push(a);
-      return { data: fn === "auth_throttle_blocked" ? store.blocked : null, error: null };
+      if (fn === "auth_throttle_hit" && !store.blocked) store.records.push(a);
+      return { data: fn === "auth_throttle_hit" ? store.blocked : null, error: null };
     },
   }),
 }));
@@ -55,10 +55,15 @@ describe("registracija: server action", () => {
     expect(m.signIn).not.toHaveBeenCalled();
     expect(m.redirect).not.toHaveBeenCalled();
   });
-  it("test_AS_024_missing_fields_become_empty_strings_and_unexpected_errors_go_to_sentry", async () => {
+  it("test_AS_024_missing_fields_are_rejected_by_validation_without_counting_an_attempt", async () => {
+    const r = await registerOwnerAction(null, new FormData());
+    expect(r.ok).toBe(false);
+    expect(store.records).toHaveLength(0);
+    expect(m.registerOwner).not.toHaveBeenCalled();
+  });
+  it("test_AS_024_unexpected_errors_go_to_sentry_and_return_generic", async () => {
     m.registerOwner.mockRejectedValue(new Error("mreža"));
-    expect(await registerOwnerAction(null, new FormData())).toEqual({ ok: false, error: "generic" });
-    expect(m.registerOwner).toHaveBeenCalledWith(expect.anything(), { username: "", email: "", password: "", venueName: "" });
+    expect(await registerOwnerAction(null, fd(input))).toEqual({ ok: false, error: "generic" });
     expect(m.capture).toHaveBeenCalled();
   });
   it("test_AS_028_sign_in_failure_after_registration_redirects_to_prijava_with_notice", async () => {
@@ -83,7 +88,7 @@ describe("registracija: server action", () => {
   it("test_AS_024_each_attempt_is_recorded_with_normalised_email_and_first_forwarded_ip", async () => {
     m.registerOwner.mockResolvedValue({ ok: false, error: "emailTaken", field: "email" });
     await registerOwnerAction(null, fd(input));
-    expect(store.records).toEqual([{ p_scope: "register", p_key: "pera@x.com", p_ip: "3.3.3.3" }]);
+    expect(store.records).toEqual([expect.objectContaining({ p_scope: "register", p_key: "pera@x.com", p_ip: "3.3.3.3" })]);
   });
   it("test_AS_024_throttle_store_outage_fails_closed_without_creating_an_account", async () => {
     store.fail = true;

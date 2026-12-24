@@ -20,6 +20,7 @@ Mapping of the entries where the counts differ (live entry -> repo file):
 | `20261231110000_venues_logo_url_check.sql` | `20261222111246 venues_logo_url_check` (https only), `20261222114050 venues_logo_url_check_allow_http_local` - repo file holds the final version |
 | `20261228100000_daily_stats.sql` | `20261221184259 daily_stats`, `20261221184311 daily_stats_trigger_definer` - repo file already has the SECURITY DEFINER triggers |
 | `20261231220000_orphan_owner_auth_user.sql` | `20261224092224 orphan_owner_auth_user` (F190; single entry) |
+| `20261231230000_auth_throttle_atomic.sql` | `auth_throttle_atomic` (F126; single entry, applied via MCP) |
 | base migrations (`venues_profiles`, `venues_profiles_grants`, `menu`, `tables_orders`, `rls_policies`) | applied before MCP history tracking; no live entries |
 
 Rule: when adding a new migration, apply it once with MCP `apply_migration` and keep exactly one repo file;

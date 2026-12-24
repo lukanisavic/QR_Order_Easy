@@ -550,6 +550,18 @@ export type Database = {
         Args: { p_ip: string; p_key: string; p_scope: string }
         Returns: undefined
       }
+      auth_throttle_hit: {
+        Args: {
+          p_ip: string
+          p_key: string
+          p_max_ip: number
+          p_max_key: number
+          p_max_pair: number
+          p_scope: string
+          p_window_seconds: number
+        }
+        Returns: boolean
+      }
       auth_throttle_record: {
         Args: { p_ip: string; p_key: string; p_scope: string }
         Returns: undefined
