@@ -227,17 +227,19 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F186 | Ostaci F112 FU-E: CI prod server, setLocale greška, regex testovi (F112 follow-up) [CLARIFIED-AUTO] [COMPLETE] | 30 | F112 | AS-036, AS-168 |
 | F124 | Sitna ojačanja M2 (M2 scr. 2 FU-4) [CLARIFIED] [PARTIAL→F187-F191] [COMPLETE] | 30 | F112 | AS-035, AS-161, AS-057 |
 | F187 | Preostali test podaci + test- prefiks u testovima (F124 FU) [CLARIFIED-AUTO] [COMPLETE] | 30 | F124 | AS-161, AS-165 |
-| F188 | CI install-deps pouzdan (F124 FU 9) [CLARIFIED-AUTO] | 30 | F187 | AS-020 |
-| F189 | ci-rls-mutation.sh ojačanje (F124 FU 5) [CLARIFIED-AUTO] | 30 | F188 | AS-161, AS-057 |
-| F190 | registerOwner siročad + DB tipovi + fixture strani redovi (F124 FU 1, 8) [CLARIFIED-AUTO] | 45 | F189 | AS-035, AS-024 |
-| F191 | Ruta odbijenog vlasnika, prerender provjere, superadmin slika kategorije (F124 FU 6, 7) [CLARIFIED-AUTO] | 45 | F190 | AS-035, AS-067, AS-068 |
-| F126 | Atomski i pravedan throttle (M2 scr. 3 FU-2) [CLARIFIED] | 45 | F124 | AS-032, AS-024 |
+| F188 | CI install-deps pouzdan (F124 FU 9) [CLARIFIED-AUTO] [COMPLETE] | 30 | F187 | AS-020 |
+| F189 | ci-rls-mutation.sh ojačanje (F124 FU 5) [CLARIFIED-AUTO] [COMPLETE] | 30 | F188 | AS-161, AS-057 |
+| F190 | registerOwner siročad + DB tipovi + fixture strani redovi (F124 FU 1, 8) [CLARIFIED-AUTO] [COMPLETE] | 45 | F189 | AS-035, AS-024 |
+| F191 | Ruta odbijenog vlasnika, prerender provjere, superadmin slika kategorije (F124 FU 6, 7) [CLARIFIED-AUTO] [PARTIAL→F192] [COMPLETE] | 45 | F190 | AS-035, AS-067, AS-068 |
+| F126 | Atomski i pravedan throttle (M2 scr. 3 FU-2) [CLARIFIED] [COMPLETE] | 45 | F124 | AS-032, AS-024 |
 | F132 | Pretraga i lista lokala na serveru (M3 scr. #6) [CLARIFIED] | 45 | F112 | AS-041, AS-056, AS-053, AS-044 |
 | F133 | Ojačavanje M3 testova i opoziv tokena (M3 scr. 2) [CLARIFIED] | 45 | F132 | AS-048, AS-037, AS-038, AS-046, AS-169, AS-040 |
 | F139 | Sitne M4 popravke (M4 scr. #7) [CLARIFIED] | 45 | F133 | AS-088, AS-038, AS-182 |
 | F155 | Sitne M5 popravke (M5 scr. FU-8) [CLARIFIED-AUTO] | 45 | F139, F154 | AS-060, AS-070, AS-098, AS-111, AS-113, AS-116 |
 | F168 | Sitne M6 popravke, 2. prolaz (M6 scr. FU-B..E) [CLARIFIED-AUTO] | 45 | F155 | AS-122, AS-127, AS-128, AS-133, AS-165, AS-190 |
 | F178 | M7 scr.3 opcione popravke: javni signup, logo race, test higijena (FU-10..12) [CLARIFIED-AUTO] | 45 | F168 | AS-144, AS-156, AS-150, AS-153, AS-068 |
+| F192 | Prevodi po oblastima + NEXT_REDIRECT šum (F191 FU) [CLARIFIED-AUTO] | 30 | F178 | AS-035 |
+| F193 | Kontakt forma atomski throttle + e2e throttle čišćenje (F126 FU) [CLARIFIED-AUTO] | 30 | F192 | AS-013, AS-015, AS-032 |
 | F091 | Završna provjera objave [CLARIFIED] | 15 | F090, F007, F006 | AS-168, AS-169, AS-167 |
 
 ## Pokrivenost
