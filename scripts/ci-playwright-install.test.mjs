@@ -13,7 +13,7 @@ function run(body, env = {}) {
   chmodSync(fake, 0o755);
   return spawnSync("bash", [script, "deps", "chromium"], {
     encoding: "utf8",
-    env: { ...process.env, PW_CMD: fake, PW_RETRY_SLEEP: "0", PW_ATTEMPT_TIMEOUT: "1s", ...env },
+    env: { ...process.env, PW_CMD: fake, PW_RETRY_SLEEP: "0", PW_APT_UPDATE: "", PW_ATTEMPT_TIMEOUT: "1s", ...env },
   });
 }
 
@@ -36,4 +36,12 @@ test("succeeds first time without retry", () => {
   const r = run("exit 0");
   assert.equal(r.status, 0);
   assert.doesNotMatch(r.stdout, /attempt 2/);
+});
+
+test("AS-020 apt update runs before install and its failure does not fail the job", () => {
+  const r = run("exit 0", { PW_APT_UPDATE: "false" });
+  assert.equal(r.status, 0);
+  assert.match(r.stdout, /refreshing apt indexes/);
+  assert.match(r.stdout, /apt update failed or timed out, continuing/);
+  assert.ok(r.stdout.indexOf("refreshing apt") < r.stdout.indexOf("attempt 1/2"));
 });
