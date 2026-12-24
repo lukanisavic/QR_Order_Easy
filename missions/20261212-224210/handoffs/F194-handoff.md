@@ -42,4 +42,4 @@ AUTONOMOUS_DECISION: Removed two orphan objects in venue-images belonging to non
 
 ## Notes for the next worker
 - Live DB after run: 1 venue, 3 profiles, 3 auth users, 0 storage objects.
-- CI result: see below once pushed.
+- CI on f8fe131: workflow CI completed with conclusion success (verify and e2e jobs).
