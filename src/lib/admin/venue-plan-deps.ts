@@ -9,7 +9,7 @@ export function makePlanDeps(supabase: SupabaseClient, isSuperadmin: () => Promi
   return {
     isSuperadmin,
     getVenue: async (id) => {
-      const r = await supabase.from("venues").select("status, paid_until").eq("id", id).maybeSingle();
+      const r = await supabase.from("venues").select("status, paid_until, trial_ends_at").eq("id", id).maybeSingle();
       return { data: r.data, error: r.error };
     },
     update: async (id, patch, from) => {

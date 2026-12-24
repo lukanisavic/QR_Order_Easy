@@ -126,4 +126,40 @@ describe.skipIf(!have)("F133 plan lokala i opoziv sesije (živa baza)", () => {
     const rows = await admin.from("categories").select("name").eq("venue_id", ownerVenue);
     expect(rows.data?.map((r) => r.name)).toEqual(["prije"]);
   });
+  it("test_AS_046_real_db_enable_with_expired_trial_end_stores_fresh_trial_end", async () => {
+    const id = await mkVenue("disabled", { trial_ends_at: "2020-01-01T00:00:00Z" });
+    expect(await plan({ venueId: id, change: "enable" })).toEqual({ ok: true, change: "enable" });
+    const r = await admin.from("venues").select("status, trial_ends_at").eq("id", id).single();
+    expect(r.data?.status).toBe("trial");
+    expect(Date.parse(r.data!.trial_ends_at as string)).toBeGreaterThan(Date.now() + 25 * 86_400_000);
+  });
+
+  it("test_AS_040_revoked_session_old_token_cannot_upload_to_storage_but_guest_reads_public_image", async () => {
+    const v = await mkVenue("trial");
+    const u = await mkUser("stor", "owner", v);
+    const { token } = await signIn(u.email);
+    const path = `${v}/categories/f194-${sfx}.png`;
+    const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+    const up = (name: string) =>
+      fetch(`${url}/storage/v1/object/venue-images/${name}`, { method: "POST", headers: { apikey: anonKey!, Authorization: `Bearer ${token}`, "Content-Type": "image/png" }, body: png });
+    try {
+      const ok = await up(path);
+      expect(ok.status).toBe(200); // kontrola: prije opoziva upload radi
+      const rev = await admin.rpc("revoke_user_sessions", { p_user_id: u.id });
+      expect(rev.error).toBeNull();
+      const bad = await up(`${v}/categories/f194-${sfx}-poslije.png`);
+      expect([400, 401, 403]).toContain(bad.status);
+      const upd = await fetch(`${url}/storage/v1/object/venue-images/${path}`, { method: "PUT", headers: { apikey: anonKey!, Authorization: `Bearer ${token}`, "Content-Type": "image/png" }, body: png });
+      expect([400, 401, 403, 404]).toContain(upd.status);
+      const del = await fetch(`${url}/storage/v1/object/venue-images/${path}`, { method: "DELETE", headers: { apikey: anonKey!, Authorization: `Bearer ${token}` } });
+      expect([400, 401, 403, 404]).toContain(del.status);
+      // gost (bez tokena) i dalje cita javnu sliku
+      const pub = await fetch(`${url}/storage/v1/object/public/venue-images/${path}`);
+      expect(pub.status).toBe(200);
+      const still = await admin.storage.from("venue-images").list(`${v}/categories`);
+      expect(still.data?.map((o) => o.name)).toEqual([`f194-${sfx}.png`]);
+    } finally {
+      await admin.storage.from("venue-images").remove([path, `${v}/categories/f194-${sfx}-poslije.png`]);
+    }
+  });
 });

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { trialEndsFrom } from "./venue-decision";
 
 export const venuePlanSchema = z.discriminatedUnion("change", [
   z.object({ venueId: z.string().uuid("invalidInput"), change: z.literal("disable") }),
@@ -17,7 +18,8 @@ export type VenuePlanResult = { ok: true; change: VenuePlanInput["change"] } | {
 /** Samo status (i datum "plaćeno do") se mijenja; podaci lokala se nikad ne diraju. */
 export type VenuePlanPatch =
   | { status: "disabled" }
-  | { status: "trial" | "active" }
+  | { status: "active" }
+  | { status: "trial"; trial_ends_at?: string }
   | { status: "active"; paid_until: string };
 
 export function isRealDate(s: string): boolean {
@@ -46,6 +48,25 @@ export function enableStatus(paidUntil: string | null, today: string): "active" 
   return paidUntil && paidUntil.slice(0, 10) >= today ? "active" : "trial";
 }
 
+/**
+ * Ponovno uključivanje na probu: ako je stari trial_ends_at prazan ili već istekao (po danu u Europe/Podgorica),
+ * lokal dobija novu probu (30 dana od danas); ako proba još traje, ostaje stari datum.
+ */
+export function enableTrialEnds(trialEndsAt: string | null, today: string, now: Date): string | undefined {
+  if (trialEndsAt) {
+    const end = new Date(trialEndsAt);
+    if (!Number.isNaN(end.getTime()) && podgoricaToday(end) >= today) return undefined;
+  }
+  return trialEndsFrom(now);
+}
+
+function enablePatch(v: VenueSnapshot, today: string, now: Date): VenuePlanPatch {
+  const status = enableStatus(v.paid_until, today);
+  if (status === "active") return { status };
+  const ends = enableTrialEnds(v.trial_ends_at ?? null, today, now);
+  return ends ? { status, trial_ends_at: ends } : { status };
+}
+
 /** Iz kojih statusa je koja promjena dozvoljena. */
 export const ALLOWED_FROM: Record<VenuePlanInput["change"], string[]> = {
   disable: ["trial", "active"],
@@ -53,7 +74,7 @@ export const ALLOWED_FROM: Record<VenuePlanInput["change"], string[]> = {
   markPaid: ["trial", "active"],
 };
 
-type VenueSnapshot = { status: string; paid_until: string | null };
+type VenueSnapshot = { status: string; paid_until: string | null; trial_ends_at?: string | null };
 type UpdateResult = { data: { id: string }[] | null; error: unknown };
 export type PlanDeps = {
   isSuperadmin: () => Promise<boolean>;
@@ -73,7 +94,8 @@ export async function changeVenuePlan(deps: PlanDeps, raw: unknown): Promise<Ven
   }
   const input = p.data;
   if (input.change === "markPaid" && !isRealDate(input.paidUntil)) return { ok: false, error: "invalidDate" };
-  const today = podgoricaToday(deps.now ? deps.now() : new Date());
+  const now = deps.now ? deps.now() : new Date();
+  const today = podgoricaToday(now);
   if (input.change === "markPaid" && (input.paidUntil < today || input.paidUntil > maxPaidUntil(today))) return { ok: false, error: "invalidDate" };
   const cur = await deps.getVenue(input.venueId);
   if (cur.error) return { ok: false, error: "generic" };
@@ -82,7 +104,7 @@ export async function changeVenuePlan(deps: PlanDeps, raw: unknown): Promise<Ven
     input.change === "disable"
       ? { status: "disabled" }
       : input.change === "enable"
-        ? { status: enableStatus(cur.data.paid_until, today) }
+        ? enablePatch(cur.data, today, now)
         : { status: "active", paid_until: input.paidUntil };
   const r = await deps.update(input.venueId, patch, ALLOWED_FROM[input.change]);
   if (r.error) return { ok: false, error: "generic" };

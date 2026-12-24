@@ -20,7 +20,7 @@ describe("changeVenuePlan", () => {
   it("test_AS_048_enable_restores_trial_or_active_without_touching_data", async () => {
     const d = mk({}, { status: "disabled", paid_until: null });
     await changeVenuePlan(d, { venueId: ID, change: "enable" });
-    expect(d.update).toHaveBeenCalledWith(ID, { status: "trial" }, expect.any(Array));
+    expect(d.update).toHaveBeenCalledWith(ID, { status: "trial", trial_ends_at: expect.any(String) }, expect.any(Array));
     const d2 = mk({}, { status: "disabled", paid_until: "2999-01-01" });
     await changeVenuePlan(d2, { venueId: ID, change: "enable" });
     expect(d2.update).toHaveBeenCalledWith(ID, { status: "active" }, expect.any(Array));
