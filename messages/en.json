@@ -370,6 +370,7 @@
     "deleted": "Category deleted.",
     "deleteTitle": "Delete category",
     "deleteEmpty": "Delete category \"{name}\"?",
+    "countUnknown": "The current product count could not be checked; the number shown may be out of date.",
     "deleteWithProducts": "Category \"{name}\" has {count, plural, one {# product} other {# products}}. Deleting it also deletes all its products. Continue?",
     "deleteConfirm": "Yes, delete",
     "loadError": "Could not load categories. Please try again.",
@@ -509,7 +510,8 @@
     "errors": {
       "textRequired": "Enter the card text.",
       "textTooLong": "Text is too long (max 60 characters).",
-      "generic": "Could not create the PDF. Please try again."
+      "generic": "Could not create the PDF. Please try again.",
+      "tablesFailed": "Tables could not be loaded right now, so the PDF is unavailable. Refresh the page."
     }
   },
   "GuestMenu": {

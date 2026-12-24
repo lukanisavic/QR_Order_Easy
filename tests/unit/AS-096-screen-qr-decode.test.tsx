@@ -1,46 +1,18 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import jsQR from "jsqr";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import sr from "../../messages/sr.json";
 import { TableQr } from "@/components/panel/table-qr";
 import { tableUrl } from "@/lib/qr/token";
+import { decodeQrSvg } from "../helpers/svg-qr-raster";
 
 afterEach(() => {
   cleanup();
   vi.unstubAllEnvs();
 });
 
-/** Rasterizuje SVG koji je zaista prikazan na ekranu (qrcode: crne horizontalne linije u <path stroke>) i dekodira ga. */
 function decodeSvgDataUrl(src: string): string | undefined {
-  const svg = decodeURIComponent(src.slice(src.indexOf(",") + 1));
-  const size = Number(/viewBox="0 0 (\d+) \d+"/.exec(svg)![1]);
-  const d = /<path stroke="#000000" d="([^"]+)"/.exec(svg)![1];
-  const scale = 8;
-  const w = size * scale;
-  const px = new Uint8ClampedArray(w * w * 4).fill(255);
-  let x = 0;
-  let y = 0;
-  for (const m of d.matchAll(/([MmhH])\s*(-?[\d.]+)(?:\s+(-?[\d.]+))?/g)) {
-    const [, cmd, a, b] = m;
-    if (cmd === "M") {
-      x = Number(a);
-      y = Number(b);
-    } else if (cmd === "m") {
-      x += Number(a);
-      y += Number(b);
-    } else if (cmd === "h") {
-      const len = Number(a);
-      const row = Math.floor(y);
-      for (let yy = row * scale; yy < (row + 1) * scale; yy++)
-        for (let xx = x * scale; xx < (x + len) * scale; xx++) {
-          const i = (yy * w + xx) * 4;
-          px[i] = px[i + 1] = px[i + 2] = 0;
-        }
-      x += len;
-    }
-  }
-  return jsQR(px, w, w)?.data;
+  return decodeQrSvg(decodeURIComponent(src.slice(src.indexOf(",") + 1)));
 }
 
 const wrap = (n: React.ReactNode) => (
@@ -50,6 +22,21 @@ const wrap = (n: React.ReactNode) => (
 );
 
 describe("QR prikazan na ekranu", () => {
+  it("test_AS_096_decoder_reports_unsupported_svg_path_command_instead_of_throwing_on_null", () => {
+    expect(() => decodeQrSvg('<svg viewBox="0 0 10 10"><path stroke="#000" d="M0 0C1 1 2 2 3 3"/></svg>')).toThrow(/nepodržana SVG komanda/);
+    expect(() => decodeQrSvg("<svg></svg>")).toThrow(/viewBox/);
+  });
+  it("test_AS_096_bad_site_url_shows_qr_failed_message_instead_of_crashing", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "not a url");
+    render(wrap(<TableQr token="AbC123xyz987QwErTy4567" name="Sto 1" />));
+    expect(await screen.findByText(sr.PanelTables.errors.qrFailed)).toBeInTheDocument();
+    expect(screen.queryByTestId("table-qr-img")).toBeNull();
+  });
+  it("test_AS_096_missing_site_url_shows_qr_failed_message_instead_of_crashing", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    render(wrap(<TableQr token="AbC123xyz987QwErTy4567" name="Sto 1" />));
+    expect(await screen.findByText(sr.PanelTables.errors.qrFailed)).toBeInTheDocument();
+  });
   it("test_AS_096_on_screen_qr_decodes_to_absolute_site_url_with_token", async () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://qr-order-easy.vercel.app/");
     render(wrap(<TableQr token="AbC123xyz987QwErTy4567" name="Sto 1" />));
@@ -75,5 +62,13 @@ describe("QR prikazan na ekranu", () => {
     expect(() => tableUrl("tok", "/relative")).toThrow(/NEXT_PUBLIC_SITE_URL/);
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
     expect(() => tableUrl("tok")).toThrow(/NEXT_PUBLIC_SITE_URL/);
+  });
+  it("test_AS_096_production_requires_https_but_allows_localhost_http_and_dev_allows_http", () => {
+    expect(() => tableUrl("tok", "http://qr.example.rs", true)).toThrow(/https/);
+    expect(tableUrl("tok", "https://qr.example.rs", true)).toBe("https://qr.example.rs/m/tok");
+    expect(tableUrl("tok", "http://localhost:3000", true)).toBe("http://localhost:3000/m/tok");
+    expect(tableUrl("tok", "http://127.0.0.1:3100/", true)).toBe("http://127.0.0.1:3100/m/tok");
+    expect(() => tableUrl("tok", "http://localhost.evil.com", true)).toThrow(/https/);
+    expect(tableUrl("tok", "http://qr.example.rs", false)).toBe("http://qr.example.rs/m/tok");
   });
 });

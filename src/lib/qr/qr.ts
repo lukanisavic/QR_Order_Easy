@@ -11,6 +11,14 @@ export function qrPngDataUrl(url: string): Promise<string> {
 }
 
 export function qrPngFileName(name: string): string {
-  const slug = name.normalize("NFKD").replace(/[^\w-]+/g, "-").replace(/^-+|-+$/g, "").toLowerCase();
+  // Đ/đ nemaju dekompoziciju, pa se mapiraju na "dj"; š, č, ć, ž gube dijakritiku (\p{M}).
+  const slug = name
+    .replace(/Đ/g, "Dj")
+    .replace(/đ/g, "dj")
+    .normalize("NFKD")
+    .replace(/\p{M}+/gu, "")
+    .replace(/[^\w-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .toLowerCase();
   return `qr-${slug || "sto"}.png`;
 }

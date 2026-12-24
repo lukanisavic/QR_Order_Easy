@@ -7,6 +7,9 @@ const m = vi.hoisted(() => ({
   calls: [] as { table: string; op: string; arg: unknown; eq: [string, unknown][] }[],
   err: null as unknown,
   throwOnCreate: false,
+  imagePath: null as string | null,
+  removed: [] as string[],
+  removeError: null as unknown,
 }));
 vi.mock("next/cache", () => ({ revalidatePath: m.revalidate }));
 vi.mock("@sentry/nextjs", () => ({ captureMessage: m.sentry, captureException: m.sentry }));
@@ -24,6 +27,7 @@ vi.mock("@/lib/supabase/server", () => ({
         },
         select: async () => ({ data: [{ id: "x" }], error: m.err }),
         order: () => q,
+        maybeSingle: async () => ({ data: { image_url: m.imagePath }, error: null }),
         limit: async () => ({ data: [{ position: 4 }], error: null }),
         then: (res: (v: unknown) => void) => res({ data: [{ id: "c1" }], error: m.err }),
       };
@@ -36,6 +40,14 @@ vi.mock("@/lib/supabase/server", () => ({
         update: (a: unknown) => chain(table, "update", a),
         delete: () => chain(table, "delete", null),
       }),
+      storage: {
+        from: () => ({
+          remove: async (paths: string[]) => {
+            m.removed.push(...paths);
+            return { data: null, error: m.removeError };
+          },
+        }),
+      },
     };
   },
 }));
@@ -57,6 +69,9 @@ beforeEach(() => {
   m.calls = [];
   m.err = null;
   m.throwOnCreate = false;
+  m.imagePath = null;
+  m.removed = [];
+  m.removeError = null;
   m.access = { kind: "superadmin" };
 });
 
@@ -96,6 +111,24 @@ describe("AS-054 admin menu server actions", () => {
     expect(await adminCreateCategoryAction(V, { name: "   " })).toEqual({ ok: false, error: "nameRequired" });
     expect(await adminCreateProductAction(V, { name: "A", description: "", price: "abc", categoryId: ID })).toMatchObject({ ok: false });
     expect(writes()).toHaveLength(0);
+  });
+  it("test_AS_054_admin_category_delete_removes_its_storage_image_so_no_orphan_is_left", async () => {
+    m.imagePath = `${V}/categories/${ID}-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.jpg`;
+    expect(await adminDeleteCategoryAction(V, { id: ID })).toEqual({ ok: true });
+    expect(m.removed).toEqual([m.imagePath]);
+  });
+  it("test_AS_054_admin_category_delete_never_removes_gallery_or_other_venue_images", async () => {
+    m.imagePath = "/galerija/kafa.webp";
+    expect(await adminDeleteCategoryAction(V, { id: ID })).toEqual({ ok: true });
+    m.imagePath = "33333333-3333-4333-8333-333333333333/categories/x.jpg";
+    expect(await adminDeleteCategoryAction(V, { id: ID })).toEqual({ ok: true });
+    expect(m.removed).toEqual([]);
+  });
+  it("test_AS_054_storage_remove_failure_is_reported_to_sentry_and_delete_still_succeeds", async () => {
+    m.imagePath = `${V}/categories/${ID}-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.jpg`;
+    m.removeError = { message: "storage down" };
+    expect(await adminDeleteCategoryAction(V, { id: ID })).toEqual({ ok: true });
+    expect(m.sentry).toHaveBeenCalledWith(m.removeError);
   });
   it("test_AS_054_database_error_returns_generic_and_reports_to_sentry", async () => {
     m.err = { message: "db" };

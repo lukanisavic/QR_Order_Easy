@@ -16,7 +16,7 @@ vi.mock("@/lib/supabase/server", () => ({
       from: () => ({
         download: async () => (m.bytes ? { data: new Blob([m.bytes as BlobPart]), error: null } : { data: null, error: new Error("nema") }),
         getPublicUrl: (p: string) => ({ data: { publicUrl: `http://x/venue-images/${p}` } }),
-        remove: async (p: string[]) => void m.removed.push(p),
+        remove: async (p: string[]) => (m.removed.push(p), { data: null, error: null }),
       }),
     },
     from: () => ({

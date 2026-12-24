@@ -223,7 +223,7 @@ export async function seedDemoVenue(admin: DemoAdmin, cfg: Pick<DemoConfig, "DEM
     for (const [ci, c] of DEMO_CATEGORIES.entries()) {
       let cat = cats.data.find((x) => x.name === c.name);
       if (!cat) {
-        const r = await admin.insertCategory({ venue_id: vId, name: c.name, position: ci, image_url: c.image });
+        const r = await admin.insertCategory({ venue_id: vId, name: c.name, position: ci + 1, image_url: c.image });
         if (r.error || !r.data) return fail(`Kategorija „${c.name}“ nije kreirana.`);
         const id = r.data.id;
         undo.push(() => admin.deleteCategory(id));

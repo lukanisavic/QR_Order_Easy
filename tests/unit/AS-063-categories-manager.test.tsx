@@ -98,6 +98,44 @@ describe("CategoriesManager", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Da, obriši" })).toBeEnabled());
     expect(screen.getByTestId("category-delete-dialog")).toHaveTextContent("5 proizvoda");
   });
+  it("test_AS_181_failure_fresh_count_fails_warns_that_row_count_may_be_stale", async () => {
+    const a = acts();
+    a.productCount = vi.fn().mockResolvedValue(null);
+    setup([{ id: "c1", name: "Pića", productCount: 5 }], a);
+    fireEvent.click(screen.getByRole("button", { name: "Obriši kategoriju Pića" }));
+    expect(await screen.findByTestId("category-count-warning")).toHaveTextContent(sr.PanelCategories.countUnknown);
+  });
+  it("test_AS_181_no_warning_when_fresh_count_is_read", async () => {
+    const a = acts();
+    a.productCount = vi.fn().mockResolvedValue(3);
+    setup([{ id: "c1", name: "Pića", productCount: 5 }], a);
+    fireEvent.click(screen.getByRole("button", { name: "Obriši kategoriju Pića" }));
+    await waitFor(() => expect(screen.getByTestId("category-delete-dialog")).toHaveTextContent("3 proizvoda"));
+    expect(screen.queryByTestId("category-count-warning")).toBeNull();
+  });
+  it("test_AS_181_late_count_response_for_previous_row_is_ignored", async () => {
+    const a = acts();
+    const resolvers: Record<string, (n: number) => void> = {};
+    a.productCount = vi.fn((id: string) => new Promise<number | null>((r) => (resolvers[id] = r)));
+    setup(
+      [
+        { id: "c1", name: "Pića", productCount: 1 },
+        { id: "c2", name: "Hrana", productCount: 2 },
+      ],
+      a,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Obriši kategoriju Pića" }));
+    await waitFor(() => expect(a.productCount).toHaveBeenCalledWith("c1"));
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: "Obriši kategoriju Hrana" }));
+    await waitFor(() => expect(a.productCount).toHaveBeenCalledWith("c2"));
+    resolvers.c2(9);
+    await waitFor(() => expect(screen.getByTestId("category-delete-dialog")).toHaveTextContent("9 proizvoda"));
+    resolvers.c1(77); // zakasnio odgovor za prethodni red
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.getByTestId("category-delete-dialog")).toHaveTextContent("9 proizvoda");
+    expect(screen.getByTestId("category-delete-dialog")).not.toHaveTextContent("77");
+  });
   it("test_AS_181_confirm_is_disabled_until_fresh_count_loaded", async () => {
     const a = acts();
     let resolve!: (n: number) => void;

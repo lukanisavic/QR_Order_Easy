@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -33,6 +33,9 @@ export function CategoriesManager({ categories, actions }: { categories: Categor
   const [deleting, setDeleting] = useState<CategoryRow | null>(null);
   const [freshCount, setFreshCount] = useState<number | null>(null);
   const [countLoading, setCountLoading] = useState(false);
+  const [countFailed, setCountFailed] = useState(false);
+  // Odgovor za red koji više nije izabran (brza promjena dijaloga) se ignoriše.
+  const countReq = useRef(0);
   const [imageFor, setImageFor] = useState<CategoryRow | null>(null);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -164,20 +167,33 @@ export function CategoriesManager({ categories, actions }: { categories: Categor
   };
 
   const openDelete = (row: CategoryRow) => {
+    const req = ++countReq.current;
     setFreshCount(null);
+    setCountFailed(false);
     setDeleting(row);
     if (!actions.productCount) return;
     setCountLoading(true);
     actions
       .productCount(row.id)
-      .then((n) => setFreshCount(typeof n === "number" ? n : null))
-      .catch(() => setFreshCount(null))
-      .finally(() => setCountLoading(false));
+      .then((n) => {
+        if (req !== countReq.current) return;
+        setFreshCount(typeof n === "number" ? n : null);
+        setCountFailed(typeof n !== "number");
+      })
+      .catch(() => {
+        if (req !== countReq.current) return;
+        setFreshCount(null);
+        setCountFailed(true);
+      })
+      .finally(() => {
+        if (req === countReq.current) setCountLoading(false);
+      });
   };
 
   const confirmDelete = () => {
     if (!deleting) return;
     const row = deleting;
+    countReq.current++;
     start(async () => {
       let r: CategoryResult;
       try {
@@ -355,6 +371,11 @@ export function CategoriesManager({ categories, actions }: { categories: Categor
                 ? t("deleteWithProducts", { name: deleting.name, count: freshCount ?? deleting.productCount })
                 : t("deleteEmpty", { name: deleting?.name ?? "" })}
             </DialogDescription>
+            {countFailed ? (
+              <p className="text-sm text-amber-700" role="status" data-testid="category-count-warning">
+                {t("countUnknown")}
+              </p>
+            ) : null}
           </DialogHeader>
           <DialogFooter>
             <DialogClose render={<Button type="button" variant="outline" />}>{t("cancel")}</DialogClose>

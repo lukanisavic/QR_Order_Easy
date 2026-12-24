@@ -17,7 +17,7 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => {
     if (m.throwOnCreate) throw new Error("net");
     return {
-      storage: { from: () => ({ remove: async (p: string[]) => void m.removed.push(p), getPublicUrl: () => ({ data: { publicUrl: "u" } }), upload: async () => ({ error: null }) }) },
+      storage: { from: () => ({ remove: async (p: string[]) => (m.removed.push(p), { data: null, error: null }), getPublicUrl: () => ({ data: { publicUrl: "u" } }), upload: async () => ({ error: null }) }) },
       from: () => ({
         select: () => {
           const q: Record<string, unknown> = { eq: () => q, maybeSingle: async () => m.existing };

@@ -1,5 +1,6 @@
 "use client";
 
+import * as Sentry from "@sentry/nextjs";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { qrPngDataUrl, qrPngFileName, qrSvg } from "@/lib/qr/qr";
@@ -7,7 +8,14 @@ import { tableUrl } from "@/lib/qr/token";
 
 export function TableQr({ token, name }: { token: string; name: string }) {
   const t = useTranslations("PanelTables");
-  const url = tableUrl(token);
+  // Loš NEXT_PUBLIC_SITE_URL ne smije srušiti prikaz: pokaži poruku o grešci (qrFailed) i prijavi u Sentry.
+  const [url, urlError] = (() => {
+    try {
+      return [tableUrl(token), false] as const;
+    } catch {
+      return ["", true] as const;
+    }
+  })();
   const [svg, setSvg] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [dlFailed, setDlFailed] = useState(false);
@@ -26,6 +34,10 @@ export function TableQr({ token, name }: { token: string; name: string }) {
     }
   }
   useEffect(() => {
+    if (urlError) {
+      Sentry.captureMessage("QR: NEXT_PUBLIC_SITE_URL nije ispravan", "error");
+      return;
+    }
     let live = true;
     qrSvg(url).then(
       (s) => live && setSvg(s),
@@ -34,8 +46,8 @@ export function TableQr({ token, name }: { token: string; name: string }) {
     return () => {
       live = false;
     };
-  }, [url]);
-  if (failed) return <p className="text-sm text-destructive">{t("errors.qrFailed")}</p>;
+  }, [url, urlError]);
+  if (failed || urlError) return <p className="text-sm text-destructive">{t("errors.qrFailed")}</p>;
   if (!svg) return null;
   const src = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
   return (

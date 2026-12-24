@@ -15,7 +15,7 @@ const LCP_BUDGET_MS = 3000;
 const GALLERY = ["burgeri", "caj", "deserti", "dorucak", "glavna-jela", "kafa", "kokteli", "pice", "pivo", "rostilj", "salate", "sendvici"];
 
 async function seedMenu(fx: Fixture, venueId: string): Promise<void> {
-  const cats = GALLERY.map((k, i) => ({ venue_id: venueId, name: `Kategorija ${i + 1} ${k}`, position: i, image_url: `/galerija/${k}.webp` }));
+  const cats = GALLERY.map((k, i) => ({ venue_id: venueId, name: `Kategorija ${i + 1} ${k}`, position: i + 1, image_url: `/galerija/${k}.webp` }));
   const c = await fx.admin.from("categories").insert(cats).select("id");
   expect(c.error).toBeNull();
   const products = c.data!.flatMap((cat, ci) =>

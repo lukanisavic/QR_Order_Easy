@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/nextjs";
 import { IMAGE_BUCKET, IMAGE_EXT, type ImageResult } from "@/lib/menu/category-image";
 import { compressImage } from "@/lib/menu/image-compress";
 
@@ -32,8 +33,9 @@ export async function uploadCategoryImageDirect(deps: DirectUploadDeps, venueId:
   const cleanup = async () => {
     try {
       await deps.storageRemove?.(path);
-    } catch {
-      // najbolji pokušaj; server čisti loše objekte
+    } catch (e) {
+      // Najbolji pokušaj; neuspjeh se prijavljuje (siroče u Storage-u), ne guta se.
+      Sentry.captureException(e);
     }
   };
   let res: ImageResult;

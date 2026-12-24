@@ -370,6 +370,7 @@
     "deleted": "Kategorija je obrisana.",
     "deleteTitle": "Brisanje kategorije",
     "deleteEmpty": "Obrisati kategoriju „{name}“?",
+    "countUnknown": "Trenutni broj proizvoda nije mogao biti provjeren; prikazani broj može biti zastario.",
     "deleteWithProducts": "Kategorija „{name}“ ima {count, plural, one {# proizvod} other {# proizvoda}}. Brisanjem kategorije brišu se i svi njeni proizvodi. Nastaviti?",
     "deleteConfirm": "Da, obriši",
     "loadError": "Kategorije nije moguće učitati. Pokušajte ponovo.",
@@ -509,7 +510,8 @@
     "errors": {
       "textRequired": "Unesite tekst kartice.",
       "textTooLong": "Tekst je predugačak (najviše 60 znakova).",
-      "generic": "PDF nije moguće napraviti. Pokušajte ponovo."
+      "generic": "PDF nije moguće napraviti. Pokušajte ponovo.",
+      "tablesFailed": "Stolovi se trenutno ne mogu učitati pa PDF nije dostupan. Osvježite stranicu."
     }
   },
   "GuestMenu": {

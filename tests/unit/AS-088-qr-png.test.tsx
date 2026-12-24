@@ -38,6 +38,13 @@ describe("QR PNG download", () => {
     expect(qrPngFileName("Terasa / VIP!")).toBe("qr-terasa-vip.png");
     expect(qrPngFileName("???")).toBe("qr-sto.png");
   });
+  it("test_AS_088_file_name_transliterates_serbian_letters", () => {
+    expect(qrPngFileName("Šank 3")).toBe("qr-sank-3.png");
+    expect(qrPngFileName("Đakovo")).toBe("qr-djakovo.png");
+    expect(qrPngFileName("đurđevak")).toBe("qr-djurdjevak.png");
+    expect(qrPngFileName("Čačak Ćuprija Žabljak")).toBe("qr-cacak-cuprija-zabljak.png");
+    expect(qrPngFileName("Šank 3")).not.toContain("-ank");
+  });
   it("test_AS_088_download_failure_shows_message", async () => {
     vi.resetModules();
     vi.doMock("@/lib/qr/qr", () => ({

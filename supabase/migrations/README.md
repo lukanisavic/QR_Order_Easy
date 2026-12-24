@@ -23,6 +23,7 @@ Mapping of the entries where the counts differ (live entry -> repo file):
 | `20261231230000_auth_throttle_atomic.sql` | `auth_throttle_atomic` (F126; single entry, applied via MCP) |
 | base migrations (`venues_profiles`, `venues_profiles_grants`, `menu`, `tables_orders`, `rls_policies`) | applied before MCP history tracking; no live entries |
 | `20261231240000_revoked_session_rls.sql` | `revoked_session_rls` (F133; single entry, applied via MCP) |
+| `20261231250000_m4_hardening.sql` | `m4_hardening` (F139; single entry, applied via MCP) |
 
 Rule: when adding a new migration, apply it once with MCP `apply_migration` and keep exactly one repo file;
 never re-run the old entries. Fresh databases (local Supabase, CI) are built from the repo files only.

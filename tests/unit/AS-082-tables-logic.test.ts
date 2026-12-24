@@ -67,6 +67,14 @@ describe("tables logic", () => {
     expect(await deleteTable(deps({ activeOrderCount: async () => null }), { id: ID })).toEqual({ ok: false, error: "generic" });
     expect(await deleteTable(deps({ activeOrderCount: async () => 0 }), { id: ID })).toEqual({ ok: true });
   });
+  it("test_AS_182_race_trigger_error_P0001_maps_to_hasActiveOrders_not_generic", async () => {
+    const d = deps({ remove: vi.fn().mockResolvedValue({ data: null, error: { code: "P0001", message: "Sto ima aktivne porudžbine" } }) });
+    expect(await deleteTable(d, { id: ID })).toEqual({ ok: false, error: "hasActiveOrders" });
+    const other = deps({ remove: vi.fn().mockResolvedValue({ data: null, error: { code: "42501", message: "x" } }) });
+    expect(await deleteTable(other, { id: ID })).toEqual({ ok: false, error: "generic" });
+    const net = deps({ remove: vi.fn().mockResolvedValue({ data: null, error: new Error("net") }) });
+    expect(await deleteTable(net, { id: ID })).toEqual({ ok: false, error: "generic" });
+  });
   it("test_AS_095_delete_scoped_and_failures", async () => {
     const d = deps();
     expect(await deleteTable(d, { id: ID })).toEqual({ ok: true });

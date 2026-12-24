@@ -29,7 +29,10 @@ export type CategoryDeps = {
   currentImageUrl?: (venueId: string, id: string) => Promise<string | null>;
   /** Putanja objekta u našem bucketu ili null (npr. ugrađena galerija). */
   pathFromUrl?: (url: string) => string | null;
+  /** Baca grešku ako brisanje objekta ne uspije (da se može prijaviti, ne progutati). */
   removeObject?: (path: string) => Promise<void>;
+  /** Prijava (Sentry) greške čitanja slike ili brisanja objekta; brisanje kategorije se ne prekida. */
+  reportError?: (e: unknown) => void;
 };
 
 function zodKey(issues: { message: string }[]): CategoryErrorKey {
@@ -67,8 +70,9 @@ export async function deleteCategory(deps: CategoryDeps, raw: unknown): Promise<
   let imageUrl: string | null = null;
   try {
     imageUrl = deps.currentImageUrl ? await deps.currentImageUrl(actor.venueId, p.data.id) : null;
-  } catch {
+  } catch (e) {
     imageUrl = null;
+    deps.reportError?.(e);
   }
   const r = await deps.remove(actor.venueId, p.data.id);
   if (r.error) return { ok: false, error: "generic" };
@@ -79,8 +83,8 @@ export async function deleteCategory(deps: CategoryDeps, raw: unknown): Promise<
     if (path && path.startsWith(`${actor.venueId}/`) && !path.includes("..")) {
       try {
         await deps.removeObject(path);
-      } catch {
-        /* best effort */
+      } catch (e) {
+        deps.reportError?.(e);
       }
     }
   }

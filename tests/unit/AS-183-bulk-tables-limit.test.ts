@@ -27,11 +27,10 @@ describe("AS-183 bulk table limit", () => {
     }
   });
   it("test_AS_183_message_exists_in_both_locales", () => {
-    for (const l of ["sr", "en"]) {
+    const expected = { sr: "Najviše 50 stolova odjednom.", en: "At most 50 tables at once." };
+    for (const l of ["sr", "en"] as const) {
       const j = JSON.parse(readFileSync(`messages/${l}.json`, "utf8"));
-      const found = JSON.stringify(j).includes('"countTooMany"');
-      expect(found).toBe(true);
-      expect(JSON.stringify(j)).toContain("50");
+      expect(j.PanelTables.errors.countTooMany).toBe(expected[l]);
     }
   });
 });

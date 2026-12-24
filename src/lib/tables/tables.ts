@@ -94,9 +94,15 @@ export async function deleteTable(deps: TableDeps, raw: unknown): Promise<TableR
   if (active === null) return { ok: false, error: "generic" };
   if (active > 0) return { ok: false, error: "hasActiveOrders" };
   const r = await deps.remove(actor.venueId, p.data.id);
-  if (r.error) return { ok: false, error: "generic" };
+  // Trka: porudžbina stigne između provjere i brisanja; DB trigger tada diže P0001 (AS-182).
+  if (r.error) return { ok: false, error: isActiveOrdersTriggerError(r.error) ? "hasActiveOrders" : "generic" };
   if (!r.data || r.data.length === 0) return { ok: false, error: "notFound" };
   return { ok: true };
+}
+
+/** Greška DB trigger-a „Sto ima aktivne porudžbine“ (errcode P0001). */
+export function isActiveOrdersTriggerError(e: unknown): boolean {
+  return typeof e === "object" && e !== null && (e as { code?: unknown }).code === "P0001";
 }
 
 /** Uključuje/isključuje QR stola; token se ne dira (isti štampani kod ponovo radi). */

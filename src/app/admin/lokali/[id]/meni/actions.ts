@@ -6,6 +6,8 @@ import { z } from "zod";
 import { adminMenuPath, resolveMenuActor } from "@/lib/admin/menu-actor";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
 import { createCategory, deleteCategory, renameCategory, reorderCategories, type CategoryDeps, type CategoryResult, type ReorderDeps } from "@/lib/menu/categories";
+import { IMAGE_BUCKET } from "@/lib/menu/category-image";
+import { storedImagePath } from "@/lib/storage/stored-image";
 import { createProduct, deleteProduct, setProductHidden, updateProduct, updateProductPrice, type ProductDeps, type ProductPatchDeps, type ProductResult } from "@/lib/menu/products";
 import { createClient } from "@/lib/supabase/server";
 
@@ -34,6 +36,18 @@ async function runCategory(venueId: string, fn: (deps: CategoryDeps) => Promise<
         const r = await supabase.from("categories").delete().eq("id", id).eq("venue_id", vid).select("id");
         return { data: r.data, error: r.error };
       },
+      // Brisanje slike kategorije iz Storage-a (inače ostaje siroče); greške idu u Sentry.
+      currentImageUrl: async (vid, id) => {
+        const r = await supabase.from("categories").select("image_url").eq("id", id).eq("venue_id", vid).maybeSingle();
+        if (r.error) throw r.error;
+        return r.data?.image_url ?? null;
+      },
+      pathFromUrl: storedImagePath,
+      removeObject: async (path) => {
+        const r = await supabase.storage.from(IMAGE_BUCKET).remove([path]);
+        if (r.error) throw r.error;
+      },
+      reportError: (e) => Sentry.captureException(e),
     };
     const result = await fn(deps);
     if (result.ok) revalidatePath(adminMenuPath(venueId));

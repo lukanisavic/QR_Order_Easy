@@ -30,12 +30,15 @@ async function run(fn: (deps: CategoryDeps) => Promise<CategoryResult>): Promise
       },
       currentImageUrl: async (venueId, id) => {
         const r = await supabase.from("categories").select("image_url").eq("id", id).eq("venue_id", venueId).maybeSingle();
+        if (r.error) throw r.error;
         return r.data?.image_url ?? null;
       },
       pathFromUrl: storedImagePath,
       removeObject: async (path) => {
-        await supabase.storage.from(IMAGE_BUCKET).remove([path]);
+        const r = await supabase.storage.from(IMAGE_BUCKET).remove([path]);
+        if (r.error) throw r.error;
       },
+      reportError: (e) => Sentry.captureException(e),
     };
     const result = await fn(deps);
     if (result.ok) revalidatePath("/panel/kategorije");

@@ -92,6 +92,22 @@ describe("category delete orphan image (AS-065)", () => {
     expect(await deleteCategory(d, { id: ID })).toEqual({ ok: true });
     expect(d.removeObject).not.toHaveBeenCalled();
   });
+  it("test_AS_065_image_cleanup_storage_remove_error_is_reported_not_swallowed", async () => {
+    const d = withImg("http://x/venue-images/v1/categories/a.png");
+    const boom = new Error("storage");
+    d.removeObject.mockRejectedValueOnce(boom);
+    const reportError = vi.fn();
+    expect(await deleteCategory({ ...d, reportError }, { id: ID })).toEqual({ ok: true });
+    expect(reportError).toHaveBeenCalledWith(boom);
+  });
+  it("test_AS_065_image_cleanup_read_error_is_reported_and_delete_still_succeeds", async () => {
+    const d = withImg(null);
+    const boom = new Error("read");
+    d.currentImageUrl.mockRejectedValueOnce(boom);
+    const reportError = vi.fn();
+    expect(await deleteCategory({ ...d, reportError }, { id: ID })).toEqual({ ok: true });
+    expect(reportError).toHaveBeenCalledWith(boom);
+  });
   it("test_AS_065_image_cleanup_failure_db_error_does_not_remove_file", async () => {
     const d = withImg("http://x/venue-images/v1/categories/a.png");
     d.remove.mockResolvedValueOnce({ data: null, error: new Error("x") });

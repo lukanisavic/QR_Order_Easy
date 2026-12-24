@@ -34,7 +34,8 @@ export function AdminCategoriesPanel({ categories, venueId }: { categories: Cate
               return { error: r.error as { message?: string; statusCode?: string | number } | null };
             },
             storageRemove: async (path) => {
-              await createClient().storage.from(IMAGE_BUCKET).remove([path]);
+              const r = await createClient().storage.from(IMAGE_BUCKET).remove([path]);
+              if (r.error) throw r.error;
             },
             confirm: adminConfirmCategoryImageAction.bind(null, venueId),
             newId: () => crypto.randomUUID(),

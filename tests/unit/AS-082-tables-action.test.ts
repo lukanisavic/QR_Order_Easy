@@ -118,7 +118,7 @@ describe("tables actions", () => {
     expect(await renameTableAction({ id: ID, name: "A" })).toEqual({ ok: false, error: "generic" });
     expect(m.sentry).toHaveBeenCalledTimes(3);
   });
-  it("test_AS_083_read_error_on_existing_numbers_is_generic", async () => {
+  it("test_AS_083_null_existing_numbers_data_is_treated_as_empty_and_starts_at_sto_1", async () => {
     m.existing = null;
     m.err = null;
     expect(await addTablesAction({ count: 1 })).toEqual({ ok: true }); // null data -> [] -> Sto 1

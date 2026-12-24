@@ -23,10 +23,12 @@ describe.skipIf(!have)("AS-066 F145 tie-breaker kategorija (živa baza)", () => 
     admin = createClient(url!, secret!, opts);
     const v = await admin.from("venues").insert({ name: `test-f145 ${uniqueSuffix()}`, status: "trial", trial_ends_at: new Date(Date.now() + 86_400_000 * 20).toISOString() }).select("id").single();
     vid = v.data!.id as string;
+    // F139: (venue_id, position) je jedinstveno, pa istu poziciju baza više ne dozvoljava (vidi test ispod);
+    // redosljed po poziciji ima prednost nad abecedom i vremenom kreiranja.
     // Abecedno: "A-druga" < "Z-prva", ali created_at je obrnut: "Z-prva" je kreirana prva.
     const t0 = Date.now() - 60_000;
     const c1 = await admin.from("categories").insert({ venue_id: vid, name: "Z-prva", position: 5, created_at: new Date(t0).toISOString() }).select("id").single();
-    const c2 = await admin.from("categories").insert({ venue_id: vid, name: "A-druga", position: 5, created_at: new Date(t0 + 10_000).toISOString() }).select("id").single();
+    const c2 = await admin.from("categories").insert({ venue_id: vid, name: "A-druga", position: 6, created_at: new Date(t0 + 10_000).toISOString() }).select("id").single();
     for (const c of [c1, c2]) {
       const p = await admin.from("products").insert({ venue_id: vid, category_id: c.data!.id, name: "P", price: 1 });
       expect(p.error).toBeNull();
@@ -42,7 +44,11 @@ describe.skipIf(!have)("AS-066 F145 tie-breaker kategorija (živa baza)", () => 
     await admin.from("venues").delete().eq("id", vid);
   });
 
-  it("test_AS_066_guest_rpc_and_panel_order_match_when_position_ties", async () => {
+  it("test_AS_066_db_rejects_two_categories_with_the_same_position_in_one_venue", async () => {
+    const dup = await admin.from("categories").insert({ venue_id: vid, name: "Duplikat", position: 5 });
+    expect(dup.error?.code).toBe("23505");
+  });
+  it("test_AS_066_guest_rpc_and_panel_order_match_by_position", async () => {
     const panel = (await admin.from("categories").select("name").eq("venue_id", vid).order("position").order("created_at").order("id")).data!.map((r) => r.name);
     expect(panel).toEqual(["Z-prva", "A-druga"]);
     const anon = createClient(url!, anonKey!, opts);

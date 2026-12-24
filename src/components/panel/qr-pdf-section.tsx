@@ -1,3 +1,5 @@
+import * as Sentry from "@sentry/nextjs";
+import { getTranslations } from "next-intl/server";
 import { storedImageUrl } from "@/lib/storage/stored-image";
 import { QrPdfExport } from "@/components/panel/qr-pdf-export";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
@@ -12,6 +14,14 @@ export async function QrPdfSection() {
     supabase.from("tables").select("name, token").eq("venue_id", access.venueId).eq("is_active", true).order("number", { ascending: true }),
     supabase.from("venues").select("logo_url").eq("id", access.venueId).maybeSingle(),
   ]);
-  if (tables.error) return null;
+  if (tables.error) {
+    Sentry.captureMessage("QR PDF: upit stolova nije uspio", "error");
+    const t = await getTranslations("PanelQrPdf");
+    return (
+      <p className="mt-6 text-sm text-destructive" role="alert" data-testid="qr-pdf-tables-error">
+        {t("errors.tablesFailed")}
+      </p>
+    );
+  }
   return <QrPdfExport tables={(tables.data ?? []).map((x) => ({ name: x.name, token: x.token }))} logoUrl={storedImageUrl(venue.data?.logo_url)} />;
 }

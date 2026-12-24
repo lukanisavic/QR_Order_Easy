@@ -55,7 +55,8 @@ export function QrPdfExport({ tables, logoUrl }: { tables: PdfTableItem[]; logoU
       document.body.appendChild(a);
       a.click();
       a.remove();
-      URL.revokeObjectURL(href);
+      // Odloženo: neki preglednici još čitaju blob nakon click(); trenutni revoke može prekinuti preuzimanje.
+      setTimeout(() => URL.revokeObjectURL(href), 60_000);
     } catch {
       setError("generic");
     } finally {

@@ -7,7 +7,9 @@ const m = vi.hoisted(() => ({
   access: { kind: "allowed", role: "owner", venueId: "v1" } as Record<string, unknown>,
   tables: { data: [{ name: "Sto 1", token: "t1" }] as unknown, error: null as unknown },
   calls: [] as [string, string, unknown][],
+  sentry: vi.fn(),
 }));
+vi.mock("@sentry/nextjs", () => ({ captureMessage: m.sentry, captureException: m.sentry }));
 vi.mock("@/lib/auth/venue-access.server", () => ({ getVenueAccess: async () => m.access }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
@@ -27,6 +29,9 @@ vi.mock("@/lib/supabase/server", () => ({
     }),
   }),
 }));
+vi.mock("next-intl/server", () => ({
+  getTranslations: async () => (k: string) => (k === "errors.tablesFailed" ? sr.PanelQrPdf.errors.tablesFailed : k),
+}));
 import { QrPdfSection } from "@/components/panel/qr-pdf-section";
 
 afterEach(() => {
@@ -34,6 +39,7 @@ afterEach(() => {
   m.access = { kind: "allowed", role: "owner", venueId: "v1" };
   m.tables = { data: [{ name: "Sto 1", token: "t1" }], error: null };
   m.calls = [];
+  m.sentry.mockClear();
 });
 
 describe("QrPdfSection", () => {
@@ -49,7 +55,12 @@ describe("QrPdfSection", () => {
     expect(await QrPdfSection()).toBeNull();
     expect(m.calls).toHaveLength(0);
     m.access = { kind: "allowed", role: "owner", venueId: "v1" };
+  });
+  it("test_AS_090_failure_tables_query_error_shows_inline_error_and_reports_to_sentry", async () => {
     m.tables = { data: null, error: new Error("x") };
-    expect(await QrPdfSection()).toBeNull();
+    render(<NextIntlClientProvider locale="sr" messages={sr}>{await QrPdfSection()}</NextIntlClientProvider>);
+    expect(screen.getByTestId("qr-pdf-tables-error")).toHaveTextContent(sr.PanelQrPdf.errors.tablesFailed);
+    expect(screen.queryByTestId("qr-pdf-download")).toBeNull();
+    expect(m.sentry).toHaveBeenCalled();
   });
 });
