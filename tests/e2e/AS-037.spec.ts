@@ -7,6 +7,19 @@ loadEnvConfig(process.cwd());
 // Pazi: poruke prijevoda (JSON) se šalju svima, pa tražimo strukturne markere (tag/atribut), ne goli tekst.
 // Odgovor smije curiti i kad guard u Suspense-u pošalje 200 + klijentski redirect, pa gledamo SAV HTML tijelo.
 const ADMIN_MARKERS = ['data-area="admin', 'data-testid="admin-nav"', 'data-testid="venue-card"', ">Superadmin panel<", 'data-testid="owner-username"'];
+// Svih 7 vlasničkih putanja panela i marker koji svaka PRAVA stranica nosi (pozitivna kontrola: test bi pao da marker ne postoji).
+const PANEL_SUBS = ["", "/proizvodi", "/kategorije", "/stolovi", "/zaposleni", "/statistika", "/podesavanja"] as const;
+const PAGE_MARKER: Record<(typeof PANEL_SUBS)[number], string> = {
+  "": 'data-area="panel"',
+  "/proizvodi": 'data-page="proizvodi"',
+  "/kategorije": 'data-page="kategorije"',
+  "/stolovi": 'data-page="stolovi"',
+  "/zaposleni": 'data-page="zaposleni"',
+  "/statistika": 'data-page="statistika"',
+  "/podesavanja": 'data-page="podesavanja"',
+};
+// Odgovor pogrešnoj ulozi je 200 (klijentski redirect iz Suspense-a) ili 3xx; 4xx/5xx znači da je nešto puklo, ne da je guard radio.
+const GUARDED_STATUS = [200, 307, 308];
 const PANEL_MARKERS = ['data-area="panel"', 'data-page="', ">Panel lokala<", 'data-area="osoblje"', ">Panel osoblja<"];
 
 test.describe("F131 streamed guard: HTML ne curi sadržaj pogrešnoj ulozi", () => {
@@ -65,6 +78,20 @@ test.describe("F131 streamed guard: HTML ne curi sadržaj pogrešnoj ulozi", () 
       expect(control.status).toBe(200);
       expect(control.body).toContain('data-area="admin-reset-password"');
       expect(control.body).toContain(venueName);
+      const ADMIN_PAGE_MARKER: Record<string, string> = { "/admin": 'data-area="admin"', "/admin/lokali/novi": 'data-area="admin-create-venue"' };
+      for (const [path, marker] of Object.entries(ADMIN_PAGE_MARKER)) {
+        const c = await html(sp, path);
+        expect(c.status, path).toBe(200);
+        expect(c.body, `kontrola ${path}`).toContain(marker);
+      }
+      // kontrola: vlasnik ZAISTA vidi markere svih 7 svojih stranica (inače bi "ne curi" provjere bile prazne)
+      const ownCtl = await login(owner);
+      await expect(ownCtl).toHaveURL(/\/panel$/, { timeout: 30_000 });
+      for (const sub of PANEL_SUBS) {
+        const c = await html(ownCtl, `/panel${sub}`);
+        expect(c.status, `/panel${sub}`).toBe(200);
+        expect(c.body, `kontrola /panel${sub}`).toContain(PAGE_MARKER[sub]);
+      }
 
       // AS-037: vlasnik i zaposleni
       for (const [who, home] of [[owner, /\/panel$/], [staff, /\/osoblje$/]] as const) {
@@ -80,18 +107,20 @@ test.describe("F131 streamed guard: HTML ne curi sadržaj pogrešnoj ulozi", () 
       // AS-038: zaposleni ne dobija sadržaj vlasničkih stranica
       const sf = await login(staff);
       await expect(sf).toHaveURL(/\/osoblje$/, { timeout: 30_000 });
-      for (const sub of ["", "/proizvodi", "/kategorije", "/stolovi", "/zaposleni", "/statistika", "/podesavanja"]) {
+      for (const sub of PANEL_SUBS) {
         const r = await html(sf, `/panel${sub}`);
-        for (const m of PANEL_MARKERS) expect(r.body, `/panel${sub} curi "${m}"`).not.toContain(m);
+        expect(GUARDED_STATUS, `/panel${sub} status ${r.status}`).toContain(r.status);
+        for (const m of [...PANEL_MARKERS, PAGE_MARKER[sub]]) expect(r.body, `/panel${sub} curi "${m}"`).not.toContain(m);
       }
 
       // isključen i na čekanju vlasnik: nikakav sadržaj panela
       for (const who of [offOwner, penOwner]) {
         const p = await login(who);
         await expect(p).toHaveURL(/\/(iskljucen|na-cekanju)/, { timeout: 30_000 });
-        for (const sub of ["", "/proizvodi", "/stolovi"]) {
+        for (const sub of PANEL_SUBS) {
           const r = await html(p, `/panel${sub}`);
-          for (const m of PANEL_MARKERS) expect(r.body, `/panel${sub} curi "${m}"`).not.toContain(m);
+          expect(GUARDED_STATUS, `/panel${sub} status ${r.status}`).toContain(r.status);
+          for (const m of [...PANEL_MARKERS, PAGE_MARKER[sub]]) expect(r.body, `/panel${sub} curi "${m}"`).not.toContain(m);
         }
       }
     } finally {

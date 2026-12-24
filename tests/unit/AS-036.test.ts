@@ -3,11 +3,12 @@ import { NextRequest } from "next/server";
 import { decideRedirect, isProtectedPath } from "@/lib/supabase/route-guard";
 
 const claimsMock = vi.fn();
+const userMock = vi.fn(async () => ({ data: { user: { id: "u1" } }, error: null }));
 const setAllCapture: { fn?: (l: { name: string; value: string; options?: object }[]) => void } = {};
 vi.mock("@supabase/ssr", () => ({
   createServerClient: (_u: string, _k: string, o: { cookies: { setAll: typeof setAllCapture.fn } }) => {
     setAllCapture.fn = o.cookies.setAll;
-    return { auth: { getClaims: claimsMock } };
+    return { auth: { getClaims: claimsMock, getUser: userMock } };
   },
 }));
 

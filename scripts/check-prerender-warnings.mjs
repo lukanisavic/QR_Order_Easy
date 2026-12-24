@@ -1,26 +1,17 @@
 // Provjera prerender upozorenja (URL podaci van Suspense, Date.now bez connection(), neuspjela instant validacija).
 // 1) skenira izlaz `next build`; 2) pokreće dev server i otvara rute anonimno I prijavljen (vlasnik, osoblje, superadmin).
-// Pada na: zauzet port, izlazak dev servera prije spremnosti, bilo koji 5xx, upozorenja u build/dev izlazu.
+// Pada na: zauzet port (IPv4 i IPv6), tijelo odgovora sa Next error-boundary oznakama (i uz 200), `⨯`/Error: redove u dev izlazu, izlazak dev servera prije spremnosti, bilo koji 5xx, upozorenja u build/dev izlazu.
 // Na kraju čeka da se cijelo stablo procesa ugasi (nema zaostalog `next dev`).
 import { spawn } from "node:child_process";
-import net from "node:net";
 import nextEnv from "@next/env";
+import { portInUse, scanBody, scanOutput } from "./prerender-checks.mjs";
 
 nextEnv.loadEnvConfig(process.cwd());
 
 const PORT = Number(process.env.CHECK_PORT ?? "3187");
 const BASE = `http://localhost:${PORT}`;
-const PATTERN = /Route "[^"]*": |Date\.now|searchParams.*outside of|Could not validate `instant`|instant-shell/;
 const ANON_ROUTES = ["/prijava", "/prijava?next=/panel&registered=1", "/panel", "/osoblje", "/admin", "/na-cekanju", "/iskljucen", "/odbijen", "/nalog"];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-function portInUse(port) {
-  return new Promise((resolve) => {
-    const s = net.connect({ port, host: "127.0.0.1" });
-    s.once("connect", () => (s.destroy(), resolve(true)));
-    s.once("error", () => resolve(false));
-  });
-}
 
 function start(args) {
   const child = spawn("npx", ["next", ...args], {
@@ -56,15 +47,20 @@ async function killTree(proc) {
 }
 
 const problems = [];
-const warn = (out, label) => {
-  const bad = out.split("\n").filter((l) => PATTERN.test(l));
-  if (bad.length) problems.push(`${label}: prerender upozorenja:\n${bad.join("\n")}`);
+const warn = (out, label, { errors = false } = {}) => {
+  const { prerender, errors: errLines } = scanOutput(out);
+  if (prerender.length) problems.push(`${label}: prerender upozorenja:\n${prerender.join("\n")}`);
+  if (errors && errLines.length) problems.push(`${label}: greške u izlazu:\n${errLines.join("\n")}`);
 };
 
 async function hit(path, ctx, label) {
   const res = await (ctx ? ctx.request.get(`${BASE}${path}`, { maxRedirects: 0 }) : fetch(`${BASE}${path}`, { redirect: "manual" }));
   const status = typeof res.status === "function" ? res.status() : res.status;
   if (status >= 500) problems.push(`${label} ${path} -> HTTP ${status}`);
+  // Tijelo se čita: greška u Suspense granici stiže poslije zaglavlja 200, pa se vidi samo u HTML-u.
+  const body = typeof res.text === "function" ? await res.text() : "";
+  const found = scanBody(body);
+  if (found.length) problems.push(`${label} ${path} -> HTTP ${status}, tijelo sadrži: ${found.join(", ")}`);
 }
 
 async function loggedInChecks() {
@@ -121,11 +117,19 @@ async function loggedInChecks() {
 }
 
 let dev;
+let build;
+const cleanup = async (sig) => {
+  if (dev) await killTree(dev);
+  if (build) await killTree(build);
+  process.exit(sig === "SIGINT" ? 130 : 143);
+};
+process.on("SIGINT", () => void cleanup("SIGINT"));
+process.on("SIGTERM", () => void cleanup("SIGTERM"));
 try {
   if (await portInUse(PORT)) throw new Error(`Port ${PORT} je već zauzet; zaustavi taj proces ili postavi CHECK_PORT.`);
 
   if (!process.env.CHECK_SKIP_BUILD) {
-    const build = start(["build"]);
+    build = start(["build"]);
     const code = await build.done;
     if (code !== 0) problems.push(`next build je pao (exit ${code}):\n${build.out.slice(-2000)}`);
     warn(build.out, "next build");
@@ -148,7 +152,7 @@ try {
   await loggedInChecks();
   await sleep(3000);
   if (dev.exited) problems.push(`Dev server se ugasio tokom provjere (exit ${dev.code})`);
-  warn(dev.out, "next dev");
+  warn(dev.out, "next dev", { errors: true });
 } catch (e) {
   problems.push(e instanceof Error ? e.message : String(e));
 } finally {

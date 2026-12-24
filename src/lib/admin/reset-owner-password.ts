@@ -16,7 +16,7 @@ export const resetOwnerPasswordSchema = z
   });
 
 export type ResetOwnerPasswordField = "newPassword" | "confirmPassword";
-export type ResetOwnerPasswordErrorKey = "invalidInput" | "passwordShort" | "passwordLong" | "mismatch" | "forbidden" | "noOwner" | "generic";
+export type ResetOwnerPasswordErrorKey = "invalidInput" | "passwordShort" | "passwordLong" | "mismatch" | "forbidden" | "noOwner" | "sessionsNotRevoked" | "generic";
 export type ResetOwnerPasswordResult = { ok: true } | { ok: false; error: ResetOwnerPasswordErrorKey; field?: ResetOwnerPasswordField };
 
 const KNOWN: ResetOwnerPasswordErrorKey[] = ["invalidInput", "passwordShort", "passwordLong", "mismatch"];
@@ -46,7 +46,8 @@ export async function resetOwnerPassword(deps: ResetOwnerPasswordDeps, raw: unkn
   if (!owner.data) return { ok: false, error: "noOwner" };
   const upd = await deps.setPassword(owner.data, p.data.newPassword);
   if (upd.error) return { ok: false, error: "generic" };
+  // Lozinka je već promijenjena; ako odjava ne uspije, admin to mora znati (stare sesije još važe) i može ponoviti (idempotentno).
   const rev = await deps.revokeSessions(owner.data);
-  if (rev.error) return { ok: false, error: "generic" };
+  if (rev.error) return { ok: false, error: "sessionsNotRevoked" };
   return { ok: true };
 }

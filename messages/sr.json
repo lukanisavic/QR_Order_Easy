@@ -328,6 +328,7 @@
       "mismatch": "Lozinke se ne podudaraju.",
       "forbidden": "Nemate dozvolu za ovu radnju.",
       "noOwner": "Lokal nema vlasnika.",
+      "sessionsNotRevoked": "Lozinka je promijenjena, ali odjava vlasnika sa uređaja nije uspjela. Pokušajte ponovo.",
       "generic": "Došlo je do greške. Pokušajte ponovo."
     }
   },

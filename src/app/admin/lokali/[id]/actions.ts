@@ -4,6 +4,7 @@ import * as Sentry from "@sentry/nextjs";
 import { revalidatePath } from "next/cache";
 import { decideVenue, type VenueDecisionResult } from "@/lib/admin/venue-decision";
 import { changeVenuePlan, type VenuePlanResult } from "@/lib/admin/venue-plan";
+import { makePlanDeps } from "@/lib/admin/venue-plan-deps";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
 import { createClient } from "@/lib/supabase/server";
 
@@ -41,20 +42,7 @@ export async function changeVenuePlanAction(input: unknown): Promise<VenuePlanRe
   try {
     const supabase = await createClient();
     const access = await getVenueAccess(supabase);
-    const result = await changeVenuePlan(
-      {
-        isSuperadmin: async () => access.kind === "superadmin",
-        getVenue: async (id) => {
-          const r = await supabase.from("venues").select("status, paid_until").eq("id", id).maybeSingle();
-          return { data: r.data, error: r.error };
-        },
-        update: async (id, patch, from) => {
-          const r = await supabase.from("venues").update(patch).eq("id", id).in("status", from).select("id");
-          return { data: r.data, error: r.error };
-        },
-      },
-      input,
-    );
+    const result = await changeVenuePlan(makePlanDeps(supabase, async () => access.kind === "superadmin"), input);
     if (result.ok) {
       revalidatePath("/admin");
       revalidatePath("/admin/lokali");

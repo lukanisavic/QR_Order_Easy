@@ -5,11 +5,12 @@ import { config } from "@/proxy";
 import { isProtectedPath } from "@/lib/supabase/route-guard";
 
 const claimsMock = vi.fn();
+const userMock = vi.fn();
 const setAllCapture: { fn?: (l: { name: string; value: string; options?: object }[], h?: Record<string, string>) => void } = {};
 vi.mock("@supabase/ssr", () => ({
   createServerClient: (_u: string, _k: string, o: { cookies: { setAll: typeof setAllCapture.fn } }) => {
     setAllCapture.fn = o.cookies.setAll;
-    return { auth: { getClaims: claimsMock } };
+    return { auth: { getClaims: claimsMock, getUser: userMock } };
   },
 }));
 
@@ -95,6 +96,38 @@ describe("AS-036 proxy fail-closed i zaglavlja", () => {
     expect(red.headers.get("x-sb-h")).toBe("yes");
     const pub = await proxy(new NextRequest("http://localhost:3000/"));
     expect(pub.headers.get("x-sb-h")).toBe("yes");
+  });
+});
+
+describe("AS-040 opozvana sesija u proxy-ju (F133)", () => {
+  it("test_AS_040_valid_signature_but_revoked_session_is_redirected_on_panel_osoblje_admin", async () => {
+    setEnv();
+    claimsMock.mockResolvedValue({ data: { claims: { sub: "u1" } }, error: null });
+    userMock.mockResolvedValue({ data: { user: null }, error: new Error("session_not_found") });
+    const { proxy } = await import("@/proxy");
+    for (const path of ["/panel", "/panel/proizvodi", "/osoblje", "/admin", "/admin/lokali/x"]) {
+      const res = await proxy(new NextRequest(`http://localhost:3000${path}`));
+      expect(res.status, path).toBe(307);
+      expect(new URL(res.headers.get("location") as string).pathname).toBe("/prijava");
+    }
+  });
+  it("test_AS_040_live_session_passes_and_getUser_is_not_called_on_public_pages", async () => {
+    setEnv();
+    claimsMock.mockResolvedValue({ data: { claims: { sub: "u1" } }, error: null });
+    userMock.mockResolvedValue({ data: { user: { id: "u1" } }, error: null });
+    const { proxy } = await import("@/proxy");
+    expect((await proxy(new NextRequest("http://localhost:3000/panel"))).status).toBe(200);
+    expect(userMock).toHaveBeenCalledTimes(1);
+    userMock.mockClear();
+    expect((await proxy(new NextRequest("http://localhost:3000/"))).status).toBe(200);
+    expect(userMock).not.toHaveBeenCalled();
+  });
+  it("test_AS_040_getUser_throwing_fails_closed", async () => {
+    setEnv();
+    claimsMock.mockResolvedValue({ data: { claims: { sub: "u1" } }, error: null });
+    userMock.mockRejectedValue(new Error("net"));
+    const { proxy } = await import("@/proxy");
+    expect((await proxy(new NextRequest("http://localhost:3000/osoblje"))).status).toBe(307);
   });
 });
 

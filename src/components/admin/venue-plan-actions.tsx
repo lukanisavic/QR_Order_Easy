@@ -53,6 +53,7 @@ export function VenuePlanActions({
       } else {
         toast.error(t(`planErrors.${r.error}`));
         setDisableOpen(false);
+        setPaidOpen(false);
       }
     });
 

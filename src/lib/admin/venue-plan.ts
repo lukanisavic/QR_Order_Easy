@@ -64,6 +64,8 @@ export type PlanDeps = {
 };
 
 export async function changeVenuePlan(deps: PlanDeps, raw: unknown): Promise<VenuePlanResult> {
+  // Uloga se provjerava prije ikakve validacije (i datuma): ne-superadmin uvijek dobija "forbidden".
+  if (!(await deps.isSuperadmin())) return { ok: false, error: "forbidden" };
   const p = venuePlanSchema.safeParse(raw);
   if (!p.success) {
     const dateIssue = p.error.issues.some((i) => i.message === "invalidDate");
@@ -73,7 +75,6 @@ export async function changeVenuePlan(deps: PlanDeps, raw: unknown): Promise<Ven
   if (input.change === "markPaid" && !isRealDate(input.paidUntil)) return { ok: false, error: "invalidDate" };
   const today = podgoricaToday(deps.now ? deps.now() : new Date());
   if (input.change === "markPaid" && (input.paidUntil < today || input.paidUntil > maxPaidUntil(today))) return { ok: false, error: "invalidDate" };
-  if (!(await deps.isSuperadmin())) return { ok: false, error: "forbidden" };
   const cur = await deps.getVenue(input.venueId);
   if (cur.error) return { ok: false, error: "generic" };
   if (!cur.data || !ALLOWED_FROM[input.change].includes(cur.data.status)) return { ok: false, error: "notChangeable" };

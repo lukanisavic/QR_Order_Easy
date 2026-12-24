@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getPublicSupabaseEnv } from "./env";
-import { decideRedirect } from "./route-guard";
+import { decideRedirect, requiresLiveSession } from "./route-guard";
 
 /** Osvježava sesiju u kolačićima i preusmjerava neprijavljene sa zaštićenih ruta. */
 export async function updateSession(request: NextRequest) {
@@ -30,6 +30,11 @@ export async function updateSession(request: NextRequest) {
     const { data, error } = await supabase.auth.getClaims();
     authenticated = Boolean(data?.claims);
     failed = Boolean(error);
+    if (authenticated && !failed && requiresLiveSession(request.nextUrl.pathname)) {
+      // Opozvana sesija: potpis tokena je i dalje valjan, ali auth server je više ne poznaje.
+      const { data: live, error: liveError } = await supabase.auth.getUser();
+      if (liveError || !live?.user) failed = true;
+    }
   } catch {
     failed = true;
   }

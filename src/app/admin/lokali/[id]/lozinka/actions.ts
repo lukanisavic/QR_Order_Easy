@@ -31,7 +31,7 @@ export async function resetOwnerPasswordAction(input: unknown): Promise<ResetOwn
       input,
     );
     if (result.ok) revalidatePath("/admin/lokali");
-    else if (result.error === "generic") Sentry.captureMessage("owner password reset failed");
+    else if (result.error === "generic" || result.error === "sessionsNotRevoked") Sentry.captureMessage("owner password reset failed");
     return result;
   } catch (e) {
     Sentry.captureException(e);

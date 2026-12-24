@@ -57,6 +57,13 @@ describe("resetOwnerPasswordAction", () => {
     expect(m.adminCreated).not.toHaveBeenCalled();
     expect(m.update).not.toHaveBeenCalled();
   });
+  it("test_AS_040_failure_password_changed_but_revoke_failed_has_own_error_and_sentry", async () => {
+    m.rpc.mockResolvedValue({ error: new Error("rpc") });
+    expect(await resetOwnerPasswordAction(input)).toEqual({ ok: false, error: "sessionsNotRevoked" });
+    expect(m.update).toHaveBeenCalledTimes(1);
+    expect(m.sentry).toHaveBeenCalled();
+    expect(m.revalidate).not.toHaveBeenCalled();
+  });
   it("test_AS_040_failure_unexpected_error_goes_to_sentry", async () => {
     m.update.mockRejectedValue(new Error("net"));
     expect(await resetOwnerPasswordAction(input)).toEqual({ ok: false, error: "generic" });

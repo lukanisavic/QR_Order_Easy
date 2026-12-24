@@ -18,6 +18,18 @@ export function isProtectedPath(rawPathname: string): boolean {
   return PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
+/** Oblasti u kojima se sesija mora potvrditi na auth serveru (getUser), ne samo iz potpisa tokena (getClaims). */
+export const LIVE_SESSION_PREFIXES = ["/admin", "/panel", "/osoblje"] as const;
+
+/**
+ * F133: getClaims() provjerava samo potpis i rok tokena, pa bi opozvana sesija (admin reset lozinke) prolazila do isteka JWT-a (~1h).
+ * Za ove oblasti proxy dodatno zove getUser(), koji odbija token čija sesija više ne postoji.
+ */
+export function requiresLiveSession(rawPathname: string): boolean {
+  const pathname = normalizePathname(rawPathname);
+  return LIVE_SESSION_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
 /** Putanja za preusmjeravanje neprijavljenog korisnika, sa povratnom adresom. */
 export function loginRedirectPath(pathname: string, search = ""): string {
   return `${LOGIN_PATH}?next=${encodeURIComponent(normalizePathname(pathname) + search)}`;

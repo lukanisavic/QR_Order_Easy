@@ -328,6 +328,7 @@
       "mismatch": "Passwords do not match.",
       "forbidden": "You do not have permission for this action.",
       "noOwner": "The venue has no owner.",
+      "sessionsNotRevoked": "The password was changed, but signing the owner out of their devices failed. Please try again.",
       "generic": "Something went wrong. Please try again."
     }
   },
