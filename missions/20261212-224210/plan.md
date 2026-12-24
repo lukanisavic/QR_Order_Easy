@@ -237,9 +237,9 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F139 | Sitne M4 popravke (M4 scr. #7) [CLARIFIED] [COMPLETE] | 45 | F133 | AS-088, AS-038, AS-182 |
 | F155 | Sitne M5 popravke (M5 scr. FU-8) [CLARIFIED-AUTO] [COMPLETE] | 45 | F139, F154 | AS-060, AS-070, AS-098, AS-111, AS-113, AS-116 |
 | F168 | Sitne M6 popravke, 2. prolaz (M6 scr. FU-B..E) [CLARIFIED-AUTO] [COMPLETE] | 45 | F155 | AS-122, AS-127, AS-128, AS-133, AS-165, AS-190 |
-| F178 | M7 scr.3 opcione popravke: javni signup, logo race, test higijena (FU-10..12) [CLARIFIED-AUTO] | 45 | F168 | AS-144, AS-156, AS-150, AS-153, AS-068 |
-| F192 | Prevodi po oblastima + NEXT_REDIRECT šum (F191 FU) [CLARIFIED-AUTO] | 30 | F178 | AS-035 |
-| F193 | Kontakt forma atomski throttle + e2e throttle čišćenje (F126 FU) [CLARIFIED-AUTO] | 30 | F192 | AS-013, AS-015, AS-032 |
+| F178 | M7 scr.3 opcione popravke: javni signup, logo race, test higijena (FU-10..12) [CLARIFIED-AUTO] [COMPLETE] | 45 | F168 | AS-144, AS-156, AS-150, AS-153, AS-068 |
+| F192 | Prevodi po oblastima + NEXT_REDIRECT šum (F191 FU) [CLARIFIED-AUTO] [COMPLETE] | 30 | F178 | AS-035 |
+| F193 | Kontakt forma atomski throttle + e2e throttle čišćenje (F126 FU) [CLARIFIED-AUTO] [COMPLETE] | 30 | F192 | AS-013, AS-015, AS-032 |
 | F194 | Istek plaćenog plana, trial pri ponovnom uključenju, storage + opozvana sesija (F133 FU) [CLARIFIED-AUTO] | 45 | F193 | AS-046, AS-049, AS-040 |
 | F091 | Završna provjera objave [CLARIFIED] | 15 | F090, F007, F006 | AS-168, AS-169, AS-167 |
 
