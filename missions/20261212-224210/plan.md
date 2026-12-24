@@ -243,7 +243,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F194 | Istek plaćenog plana, trial pri ponovnom uključenju, storage + opozvana sesija (F133 FU) [CLARIFIED-AUTO] [COMPLETE] | 45 | F193 | AS-046, AS-049, AS-040 |
 | F091 | Završna provjera objave [CLARIFIED] [COMPLETE] | 15 | F090, F007, F006 | AS-168, AS-169, AS-167 |
 | F195 | Sigurno čišćenje test podataka + uži throttle purge (M9 scr. FU-1, FU-2) [CLARIFIED-AUTO] [COMPLETE] | 45 | F091 | AS-161, AS-165, AS-032 |
-| F196 | AS-167 smoke strog, probe token, deploy-smoke (M9 scr. FU-3) [CLARIFIED-AUTO] | 45 | F195 | AS-167, AS-168 |
+| F196 | AS-167 smoke strog, probe token, deploy-smoke (M9 scr. FU-3) [CLARIFIED-AUTO] [COMPLETE] | 45 | F195 | AS-167, AS-168 |
 | F197 | Ojačan demo seed (M9 scr. FU-4) [CLARIFIED-AUTO] | 45 | F196 | AS-164 |
 | F198 | Strožija LCP provjera (M9 scr. FU-5) [CLARIFIED-AUTO] | 45 | F197 | AS-119 |
 | F199 | Auth i sesija rubni slučajevi (M9 scr. FU-6) [CLARIFIED-AUTO] | 45 | F198 | AS-030, AS-032, AS-036, AS-057, AS-060 |

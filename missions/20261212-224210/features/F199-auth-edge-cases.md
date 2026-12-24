@@ -11,6 +11,8 @@
 ## Scope
 Implementirati **FU-6** iz `missions/20261212-224210/milestones/M9-scrutiny.md` (sekcija "Recommended follow-up features") u cjelosti, svaku stavku. Ako je stavka već riješena u trenutnom kodu, zabilježiti to u handoff-u sa dokazom.
 
+Dodatno (iz F196 handoff-a): `/dev/sentry-test` i `/dev/tema` u produkciji vraćaju HTTP 200 umjesto 404; riješiti istim pravilom u `src/proxy.ts` kao probnu stranicu.
+
 ## Definition of done
 - Testovi sa ID-em asercije u imenu za svaku izmjenu; puni npm test (pragovi 90), lint, typecheck zeleni; CI (verify + e2e) zelen na SHA.
 - Migracije po supabase/migrations/README.md, primijenjene uživo jednom i vidljive u živoj istoriji.
