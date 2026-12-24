@@ -5,15 +5,15 @@ import { GlobalStats, GlobalStatsSkeleton } from "@/components/admin/global-stat
 import { TrialExpiring, TrialExpiringSkeleton } from "@/components/admin/trial-expiring";
 import { VenuesSection, VenuesSkeleton } from "@/components/admin/venues-section";
 import { Button } from "@/components/ui/button";
-import { parseSearchParam } from "@/lib/admin/venues";
+import { parsePageParam, parseSearchParam } from "@/lib/admin/venues";
 import { logout } from "@/lib/auth/logout";
 
-type SearchParams = Promise<{ q?: string | string[] }> | undefined;
+type SearchParams = Promise<{ q?: string | string[]; page?: string | string[] }> | undefined;
 
 // searchParams se čita tek unutar Suspense granice (inače prerender upozorenje o URL podacima).
 async function VenuesFromQuery({ searchParams }: { searchParams: SearchParams }) {
-  const query = parseSearchParam((await searchParams)?.q);
-  return <VenuesSection query={query} />;
+  const params = await searchParams;
+  return <VenuesSection query={parseSearchParam(params?.q)} page={parsePageParam(params?.page)} />;
 }
 
 export default async function Page({ searchParams }: { searchParams?: SearchParams } = {}) {

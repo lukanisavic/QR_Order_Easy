@@ -12,7 +12,17 @@ vi.mock("next-intl/server", () => ({
 vi.mock("@/lib/auth/venue-access.server", () => ({ requireRole: state.role }));
 vi.mock("@sentry/nextjs", () => ({ captureException: state.sentry }));
 vi.mock("@/lib/supabase/server", () => ({
-  createClient: async () => ({ from: () => ({ select: async () => state.result }) }),
+  createClient: async () => ({
+    from: () => ({
+      select: () => {
+        const q: Record<string, unknown> = {};
+        q.order = () => q;
+        q.or = () => q;
+        q.range = async (from: number) => (from === 0 ? state.result : { data: [], error: null });
+        return q;
+      },
+    }),
+  }),
 }));
 
 vi.mock("@/app/admin/lokali/[id]/actions", () => ({ decideVenueAction: vi.fn(), changeVenuePlanAction: vi.fn() }));
@@ -85,5 +95,24 @@ describe("VenuesSection", () => {
   it("test_AS_041_skeleton_renders", () => {
     render(<VenuesSkeleton />);
     expect(screen.getByTestId("venues-skeleton")).toBeInTheDocument();
+  });
+  it("test_AS_056_durda_finds_stroked_name_in_rendered_list", async () => {
+    state.result = { data: [row("Đurđa", "active"), row("Roma", "active")], error: null };
+    render(await VenuesSection({ query: "durda" }));
+    expect(screen.getAllByTestId("venue-card")).toHaveLength(1);
+    expect(screen.getByTestId("venue-card")).toHaveTextContent("Đurđa");
+  });
+  it("test_AS_041_list_is_paged_and_pager_links_keep_query", async () => {
+    state.result = { data: Array.from({ length: 30 }, (_, i) => row(`Lokal ${String(i).padStart(2, "0")}`, "active")), error: null };
+    render(await VenuesSection({ query: "lokal", page: 2 }));
+    expect(screen.getAllByTestId("venue-card")).toHaveLength(6);
+    expect(screen.getByTestId("venues-page")).toHaveTextContent("2 / 2");
+    expect(screen.getByTestId("venues-prev")).toHaveAttribute("href", "?q=lokal");
+    expect(screen.queryByTestId("venues-next")).toBeNull();
+  });
+  it("test_AS_041_no_pager_when_one_page", async () => {
+    state.result = { data: [row("Roma", "active")], error: null };
+    render(await VenuesSection({ query: "" }));
+    expect(screen.queryByTestId("venues-pager")).toBeNull();
   });
 });

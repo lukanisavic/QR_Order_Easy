@@ -10,7 +10,17 @@ vi.mock("next-intl/server", () => ({
 vi.mock("@/lib/auth/venue-access.server", () => ({ requireRole: state.role }));
 vi.mock("@sentry/nextjs", () => ({ captureException: state.sentry }));
 vi.mock("@/lib/supabase/server", () => ({
-  createClient: async () => ({ from: () => ({ select: async () => state.result }) }),
+  createClient: async () => ({
+    from: () => ({
+      select: () => {
+        const q: Record<string, unknown> = {};
+        q.order = () => q;
+        q.or = () => q;
+        q.range = async (from: number) => (from === 0 ? state.result : { data: [], error: null });
+        return q;
+      },
+    }),
+  }),
 }));
 
 import { TrialExpiring, TrialExpiringSkeleton } from "@/components/admin/trial-expiring";

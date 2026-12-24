@@ -65,8 +65,11 @@ test.describe("F022 odobravanje i odbijanje lokala", () => {
       const approved = await status(okId);
       expect(approved.status).toBe("trial");
       const days = (new Date(approved.trial_ends_at!).getTime() - before) / 86_400_000;
-      expect(days).toBeGreaterThan(29.9);
-      expect(days).toBeLessThan(30.1);
+      // kraj dana (Europe/Podgorica) 30 dana od dana odobrenja: 29.x do 31 dana od trenutka klika
+      expect(days).toBeGreaterThan(29);
+      expect(days).toBeLessThanOrEqual(31);
+      const hm = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Podgorica", hourCycle: "h23", hour: "2-digit", minute: "2-digit" }).format(new Date(approved.trial_ends_at!));
+      expect(hm).toBe("23:59");
 
       // odbij sa potvrdom (otkaži ne mijenja ništa)
       await cardOf(names.no).getByRole("button", { name: "Odbij" }).click();

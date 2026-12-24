@@ -7,7 +7,7 @@ import { VenueCard } from "@/components/admin/venue-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { filterVenuesByName, splitVenues, VENUE_COLUMNS, type VenueRow } from "@/lib/admin/venues";
+import { fetchAllVenues, filterVenuesByName, paginate, splitVenues, type VenueRow } from "@/lib/admin/venues";
 import { podgoricaDate } from "@/lib/admin/trial-expiring";
 import { requireRole } from "@/lib/auth/venue-access.server";
 import { createClient } from "@/lib/supabase/server";
@@ -22,11 +22,11 @@ export function VenuesSkeleton() {
   );
 }
 
-export async function VenuesSection({ query }: { query: string }) {
+export async function VenuesSection({ query, page = 1 }: { query: string; page?: number }) {
   // Dodatna provjera uloge na serveru (RLS ionako vraća sve samo superadminu).
   await requireRole("admin");
   const [t, locale, supabase] = await Promise.all([getTranslations("AdminVenues"), getLocale(), createClient()]);
-  const { data, error } = await supabase.from("venues").select(VENUE_COLUMNS);
+  const { data, error } = await fetchAllVenues(supabase);
   if (error) {
     Sentry.captureException(error);
     return (
@@ -35,10 +35,13 @@ export async function VenuesSection({ query }: { query: string }) {
       </p>
     );
   }
-  const all = (data ?? []) as VenueRow[];
+  const all = data;
   const fmt = (iso: string | null) =>
     iso ? new Date(iso).toLocaleDateString(locale, { timeZone: "Europe/Podgorica" }) : null;
-  const { pending, others } = splitVenues(filterVenuesByName(all, query));
+  const { pending, others: allOthers } = splitVenues(filterVenuesByName(all, query));
+  const paged = paginate(allOthers, page);
+  const others = paged.items;
+  const pageHref = (n: number) => `?${new URLSearchParams({ ...(query ? { q: query } : {}), ...(n > 1 ? { page: String(n) } : {}) }).toString()}`;
   const card = (v: VenueRow) => (
     <VenueCard
       key={v.id}
@@ -84,7 +87,7 @@ export async function VenuesSection({ query }: { query: string }) {
       </form>
       {all.length === 0 ? (
         <p data-testid="venues-empty">{t("empty")}</p>
-      ) : pending.length + others.length === 0 ? (
+      ) : pending.length + allOthers.length === 0 ? (
         <p data-testid="venues-no-results">{t("noResults")}</p>
       ) : (
         <>
@@ -102,6 +105,23 @@ export async function VenuesSection({ query }: { query: string }) {
                 {t("allHeading")}
               </h2>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{others.map(card)}</div>
+              {paged.pages > 1 ? (
+                <nav className="mt-3 flex items-center gap-4" aria-label={t("pagination")} data-testid="venues-pager">
+                  {paged.page > 1 ? (
+                    <a className="underline" href={pageHref(paged.page - 1)} data-testid="venues-prev">
+                      {t("prev")}
+                    </a>
+                  ) : null}
+                  <span data-testid="venues-page">
+                    {paged.page} / {paged.pages}
+                  </span>
+                  {paged.page < paged.pages ? (
+                    <a className="underline" href={pageHref(paged.page + 1)} data-testid="venues-next">
+                      {t("next")}
+                    </a>
+                  ) : null}
+                </nav>
+              ) : null}
             </section>
           ) : null}
         </>

@@ -1,8 +1,8 @@
 import * as Sentry from "@sentry/nextjs";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Skeleton } from "@/components/ui/skeleton";
-import { expiringVenues } from "@/lib/admin/trial-expiring";
-import { VENUE_COLUMNS, type VenueRow } from "@/lib/admin/venues";
+import { expiringDbFilter, expiringVenues } from "@/lib/admin/trial-expiring";
+import { fetchAllVenues } from "@/lib/admin/venues";
 import { requireRole } from "@/lib/auth/venue-access.server";
 import { createClient } from "@/lib/supabase/server";
 
@@ -17,7 +17,7 @@ export function TrialExpiringSkeleton() {
 export async function TrialExpiring() {
   await requireRole("admin");
   const [t, locale, supabase] = await Promise.all([getTranslations("AdminTrialExpiring"), getLocale(), createClient()]);
-  const { data, error } = await supabase.from("venues").select(VENUE_COLUMNS);
+  const { data, error } = await fetchAllVenues(supabase, (q) => (q as { or: (f: string) => unknown }).or(expiringDbFilter()));
   if (error) {
     Sentry.captureException(error);
     return (
@@ -26,7 +26,7 @@ export async function TrialExpiring() {
       </p>
     );
   }
-  const list = expiringVenues((data ?? []) as VenueRow[]);
+  const list = expiringVenues(data);
   return (
     <section aria-labelledby="expiring-heading" className="w-full" data-testid="trial-expiring">
       <h2 id="expiring-heading" className="mb-2 text-lg font-semibold">

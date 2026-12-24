@@ -10,7 +10,7 @@ describe("createVenueByAdmin", () => {
     const register = vi.fn().mockResolvedValue(ok);
     const r = await createVenueByAdmin({ isSuperadmin: async () => true, register, now: () => NOW }, raw);
     expect(r).toEqual(ok);
-    expect(register).toHaveBeenCalledWith(raw, { approvedTrialEndsAt: "2027-01-31T00:00:00.000Z" });
+    expect(register).toHaveBeenCalledWith(raw, { approvedTrialEndsAt: "2027-01-31T22:59:59.999Z" });
   });
   it("test_AS_050_failure_non_superadmin_forbidden_nothing_created", async () => {
     const register = vi.fn();

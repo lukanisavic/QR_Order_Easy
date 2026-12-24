@@ -16,9 +16,16 @@ describe("decideVenue", () => {
     expect(await decideVenue(d, { venueId: ID, decision: "approve" })).toEqual({ ok: true, decision: "approve" });
     expect(d.updatePending).toHaveBeenCalledWith(ID, expect.objectContaining({ status: "trial" }));
   });
-  it("test_AS_044_trial_ends_exactly_30_days_after_approval", () => {
-    expect(trialEndsFrom(NOW)).toBe("2027-01-12T10:00:00.000Z");
-    expect(decisionPatch("approve", NOW).trial_ends_at).toBe("2027-01-12T10:00:00.000Z");
+  it("test_AS_044_trial_ends_at_end_of_podgorica_day_30_days_after_approval", () => {
+    // 2026-12-13 10:00Z = 11:00 u Podgorici; +30 dana = 2027-01-12; kraj dana = 23:59:59.999 CET = 22:59:59.999Z
+    expect(trialEndsFrom(NOW)).toBe("2027-01-12T22:59:59.999Z");
+    expect(decisionPatch("approve", NOW).trial_ends_at).toBe("2027-01-12T22:59:59.999Z");
+  });
+  it("test_AS_044_trial_end_is_by_podgorica_calendar_day_not_utc_and_dst_safe", () => {
+    // 23:30Z je već sljedeći dan u Podgorici (00:30 CET): dan odobrenja je 14.12.
+    expect(trialEndsFrom(new Date("2026-12-13T23:30:00Z"))).toBe("2027-01-13T22:59:59.999Z");
+    // preko ljetnog računanja vremena: 2027-03-10 + 30 dana = 2027-04-09 (CEST, +02:00)
+    expect(trialEndsFrom(new Date("2027-03-10T12:00:00Z"))).toBe("2027-04-09T21:59:59.999Z");
   });
   it("test_AS_045_reject_sets_rejected_and_touches_no_other_field", async () => {
     const d = mk();

@@ -42,7 +42,7 @@ test.describe("F024 superadmin kreira lokal sa vlasnikom", () => {
       expect(v.status).toBe("trial");
       const days = (new Date(v.trial_ends_at as string).getTime() - Date.now()) / 86_400_000;
       expect(days).toBeGreaterThan(29);
-      expect(days).toBeLessThanOrEqual(30);
+      expect(days).toBeLessThanOrEqual(31);
       const prof = (await admin.from("profiles").select("id, role, venue_id").eq("username", ownerName).single()).data!;
       userIds.push(prof.id as string);
       expect(prof.role).toBe("owner");

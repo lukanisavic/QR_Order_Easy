@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { endOfPodgoricaDay, podgoricaDate, addDaysYmd } from "@/lib/admin/trial-expiring";
 
 export const TRIAL_DAYS = 30;
 
@@ -13,9 +14,9 @@ export type VenueDecisionResult =
   | { ok: true; decision: "approve" | "reject" }
   | { ok: false; error: VenueDecisionErrorKey };
 
-/** Probni period traje 30 dana od trenutka odobrenja. */
+/** Probni period traje 30 dana od dana odobrenja i ističe krajem tog dana po Europe/Podgorica (ne 30×24h UTC). */
 export function trialEndsFrom(now: Date): string {
-  return new Date(now.getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  return endOfPodgoricaDay(addDaysYmd(podgoricaDate(now), TRIAL_DAYS)).toISOString();
 }
 
 /** Polja koja se mijenjaju pri odluci; ništa drugo se ne dira. */
