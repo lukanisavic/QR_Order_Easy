@@ -45,7 +45,7 @@ tests/unit/AS-169-prerender-checks.test.ts
 `npx playwright test AS-037 AS-048 AS-040 AS-046 --project=desktop-chromium` (0) — 5 passed
 `CHECK_SKIP_BUILD=1 node scripts/check-prerender-warnings.mjs` (0)
 Supabase MCP: list policies/tables (execute_sql), apply_migration revoked_session_rls
-CI: see Notes
+CI on 44e2b0c: workflow CI completed with conclusion success (both jobs)
 
 ## Decisions made
 - Data-layer revocation: RESTRICTIVE policy "session_alive" on all 11 public tables for role authenticated; requires the token's session_id to exist in auth.sessions (private.session_alive, SECURITY DEFINER, initplan-wrapped). Chosen over only documenting the 1h window.
