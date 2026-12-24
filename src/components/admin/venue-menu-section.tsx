@@ -3,18 +3,14 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import {
-  adminCreateCategoryAction,
   adminCreateProductAction,
-  adminDeleteCategoryAction,
   adminDeleteProductAction,
-  adminReorderCategoriesAction,
-  adminCategoryProductCountAction,
-  adminRenameCategoryAction,
   adminSetProductHiddenAction,
   adminUpdateProductAction,
   adminUpdateProductPriceAction,
 } from "@/app/admin/lokali/[id]/meni/actions";
-import { CategoriesManager, type CategoryRow } from "@/components/panel/categories-manager";
+import { AdminCategoriesPanel } from "@/components/admin/admin-categories-panel";
+import type { CategoryRow } from "@/components/panel/categories-manager";
 import { ProductsManager, type ProductCategory, type ProductItem } from "@/components/panel/products-manager";
 import { requireRole } from "@/lib/auth/venue-access.server";
 import { createClient } from "@/lib/supabase/server";
@@ -62,16 +58,7 @@ export async function VenueMenuSection({ venueId }: { venueId: string }) {
         <h2 id="admin-menu-categories" className="sr-only">
           {t("categories")}
         </h2>
-        <CategoriesManager
-          categories={rows}
-          actions={{
-            create: adminCreateCategoryAction.bind(null, venueId),
-            rename: adminRenameCategoryAction.bind(null, venueId),
-            remove: adminDeleteCategoryAction.bind(null, venueId),
-            reorder: adminReorderCategoriesAction.bind(null, venueId),
-            productCount: adminCategoryProductCountAction.bind(null, venueId),
-          }}
-        />
+        <AdminCategoriesPanel categories={rows} venueId={venueId} />
       </section>
       <section aria-labelledby="admin-menu-products" data-testid="admin-menu-products">
         <h2 id="admin-menu-products" className="sr-only">

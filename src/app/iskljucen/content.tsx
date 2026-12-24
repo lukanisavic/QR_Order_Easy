@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Button } from "@/components/ui/button";
 import { logout } from "@/lib/auth/logout";
 import { homeFor } from "@/lib/auth/roles";
@@ -8,6 +9,7 @@ import { getSiteConfig } from "@/config/site";
 
 /** Ekran za vlasnika i zaposlene isključenog lokala; stanje se čita pri svakom zahtjevu. */
 export async function IskljucenContent() {
+  await connection();
   const t = await getTranslations("Disabled");
   const access = await getVenueAccess();
   if (access.kind !== "disabled") redirect(homeFor(access));

@@ -6,6 +6,7 @@ import { guardRedirect, homeFor } from "@/lib/auth/roles";
 import { resolveVenueAccess } from "@/lib/auth/venue-access";
 
 const access = vi.hoisted(() => ({ value: { kind: "disabled" } as { kind: string } }));
+vi.mock("next/server", () => ({ connection: async () => undefined }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
     throw new Error(`REDIRECT:${to}`);

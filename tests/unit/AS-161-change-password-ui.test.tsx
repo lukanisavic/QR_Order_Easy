@@ -6,6 +6,7 @@ import sr from "../../messages/sr.json";
 const m = vi.hoisted(() => ({ action: vi.fn(), toastOk: vi.fn(), toastErr: vi.fn(), access: { value: { kind: "allowed", role: "owner" } as { kind: string; role?: string } } }));
 vi.mock("@/app/nalog/actions", () => ({ changePasswordAction: m.action }));
 vi.mock("sonner", () => ({ toast: { success: m.toastOk, error: m.toastErr }, Toaster: () => null }));
+vi.mock("next/server", () => ({ connection: async () => undefined }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
     throw new Error(`REDIRECT:${to}`);
@@ -17,7 +18,7 @@ vi.mock("next-intl/server", () => ({
 vi.mock("@/lib/auth/venue-access.server", () => ({ getVenueAccess: async () => m.access.value }));
 
 import { PasswordForm } from "@/app/nalog/password-form";
-import NalogPage from "@/app/nalog/page";
+import { NalogContent as NalogPage } from "@/app/nalog/content";
 import { isProtectedPath } from "@/lib/supabase/route-guard";
 
 const wrap = (ui: React.ReactNode) => (

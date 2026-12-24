@@ -63,9 +63,9 @@ test.describe("F116 pravi gate: na čekanju, odbijen, isključen", () => {
       await logout();
 
       await login(rej.email);
-      await expect(page).toHaveURL(/\/na-cekanju$/, { timeout: 30_000 });
+      await expect(page).toHaveURL(/\/odbijen$/, { timeout: 30_000 });
       await page.goto("/panel");
-      await expect(page).toHaveURL(/\/na-cekanju$/);
+      await expect(page).toHaveURL(/\/odbijen$/);
       await expect(page.getByRole("heading")).toContainText("Zahtjev nije odobren");
       await logout();
 

@@ -90,11 +90,11 @@ test.describe("F022 odobravanje i odbijanje lokala", () => {
 
       // AS-045: odbijeni vlasnik ne ulazi u panel
       await login(ownNo);
-      await expect(page).toHaveURL(/\/na-cekanju/, { timeout: 30_000 });
+      await expect(page).toHaveURL(/\/odbijen/, { timeout: 30_000 });
       await expect(page.getByText("Zahtjev nije odobren")).toBeVisible();
       const resp = await page.goto("/panel");
       expect(resp?.status()).toBe(200);
-      await expect(page).toHaveURL(/\/na-cekanju/, { timeout: 15_000 });
+      await expect(page).toHaveURL(/\/odbijen/, { timeout: 15_000 });
     } finally {
       for (const id of userIds) await admin.from("profiles").delete().eq("id", id);
       for (const id of userIds) await admin.auth.admin.deleteUser(id);

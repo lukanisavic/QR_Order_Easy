@@ -27,6 +27,7 @@ test.describe("F014 ekran na čekanju", () => {
       const upd = await admin.from("venues").update({ status: "rejected" }).eq("name", venueName).select("id");
       expect(upd.data?.length).toBe(1);
       await page.reload();
+      await expect(page).toHaveURL(/\/odbijen$/, { timeout: 30_000 });
       await expect(page.getByRole("heading")).toContainText("Zahtjev nije odobren");
 
       await page.getByRole("button", { name: "Odjavi se" }).click();

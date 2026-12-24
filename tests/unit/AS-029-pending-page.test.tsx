@@ -8,6 +8,7 @@ const redirectMock = vi.hoisted(() =>
     throw new Error(`REDIRECT:${to}`);
   }),
 );
+vi.mock("next/server", () => ({ connection: async () => undefined }));
 vi.mock("next/navigation", () => ({ redirect: redirectMock }));
 vi.mock("next-intl/server", () => ({
   getTranslations: async () => (key: string) => (sr.Pending as unknown as Record<string, string>)[key],
@@ -33,9 +34,7 @@ describe("F014 stranica /na-cekanju", () => {
   });
   it("test_AS_045_rejected_owner_sees_request_not_approved_message", async () => {
     access.value = { kind: "rejected", role: "owner" } as never;
-    render(await NaCekanjuPage());
-    expect(screen.getByRole("heading")).toHaveTextContent("Zahtjev nije odobren");
-    expect(screen.queryByText(/čeka odobrenje/)).toBeNull();
+    await expect(NaCekanjuPage()).rejects.toThrow("REDIRECT:/odbijen");
   });
   it("test_AS_029_disabled_owner_is_sent_to_deactivated_screen", async () => {
     access.value = { kind: "disabled" };

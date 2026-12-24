@@ -15,7 +15,7 @@ describe("uloge: početne stranice i zaštita", () => {
     expect(homeFor(owner)).toBe("/panel");
     expect(homeFor(staff)).toBe("/osoblje");
     expect(homeFor(pend)).toBe("/na-cekanju");
-    expect(homeFor({ kind: "rejected", role: "owner", venueId: "v" })).toBe("/na-cekanju");
+    expect(homeFor({ kind: "rejected", role: "owner", venueId: "v" })).toBe("/odbijen");
     expect(homeFor({ kind: "no-profile" })).toBe("/prijava");
   });
   it("test_AS_034_after_login_ignores_next_from_other_area_and_default", () => {

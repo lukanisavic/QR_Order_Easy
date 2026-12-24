@@ -1,4 +1,4 @@
-import { DISABLED_PATH, PENDING_PATH, type VenueAccess } from "./venue-access";
+import { DISABLED_PATH, PENDING_PATH, REJECTED_PATH, type VenueAccess } from "./venue-access";
 
 export type Area = "admin" | "panel" | "osoblje";
 
@@ -18,8 +18,11 @@ export function homeFor(access: VenueAccess): string {
       return "/prijava"; // nepoznata uloga: fail closed
     case "disabled":
       return DISABLED_PATH;
+    case "rejected":
+      // odbijeni vlasnik ima svoju stranicu; osoblje tog lokala vidi poruku "obratite se vlasniku"
+      return access.role === "owner" ? REJECTED_PATH : PENDING_PATH;
     default:
-      return PENDING_PATH; // pending | rejected
+      return PENDING_PATH;
   }
 }
 

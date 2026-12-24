@@ -25,7 +25,7 @@ describe("afterLoginPath za blokirane korisnike (FU-4)", () => {
   });
   it("test_AS_045_rejected_owner_never_follows_next_into_panel", () => {
     const a = resolveVenueAccess(owner, "rejected");
-    expect(afterLoginPath(a, "/panel/proizvodi")).toBe("/na-cekanju");
-    expect(afterLoginPath(a, undefined)).toBe("/na-cekanju");
+    expect(afterLoginPath(a, "/panel/proizvodi")).toBe("/odbijen");
+    expect(afterLoginPath(a, undefined)).toBe("/odbijen");
   });
 });

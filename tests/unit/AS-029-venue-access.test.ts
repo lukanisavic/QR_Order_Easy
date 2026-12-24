@@ -14,7 +14,7 @@ describe("F014 provjera statusa lokala", () => {
   it("test_AS_045_rejected_owner_is_redirected_away_from_panel", () => {
     const a = resolveVenueAccess(owner, "rejected");
     expect(a.kind).toBe("rejected");
-    expect(panel(a)).toBe("/na-cekanju");
+    expect(panel(a)).toBe("/odbijen");
   });
   it("test_AS_029_disabled_owner_cannot_enter_panel", () => {
     expect(panel(resolveVenueAccess(owner, "disabled"))).toBe("/iskljucen");

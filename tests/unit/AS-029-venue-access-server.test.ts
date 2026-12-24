@@ -112,7 +112,7 @@ describe.skipIf(!have)("F014 server provjera (živa baza)", () => {
   it("test_AS_045_signed_in_rejected_owner_cannot_reach_panel", async () => {
     state.client = clients.rej;
     expect((await getVenueAccess()).kind).toBe("rejected");
-    await expect(requireRole("panel")).rejects.toThrow("REDIRECT:/na-cekanju");
+    await expect(requireRole("panel")).rejects.toThrow("REDIRECT:/odbijen");
   });
   it("test_AS_029_side_effect_other_venue_owner_is_not_affected_and_data_untouched", async () => {
     state.client = clients.ok;
@@ -140,8 +140,8 @@ describe.skipIf(!have)("F014 server provjera (živa baza)", () => {
     expect(await go("stfpend", "panel")).toBe("REDIRECT:/na-cekanju");
   });
   it("test_AS_045_rejected_owner_is_redirected_from_both_areas", async () => {
-    expect(await go("rej", "panel")).toBe("REDIRECT:/na-cekanju");
-    expect(await go("rej", "osoblje")).toBe("REDIRECT:/na-cekanju");
+    expect(await go("rej", "panel")).toBe("REDIRECT:/odbijen");
+    expect(await go("rej", "osoblje")).toBe("REDIRECT:/odbijen");
   });
   it("test_AS_039_disabled_owner_and_staff_are_redirected_to_iskljucen", async () => {
     expect(await go("dis", "panel")).toBe("REDIRECT:/iskljucen");

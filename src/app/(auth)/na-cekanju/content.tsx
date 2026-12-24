@@ -1,16 +1,19 @@
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Button } from "@/components/ui/button";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
 import { logout } from "@/lib/auth/logout";
 import { homeFor } from "@/lib/auth/roles";
 
 export async function NaCekanjuContent() {
+  await connection();
   const t = await getTranslations("Pending");
   const access = await getVenueAccess();
   if (access.kind === "anonymous" || access.kind === "no-profile") redirect("/prijava");
   if (access.kind === "disabled") redirect("/iskljucen");
   if (access.kind === "allowed" || access.kind === "superadmin") redirect(homeFor(access));
+  if (access.kind === "rejected" && access.role === "owner") redirect("/odbijen");
 
   const state = access.kind; // pending | rejected
   const isStaff = access.role === "staff";

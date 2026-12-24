@@ -112,6 +112,11 @@
     "disabledBody": "Pristup panelu je trenutno onemogućen.",
     "logout": "Odjavi se"
   },
+  "Rejected": {
+    "title": "Zahtjev nije odobren",
+    "body": "Vaš zahtjev za lokal nije odobren, pa pristup panelu nije moguć. Ako mislite da je u pitanju greška, kontaktirajte nas.",
+    "logout": "Odjavi se"
+  },
   "Disabled": {
     "title": "Lokal je isključen — kontaktirajte nas",
     "body": "Pristup panelu je isključen. Podaci vašeg lokala su sačuvani. Kontaktirajte nas da ponovo uključimo lokal.",

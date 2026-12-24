@@ -112,6 +112,11 @@
     "disabledBody": "Panel access is currently disabled.",
     "logout": "Log out"
   },
+  "Rejected": {
+    "title": "Request not approved",
+    "body": "Your venue request was not approved, so panel access is not possible. If you think this is a mistake, please contact us.",
+    "logout": "Log out"
+  },
   "Disabled": {
     "title": "Venue is switched off — contact us",
     "body": "Panel access is switched off. Your venue data is kept intact. Contact us to switch the venue back on.",

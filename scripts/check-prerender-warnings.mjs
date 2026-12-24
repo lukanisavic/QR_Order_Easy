@@ -11,7 +11,7 @@ nextEnv.loadEnvConfig(process.cwd());
 const PORT = Number(process.env.CHECK_PORT ?? "3187");
 const BASE = `http://localhost:${PORT}`;
 const PATTERN = /Route "[^"]*": |Date\.now|searchParams.*outside of|Could not validate `instant`|instant-shell/;
-const ANON_ROUTES = ["/prijava", "/prijava?next=/panel&registered=1", "/panel", "/osoblje", "/admin", "/na-cekanju", "/iskljucen"];
+const ANON_ROUTES = ["/prijava", "/prijava?next=/panel&registered=1", "/panel", "/osoblje", "/admin", "/na-cekanju", "/iskljucen", "/odbijen", "/nalog"];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function portInUse(port) {
