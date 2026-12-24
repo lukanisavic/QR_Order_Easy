@@ -25,15 +25,29 @@ export function isTestUserEmail(email, tag) {
   return hasSuffix(e, suffixRegex(tag));
 }
 
-/** Test lokal: vlasnik je test korisnik (prema isTestUserEmail) ILI naziv počinje sa "test" (bilo koja veličina slova) i sadrži sufiks. */
+/** Demo lokal se nikad ne bira niti briše (isto pravilo kao u RPC cleanup_delete_venue). */
+export const isProtectedVenue = (venue) => /caffe bar demo/i.test(venue?.name ?? "");
+
+/** Samo po NAZIVU liči na test lokal. Nikad nije dovoljno za brisanje bez oznake pokretanja (F195): služi za izvještaj. */
+export function looksLikeTestVenueName(name) {
+  const n = name ?? "";
+  // F124: "F0NN test <sufiks>"; F187: "F0NN A <sufiks>"; inače naziv koji počinje sa "test".
+  return /^F0\d\d test [a-z0-9]+$/.test(n) || /^F0\d\d [A-Z] [a-z0-9]+$/.test(n) || /^test/i.test(n);
+}
+
+/**
+ * Test lokal (F195):
+ *  - lokal sa bar jednim vlasnikom koji nije test korisnik (ili mu e-mail nije poznat) se NIKAD ne bira;
+ *  - bez tag-a: isključivo po e-mailu vlasnika (mora postojati vlasnik); naziv se ne gleda;
+ *  - sa tag-om: vlasnik je test korisnik ovog pokretanja, ILI naziv liči na test lokal i sadrži sufiks pokretanja.
+ */
 export function isTestVenue(venue, ownerEmails, tag) {
-  if ((ownerEmails ?? []).some((e) => isTestUserEmail(e, tag))) return true;
-  const name = venue.name ?? "";
-  // F124: stari testovi (F008/F009/F010) su imenovali lokale "F0NN test <sufiks>" (bez test- prefiksa).
-  if (/^F0\d\d test [a-z0-9]+$/.test(name)) return hasSuffix(name, suffixRegex(tag));
-  // F187: stari F011 testovi: "F011 A <sufiks>" / "F011 B <sufiks>".
-  if (/^F0\d\d [A-Z] [a-z0-9]+$/.test(name)) return hasSuffix(name, suffixRegex(tag));
-  return /^test/i.test(name) && hasSuffix(name, suffixRegex(tag));
+  if (isProtectedVenue(venue)) return false;
+  const owners = ownerEmails ?? [];
+  if (owners.some((e) => !isTestUserEmail(e, null))) return false;
+  if (!tag) return owners.length > 0;
+  if (owners.some((e) => isTestUserEmail(e, tag))) return true;
+  return looksLikeTestVenueName(venue.name) && hasSuffix(venue.name ?? "", suffixRegex(tag));
 }
 
 /** venues: [{id,name}], ownersByVenue: Map<venueId, string[] e-mailova vlasnika>. Vraća lokale za brisanje. */

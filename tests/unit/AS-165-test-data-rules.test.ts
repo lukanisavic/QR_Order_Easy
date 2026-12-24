@@ -70,19 +70,30 @@ describe("AS-165 test-data-rules", () => {
     expect(isTestContactMessage({ email: null, name: `test-f081 phone ${SFX}` }, "zzz")).toBe(false);
   });
 
-  it("test_AS_165_legacy_F0NN_test_venue_names_are_selected_without_tag_but_real_names_are_not", () => {
-    const venues = [
-      { id: "a", name: "F008 test mxabc123" },
-      { id: "b", name: "F010 test mxabc123" },
-      { id: "c", name: "F0123 test x" }, // pogrešan obrazac
-      { id: "d", name: "F008 test mxabc123 Kafana" }, // dodatak
-      { id: "e", name: "Caffe Bar Demo" },
-      { id: "f", name: "F008 testovi abc" },
-    ];
-    expect(selectVenues(venues, new Map(), null).map((v: { id: string }) => v.id)).toEqual(["a", "b"]);
+  it("test_AS_165_without_tag_venues_are_never_selected_by_name_alone", () => {
+    const names = ["Testo Pizza", "Test Bar", "Testament", "F011 A kafana", "F008 test mxabc123", "F011 B mxabc123"];
+    const venues = names.map((name, i) => ({ id: `v${i}`, name }));
+    const realOwners = new Map(venues.map((v) => [v.id, ["vlasnik@gmail.com"]]));
+    expect(selectVenues(venues, realOwners, null)).toEqual([]);
+    expect(selectVenues(venues, new Map(), null)).toEqual([]); // bez vlasnika: samo preko --venues
   });
 
-  it("test_AS_161_F187_legacy_f0NN_example_invalid_users_and_F0NN_A_B_venues_are_selected_but_demo_and_real_are_not", () => {
+  it("test_AS_165_a_venue_with_any_real_or_unknown_owner_is_never_selected_even_with_a_tag", () => {
+    const venues = [
+      { id: "a", name: `Test Bar ${SFX}` },
+      { id: "b", name: "Bilo sta" },
+      { id: "c", name: `Test ${SFX}` },
+    ];
+    const owners = new Map([
+      ["a", ["vlasnik@gmail.com"]],
+      ["b", [`test-x-${SFX}@example.invalid`, "vlasnik@gmail.com"]],
+      ["c", [""]], // e-mail vlasnika nije poznat
+    ]);
+    expect(selectVenues(venues, owners, TAG)).toEqual([]);
+    expect(selectVenues(venues, owners, null)).toEqual([]);
+  });
+
+  it("test_AS_165_without_tag_test_owned_venues_are_selected_and_demo_accounts_are_not", () => {
     const users = [
       { id: "1", email: "f011-owner-abc123@example.invalid" },
       { id: "2", email: "f154-x.y@example.invalid" },
@@ -94,15 +105,13 @@ describe("AS-165 test-data-rules", () => {
     ];
     expect(selectUsers(users, null).map((u: { id: string }) => u.id)).toEqual(["1", "2"]);
     const venues = [
-      { id: "a", name: "F011 A mxabc123" },
-      { id: "b", name: "F011 B mxabc123" },
+      { id: "z", name: "Bilo sta" },
       { id: "c", name: "Caffe Bar Demo" },
-      { id: "d", name: "F011 AB mxabc123" },
-      { id: "e", name: "Kafana Mala" },
     ];
-    const owners = new Map([["c", ["demo.vlasnik@example.invalid"]], ["e", ["pravi@gmail.com"]]]);
-    expect(selectVenues(venues, owners, null).map((v: { id: string }) => v.id)).toEqual(["a", "b"]);
-    const withOwner = [{ id: "z", name: "Bilo sta" }];
-    expect(selectVenues(withOwner, new Map([["z", ["f020-abc@example.invalid"]]]), null)).toHaveLength(1);
+    const owners = new Map([
+      ["z", ["f020-abc@example.invalid"]],
+      ["c", ["test-x@example.invalid"]], // demo je zaštićen i kad bi vlasnik ličio na test
+    ]);
+    expect(selectVenues(venues, owners, null).map((v: { id: string }) => v.id)).toEqual(["z"]);
   });
 });

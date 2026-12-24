@@ -28,6 +28,7 @@ Mapping of the entries where the counts differ (live entry -> repo file):
 | `20261231270000_stats_rpc_invalid_period.sql` | `20261224162049 stats_rpc_invalid_period` (F178; single entry, applied via MCP) |
 | `20261231280000_auth_throttle_purge_test.sql` | `auth_throttle_purge_test` (F193; single entry, applied via MCP) |
 | `20261231290000_storage_session_alive.sql` | `storage_session_alive` (F194; single entry, applied via MCP) |
+| `20261231300000_test_data_safety.sql` | `test_data_safety` (F195; single entry, applied via MCP) |
 
 Rule: when adding a new migration, apply it once with MCP `apply_migration` and keep exactly one repo file;
 never re-run the old entries. Fresh databases (local Supabase, CI) are built from the repo files only.

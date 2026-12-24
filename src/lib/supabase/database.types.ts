@@ -570,6 +570,10 @@ export type Database = {
         Args: { p_ip: string; p_key: string; p_scope: string }
         Returns: undefined
       }
+      cleanup_delete_venue: {
+        Args: { p_venue_id: string }
+        Returns: undefined
+      }
       create_service_request: {
         Args: { p_device_token: string; p_kind: string; p_table_token: string }
         Returns: Json

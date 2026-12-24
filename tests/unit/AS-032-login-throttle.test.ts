@@ -4,6 +4,7 @@ import nextEnv from "@next/env";
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, describe, expect, it } from "vitest";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
+import { purgeAllowed } from "../helpers/live-purge";
 import { LOGIN_RULE, REGISTER_RULE, clearAttempts, hitThrottle, isThrottled, recordAttempt, type ThrottleRule } from "@/lib/auth/login-throttle";
 import { clientIp, normalizeIp } from "@/lib/auth/client-ip";
 
@@ -191,16 +192,20 @@ describe.skipIf(!have)("AS-032 dijeljeno ograničenje prijave (živa baza)", () 
     });
     expect(r.error).not.toBeNull();
   });
-  it("test_AS_032_purge_removes_only_test_keyed_rows_and_is_not_callable_by_anon", async () => {
-    const key = `test-purge-${sfx}@example.invalid`;
-    const from = ip("purge");
-    used.push([rule, key, from]);
-    await recordAttempt(admin, rule, key, from);
+  it("test_AS_032_purge_is_not_callable_by_anon", async () => {
     const denied = await anon.rpc("auth_throttle_purge_test");
     expect(denied.error).not.toBeNull();
-    expect(await isThrottled(admin, { ...rule, maxPair: 1 }, key, from)).toBe(true);
+  });
+  // F195: purge dira cijelu tabelu, pa se na produkciji ne poziva bez E2E_ALLOW_LIVE_PURGE=1 (CI: lokalni stack).
+  it.skipIf(!purgeAllowed(url, process.env))("test_AS_032_purge_removes_test_address_rows_and_keeps_real_looking_ones", async () => {
+    const from = ip("purge");
+    const testKey = `test-purge-${sfx}@example.invalid`;
+    const realKeys = [`test.ana.${sfx}@gmail.com`, "test.ana@gmail.com", `test-${sfx}-username`];
+    const one = { ...rule, maxPair: 1 };
+    for (const key of [testKey, ...realKeys]) await rec(rule, key, from);
     const purged = await admin.rpc("auth_throttle_purge_test");
     expect(purged.error).toBeNull();
-    expect(await isThrottled(admin, { ...rule, maxPair: 1 }, key, from)).toBe(false);
+    expect(await isThrottled(admin, one, testKey, from)).toBe(false);
+    for (const key of realKeys) expect(await isThrottled(admin, one, key, from), key).toBe(true);
   });
 });
