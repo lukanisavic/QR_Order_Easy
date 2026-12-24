@@ -51,7 +51,7 @@ missions/20261212-224210/handoffs/F139-handoff.md
 `npm run typecheck` (0)
 `npm test` (full run locally: 7 failures found, all fixed and re-run individually green; AS-055/AS-024 live tests had remote-network timeouts and pass on rerun)
 Supabase MCP: apply_migration m4_hardening (ok); execute_sql for leftover cleanup and verification (live DB: 1 venue, 3 users)
-CI: see Notes
+CI: GitHub Actions run 51604197997 on 715c37d: verify success, e2e success
 
 ## Decisions made
 - Filename: Đ/đ mapped to Dj/dj before NFKD, then \p{M} stripped.
