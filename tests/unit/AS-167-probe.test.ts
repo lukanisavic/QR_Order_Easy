@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const captureException = vi.fn();
+const captureException = vi.fn(() => "evt-123");
 const flush = vi.fn(async () => true);
 const tags: Record<string, string> = {};
 vi.mock("@sentry/nextjs", () => ({
@@ -48,6 +48,7 @@ describe("AS-167 čuvana probna ruta šalje označenu grešku u Sentry", () => {
     expect(captureException).toHaveBeenCalledTimes(1);
     expect(tags).toMatchObject({ probe_id: "abc123-xyz", probe_side: "server" });
     expect(flush).toHaveBeenCalled();
+    expect(await res.json()).toMatchObject({ ok: true, eventId: "evt-123", flushed: true });
   });
   it("test_AS_167_short_probe_token_is_never_accepted", async () => {
     vi.stubEnv("SENTRY_PROBE_TOKEN", "short");

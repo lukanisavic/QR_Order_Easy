@@ -9,11 +9,12 @@ export async function GET(request: Request) {
   if (!isProbeAuthorized(request.headers.get("x-probe-token")) || !id) {
     return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
   }
+  let eventId = "";
   Sentry.withScope((scope) => {
     scope.setTag("probe_id", id);
     scope.setTag("probe_side", "server");
-    Sentry.captureException(new Error(`Sentry probe (server) ${id}`));
+    eventId = Sentry.captureException(new Error(`Sentry probe (server) ${id}`));
   });
-  await Sentry.flush(5000);
-  return Response.json({ ok: true, id }, { headers: { "cache-control": "no-store" } });
+  const flushed = await Sentry.flush(5000);
+  return Response.json({ ok: true, id, eventId, flushed }, { headers: { "cache-control": "no-store" } });
 }
