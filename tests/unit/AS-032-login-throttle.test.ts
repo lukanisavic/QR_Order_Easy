@@ -191,4 +191,16 @@ describe.skipIf(!have)("AS-032 dijeljeno ograničenje prijave (živa baza)", () 
     });
     expect(r.error).not.toBeNull();
   });
+  it("test_AS_032_purge_removes_only_test_keyed_rows_and_is_not_callable_by_anon", async () => {
+    const key = `test-purge-${sfx}@example.invalid`;
+    const from = ip("purge");
+    used.push([rule, key, from]);
+    await recordAttempt(admin, rule, key, from);
+    const denied = await anon.rpc("auth_throttle_purge_test");
+    expect(denied.error).not.toBeNull();
+    expect(await isThrottled(admin, { ...rule, maxPair: 1 }, key, from)).toBe(true);
+    const purged = await admin.rpc("auth_throttle_purge_test");
+    expect(purged.error).toBeNull();
+    expect(await isThrottled(admin, { ...rule, maxPair: 1 }, key, from)).toBe(false);
+  });
 });

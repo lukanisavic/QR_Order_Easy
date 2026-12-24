@@ -61,7 +61,7 @@ describe("F082 kontakt email", () => {
 
 function fakeAdmin(insertOk: boolean) {
   return {
-    rpc: async (fn: string) => ({ data: fn === "auth_throttle_blocked" ? false : null, error: null }),
+    rpc: async (fn: string) => ({ data: fn === "auth_throttle_hit" ? false : null, error: null }),
     from: () => ({ insert: () => ({ select: () => ({ single: async () => (insertOk ? { data: { id: "id1" }, error: null } : { data: null, error: { code: "X" } }) }) }) }),
   } as never;
 }

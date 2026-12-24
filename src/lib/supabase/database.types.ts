@@ -550,6 +550,10 @@ export type Database = {
         Args: { p_ip: string; p_key: string; p_scope: string }
         Returns: undefined
       }
+      auth_throttle_purge_test: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       auth_throttle_hit: {
         Args: {
           p_ip: string

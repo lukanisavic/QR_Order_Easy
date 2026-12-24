@@ -11,8 +11,15 @@ const store = { blocked: false, rpcFail: false, insertError: null as { code: str
 const admin = {
   rpc: async (fn: string, a: unknown) => {
     if (store.rpcFail) return { data: null, error: { message: "down" } };
-    if (fn === "auth_throttle_record") store.records.push(a);
-    return { data: fn === "auth_throttle_blocked" ? store.blocked : null, error: null };
+    if (fn === "auth_throttle_hit") {
+      // Atomski brojač: provjera i upis u jednom koraku (kao u bazi), limit po paru = CONTACT_RULE.maxPair
+      const a2 = a as { p_key: string; p_ip: string; p_max_pair: number };
+      const used = store.records.filter((r) => (r as { p_key: string; p_ip: string }).p_key === a2.p_key && (r as { p_ip: string }).p_ip === a2.p_ip).length;
+      if (store.blocked || used >= a2.p_max_pair) return { data: true, error: null };
+      store.records.push(a);
+      return { data: false, error: null };
+    }
+    return { data: null, error: null };
   },
   from: (t: string) => ({
     insert: (row: unknown) => {
@@ -103,8 +110,20 @@ describe("kontakt forma: zloupotreba i greške", () => {
   });
   it("test_AS_013_every_accepted_attempt_is_recorded_under_contact_scope", async () => {
     await submitContact(admin, good, "9.9.9.9");
-    expect(store.records).toEqual([{ p_scope: "contact", p_key: "marko@example.com", p_ip: "9.9.9.9" }]);
+    expect(store.records).toEqual([expect.objectContaining({ p_scope: "contact", p_key: "marko@example.com", p_ip: "9.9.9.9" })]);
     expect(CONTACT_RULE.scope).toBe("contact");
+  });
+  it("test_AS_013_parallel_submits_over_the_limit_do_not_pass_and_only_limit_rows_are_stored", async () => {
+    const rs = await Promise.all(Array.from({ length: 10 }, () => submitContact(admin, good, "2.2.2.2")));
+    expect(rs.filter((r) => r.ok)).toHaveLength(CONTACT_RULE.maxPair);
+    expect(rs.filter((r) => !r.ok && r.error === "tooManyAttempts")).toHaveLength(10 - CONTACT_RULE.maxPair);
+    expect(store.inserts).toHaveLength(CONTACT_RULE.maxPair);
+  });
+  it("test_AS_032_contact_uses_single_atomic_hit_call_not_separate_check_and_record", async () => {
+    const fns: string[] = [];
+    const spy = { ...(admin as object), rpc: async (fn: string) => { fns.push(fn); return { data: false, error: null }; } } as never;
+    await submitContact(spy, good, "3.3.3.3");
+    expect(fns).toEqual(["auth_throttle_hit"]);
   });
   it("test_AS_013_throttle_store_down_fails_closed_without_storing", async () => {
     store.rpcFail = true;

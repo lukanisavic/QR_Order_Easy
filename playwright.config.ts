@@ -10,6 +10,8 @@ const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000";
 
 export default defineConfig({
   testDir: "tests/e2e",
+  // F193: briše redove ograničenja prijave/registracije koje su e2e testovi ostavili (ključevi test-* / test.*)
+  globalTeardown: "./tests/helpers/e2e-global-teardown.ts",
   retries: process.env.CI ? 1 : 0,
   use: { baseURL },
   projects: [

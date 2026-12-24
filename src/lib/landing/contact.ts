@@ -2,7 +2,7 @@ import * as Sentry from "@sentry/nextjs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { sendContactEmail, type ContactEmailInput, type ContactEmailResult } from "@/lib/email/contact";
-import { isThrottled, recordAttempt, type ThrottleRule } from "@/lib/auth/login-throttle";
+import { hitThrottle, type ThrottleRule } from "@/lib/auth/login-throttle";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AdminClient = SupabaseClient<any, "public", any>;
@@ -67,8 +67,8 @@ export async function submitContact(admin: AdminClient, raw: { name?: unknown; v
   if (!v.ok) return v;
   try {
     const key = (v.data.email ?? v.data.phone ?? "").toLowerCase();
-    if (await isThrottled(admin, CONTACT_RULE, key, ip)) return { ok: false, error: "tooManyAttempts" };
-    await recordAttempt(admin, CONTACT_RULE, key, ip);
+    // Provjera i upis pokušaja su jedan atomski korak: paralelna slanja ne mogu preći limit.
+    if (await hitThrottle(admin, CONTACT_RULE, key, ip)) return { ok: false, error: "tooManyAttempts" };
     const ins = await admin.from("contact_messages").insert(v.data).select("id").single();
     if (ins.error || !ins.data) {
       Sentry.captureException(new Error(`contact insert failed: ${ins.error?.code ?? "no row"}`));
