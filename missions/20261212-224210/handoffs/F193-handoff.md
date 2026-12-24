@@ -40,3 +40,5 @@ AUTONOMOUS_DECISION: Added a purge function migration (single live entry, applie
 
 ## Notes for the next worker
 Live private.auth_attempts was empty before and after; no test rows added by this worker's runs beyond cleaned ones.
+
+CI: run on 0958344 concluded success (verify and e2e).
