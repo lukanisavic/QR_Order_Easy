@@ -20,6 +20,8 @@ import { mergeFetchedRequests, noteRequest, noteResolved, normalizeRequests, rem
 export const FALLBACK_POLL_MS = 30_000;
 /** Toliko uzastopnih neuspjelih tihih učitavanja pokazuje oznaku o prekidu veze. */
 export const SILENT_FAILURES_BEFORE_WARNING = 2;
+/** F168: „spaja se“ koje traje duže od ovoga prikazuje se kao prekid veze (upozorenje), ne kao vječno čekanje. */
+export const CONNECTING_TIMEOUT_MS = 20_000;
 
 export type RealtimeState = "connecting" | "connected" | "disconnected";
 
@@ -85,7 +87,9 @@ export function StaffOrdersProvider({
   const [load, setLoad] = useState<Load>(initialOrders ? { kind: "ready" } : { kind: "error" });
   const [realtime, setRealtime] = useState<RealtimeState>("connecting");
   const [requestsFailed, setRequestsFailed] = useState(false);
-  const conn: ConnectionState = realtime === "disconnected" ? "disconnected" : "connected";
+  const [connectingStale, setConnectingStale] = useState(false);
+  const effRealtime: RealtimeState = realtime === "connecting" && connectingStale ? "disconnected" : realtime;
+  const conn: ConnectionState = effRealtime === "disconnected" ? "disconnected" : "connected";
   const clientRef = useRef<ReturnType<typeof createClient> | null>(null);
   const getClient = () => (clientRef.current ??= createClient());
 
@@ -99,7 +103,15 @@ export function StaffOrdersProvider({
     () => engineRef.current?.isActive() ?? false,
     () => false,
   );
-  const activateSound = useCallback(() => void getEngine().activate(), []);
+  // F168: engine javlja false kad browser ne dozvoli zvuk; to se prijavljuje (ne guta se tiho).
+  const activateAndReport = useCallback(async () => {
+    try {
+      if (!(await getEngine().activate())) Sentry.captureMessage("sound: activate() returned false", "warning");
+    } catch (e) {
+      Sentry.captureException(e);
+    }
+  }, []);
+  const activateSound = useCallback(() => void activateAndReport(), [activateAndReport]);
 
   const [soundSettings, setSoundSettings] = useState<SoundSettings>(DEFAULT_SOUND_SETTINGS);
   const settingsRef = useRef<SoundSettings>(DEFAULT_SOUND_SETTINGS);
@@ -118,9 +130,9 @@ export function StaffOrdersProvider({
     (muted: boolean) => {
       applySettings({ ...settingsRef.current, muted });
       saveSoundSettings(settingsRef.current);
-      if (!muted) void getEngine().activate();
+      if (!muted) void activateAndReport();
     },
-    [applySettings],
+    [applySettings, activateAndReport],
   );
   const setSoundVolume = useCallback(
     (volume: number) => {
@@ -145,13 +157,14 @@ export function StaffOrdersProvider({
 
   // F058: zatečeni zahtjevi ne sviraju; svaki novi svira tačno jednom (po vrsti). Prvo opažanje samo pamti zatečene.
   useEffect(() => {
-    if (!trackRequests || !requestsReady || load.kind !== "ready") return;
+    // F168: ne zavisi od učitavanja porudžbina; pozivi koji stignu dok su porudžbine u grešci svejedno sviraju jednom.
+    if (!trackRequests || !requestsReady) return;
     const open = requests.map((r) => ({ id: r.id, status: "pending" as const }));
     if (!requestTrackerRef.current.observe(open)) return;
     const newest = requests.find((r) => !requestPlayed.current.has(r.id));
     for (const r of requests) requestPlayed.current.add(r.id);
     engineRef.current?.play(newest?.kind ?? "waiter");
-  }, [requests, load.kind, trackRequests, requestsReady]);
+  }, [requests, trackRequests, requestsReady]);
 
   const requestPlayed = useRef<Set<string>>(new Set(initialRequests?.map((r) => r.id)));
 
@@ -243,20 +256,42 @@ export function StaffOrdersProvider({
     return () => clearInterval(id);
   }, [reload]);
 
+  // F168: „spaja se“ predugo = prekid veze (upozorenje), a ne vječno čekanje.
+  useEffect(() => {
+    if (realtime !== "connecting") return;
+    const id = setTimeout(() => setConnectingStale(true), CONNECTING_TIMEOUT_MS);
+    return () => {
+      clearTimeout(id);
+      setConnectingStale(false);
+    };
+  }, [realtime]);
+
   useEffect(() => {
     const client = getClient();
     let alive = true;
     let sub: { unsubscribe: () => void } | null = null;
+    let hasSession = false;
+    let channelState: RealtimeState = "connecting";
+    // F168: nova pretplata počinje iznova kao „spaja se“ (ne nasljeđuje staro stanje).
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- stanje veze se vraća na početno pri ponovnoj pretplati
+    setRealtime("connecting");
     const { data: authSub } = client.auth.onAuthStateChange((event, session) => {
       // Dug rad panela: token se osvježava, Realtime mora dobiti novi.
       if (session?.access_token && (event === "TOKEN_REFRESHED" || event === "SIGNED_IN")) {
+        hasSession = true;
         void client.realtime.setAuth(session.access_token);
+        if (channelState !== "connecting") setRealtime(channelState);
+      }
+      // F168: odjava ili istekla sesija: kanal više nema token, to se mora vidjeti.
+      if (event === "SIGNED_OUT" || (event === "TOKEN_REFRESHED" && !session?.access_token)) {
+        hasSession = false;
+        setRealtime("disconnected");
       }
     });
     void (async () => {
       const { data } = await client.auth.getSession();
       if (!alive) return;
-      const hasSession = Boolean(data.session?.access_token);
+      hasSession = Boolean(data.session?.access_token);
       if (data.session?.access_token) await client.realtime.setAuth(data.session.access_token);
       if (!alive) return;
       // Bez sesije pretplata nema token pa ne stižu događaji: to se mora vidjeti, ne tiho „connected“.
@@ -287,7 +322,10 @@ export function StaffOrdersProvider({
           setOrders((cur) => removeOrder(cur, id));
         },
         onConnected: () => void reload(true),
-        onState: (s) => setRealtime(s === "connected" && !hasSession ? "disconnected" : s),
+        onState: (s) => {
+          channelState = s;
+          setRealtime(s === "connected" && !hasSession ? "disconnected" : s);
+        },
         requests: trackRequests
           ? {
               onChange: (id) => {
@@ -331,8 +369,8 @@ export function StaffOrdersProvider({
   }, [venueId, reload, seen, soft, trackRequests]);
 
   const value = useMemo<Ctx>(
-    () => ({ orders, requests, requestsReady, applyRequest, load, requestsFailed, realtime: pollFailed && realtime === "connected" ? "disconnected" : realtime, conn: pollFailed ? "disconnected" : conn, reload, applyOrder, soundActive, activateSound, soundSettings, setSoundMuted, setSoundVolume, previewSound }),
-    [orders, requests, requestsReady, requestsFailed, applyRequest, load, conn, realtime, pollFailed, reload, applyOrder, soundActive, activateSound, soundSettings, setSoundMuted, setSoundVolume, previewSound],
+    () => ({ orders, requests, requestsReady, applyRequest, load, requestsFailed, realtime: pollFailed && effRealtime === "connected" ? "disconnected" : effRealtime, conn: pollFailed ? "disconnected" : conn, reload, applyOrder, soundActive, activateSound, soundSettings, setSoundMuted, setSoundVolume, previewSound }),
+    [orders, requests, requestsReady, requestsFailed, applyRequest, load, conn, effRealtime, pollFailed, reload, applyOrder, soundActive, activateSound, soundSettings, setSoundMuted, setSoundVolume, previewSound],
   );
   return <StaffOrdersContext.Provider value={value}>{children}</StaffOrdersContext.Provider>;
 }

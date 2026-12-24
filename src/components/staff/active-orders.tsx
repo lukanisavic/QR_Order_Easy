@@ -6,5 +6,5 @@ import { OrderBoard } from "./order-board";
 export async function ActiveOrders({ area = "osoblje" }: { area?: Area } = {}) {
   const access = await requireRole(area);
   if (access.kind !== "allowed") return null;
-  return <OrderBoard showWho={area === "panel"} />;
+  return <OrderBoard showWho />;
 }

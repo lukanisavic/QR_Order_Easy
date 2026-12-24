@@ -2,7 +2,7 @@
 // F163 / AS-165: pouzdanost automatskih testova — pomoćnik za žive testove ponavlja samo mrežne greške transporta.
 import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { isSafeToRetry, makeRetryingFetch, RECOVERED_HEADER, recoveredUsers, RETRY_BUDGET_MS, runTag, uniqueSuffix } from "../helpers/live-fixtures";
+import { isSafeToRetry, makeRetryingFetch, RECOVERED_HEADER, RETRY_BUDGET_MS, runTag, uniqueSuffix } from "../helpers/live-fixtures";
 import { liveEnvProblem, liveRequired, missingLiveEnv } from "../helpers/live-env";
 import { networkMessage } from "../helpers/retry";
 
@@ -85,7 +85,6 @@ describe("AS-165 live fixtures helper", () => {
     expect(await res.json()).toEqual(user);
     // F167: oporavak se ne maskira kao običan odgovor servera: jasno je označen i zapisan za čišćenje
     expect(res.headers.get(RECOVERED_HEADER)).toBe("existing-user");
-    expect(recoveredUsers()).toContain("a@example.invalid");
   });
 
   it("test_AS_165_genuine_already_registered_without_prior_network_error_is_kept", async () => {
@@ -139,7 +138,6 @@ describe("AS-165 live fixtures helper", () => {
     const base = vi.fn().mockResolvedValue(ok({ code: "email_exists" }, 422));
     const res = await makeRetryingFetch(base as unknown as typeof fetch, 3, 1)("https://x.invalid/auth/v1/admin/users", { method: "POST", body: JSON.stringify({ email: "z@example.invalid" }) });
     expect(res.headers.get(RECOVERED_HEADER)).toBeNull();
-    expect(recoveredUsers()).not.toContain("z@example.invalid");
   });
 
   it("test_AS_165_all_attempts_together_stay_within_budget_and_inside_the_test_timeout", async () => {

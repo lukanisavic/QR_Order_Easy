@@ -338,8 +338,9 @@ describe("AS-136 F166: pozivi nisu učitani", () => {
     expect(screen.getByTestId("tables-error")).toHaveTextContent("Pozivi osoblju se nisu učitali");
     // ponovni pokušaj ne uspijeva: i dalje se ne prikazuje „slobodan“
     h.fetchReqs.mockRejectedValueOnce(new Error("still down"));
+    const callsBefore = h.fetchReqs.mock.calls.length;
     fireEvent.click(within(screen.getByTestId("tables-error")).getByRole("button"));
-    await waitFor(() => expect(h.fetchReqs).toHaveBeenCalled());
+    await waitFor(() => expect(h.fetchReqs).toHaveBeenCalledTimes(callsBefore + 1)); // tačno jedan novi pokušaj
     await waitFor(() => expect(screen.queryByTestId("tables-loading")).toBeNull());
     expect(screen.getByTestId("tables-error")).toBeInTheDocument();
     expect(document.querySelector('[data-state="free"]')).toBeNull();

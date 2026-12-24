@@ -628,6 +628,7 @@
     "muted": "Sound is muted",
     "mute": "Mute sound",
     "volume": "Volume",
+    "silent": "Volume is zero: sound is silent",
     "volumeZero": "Volume is at zero: you will not hear any sound."
   },
   "StaffOrderActions": {
@@ -662,6 +663,8 @@
     }
   },
   "StaffRequests": {
+    "loadError": "Calls could not be loaded.",
+    "retry": "Try again",
     "title": "Calls and payment",
     "noTable": "No table",
     "resolve": "Resolved",

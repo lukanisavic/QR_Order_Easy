@@ -38,9 +38,12 @@ describe("tabovi panela osoblja", () => {
     expect(screen.getByRole("link", { name: "Aktivne" })).not.toHaveAttribute("aria-current");
     expect(screen.getByRole("link", { name: "Moj nalog" })).toHaveAttribute("href", "/nalog");
   });
-  it("test_AS_140_nav_scrolls_horizontally_instead_of_overflowing_page", () => {
+  it("test_AS_140_nav_wraps_instead_of_clipping_account_link_or_overflowing_page", () => {
     render(ui());
-    expect(screen.getByTestId("staff-nav").className).toContain("overflow-x-auto");
+    const cls = screen.getByTestId("staff-nav").className;
+    expect(cls).toContain("flex-wrap");
+    expect(cls).not.toContain("overflow-x"); // F168: odsječeni „Moj nalog“ na 390 px
+    expect(screen.getByRole("link", { name: "Moj nalog" }).className).toContain("shrink-0");
   });
   it("test_AS_140_every_staff_nav_key_translated_in_both_languages", () => {
     for (const m of [sr, en]) {

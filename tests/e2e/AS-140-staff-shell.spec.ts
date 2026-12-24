@@ -44,6 +44,9 @@ test("test_AS_140_AS_038_staff_shell_usable_on_all_screens_and_owner_pages_close
         expect(box!.height, `${vp.name} ${tab} visina`).toBeGreaterThanOrEqual(44);
         const overflow = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect(overflow, `${vp.name} ${href} vodoravno prelijevanje`).toBeLessThanOrEqual(0);
+        // F168: „Moj nalog“ cijeli stane u prozor (nije odsječen desno)
+        const acc = await p.getByTestId("staff-nav").getByRole("link", { name: "Moj nalog" }).boundingBox();
+        expect(acc!.x + acc!.width, `${vp.name} ${href} Moj nalog odsječen`).toBeLessThanOrEqual(vp.width);
       }
       if (vp.name === "telefon") await p.screenshot({ path: "test-results/f051-staff-shell-telefon.png" });
     }

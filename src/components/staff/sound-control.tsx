@@ -31,10 +31,12 @@ export function SoundControl() {
   }
   if (soundActive) {
     const commit = () => previewSound();
+    // F168: jačina 0 je zaseban status („tih“), ne „uključen“: zvuk se ne čuje iako je aktivan.
+    const silent = soundSettings.volume === 0;
     return (
-      <div role="status" data-testid="sound-status" data-sound="on" className="flex flex-wrap items-center gap-3 border-b px-3 py-2 text-sm text-muted-foreground">
+      <div role="status" data-testid="sound-status" data-sound={silent ? "silent" : "on"} className="flex flex-wrap items-center gap-3 border-b px-3 py-2 text-sm text-muted-foreground">
         <Volume2 aria-hidden className="size-4" />
-        <span>{t("on")}</span>
+        <span>{silent ? t("silent") : t("on")}</span>
         <button type="button" data-testid="sound-mute" onClick={() => setSoundMuted(true)} className={btn}>
           {t("mute")}
         </button>

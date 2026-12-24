@@ -13,6 +13,10 @@ export function setup() {
   process.env.TEST_RUN_TAG = Array.from({ length: 3 }, () => TAG_ALPHABET[Math.floor(Math.random() * 36)]).join("");
 }
 
+function logFail(what: string, error: { message: string } | null | undefined) {
+  if (error) console.error(`[teardown] ${what} nije uspjelo: ${error.message}`);
+}
+
 export async function teardown() {
   nextEnv.loadEnvConfig(process.cwd());
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -38,8 +42,8 @@ export async function teardown() {
     }
     const { data: venues } = await admin.from("venues").select("id,name").limit(1000);
     for (const v of selectVenues(venues ?? [], ownersByVenue, tag)) {
-      for (const t of ["orders", "service_requests", "products", "tables", "categories"]) await admin.from(t).delete().eq("venue_id", v.id);
-      await admin.from("venues").delete().eq("id", v.id);
+      for (const t of ["orders", "service_requests", "products", "tables", "categories"]) logFail(`brisanje ${t} lokala`, (await admin.from(t).delete().eq("venue_id", v.id)).error);
+      logFail("brisanje lokala", (await admin.from("venues").delete().eq("id", v.id)).error);
     }
     // F081: test poruke kontakt forme (e-mail test-...@example.invalid sa sufiksom pokretanja)
     const { data: msgs } = await admin.from("contact_messages").select("id,email,name").or("email.like.test-%,email.is.null").limit(1000);
@@ -48,8 +52,9 @@ export async function teardown() {
       const del = await admin.from("contact_messages").delete().in("id", msgIds);
       if (del.error) console.error(`[teardown] brisanje test kontakt poruka nije uspjelo: ${del.error.message}`);
     }
-    for (const u of selectUsers(allUsers, tag)) await admin.auth.admin.deleteUser(u.id);
-  } catch {
-    // čišćenje je rezervna mreža; ne smije oboriti pokretanje
+    for (const u of selectUsers(allUsers, tag)) logFail("brisanje test korisnika", (await admin.auth.admin.deleteUser(u.id)).error);
+  } catch (e) {
+    // čišćenje je rezervna mreža; ne smije oboriti pokretanje, ali se greška mora vidjeti (F168)
+    console.error(`[teardown] čišćenje nije završeno: ${e instanceof Error ? e.message : String(e)}`);
   }
 }

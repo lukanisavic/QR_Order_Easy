@@ -68,7 +68,8 @@ async function renderActive(volume: number) {
     </NextIntlClientProvider>,
   );
   fireEvent.click(await screen.findByTestId("sound-enable"));
-  await waitFor(() => expect(screen.getByTestId("sound-status")).toHaveAttribute("data-sound", "on"));
+  // F168: jačina 0 je zaseban status "silent" (aktivan ali bez čujnog zvuka), ne "on"
+  await waitFor(() => expect(screen.getByTestId("sound-status")).toHaveAttribute("data-sound", volume === 0 ? "silent" : "on"));
 }
 
 describe("F167 jačina zvuka", () => {

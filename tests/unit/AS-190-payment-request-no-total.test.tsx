@@ -2,6 +2,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import sr from "../../messages/sr.json";
+import { AMOUNT_RE } from "../helpers/amount-regex";
 import type { StaffRequest } from "@/lib/staff/requests";
 import type { StaffOrder } from "@/lib/staff/orders";
 
@@ -68,6 +69,10 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe("AS-190 zahtjev za plaćanje bez iznosa", () => {
+  it("test_AS_190_amount_check_catches_whole_number_amounts_with_currency_but_not_table_numbers", () => {
+    for (const bad of ["12,50", "12.50 €", "350 KM", "350KM", "350 EUR", "€350", "EUR 350", "Ukupno 35 eura", "350 din"]) expect(bad, bad).toMatch(AMOUNT_RE);
+    for (const ok of ["Sto 7", "Terasa 2", "Plaćanje karticom", "Sto 14 Plaćanje gotovinom", "Riješeno"]) expect(ok, ok).not.toMatch(AMOUNT_RE);
+  });
   it("test_AS_190_pay_card_request_shows_table_and_method_without_any_amount", async () => {
     render(ui([mkOrder("o1")], [mkReq("r1")]));
     const card = await screen.findByTestId("service-request-card");
@@ -75,7 +80,7 @@ describe("AS-190 zahtjev za plaćanje bez iznosa", () => {
     expect(screen.getByTestId("request-kind")).toHaveTextContent("Plaćanje karticom");
     expect(screen.getByTestId("request-resolve")).toHaveTextContent("Riješeno");
     expect(card.textContent).not.toContain("€");
-    expect(card.textContent).not.toMatch(/\d+[.,]\d{2}/);
+    expect(card.textContent).not.toMatch(AMOUNT_RE);
     expect(card.textContent).not.toMatch(/Ukupno|poslužena/i);
     for (const id of ["request-total", "request-total-block", "request-total-loading", "request-total-error", "request-unserved"]) expect(screen.queryByTestId(id)).toBeNull();
   });
@@ -84,7 +89,7 @@ describe("AS-190 zahtjev za plaćanje bez iznosa", () => {
     const card = await screen.findByTestId("service-request-card");
     expect(screen.getByTestId("request-kind")).toHaveTextContent("Plaćanje gotovinom");
     expect(card.textContent).not.toContain("€");
-    expect(card.textContent).not.toMatch(/\d+[.,]\d{2}/);
+    expect(card.textContent).not.toMatch(AMOUNT_RE);
     expect(screen.queryByTestId("request-total")).toBeNull();
   });
   it("test_AS_190_waiter_call_card_unchanged_without_amount", async () => {
@@ -93,14 +98,14 @@ describe("AS-190 zahtjev za plaćanje bez iznosa", () => {
     expect(screen.getByTestId("request-kind")).toHaveTextContent("Poziv konobara");
     expect(screen.getByTestId("request-table")).toHaveTextContent("Sto 7");
     expect(card.textContent).not.toContain("€");
-    expect(card.textContent).not.toMatch(/\d+[.,]\d{2}/);
+    expect(card.textContent).not.toMatch(AMOUNT_RE);
   });
   it("test_AS_190_payment_request_without_table_still_renders_with_no_table_label", async () => {
     render(ui([], [mkReq("r1", { table_id: null, table_name: null })]));
     const card = await screen.findByTestId("service-request-card");
     expect(screen.getByTestId("request-kind")).toHaveTextContent("Plaćanje karticom");
     expect(card.textContent).not.toContain("€");
-    expect(card.textContent).not.toMatch(/\d+[.,]\d{2}/);
+    expect(card.textContent).not.toMatch(AMOUNT_RE);
     expect(screen.queryByTestId("request-total")).toBeNull();
   });
   it("test_AS_190_two_payment_requests_of_same_table_have_no_amount", async () => {
@@ -108,7 +113,7 @@ describe("AS-190 zahtjev za plaćanje bez iznosa", () => {
     await waitFor(() => expect(screen.getAllByTestId("service-request-card")).toHaveLength(2));
     for (const c of screen.getAllByTestId("service-request-card")) {
       expect(c.textContent).not.toContain("€");
-      expect(c.textContent).not.toMatch(/\d+[.,]\d{2}/);
+      expect(c.textContent).not.toMatch(AMOUNT_RE);
     }
   });
 });

@@ -6,7 +6,7 @@
 //  - uniqueSuffix(): sufiks jedinstven po pokretanju (vrijeme + oznaka pokretanja + slučajni dio), pa se
 //    imena/e-mailovi ne sudaraju sa ostacima ranijih ili istovremenih pokretanja.
 //  - runTag(): oznaka pokretanja; globalTeardown njome briše SAMO sopstvene zaostale redove.
-import { networkMessage } from "./retry";
+import { neverReachedServer, networkMessage, WRITE_MARK } from "./retry";
 
 const ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
 const rnd = (n: number) => Array.from({ length: n }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join("");
@@ -43,15 +43,13 @@ export function isSafeToRetry(input: Parameters<FetchFn>[0], init?: RequestInit)
   return m === "GET" || m === "HEAD" || isCreateUser(input, init) || isSignIn(input, init);
 }
 
-/** Korisnici koje je oporavak pronašao umjesto da ih ponovo napravi (za provjeru i čišćenje); globalTeardown ih briše po e-mail pravilima. */
-const recovered: string[] = [];
-export const recoveredUsers = (): readonly string[] => recovered;
+/** Oznaka odgovora oporavljenog korisnika. F168: nema liste u memoriji (globalTeardown radi u drugom procesu); svi test korisnici se čiste po e-mail pravilima i sufiksu pokretanja. */
 export const RECOVERED_HEADER = "x-live-fixtures-recovered";
 
 /**
  * Kada prvi pokušaj stvaranja korisnika padne na mreži a server ga ipak obradi, ponovljeni dobije 422 "već postoji".
  * Tada se korisnik ČITA sa servera (ne izmišlja se uspjeh servera): vraća se njegov pravi zapis, odgovor je JASNO označen
- * zaglavljem RECOVERED_HEADER, a e-mail se bilježi u recoveredUsers() radi čišćenja. Ako korisnik nije pronađen, vraća se izvorno 422.
+ * zaglavljem RECOVERED_HEADER, a čišćenje ide po e-mail pravilima globalTeardown-a. Ako korisnik nije pronađen, vraća se izvorno 422.
  */
 async function recoverExistingUser(input: Parameters<FetchFn>[0], init: RequestInit | undefined, base: FetchFn, signal: AbortSignal): Promise<Response | null> {
   try {
@@ -64,15 +62,21 @@ async function recoverExistingUser(input: Parameters<FetchFn>[0], init: RequestI
       const body = (await res.json()) as { users?: Array<{ email?: string }> };
       const found = body.users?.find((u) => u.email?.toLowerCase() === email);
       if (found) {
-        recovered.push(email);
         return new Response(JSON.stringify(found), { status: 200, headers: { "content-type": "application/json", [RECOVERED_HEADER]: "existing-user" } });
       }
       if (!body.users || body.users.length < 200) return null;
     }
-  } catch {
+  } catch (e) {
+    console.warn(`[live-fixtures] oporavak korisnika nije uspio, vraća se izvorni odgovor: ${e instanceof Error ? e.message : String(e)}`);
     return null;
   }
   return null;
+}
+
+function markWrite(e: unknown): Error {
+  const msg = e instanceof Error ? e.message : String(e);
+  const marked = new TypeError(`${WRITE_MARK} ${msg}`, { cause: (e as { cause?: unknown })?.cause ?? e });
+  return marked;
 }
 
 const isTimeout = (e: unknown) => e instanceof Error && (e.name === "TimeoutError" || /aborted due to timeout/i.test(e.message));
@@ -98,7 +102,10 @@ export function makeRetryingFetch(base: FetchFn = fetch, attempts = 4, delayMs =
         }
         if (!RETRY_STATUS.has(res.status) || last) return res;
       } catch (e) {
-        if (init?.signal?.aborted || !(networkMessage(e) || isTimeout(e)) || last) throw e;
+        if (init?.signal?.aborted || !(networkMessage(e) || isTimeout(e))) throw e;
+        // F168: upis koji je mogao stići do servera se označava da ga retryNet ne ponovi (udvostručio bi red)
+        if (maxAttempts === 1 && !neverReachedServer(e)) throw markWrite(e);
+        if (last) throw e;
         hadNetworkError = true;
       }
       await sleep(Math.min(delayMs * (i + 1), Math.max(0, deadline - Date.now())));

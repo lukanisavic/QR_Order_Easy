@@ -153,6 +153,12 @@ describe("AS-138 vlasnik ima sva četiri ekrana iz svog panela", () => {
 });
 
 describe("AS-139 vlasnik vidi ko je prihvatio i ko je poslužio", () => {
+  it("test_AS_139_staff_panel_active_cards_also_show_who_accepted", async () => {
+    h.role.mockResolvedValue({ kind: "allowed", role: "staff", venueId: "v1" });
+    h.orders = [order("a", { accepted_by_name: "Ana" })];
+    render(wrap(await ActiveOrders()));
+    expect(screen.getByTestId("order-accepted-by")).toHaveTextContent("Prihvatio: Ana");
+  });
   it("test_AS_139_active_card_shows_snapshot_name_of_who_accepted", () => {
     h.orders = [order("a", { accepted_by_name: "Marko Marković" })];
     render(wrap(<OrderBoard showWho />));

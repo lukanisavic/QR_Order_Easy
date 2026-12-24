@@ -249,6 +249,8 @@ describe("dugme za sljedeći status na kartici", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     h.fetchAll.mockRejectedValue(new Error("mreža"));
     render(ui([mk(ID1)]));
+    await waitFor(() => expect(h.handlers.current).not.toBeNull());
+    await act(async () => h.handlers.current!.onState("connected")); // F168: „spaja se“ duže od 20 s bi samo po sebi bilo upozorenje
     expect(screen.queryByTestId("connection-lost")).toBeNull();
     await act(async () => void (await vi.advanceTimersByTimeAsync(30_000)));
     expect(h.fetchAll).toHaveBeenCalledTimes(1);

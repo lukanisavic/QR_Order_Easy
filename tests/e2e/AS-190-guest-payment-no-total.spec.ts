@@ -2,6 +2,7 @@ import { mkdir } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { adminClient, Fixture, login, openGuest, suffix, tableToken } from "../helpers/guest-e2e";
 import { openCategory } from "../helpers/open-category";
+import { AMOUNT_RE } from "../helpers/amount-regex";
 
 async function addEspresso(guest: Page) {
   const esp = guest.locator('[data-testid="guest-product"]', { hasText: "Espresso" });
@@ -65,7 +66,7 @@ for (const method of METHODS) test(`test_AS_190_guest_asks_to_pay_${method.name}
     await expect(req.getByTestId("request-kind")).toHaveText(method.label);
     await expect(req.getByTestId("request-resolve")).toBeVisible();
     await expect(req).not.toContainText("€");
-    await expect(req).not.toContainText(/\d+[.,]\d{2}/);
+    await expect(req).not.toContainText(AMOUNT_RE);
     await expect(staff.getByTestId("request-total")).toHaveCount(0);
     await expect(staff.getByTestId("request-unserved")).toHaveCount(0);
     await mkdir("missions/20261212-224210/handoffs/evidence", { recursive: true });

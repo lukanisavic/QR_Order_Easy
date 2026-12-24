@@ -628,6 +628,7 @@
     "muted": "Zvuk je isključen",
     "mute": "Isključi zvuk",
     "volume": "Jačina zvuka",
+    "silent": "Jačina je nula: zvuk je tih",
     "volumeZero": "Jačina je na nuli: zvuk se neće čuti."
   },
   "StaffOrderActions": {
@@ -662,6 +663,8 @@
     }
   },
   "StaffRequests": {
+    "loadError": "Pozivi se nisu učitali.",
+    "retry": "Pokušaj ponovo",
     "title": "Pozivi i plaćanje",
     "noTable": "Bez stola",
     "resolve": "Riješeno",

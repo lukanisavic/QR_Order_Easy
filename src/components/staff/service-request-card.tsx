@@ -73,11 +73,19 @@ export function ServiceRequestCard({ request, now }: { request: StaffRequest; no
 
 export function ServiceRequestList({ now }: { now: number | null }) {
   const t = useTranslations("StaffRequests");
-  const { requests } = useStaffOrders();
-  if (requests.length === 0) return null;
+  const { requests, requestsFailed, reload } = useStaffOrders();
+  if (requests.length === 0 && !requestsFailed) return null;
   return (
     <section className="mb-4" aria-label={t("title")} data-testid="service-requests">
       <h2 className="mb-2 text-left text-base font-semibold">{t("title")}</h2>
+      {requestsFailed && (
+        <div role="alert" className="mb-2 space-y-2" data-testid="requests-error">
+          <p>{t("loadError")}</p>
+          <button type="button" className="min-h-11 rounded-md border px-4 text-sm focus-visible:outline-2" onClick={() => void reload(true)}>
+            {t("retry")}
+          </button>
+        </div>
+      )}
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="service-request-list">
         {requests.map((r) => (
           <ServiceRequestCard key={r.id} request={r} now={now} />
