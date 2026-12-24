@@ -12,6 +12,7 @@
 1. Per-area translation bundles: klijentu slati samo poruke oblasti koja se prikazuje (gost / osoblje / vlasnik / admin / landing) umjesto cijelog rječnika, bez promjene vidljivog teksta (sr/en).
 2. NEXT_REDIRECT šum u dev logu: redirect() iz server akcija/stranica ne smije se hvatati i logovati kao greška (try/catch koji guta redirect → koristiti unstable_rethrow ili izvaditi redirect iz try bloka); provjeriti da Sentry ne dobija NEXT_REDIRECT događaje.
 3. Pokrenuti e2e specove koje je F191 izmijenio (/odbijen) lokalno barem jednom.
+4. (iz F155 handoff Out-of-scope) Razlog odbijanja porudžbine (AS-130): dužina se na klijentu broji u UTF-16 jedinicama, a u bazi u znakovima — uskladiti (brojati znakove/code points i na klijentu i u server akciji), test sa emoji razlogom na granici limita.
 
 ## Definition of done
 - Testovi sa ID-em asercije (npr. poruke po oblasti ne sadrže ključeve drugih oblasti; redirect se ne loguje), puni suite + lint + typecheck zeleni, CI zelen na SHA, bez test podataka u živoj bazi.
