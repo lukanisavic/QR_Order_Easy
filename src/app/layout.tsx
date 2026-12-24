@@ -10,6 +10,8 @@ const inter = Inter({
   variable: "--font-inter",
   // F198 (AS-119): subsets određuje samo šta se unaprijed učitava; ostali opsezi (latin-ext, ćirilica) rade na zahtjev
   subsets: ["latin"],
+  // F198 (AS-119): bez preload-a, da 48 KB fonta ne dijeli sporu vezu s LCP slikom (display: swap, rezervni font istih mjera)
+  preload: false,
 });
 
 // F198 (AS-119): čćšžđ iz malog lokalnog fajla (vidi fonts/README.md), pa se latin-ext (85 KB) ne preuzima za naš tekst.

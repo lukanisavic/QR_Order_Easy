@@ -15,7 +15,7 @@
  *   products plus a back button. Browser back also returns to the cards.
  *   Selection lives here; the cart lives in the parent and is untouched.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CategoryCardImage } from "@/components/guest/category-card-image";
 import { ProductList } from "@/components/guest/product-list";
 import { getVisibleCategories, getCategoryProducts } from "@/lib/guest/categories";
@@ -28,8 +28,24 @@ type CategoryGridProps = {
   onAdd?: (product: GuestProduct) => void;
 };
 
+/**
+ * F198 (AS-119): true tek kad se stranica učita (a to čeka i sliku prve kartice). Do tada ostale slike nisu ni u HTML-u:
+ * na HTTP/2 i `loading="lazy"` slike idu istovremeno s prvom i dijele s njom propusnost spore mobilne veze.
+ */
+function usePageLoaded(): boolean {
+  return useSyncExternalStore(
+    (notify) => {
+      window.addEventListener("load", notify);
+      return () => window.removeEventListener("load", notify);
+    },
+    () => document.readyState === "complete",
+    () => false,
+  );
+}
+
 export function CategoryGrid({ categories, products, onAdd }: CategoryGridProps) {
   const visibleCategories = getVisibleCategories(categories, products);
+  const pageLoaded = usePageLoaded();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const pushed = useRef(false);
   const selectedRef = useRef<string | null>(null);
@@ -161,12 +177,11 @@ export function CategoryGrid({ categories, products, onAdd }: CategoryGridProps)
           key={cat.id}
           type="button"
           onClick={() => open(cat.id)}
-          // F198: kartice ispod pregiba se ne iscrtavaju dok se ne približe, pa ni njihove slike ne dijele vezu s LCP slikom
-          className={`${index < 3 ? "" : "[content-visibility:auto] [contain-intrinsic-size:auto_12.5rem] "}overflow-hidden rounded-xl border bg-card text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2`}
+          className="overflow-hidden rounded-xl border bg-card text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           data-testid="guest-category"
           data-category-id={cat.id}
         >
-          <CategoryCardImage src={cat.image_url} priority={index === 0} />
+          <CategoryCardImage src={cat.image_url} priority={index === 0} deferred={index > 0 && !pageLoaded} />
           <span className="block p-4 text-lg font-semibold" data-testid="category-name">
             {cat.name}
           </span>

@@ -4,8 +4,9 @@
  */
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { CategoryGrid } from "@/components/guest/category-grid";
 import type { GuestCategory, GuestProduct } from "@/lib/guest/resolve";
 
@@ -43,7 +44,7 @@ describe("AS-119 učitavanje menija gosta", () => {
 
   it("test_AS_119_card_images_are_not_requested_wider_than_needed", () => {
     render(<CategoryGrid categories={categories} products={products} />);
-    expect(screen.getAllByTestId("category-image")[0]).toHaveAttribute("sizes", "(min-width: 672px) 234px, calc(75vw - 1.5rem)");
+    expect(screen.getAllByTestId("category-image")[0]).toHaveAttribute("sizes", "(min-width: 672px) 234px, 58vw");
     expect(read("components/guest/category-card-image.tsx")).toContain("quality={60}");
     expect(readFileSync(src("../next.config.ts"), "utf8")).toContain("qualities: [60, 75]");
   });
@@ -52,11 +53,24 @@ describe("AS-119 učitavanje menija gosta", () => {
     expect(readFileSync(src("../next.config.ts"), "utf8")).toContain("minimumCacheTTL: 2678400");
   });
 
-  it("test_AS_119_cards_below_the_fold_are_not_rendered_until_near", () => {
-    render(<CategoryGrid categories={categories} products={products} />);
-    const cards = screen.getAllByTestId("guest-category");
-    expect(cards.map((c) => c.className.includes("content-visibility:auto"))).toEqual([false, false, false, true, true, true]);
-    for (const c of cards) expect(c.className).toContain("rounded-xl");
+  it("test_AS_119_server_html_requests_only_the_first_card_image", () => {
+    const html = renderToStaticMarkup(<CategoryGrid categories={categories} products={products} />);
+    expect(html.match(/<img /g)).toHaveLength(1);
+    expect(html.match(/data-testid="category-image-pending"/g)).toHaveLength(5);
+  });
+
+  it("test_AS_119_other_card_images_wait_for_the_page_load_event", () => {
+    const state = vi.spyOn(document, "readyState", "get").mockReturnValue("interactive");
+    try {
+      render(<CategoryGrid categories={categories} products={products} />);
+      expect(screen.getAllByTestId("category-image")).toHaveLength(1);
+      state.mockReturnValue("complete");
+      act(() => void window.dispatchEvent(new Event("load")));
+      expect(screen.getAllByTestId("category-image")).toHaveLength(6);
+      expect(screen.queryByTestId("category-image-pending")).toBeNull();
+    } finally {
+      state.mockRestore();
+    }
   });
 
   it("test_AS_119_guest_menu_client_code_does_not_ship_zod", () => {
@@ -65,6 +79,13 @@ describe("AS-119 učitavanje menija gosta", () => {
     expect(graph.size).toBeGreaterThan(8); // obilazak je stvarno ušao u zavisnosti
     const offenders = [...graph].filter(([, specs]) => specs.some((s) => s === "zod" || s.startsWith("zod/"))).map(([f]) => f);
     expect(offenders).toEqual([]);
+  });
+
+  it("test_AS_119_web_fonts_are_not_preloaded_ahead_of_the_menu_image", () => {
+    const layout = read("app/layout.tsx");
+    for (const font of ["Inter", "Geist_Mono"]) {
+      expect(new RegExp(`= ${font}\\(\\{[\\s\\S]*?\\n\\}\\);`).exec(layout)![0]).toContain("preload: false");
+    }
   });
 
   it("test_AS_119_serbian_letters_come_from_the_small_local_font_first", () => {

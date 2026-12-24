@@ -25,10 +25,16 @@ describe("AS-119 profil LCP mjerenja", () => {
   });
 
   it("test_AS_119_perf_config_builds_before_it_measures", () => {
-    const server = perfConfig.webServer as { command: string; reuseExistingServer: boolean };
+    const [server] = perfConfig.webServer as { command: string; reuseExistingServer: boolean }[];
     expect(server.command).toMatch(/^npm run build && .*next start/);
     expect(server.reuseExistingServer).toBe(false);
     expect(perfConfig.retries).toBe(0);
+  });
+
+  it("test_AS_119_local_measurement_uses_http2_like_production", () => {
+    const [, proxy] = perfConfig.webServer as { command: string }[];
+    expect(proxy.command).toContain("tests/perf/h2-proxy.mjs");
+    expect(perfConfig.use?.baseURL).toMatch(/^https:/);
   });
 
   it("test_AS_119_cold_sample_clears_only_the_image_optimizer_cache", async () => {
