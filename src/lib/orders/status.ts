@@ -12,6 +12,17 @@ export const ORDER_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
 
 export const REJECT_REASON_MAX = 300;
 
+/** F192 (AS-130): dužina u znakovima (code points) kao char_length u bazi, ne u UTF-16 jedinicama. */
+export function reasonLength(input: string): number {
+  return Array.from(input).length;
+}
+
+/** Skrati na najviše `max` znakova (code points) bez cijepanja surogat-para. */
+export function clampReason(input: string, max: number = REJECT_REASON_MAX): string {
+  const chars = Array.from(input);
+  return chars.length <= max ? input : chars.slice(0, max).join("");
+}
+
 export function canTransition(from: OrderStatus, to: OrderStatus): boolean {
   return ORDER_TRANSITIONS[from].includes(to);
 }
@@ -36,7 +47,7 @@ export function hasVisibleChar(input: string | null | undefined): boolean {
 export function validateRejectReason(input: string | null | undefined): RejectReasonResult {
   const reason = (input ?? "").trim();
   if (!hasVisibleChar(reason)) return { ok: false, error: "reason_required" };
-  if (reason.length > REJECT_REASON_MAX) return { ok: false, error: "reason_too_long" };
+  if (reasonLength(reason) > REJECT_REASON_MAX) return { ok: false, error: "reason_too_long" };
   return { ok: true, reason };
 }
 

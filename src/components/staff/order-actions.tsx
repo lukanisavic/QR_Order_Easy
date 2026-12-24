@@ -11,7 +11,7 @@ import { acceptOrderAction, advanceOrderAction, rejectOrderAction } from "@/app/
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useStaffOrders } from "@/components/staff/staff-orders-provider";
-import { REJECT_REASON_MAX, hasVisibleChar } from "@/lib/orders/status";
+import { REJECT_REASON_MAX, clampReason, hasVisibleChar, reasonLength } from "@/lib/orders/status";
 import { nextAdvance, reasonError, type AdvanceStatus, type OrderActionResult } from "@/lib/staff/order-actions";
 
 export function OrderActions({ orderId }: { orderId: string }) {
@@ -110,15 +110,14 @@ export function OrderActions({ orderId }: { orderId: string }) {
               data-testid="reject-reason"
               className="min-h-24 w-full rounded-md border bg-background p-2 text-sm focus-visible:outline-2"
               value={reason}
-              maxLength={REJECT_REASON_MAX}
               aria-invalid={fieldError !== null}
               onChange={(e) => {
-                setReason(e.target.value);
+                setReason(clampReason(e.target.value));
                 setFieldError(null);
               }}
             />
             <p className="text-right text-xs text-muted-foreground">
-              {reason.length}/{REJECT_REASON_MAX}
+              {reasonLength(reason)}/{REJECT_REASON_MAX}
             </p>
             {fieldError && (
               <p role="alert" className="text-sm text-destructive" data-testid="reject-error">

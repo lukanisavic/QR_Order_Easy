@@ -1,6 +1,6 @@
 // F056: prihvatanje i odbijanje porudžbine (čista logika; zod šema dijeljena između forme i servera).
 import { z } from "zod";
-import { REJECT_REASON_MAX, hasVisibleChar, validateRejectReason } from "@/lib/orders/status";
+import { REJECT_REASON_MAX, hasVisibleChar, reasonLength, validateRejectReason } from "@/lib/orders/status";
 import type { StaffOrder } from "@/lib/staff/orders";
 
 export const orderIdSchema = z.string().uuid();
@@ -14,7 +14,7 @@ export const rejectOrderSchema = z.object({
       z
         .string()
         .refine(hasVisibleChar, "reason_required")
-        .max(REJECT_REASON_MAX, "reason_too_long"),
+        .refine((v) => reasonLength(v) <= REJECT_REASON_MAX, "reason_too_long"),
     ),
 });
 
