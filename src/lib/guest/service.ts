@@ -1,19 +1,11 @@
 /**
- * Zahtjevi gosta osoblju — dijeljena zod šema (forma + server) i čista logika.
+ * Zahtjevi gosta osoblju — čista logika (klijent i server); zod šema je u service-schema.ts.
  *
  * AS-114: „Pozovi konobara“ (kind waiter). AS-115: „Želim da platim“ karticom ili kešom
  * (kind pay_card / pay_cash). Bez importa servera — sigurno za klijentske komponente.
  */
-import { z } from "zod";
-
 export const SERVICE_KINDS = ["waiter", "pay_card", "pay_cash"] as const;
 export type ServiceKind = (typeof SERVICE_KINDS)[number];
-
-export const serviceRequestSchema = z.object({
-  token: z.string().min(22).max(200),
-  deviceToken: z.string().min(8).max(200),
-  kind: z.enum(SERVICE_KINDS),
-});
 
 export type ServiceRequestError =
   | "invalid_input"

@@ -23,6 +23,11 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   images: {
+    // F198 (AS-119): 60 za kartice kategorija gosta (manji prenos na sporoj vezi), 75 za sve ostalo
+    qualities: [60, 75],
+    // F198 (AS-119): obrada slike prvi put košta i do sekunde. Otpremljene slike imaju jedinstvene putanje (UUID), pa se
+    // obrađene čuvaju 31 dan umjesto podrazumijevanih 4 sata (mali lokal bi inače stalno imao "hladne" slike).
+    minimumCacheTTL: 2678400,
     remotePatterns: supabaseHost
       ? [{ protocol: supabaseHost === "127.0.0.1" || supabaseHost === "localhost" ? "http" : "https", hostname: supabaseHost, pathname: "/storage/v1/object/public/venue-images/**" }]
       : [],

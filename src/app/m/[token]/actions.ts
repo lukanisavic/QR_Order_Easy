@@ -4,8 +4,10 @@ import { createClient } from "@supabase/supabase-js";
 import { getPublicSupabaseEnv } from "@/lib/supabase/env";
 import { z } from "zod";
 import { mapDeviceOrders, type DeviceOrdersResult } from "@/lib/guest/device";
-import { mapRpcResult, validateSubmitInput, type SubmitOrderResult } from "@/lib/guest/order";
-import { mapServiceRpcResult, serviceRequestSchema, type ServiceRequestResult } from "@/lib/guest/service";
+import { mapRpcResult, type SubmitOrderResult } from "@/lib/guest/order";
+import { validateSubmitInput } from "@/lib/guest/order-schema";
+import { mapServiceRpcResult, type ServiceRequestResult } from "@/lib/guest/service";
+import { serviceRequestSchema } from "@/lib/guest/service-schema";
 
 const deviceOrdersSchema = z.object({ token: z.string().min(22).max(200), deviceToken: z.string().min(8).max(200) });
 

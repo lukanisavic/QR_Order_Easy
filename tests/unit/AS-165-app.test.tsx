@@ -9,6 +9,7 @@ vi.mock("next/font/google", () => ({
   Inter: () => ({ variable: "inter-var" }),
   Geist_Mono: () => ({ variable: "mono-var" }),
 }));
+vi.mock("next/font/local", () => ({ default: () => ({ variable: "inter-sr-var" }) }));
 vi.mock("@/app/globals.css", () => ({}));
 // Jezik se izvodi iz (simuliranog) kolačića kroz pravu logiku iz @/i18n/config, a ne fiksnim stringom
 const cookieJar = vi.hoisted(() => ({ value: undefined as string | undefined }));

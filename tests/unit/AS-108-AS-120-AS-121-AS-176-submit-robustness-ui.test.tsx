@@ -1,7 +1,8 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { render, screen, within, fireEvent, cleanup, waitFor, configure } from "@testing-library/react";
 import type { GuestCategory, GuestProduct } from "@/lib/guest/resolve";
-import { validateSubmitInput, newId, getAttemptKey } from "@/lib/guest/order";
+import { newId, getAttemptKey } from "@/lib/guest/order";
+import { validateSubmitInput } from "@/lib/guest/order-schema";
 
 // CI je sporiji pod opterećenjem: duži limiti za asinhrona čekanja.
 configure({ asyncUtilTimeout: 8000 });

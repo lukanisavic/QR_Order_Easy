@@ -4,7 +4,8 @@ import { render, screen, fireEvent, cleanup, waitFor, act } from "@testing-libra
 const create = vi.fn();
 vi.mock("@/app/m/[token]/actions", () => ({ createServiceRequestAction: (i: unknown) => create(i) }));
 import { ServiceButtons } from "@/components/guest/service-buttons";
-import { mapServiceRpcResult, serviceRequestSchema } from "@/lib/guest/service";
+import { mapServiceRpcResult } from "@/lib/guest/service";
+import { serviceRequestSchema } from "@/lib/guest/service-schema";
 
 const TOKEN = "t".repeat(22);
 beforeEach(() => { window.localStorage.clear(); create.mockReset(); });

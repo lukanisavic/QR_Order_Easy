@@ -3,15 +3,20 @@
  *
  * AS-119: Meni se na simuliranoj mobilnoj 4G vezi učitava za manje od 3 sekunde (Largest Contentful Paint < 3 s).
  *
- * Mjeri se na Pixel 7 profilu, sa CDP ograničenjem mreže (Lighthouse "slow 4G": 1,6 Mbit/s, 150 ms RTT) i procesora (4x),
- * nad produkcijskim buildom. Test sam pravi svoj lokal (test-perf-f089 <sufiks>) sa realnim menijem i briše ga na kraju.
+ * Mjeri se na Pixel 7 profilu, sa CDP ograničenjem mreže i procesora po Lighthouse DevTools profilu
+ * (tests/helpers/perf-profile.ts), nad produkcijskim buildom koji config sam napravi. Test pravi svoj lokal sa realnim
+ * menijem; kartice iznad pregiba imaju slike iz Supabase Storage-a (pa je i LCP element otpremljena slika). Na kraju briše
+ * i redove i slike. Keš optimizatora slika se briše prije hladnog uzorka (F198).
  * LCP se čita iz PerformanceObserver-a (bez fiksnih pauza: čeka se na stvarni LCP unos poslije učitavanja).
  */
 import { expect, test, type Page } from "@playwright/test";
 import { adminClient, Fixture, tableToken } from "../helpers/guest-e2e";
 import { uniqueSuffix } from "../helpers/live-fixtures";
+import { cdpNetworkConditions, clearImageCache, LCP_BUDGET_MS, SLOW_4G } from "../helpers/perf-profile";
 
-const LCP_BUDGET_MS = 3000;
+const BUCKET = "venue-images";
+/** Koliko prvih kategorija dobija sliku iz Storage-a: sve kartice koje stanu na ekran Pixel 7. */
+const STORAGE_CARDS = 4;
 const GALLERY = ["burgeri", "caj", "deserti", "dorucak", "glavna-jela", "kafa", "kokteli", "pice", "pivo", "rostilj", "salate", "sendvici"];
 
 async function seedMenu(fx: Fixture, venueId: string): Promise<void> {
@@ -32,50 +37,105 @@ async function seedMenu(fx: Fixture, venueId: string): Promise<void> {
   expect(r.error).toBeNull();
 }
 
+/**
+ * Prve kategorije (kartice iznad pregiba) dobijaju slike iz Storage-a, kao da ih je vlasnik otpremio: WebP, najduža
+ * strana 1600 px, kvalitet 0,85 (isto kao src/lib/menu/image-compress.ts). Putanje dodaje u `uploaded` odmah po
+ * otpremanju, da se obrišu i kad nešto kasnije padne.
+ */
+async function seedStorageImages(fx: Fixture, page: Page, venueId: string, uploaded: string[]): Promise<void> {
+  const cats = await fx.admin.from("categories").select("id").eq("venue_id", venueId).order("position").limit(STORAGE_CARDS);
+  expect(cats.error).toBeNull();
+  await page.goto("/galerija/rostilj.webp");
+  const base64 = await page.evaluate(async () => {
+    const bitmap = await createImageBitmap(await (await fetch("/galerija/rostilj.webp")).blob());
+    const k = 1600 / Math.max(bitmap.width, bitmap.height);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * k);
+    canvas.height = Math.round(bitmap.height * k);
+    canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/webp", 0.85).split(",")[1];
+  });
+  const body = Buffer.from(base64, "base64");
+  for (const cat of cats.data!) {
+    const objectPath = `${venueId}/categories/${cat.id}-${crypto.randomUUID()}.webp`;
+    const up = await fx.admin.storage.from(BUCKET).upload(objectPath, body, { contentType: "image/webp" });
+    expect(up.error).toBeNull();
+    uploaded.push(objectPath);
+    const upd = await fx.admin.from("categories").update({ image_url: objectPath }).eq("id", cat.id);
+    expect(upd.error).toBeNull();
+  }
+  console.log(`AS-119 Storage slike: ${uploaded.length} x ${body.length} B`);
+}
+
 async function throttle(page: Page) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Network.enable");
-  await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 });
-  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  await cdp.send("Network.emulateNetworkConditions", cdpNetworkConditions());
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: SLOW_4G.cpuSlowdown });
   return cdp;
 }
 
-async function measureLcp(page: Page, url: string): Promise<number> {
+type LcpSample = { lcp: number; element: string; ttfb: number; image: string };
+
+async function measureLcp(page: Page, url: string): Promise<LcpSample> {
   await page.addInitScript(() => {
-    (window as unknown as { __lcp: number }).__lcp = 0;
+    const w = window as unknown as { __lcp: number; __lcpElement: string };
+    w.__lcp = 0;
     new PerformanceObserver((list) => {
-      for (const e of list.getEntries()) (window as unknown as { __lcp: number }).__lcp = e.startTime;
+      for (const e of list.getEntries() as (PerformanceEntry & { url?: string; element?: Element })[]) {
+        w.__lcp = e.startTime;
+        w.__lcpElement = e.url || e.element?.tagName || "?";
+      }
     }).observe({ type: "largest-contentful-paint", buffered: true });
   });
   await page.goto(url, { waitUntil: "load" });
   await expect(page.getByTestId("guest-menu")).toBeVisible();
-  await page.getByTestId("guest-category").last().scrollIntoViewIfNeeded().catch(() => undefined);
-  await page.evaluate(() => window.scrollTo(0, 0));
-  // LCP unos postoji tek poslije prvog prikaza; čekamo ga bez fiksne pauze
+  // Sve slike iznad pregiba moraju biti nacrtane prije čitanja, inače bi se pročitao raniji (tekstualni) LCP unos
+  await page.waitForFunction(() => [...document.images].filter((i) => i.getBoundingClientRect().top < innerHeight).every((i) => i.complete && i.naturalWidth > 0));
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   await expect.poll(() => page.evaluate(() => (window as unknown as { __lcp: number }).__lcp), { timeout: 15_000 }).toBeGreaterThan(0);
-  return page.evaluate(() => (window as unknown as { __lcp: number }).__lcp);
+  return page.evaluate(() => {
+    const w = window as unknown as { __lcp: number; __lcpElement: string };
+    const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
+    // gdje je vrijeme otišlo (LCP slika: zahtjev, prvi bajt, kraj, bajtovi), da se pad testa može objasniti
+    const r = performance.getEntriesByName(w.__lcpElement)[0] as PerformanceResourceTiming | undefined;
+    const image = r ? `start ${Math.round(r.startTime)}, prvi bajt ${Math.round(r.responseStart)}, kraj ${Math.round(r.responseEnd)}, ${r.transferSize} B` : "?";
+    return { lcp: w.__lcp, element: w.__lcpElement, ttfb: nav.responseStart - nav.requestStart, image };
+  });
 }
 
 test.describe("F089 guest menu performance", () => {
   test("test_AS_119_menu_lcp_under_3s_on_simulated_mobile_4g", async ({ page }) => {
     test.setTimeout(180_000);
     const fx = new Fixture(adminClient(), uniqueSuffix());
+    const uploaded: string[] = [];
     try {
       const venueId = await fx.venue("perf-f089");
       await seedMenu(fx, venueId);
+      await seedStorageImages(fx, page, venueId, uploaded);
       const token = await tableToken(fx.admin, venueId);
+      await clearImageCache();
       await throttle(page);
       // prvi (hladni) pristup i tri topla; ocjenjuje se najgori
-      const samples: number[] = [];
+      const samples: LcpSample[] = [];
       for (let i = 0; i < 4; i++) {
         await page.goto("about:blank");
         samples.push(await measureLcp(page, `/m/${token}`));
       }
-      // slike kategorija stvarno stižu kroz optimizator (nije slomljena slika)
-      await expect.poll(() => page.getByTestId("category-image").first().evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-      console.log(`AS-119 LCP uzorci (ms): ${samples.map((s) => Math.round(s)).join(", ")}`);
-      expect(Math.max(...samples), `LCP uzorci ${samples.join(", ")} ms`).toBeLessThan(LCP_BUDGET_MS);
+      // slike iz Storage-a stvarno stižu kroz optimizator (nisu slomljene), a LCP element je jedna od njih
+      const first = page.getByTestId("category-image").first();
+      expect(decodeURIComponent((await first.getAttribute("src")) ?? "")).toContain(uploaded[0]);
+      await expect.poll(() => first.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+      for (const s of samples) expect(decodeURIComponent(s.element)).toContain(`${BUCKET}/${venueId}/categories/`);
+      const times = samples.map((s) => Math.round(s.lcp));
+      console.log(`AS-119 LCP uzorci (ms): ${times.join(", ")}`);
+      console.log(`AS-119 LCP element (hladni): ${samples[0].element}; TTFB zahtjeva (ms): ${samples.map((s) => Math.round(s.ttfb)).join(", ")}`);
+      console.log(`AS-119 LCP slika (hladni, ms): ${samples[0].image}`);
+      // dokaz da je usporenje mreže stvarno primijenjeno
+      expect(samples[0].ttfb).toBeGreaterThanOrEqual(SLOW_4G.latencyMs);
+      expect(Math.max(...times), `LCP uzorci ${times.join(", ")} ms`).toBeLessThan(LCP_BUDGET_MS);
     } finally {
+      if (uploaded.length) expect((await fx.admin.storage.from(BUCKET).remove(uploaded)).error).toBeNull();
       await fx.cleanup();
     }
   });

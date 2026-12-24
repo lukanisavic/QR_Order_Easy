@@ -161,11 +161,12 @@ export function CategoryGrid({ categories, products, onAdd }: CategoryGridProps)
           key={cat.id}
           type="button"
           onClick={() => open(cat.id)}
-          className="overflow-hidden rounded-xl border bg-card text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          // F198: kartice ispod pregiba se ne iscrtavaju dok se ne približe, pa ni njihove slike ne dijele vezu s LCP slikom
+          className={`${index < 3 ? "" : "[content-visibility:auto] [contain-intrinsic-size:auto_12.5rem] "}overflow-hidden rounded-xl border bg-card text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2`}
           data-testid="guest-category"
           data-category-id={cat.id}
         >
-          <CategoryCardImage src={cat.image_url} priority={index < 2} />
+          <CategoryCardImage src={cat.image_url} priority={index === 0} />
           <span className="block p-4 text-lg font-semibold" data-testid="category-name">
             {cat.name}
           </span>

@@ -1,7 +1,8 @@
 // @vitest-environment node
 // F167 (M6 FU-4 i): napomena se prije slanja čisti od NUL i usamljenih surogata, a dužina se mjeri poslije trim-a (kao u bazi).
 import { describe, expect, it } from "vitest";
-import { noteSchema, stripUnstorable, trimNote, validateSubmitInput } from "@/lib/guest/order";
+import { stripUnstorable, trimNote } from "@/lib/guest/order";
+import { noteSchema, validateSubmitInput } from "@/lib/guest/order-schema";
 
 const U = "11111111-1111-4111-8111-111111111111";
 const base = { token: "t".repeat(22), deviceToken: "dev-12345678", items: [{ productId: U, quantity: 1 }] };

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { mapRpcResult, toOrderItems, validateSubmitInput } from "@/lib/guest/order";
+import { mapRpcResult, toOrderItems } from "@/lib/guest/order";
+import { validateSubmitInput } from "@/lib/guest/order-schema";
 
 const U = "123e4567-e89b-42d3-a456-426614174000";
 const base = { token: "t".repeat(22), deviceToken: "d-12345678", items: [{ productId: U, quantity: 1 }] };
