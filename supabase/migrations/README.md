@@ -19,6 +19,7 @@ Mapping of the entries where the counts differ (live entry -> repo file):
 | `20261231100000_orders_count_received.sql` | `20261222094032 orders_count_received` (empty `select 1`), `20261222094102 orders_count_received_impl`, `20261222094341 orders_count_received_prune_empty` - repo file holds the final, combined result |
 | `20261231110000_venues_logo_url_check.sql` | `20261222111246 venues_logo_url_check` (https only), `20261222114050 venues_logo_url_check_allow_http_local` - repo file holds the final version |
 | `20261228100000_daily_stats.sql` | `20261221184259 daily_stats`, `20261221184311 daily_stats_trigger_definer` - repo file already has the SECURITY DEFINER triggers |
+| `20261231220000_orphan_owner_auth_user.sql` | `20261224092224 orphan_owner_auth_user` (F190; single entry) |
 | base migrations (`venues_profiles`, `venues_profiles_grants`, `menu`, `tables_orders`, `rls_policies`) | applied before MCP history tracking; no live entries |
 
 Rule: when adding a new migration, apply it once with MCP `apply_migration` and keep exactly one repo file;

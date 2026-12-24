@@ -533,14 +533,48 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      admin_platform_stats: {
-        Args: never
+      admin_platform_stats: { Args: never; Returns: Json }
+      auth_throttle_blocked: {
+        Args: {
+          p_ip: string
+          p_key: string
+          p_max_ip: number
+          p_max_key: number
+          p_max_pair: number
+          p_scope: string
+          p_window_seconds: number
+        }
+        Returns: boolean
+      }
+      auth_throttle_clear: {
+        Args: { p_ip: string; p_key: string; p_scope: string }
+        Returns: undefined
+      }
+      auth_throttle_record: {
+        Args: { p_ip: string; p_key: string; p_scope: string }
+        Returns: undefined
+      }
+      create_service_request: {
+        Args: { p_device_token: string; p_kind: string; p_table_token: string }
         Returns: Json
       }
+      cron_job_schedules: {
+        Args: never
+        Returns: { active: boolean; command: string; jobname: string; schedule: string }[]
+      }
+      delete_old_orders: { Args: never; Returns: Json }
+      get_device_orders: {
+        Args: { p_device_token: string; p_table_token: string }
+        Returns: Json
+      }
+      get_guest_menu: { Args: { p_token: string }; Returns: Json }
+      orphan_auth_user_id: { Args: { p_email: string }; Returns: string }
+      orphan_owner_auth_user_id: { Args: { p_email: string }; Returns: string }
       reorder_categories: {
-        Args: { p_venue_id: string; p_ids: string[] }
+        Args: { p_ids: string[]; p_venue_id: string }
         Returns: number
       }
+      revoke_user_sessions: { Args: { p_user_id: string }; Returns: undefined }
       set_order_status: {
         Args: {
           p_new_status: Database["public"]["Enums"]["order_status"]
@@ -550,18 +584,29 @@ export type Database = {
         Returns: Json
       }
       stats_product_totals: {
-        Args: { p_venue_id: string; p_from: string; p_to: string; p_period: string }
+        Args: { p_from: string; p_period: string; p_to: string; p_venue_id: string }
         Returns: { period_start: string; product_name: string; quantity: number }[]
       }
       stats_venue_totals: {
-        Args: { p_venue_id: string; p_from: string; p_to: string; p_period: string }
+        Args: { p_from: string; p_period: string; p_to: string; p_venue_id: string }
         Returns: {
-          period_start: string
           orders_count: number
-          served_count: number
+          period_start: string
           rejected_count: number
           serve_seconds_sum: number
+          served_count: number
         }[]
+      }
+      submit_order: {
+        Args: {
+          p_device_token: string
+          p_expected_prices?: Json
+          p_idempotency_key?: string
+          p_items: Json
+          p_note?: string
+          p_table_token: string
+        }
+        Returns: Json
       }
     }
     Enums: {

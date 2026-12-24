@@ -13,16 +13,26 @@ type Opts = {
   rollbackThrows?: boolean;
   deleteUserError?: boolean;
   venueDeleteError?: boolean;
+  orphanId?: string | null;
+  orphanRpcError?: boolean;
+  /** createError važi samo za prvi poziv (nakon čišćenja siročeta drugi uspijeva). */
+  createErrorOnce?: boolean;
 };
 
 function mkAdmin(o: Opts = {}) {
-  const calls = { deleteUser: vi.fn(), venueDelete: vi.fn(), createUser: vi.fn() };
+  const calls = { deleteUser: vi.fn(), venueDelete: vi.fn(), createUser: vi.fn(), rpc: vi.fn() };
+  let createCount = 0;
   const admin = {
+    rpc: async (fn: string, args: unknown) => {
+      calls.rpc(fn, args);
+      return o.orphanRpcError ? { data: null, error: { message: "rpc failed" } } : { data: o.orphanId ?? null, error: null };
+    },
     auth: {
       admin: {
         createUser: async (args: unknown) => {
           calls.createUser(args);
-          return o.createError
+          createCount++;
+          return o.createError && !(o.createErrorOnce && createCount > 1)
             ? { data: { user: null }, error: o.createError }
             : { data: { user: { id: "u1" } }, error: null };
         },
@@ -92,6 +102,28 @@ describe("AS-024 / AS-028 registerOwner (mock admin, bez baze)", () => {
   });
   it("test_AS_026_email_exists_code_returns_emailTaken", async () => {
     const { admin } = mkAdmin({ createError: { code: "email_exists", message: "x" } });
+    expect(await registerOwner(admin, input)).toEqual({ ok: false, error: "emailTaken", field: "email" });
+  });
+  it("test_AS_024_email_taken_by_orphan_account_is_cleaned_and_registration_retried", async () => {
+    const { admin, calls } = mkAdmin({ createError: { code: "email_exists", message: "x" }, createErrorOnce: true, orphanId: "orph-1" });
+    expect(await registerOwner(admin, input)).toEqual({ ok: true, data: { userId: "u1", venueId: "v1" } });
+    expect(calls.rpc).toHaveBeenCalledWith("orphan_owner_auth_user_id", { p_email: "n@example.com" });
+    expect(calls.deleteUser).toHaveBeenCalledWith("orph-1");
+    expect(calls.createUser).toHaveBeenCalledTimes(2);
+  });
+  it("test_AS_024_email_taken_without_orphan_stays_emailTaken_and_deletes_nothing", async () => {
+    const { admin, calls } = mkAdmin({ createError: { code: "email_exists", message: "x" }, orphanId: null });
+    expect(await registerOwner(admin, input)).toEqual({ ok: false, error: "emailTaken", field: "email" });
+    expect(calls.deleteUser).not.toHaveBeenCalled();
+  });
+  it("test_AS_024_orphan_lookup_error_or_failed_cleanup_returns_emailTaken", async () => {
+    const a = mkAdmin({ createError: { code: "email_exists", message: "x" }, orphanRpcError: true });
+    expect(await registerOwner(a.admin, input)).toEqual({ ok: false, error: "emailTaken", field: "email" });
+    const b = mkAdmin({ createError: { code: "email_exists", message: "x" }, orphanId: "o2", deleteUserError: true });
+    expect(await registerOwner(b.admin, input)).toEqual({ ok: false, error: "emailTaken", field: "email" });
+  });
+  it("test_AS_024_still_taken_after_orphan_cleanup_returns_emailTaken", async () => {
+    const { admin } = mkAdmin({ createError: { code: "email_exists", message: "x" }, orphanId: "o3" });
     expect(await registerOwner(admin, input)).toEqual({ ok: false, error: "emailTaken", field: "email" });
   });
   it("test_AS_026_user_already_exists_code_returns_emailTaken", async () => {

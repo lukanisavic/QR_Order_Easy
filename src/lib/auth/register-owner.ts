@@ -32,13 +32,18 @@ export async function registerOwner(
   }
   if (existing.data) return { ok: false, error: "usernameTaken", field: "username" };
 
-  const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  let created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  const isDup = (e: { code?: string } | null) => !!e && (e.code === "email_exists" || e.code === "user_already_exists");
+  if (isDup(created.error)) {
+    // F190: email je zauzet samo ako postoji profil; nalog bez profila (stariji od minuta) je "siroče" od prekinute registracije.
+    const orphan = await admin.rpc("orphan_owner_auth_user_id", { p_email: email });
+    const orphanId = typeof orphan.data === "string" ? orphan.data : null;
+    if (orphan.error || !orphanId || !(await rollbackAuthUser(admin, orphanId))) return { ok: false, error: "emailTaken", field: "email" };
+    created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+    if (isDup(created.error)) return { ok: false, error: "emailTaken", field: "email" };
+  }
   if (created.error || !created.data.user) {
-    const e = created.error;
-    if (e && (e.code === "email_exists" || e.code === "user_already_exists")) {
-      return { ok: false, error: "emailTaken", field: "email" };
-    }
-    Sentry.captureException(e ?? new Error("registerOwner: createUser returned no user"));
+    Sentry.captureException(created.error ?? new Error("registerOwner: createUser returned no user"));
     return { ok: false, error: "generic" };
   }
   const userId = created.data.user.id;
