@@ -251,3 +251,5 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-23T23:06:08Z PAUZA (korisnik gasi računar). F187 radnik bio u završnom suite-u; pri nastavku provjeriti handoff/git status.
 - 2026-12-23T23:14:30Z F187 stanje: živo čišćenje gotovo (baza: 1 lokal Caffe Bar Demo, 3 korisnika, 3 profila); izmjene pravila/testova nekomitovane (6 fajlova), handoff nema. Nastavak: novi F187 radnik zadržava izmjene, suite, commit, CI.
 - 2026-12-24T07:49:37Z NASTAVAK /mission-run. MCP preflight OK (supabase connected). Novi F187 radnik (zadržava 6 nekomitovanih fajlova).
+- 2026-12-24T08:22:40Z F187 COMPLETE (81e6795), CI success; pravila za stare f0NN-@example.invalid korisnike i 'F0NN X' lokale, test- prefiks u testovima; baza već čista (1 lokal, 3 korisnika). Počinje F188.
+- 2026-12-24T09:01:07Z F188 PARTIAL (fd0e672, CI success 1/2): neblokirajući apt-get update u ci-playwright-install.sh. AUTONOMNA ODLUKA: bez novog follow-up radnika — drugi uzastopni zeleni CI provjeravam na F189 commitu, tada F188 → COMPLETE. Počinje F189.
