@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { readFileSync } from "node:fs";
+import { renderToStaticMarkup } from "react-dom/server";
 import { resolveAsync } from "../helpers/resolve-async";
 import sr from "../../messages/sr.json";
 import en from "../../messages/en.json";
@@ -24,6 +25,17 @@ async function renderSection(locale: "sr" | "en") {
 afterEach(cleanup);
 
 describe("how it works", () => {
+  it("test_AS_005_steps_stay_visible_without_javascript_via_noscript_override", async () => {
+    // Server-render (isto što stiže u HTML-u prije JavaScripta): početno stanje koraka je opacity 0, noscript ga nadjačava.
+    current = sr;
+    const html = renderToStaticMarkup(await resolveAsync(await HowItWorks()));
+    expect(html).toMatch(/<li[^>]*data-step="scan"[^>]*style="[^"]*opacity:0/);
+    const ns = html.match(/<noscript>([\s\S]*?)<\/noscript>/)?.[1] ?? "";
+    expect(ns).toContain("how-it-works-steps");
+    expect(ns).toMatch(/opacity:\s*1\s*!important/);
+    expect(ns).toMatch(/transform:\s*none\s*!important/);
+  });
+
   it("test_AS_005_shows_four_steps_in_order_scan_choose_order_staff_receives", async () => {
     await renderSection("sr");
     const region = screen.getByRole("region", { name: "Kako funkcioniše" });

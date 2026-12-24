@@ -54,8 +54,9 @@ describe("F017 blokada isključenog lokala", () => {
     expect(screen.getByRole("button", { name: "Odjavi se" })).toBeInTheDocument();
   });
   it("test_AS_039_whatsapp_and_viber_links_derive_from_digits_only", () => {
-    expect(whatsappLink("+381 (64) 12-34")).toBe("https://wa.me/3816412" + "34");
-    expect(viberLink("+38164")).toBe("viber://chat?number=%2B38164");
+    expect(whatsappLink("+381 (64) 123-4567")).toBe("https://wa.me/381641234567");
+    expect(viberLink("+38164123456")).toBe("viber://chat?number=%2B38164123456");
+    expect(whatsappLink("+38164")).toBe(""); // manje od 8 cifara se ne objavljuje
     expect(whatsappLink("")).toBe("");
   });
   it("test_AS_039_owner_and_staff_of_disabled_venue_cannot_use_any_panel_area", () => {

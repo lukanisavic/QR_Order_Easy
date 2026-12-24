@@ -4,6 +4,12 @@ project_id = "qr-order-easy"
 [db]
 major_version = 17
 
+# F178 (AS-144): aplikacija pravi sve naloge preko admin API-ja (register-owner, staff, create-superadmin) i nikad ne zove
+# auth.signUp, pa je javna registracija isključena; tako niko izvana ne može zauzeti ime zaposlenog @staff.qr-order-easy.invalid.
+# Isto treba isključiti na hostovanom projektu (Dashboard > Authentication > Sign In / Providers > "Allow new users to sign up").
+[auth]
+enable_signup = false
+
 # Lokalni stek (samo CI i razvoj; ne utiče na udaljeni projekat): testovi prave mnogo prijava.
 [auth.rate_limit]
 sign_in_sign_ups = 100000

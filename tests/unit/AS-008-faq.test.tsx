@@ -10,7 +10,7 @@ let current: Record<string, unknown> = sr;
 vi.mock("next-intl/server", () => ({
   getTranslations: async (ns: string) => (k: string, v?: Record<string, string | number>) => {
     const s = k.split(".").reduce<unknown>((o, p) => (o as Record<string, unknown>)[p], current[ns]) as string;
-    return s.replace(/\{(\w+)\}/g, (_, n) => String(v?.[n]));
+    return s.replace(/\{(\w+)(?:, number)?\}/g, (_, n) => String(v?.[n]));
   },
 }));
 
@@ -73,7 +73,7 @@ describe("faq", () => {
   });
 
   it("test_AS_008_buildFaqItems_order_and_values", () => {
-    expect(buildFaqItems("15", 30).map((i) => i.key)).toEqual(["what", "guestApp", "receipt", "trial", "price", "start"]);
+    expect(buildFaqItems(15, 30).map((i) => i.key)).toEqual(["what", "guestApp", "receipt", "trial", "price", "start"]);
     expect(buildFaqItems(null, 30)[4].key).toBe("priceOnRequest");
   });
 });

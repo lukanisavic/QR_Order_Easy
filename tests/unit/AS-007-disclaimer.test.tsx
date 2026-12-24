@@ -23,7 +23,7 @@ afterEach(cleanup);
 describe("disclaimer", () => {
   it("test_AS_007_sr_says_no_receipts_no_cash_register_only_speeds_ordering", async () => {
     await renderSection("sr");
-    const region = screen.getByRole("region", { name: "Napomena" });
+    const region = screen.getByRole("region", { name: "Ne zamjenjuje kasu" });
     expect(region.textContent).toMatch(/ne izdaje račune/);
     expect(region.textContent).toMatch(/ne zamjenjuje kasu/);
     expect(region.textContent).toMatch(/ubrzava naručivanje/);
@@ -31,7 +31,7 @@ describe("disclaimer", () => {
 
   it("test_AS_007_en_says_no_receipts_no_cash_register_only_speeds_ordering", async () => {
     await renderSection("en");
-    const region = screen.getByRole("region", { name: "Please note" });
+    const region = screen.getByRole("region", { name: "Does not replace your cash register" });
     expect(region.textContent).toMatch(/does not issue receipts/);
     expect(region.textContent).toMatch(/does not replace your cash register/);
     expect(region.textContent).toMatch(/speeds up ordering/);

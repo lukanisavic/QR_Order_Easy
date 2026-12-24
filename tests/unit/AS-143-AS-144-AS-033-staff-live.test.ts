@@ -136,4 +136,23 @@ describe.skipIf(!have)("F063 zaposleni (živa baza)", () => {
     expect(ok.ok).toBe(true);
     if (ok.ok) userIds.push(ok.data.userId);
   });
+
+  // F178 (AS-144): javna registracija (auth.signUp) mora biti isključena, inače bi neko izvana mogao zauzeti ime zaposlenog.
+  // Hostovani prekidač se ne može promijeniti kroz MCP/API (Dashboard > Authentication > "Allow new users to sign up"), pa je
+  // provjera uslovna: dok je registracija uključena (GoTrue /settings: disable_signup=false), test se preskače sa jasnim razlogom.
+  it("test_AS_144_public_signup_with_staff_domain_is_refused_while_admin_created_staff_works", async (ctx) => {
+    const settings = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: anonKey! } }).then((r) => r.json() as Promise<{ disable_signup?: boolean }>);
+    if (!settings.disable_signup) {
+      ctx.skip(`AS-144: javna registracija je i dalje uključena na ovom projektu (disable_signup=false); isključi "Allow new users to sign up". Repo: supabase/config.toml enable_signup=false.`);
+      return;
+    }
+    const name = staffName("f");
+    const r = await anon().auth.signUp({ email: staffEmail(name), password: "Konobar-123" });
+    expect(r.error).not.toBeNull();
+    expect(r.data.user).toBeNull();
+    const o = await mkOwner("f");
+    const ok = await createStaff(admin, { venueId: o.venueId }, { username: name, password: "Konobar-123" });
+    expect(ok.ok).toBe(true); // ime je ostalo slobodno za admin API
+    if (ok.ok) userIds.push(ok.data.userId);
+  });
 });

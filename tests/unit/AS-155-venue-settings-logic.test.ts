@@ -83,6 +83,29 @@ function logoDeps(over: Partial<LogoDeps> = {}) {
 const PATH = `${V}/logo/${UUID}.png`;
 
 describe("AS-156 logo", () => {
+  it("test_AS_156_confirm_sweeps_old_unreferenced_logo_objects_but_not_fresh_or_foreign_ones", async () => {
+    const now = Date.parse("2026-12-24T12:00:00Z");
+    const stray = `${V}/logo/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.png`;
+    const fresh = `${V}/logo/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.png`;
+    const { d, removed } = logoDeps({
+      now: () => now,
+      listLogoObjects: async () => [
+        { path: PATH, createdAt: "2026-12-24T00:00:00Z" }, // upravo potvrđeni: ostaje
+        { path: stray, createdAt: "2026-12-24T11:00:00Z" }, // star sat: briše se
+        { path: fresh, createdAt: "2026-12-24T11:55:00Z" }, // 5 min: moguća otprema u drugoj kartici
+        { path: `${V}/logo/nema-datuma.png`, createdAt: null },
+        { path: "tudje/logo/x.png", createdAt: "2020-01-01T00:00:00Z" },
+      ],
+    });
+    expect(await confirmVenueLogo(d, PATH)).toEqual({ ok: true, url: `http://x/venue-images/${PATH}` });
+    expect(removed).toEqual([stray]);
+  });
+  it("test_AS_156_sweep_failure_never_turns_a_saved_logo_into_an_error", async () => {
+    const { d } = logoDeps({ listLogoObjects: async () => { throw new Error("list"); } });
+    expect(await confirmVenueLogo(d, PATH)).toEqual({ ok: true, url: `http://x/venue-images/${PATH}` });
+    const g = logoDeps({ listLogoObjects: async () => [{ path: `${V}/logo/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.png`, createdAt: "2020-01-01T00:00:00Z" }], removeObject: async () => { throw new Error("rm"); } });
+    expect(await confirmVenueLogo(g.d, PATH)).toMatchObject({ ok: true });
+  });
   it("test_AS_156_confirm_sets_url_and_deletes_previous_logo", async () => {
     const { d, removed } = logoDeps({ currentUrl: async () => `http://x/venue-images/${V}/logo/old.png` });
     expect(await confirmVenueLogo(d, PATH)).toEqual({ ok: true, url: `http://x/venue-images/${PATH}` });

@@ -8,7 +8,7 @@
  * - GuestHeader component rendering (logo shown/hidden, brand colour, names)
  * - Side-effect guard: other venues / other pages not affected
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { buildBrandStyle } from "@/lib/guest/branding";
 import { GuestHeader } from "@/components/guest/header";
@@ -16,6 +16,7 @@ import { resolveState, type GuestMenuData } from "@/lib/guest/resolve";
 
 // Clean up the DOM after every test to prevent cross-test leakage.
 afterEach(() => {
+  vi.unstubAllEnvs();
   cleanup();
 });
 
@@ -173,7 +174,10 @@ describe("test_AS_098_branding_isolated_per_venue", () => {
       ...overrides,
     });
 
-    const stateA = resolveState(makeData({ venue_id: "v-A", venue_brand_color: "#aaaaaa", venue_logo_url: "https://example.com/a.png" }));
+    // Baza čuva samo putanju logoa (F174/F178); javni URL gradi aplikacija iz NEXT_PUBLIC_SUPABASE_URL.
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://proj.supabase.co");
+    const LOGO_A = "11111111-1111-4111-8111-111111111111/logo/a.png";
+    const stateA = resolveState(makeData({ venue_id: "v-A", venue_brand_color: "#aaaaaa", venue_logo_url: LOGO_A }));
     const stateB = resolveState(makeData({ venue_id: "v-B", venue_brand_color: "#bbbbbb", venue_logo_url: null }));
 
     expect(stateA.kind).toBe("menu");
@@ -182,11 +186,11 @@ describe("test_AS_098_branding_isolated_per_venue", () => {
     if (stateA.kind === "menu" && stateB.kind === "menu") {
       // Venue A has its own logo + colour; Venue B has its own colour but no logo
       expect(stateA.data.venue_brand_color).toBe("#aaaaaa");
-      expect(stateA.data.venue_logo_url).toBe("https://example.com/a.png");
+      expect(stateA.data.venue_logo_url).toBe(`https://proj.supabase.co/storage/v1/object/public/venue-images/${LOGO_A}`);
       expect(stateB.data.venue_brand_color).toBe("#bbbbbb");
       expect(stateB.data.venue_logo_url).toBeNull();
       // Venue A's logo is NOT visible in Venue B's data
-      expect(stateB.data.venue_logo_url).not.toBe("https://example.com/a.png");
+      expect(stateB.data.venue_logo_url ?? "").not.toContain(LOGO_A);
     }
   });
 

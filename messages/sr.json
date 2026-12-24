@@ -32,7 +32,7 @@
     },
     "pricing": {
       "title": "Cijena",
-      "price": "{price} € mjesečno",
+      "price": "{price, number} € mjesečno",
       "priceOnRequest": "Cijena na upit",
       "trial": "{days} dana besplatne probe",
       "payment": "Pretplata se ne plaća u aplikaciji. Plaćanje se dogovara direktno s nama, preko telefona, emaila ili Instagrama.",
@@ -46,13 +46,13 @@
         "guestApp": { "q": "Treba li gost da instalira aplikaciju?", "a": "Ne. Gost samo skenira QR kod telefonom i meni se otvara u pregledaču, bez instalacije i bez naloga." },
         "receipt": { "q": "Šta je s računima i kasom?", "a": "Vaš lokal i dalje izdaje račun kao i do sada. Aplikacija ne izdaje račune i ne zamjenjuje kasu, a naplata i fiskalizacija ostaju kako ste ih radili." },
         "trial": { "q": "Postoji li besplatna proba?", "a": "Da, prvih {days} dana možete koristiti aplikaciju besplatno." },
-        "price": { "q": "Koliko košta?", "a": "Cijena je {price} € mjesečno. Plaćanje se dogovara direktno s nama, a ne u aplikaciji." },
+        "price": { "q": "Koliko košta?", "a": "Cijena je {price, number} € mjesečno. Plaćanje se dogovara direktno s nama, a ne u aplikaciji." },
         "priceOnRequest": { "q": "Koliko košta?", "a": "Cijenu dogovaramo direktno s vama. Plaćanje se ne vrši u aplikaciji." },
         "start": { "q": "Kako da počnem?", "a": "Registrujte svoj lokal, sačekajte odobrenje, dodajte meni i stolove i odštampajte QR kodove." }
       }
     },
     "social": { "title": "Pišite nam putem društvenih mreža", "open": { "instagram": "Otvori Instagram profil", "whatsapp": "Otvori WhatsApp razgovor", "viber": "Otvori Viber razgovor" } },
-    "disclaimer": { "title": "Napomena", "text": "Aplikacija ne izdaje račune i ne zamjenjuje kasu. Ona samo ubrzava naručivanje: porudžbina stiže osoblju brže, a naplata i fiskalizacija ostaju kako ste ih do sada radili." },
+    "disclaimer": { "title": "Ne zamjenjuje kasu", "text": "Aplikacija ne izdaje račune i ne zamjenjuje kasu. Ona samo ubrzava naručivanje: porudžbina stiže osoblju brže, a naplata i fiskalizacija ostaju kako ste ih do sada radili." },
     "nav": { "login": "Prijava", "register": "Registracija" },
     "contact": {
       "title": "Kontakt",
@@ -839,7 +839,7 @@
     "goToOrders": "Idi na porudžbine",
     "serveTitle": "Prosječno vrijeme do posluženja",
     "serveNone": "—",
-    "serveMinutes": "{minutes} min",
+    "serveMinutes": "{minutes, number} min",
     "serveHint": "Od slanja porudžbine do statusa Posluženo. Odbijene porudžbine se ne računaju."
   },
   "PanelHome": {
@@ -847,7 +847,7 @@
     "active": "Aktivne sada",
     "serve": "Prosječno vrijeme posluženja (danas)",
     "serveNone": "—",
-    "serveMinutes": "{minutes} min",
+    "serveMinutes": "{minutes, number} min",
     "loadError": "Sažetak nije moguće učitati. Pokušajte ponovo.",
     "empty": "Još nema porudžbina danas. Kad gosti počnu da naručuju, vidjećete ih ovdje.",
     "quickLinks": "Brzi linkovi",

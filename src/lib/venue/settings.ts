@@ -74,7 +74,13 @@ export type LogoDeps = {
   setLogoUrl: (venueId: string, url: string | null) => Promise<{ data: { id: string }[] | null; error: unknown }>;
   removeObject: (path: string) => Promise<void>;
   pathFromUrl: (url: string) => string | null;
+  /** Objekti u `<venue>/logo/` (putanja + vrijeme nastanka) — za čišćenje otpremljenih a nikad potvrđenih logoa. */
+  listLogoObjects?: (venueId: string) => Promise<Array<{ path: string; createdAt: string | null }>>;
+  now?: () => number;
 };
+
+/** Objekat mlađi od ovoga može biti tuđa otprema koja još čeka potvrdu (druga kartica) — ne dira se. */
+export const LOGO_SWEEP_MIN_AGE_MS = 10 * 60_000;
 
 /** Server: slika je već u Storage-u; provjerava putanju, stvarni tip (magic bytes) i veličinu pa upisuje URL. */
 export async function confirmVenueLogo(deps: LogoDeps, path: unknown): Promise<LogoResult> {
@@ -104,7 +110,28 @@ export async function confirmVenueLogo(deps: LogoDeps, path: unknown): Promise<L
   } catch {
     // zaostali stari objekat je bezopasan
   }
+  await sweepUnreferencedLogos(deps, actor.venueId, path);
   return { ok: true, url };
+}
+
+/** Najbolji pokušaj: briše stare `<venue>/logo/*` objekte koje baza ne referencira (npr. potvrda je pukla pa klijent nije smio brisati). */
+async function sweepUnreferencedLogos(deps: LogoDeps, venueId: string, keepPath: string): Promise<void> {
+  try {
+    if (!deps.listLogoObjects) return;
+    const now = (deps.now ?? Date.now)();
+    for (const o of await deps.listLogoObjects(venueId)) {
+      if (o.path === keepPath || !logoPathRegex(venueId).test(o.path)) continue;
+      const created = o.createdAt ? Date.parse(o.createdAt) : Number.NaN;
+      if (!Number.isFinite(created) || now - created < LOGO_SWEEP_MIN_AGE_MS) continue;
+      try {
+        await deps.removeObject(o.path);
+      } catch {
+        // sljedeće potvrđivanje pokušava ponovo
+      }
+    }
+  } catch {
+    // čišćenje nikad ne mijenja ishod uspješnog upisa
+  }
 }
 
 /** Uklanja logo (URL u bazi + objekat u Storage-u). */

@@ -19,6 +19,10 @@ export async function HowItWorks() {
       <h2 id="how-it-works-title" className="text-2xl font-bold tracking-tight sm:text-3xl">
         {t("howItWorks.title")}
       </h2>
+      {/* Bez JavaScripta animacija se ne pokreće, pa koraci moraju ostati vidljivi (inline stil početnog stanja se nadjačava). */}
+      <noscript>
+        <style>{"[data-testid='how-it-works-steps'] > li { opacity: 1 !important; transform: none !important; }"}</style>
+      </noscript>
       <HowItWorksAnimation steps={steps} />
     </section>
   );

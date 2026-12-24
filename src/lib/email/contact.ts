@@ -4,7 +4,7 @@ import { isTestContactMessage } from "../../../scripts/test-data-rules.mjs";
 
 export type ContactEmailInput = { name: string; venue_name?: string | null; email: string | null; phone: string | null; message: string };
 type Sender = { emails: { send: (p: { from: string; to: string; subject: string; text: string; replyTo?: string }) => Promise<{ data: unknown; error: { name?: string; message?: string } | null }> } };
-export type ContactEmailResult = { ok: true } | { ok: false; reason: "not_configured" | "send_failed" | "skipped_test_data" };
+export type ContactEmailResult = { ok: true } | { ok: false; reason: "not_configured" | "send_failed" | "timeout" | "skipped_test_data" };
 
 /** Najduže čekanje na Resend; hang ne smije pretvoriti već upisanu poruku u grešku za posjetioca. */
 export const CONTACT_EMAIL_TIMEOUT_MS = 5000;
@@ -45,7 +45,12 @@ export async function sendContactEmail(m: ContactEmailInput, client?: Sender): P
       return { ok: false, reason: "send_failed" };
     }
     return { ok: true };
-  } catch {
+  } catch (e) {
+    // Istek čekanja je poseban razlog (u Sentry-ju se razlikuje od greške mreže/klijenta); poruka izuzetka se ne šalje (lični podaci).
+    if (e instanceof Error && e.message === "timeout") {
+      Sentry.captureException(new Error("contact email failed: timeout"));
+      return { ok: false, reason: "timeout" };
+    }
     Sentry.captureException(new Error("contact email failed: exception"));
     return { ok: false, reason: "send_failed" };
   }

@@ -113,13 +113,34 @@ describe("F181 signal greške, timeout, env provjera", () => {
     expect(cap.mock.calls[0][1].tags.reason).toBe("send_failed");
     vi.doUnmock("@sentry/nextjs");
   });
-  it("test_AS_015_hanging_resend_times_out_without_throwing", async () => {
+  it("test_AS_015_hanging_resend_times_out_as_its_own_reason_and_is_reported_to_sentry", async () => {
     vi.useFakeTimers();
-    const c = { emails: { send: vi.fn().mockReturnValue(new Promise(() => {})) } };
-    const p = sendContactEmail(msg, c);
-    await vi.advanceTimersByTimeAsync(5001);
-    expect(await p).toEqual({ ok: false, reason: "send_failed" });
-    vi.useRealTimers();
+    try {
+      const c = { emails: { send: vi.fn().mockReturnValue(new Promise(() => {})) } };
+      const p = sendContactEmail(msg, c);
+      let settled = false;
+      void p.then(() => { settled = true; });
+      await vi.advanceTimersByTimeAsync(4999);
+      expect(settled).toBe(false); // još čeka na 4999 ms
+      await vi.advanceTimersByTimeAsync(2);
+      expect(await p).toEqual({ ok: false, reason: "timeout" });
+      expect(m.capture).toHaveBeenCalledTimes(1);
+      expect((m.capture.mock.calls[0][0] as Error).message).toBe("contact email failed: timeout");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it("test_AS_015_skipped_test_data_notify_result_sends_no_sentry_message", async () => {
+    const cap = vi.fn();
+    vi.doMock("@sentry/nextjs", () => ({ captureException: m.capture, captureMessage: cap }));
+    vi.resetModules();
+    const { submitContact: sc } = await import("@/lib/landing/contact");
+    const r = await sc(fakeAdmin(true), input, "1.1.1.1", vi.fn().mockResolvedValue({ ok: false, reason: "skipped_test_data" }));
+    expect(r).toEqual({ ok: true, data: { id: "id1" } });
+    expect(cap).not.toHaveBeenCalled();
+    await sc(fakeAdmin(true), input, "1.1.1.1", vi.fn().mockResolvedValue({ ok: false, reason: "timeout" }));
+    expect(cap.mock.calls[0][1].tags.reason).toBe("timeout"); // pravi kvar se i dalje prijavljuje
+    vi.doUnmock("@sentry/nextjs");
   });
   it("test_AS_015_env_check_lists_only_names_of_missing_vars", async () => {
     const { missingContactEnv } = await import("@/lib/email/env-check");
@@ -127,6 +148,10 @@ describe("F181 signal greške, timeout, env provjera", () => {
     expect(missingContactEnv({ CONTACT_TO_EMAIL: "x", CONTACT_FROM_EMAIL: "y", RESEND_API_KEY: "k" })).toEqual([]);
   });
   it("test_AS_015_env_check_warns_only_in_production", async () => {
+    // Sentry se mocka eksplicitno, pa test ne zavisi od redoslijeda (prethodni testovi resetuju module i mockove).
+    const cap = vi.fn();
+    vi.doMock("@sentry/nextjs", () => ({ captureException: m.capture, captureMessage: cap }));
+    vi.resetModules();
     const { warnIfContactEmailMisconfigured } = await import("@/lib/email/env-check");
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     warnIfContactEmailMisconfigured({ NODE_ENV: "development" });
@@ -134,7 +159,11 @@ describe("F181 signal greške, timeout, env provjera", () => {
     warnIfContactEmailMisconfigured({ NODE_ENV: "production" });
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0][0]).toContain("RESEND_API_KEY");
+    expect(cap).toHaveBeenCalledTimes(1);
+    expect(cap.mock.calls[0][0]).toBe("contact email env missing in production");
+    expect(cap.mock.calls[0][1].tags.area).toBe("contact_email");
     warn.mockRestore();
+    vi.doUnmock("@sentry/nextjs");
   });
   it("test_AS_015_test_data_sender_is_never_emailed_even_with_real_config_and_no_sentry", async () => {
     const c = ok();

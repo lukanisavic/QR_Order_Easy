@@ -6,12 +6,13 @@ import sr from "../../messages/sr.json";
 
 const m = vi.hoisted(() => ({
   toast: { success: vi.fn(), error: vi.fn() },
-  update: vi.fn(), confirm: vi.fn(), remove: vi.fn(), upload: vi.fn(), removeObj: vi.fn(),
+  refresh: vi.fn(), update: vi.fn(), confirm: vi.fn(), remove: vi.fn(), upload: vi.fn(), removeObj: vi.fn(),
   access: { kind: "allowed", role: "owner", venueId: "v1" } as Record<string, unknown>,
   row: { data: { id: "v1", name: "Kafić", logo_url: null as string | null, brand_color: null as string | null }, error: null as unknown } as { data: unknown; error: unknown },
   eqs: [] as [string, unknown][],
 }));
 vi.mock("sonner", () => ({ toast: m.toast }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: m.refresh }) }));
 vi.mock("@/app/panel/podesavanja/actions", () => ({ updateVenueSettingsAction: m.update, confirmVenueLogoAction: m.confirm, removeVenueLogoAction: m.remove }));
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({ storage: { from: () => ({ upload: m.upload, remove: m.removeObj }) } }) }));
 vi.mock("@/lib/menu/image-compress", () => ({ compressImage: async (f: File) => ({ ok: true, blob: f }) }));
@@ -45,7 +46,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
-  for (const f of [m.toast.success, m.toast.error, m.update, m.confirm, m.remove, m.upload, m.removeObj]) f.mockReset();
+  for (const f of [m.refresh, m.toast.success, m.toast.error, m.update, m.confirm, m.remove, m.upload, m.removeObj]) f.mockReset();
 });
 
 describe("F065 forma — naziv", () => {
@@ -117,6 +118,7 @@ describe("F065 forma — logo", () => {
     expect(m.upload.mock.calls[0][0]).toMatch(new RegExp(`^${V}/logo/.+\\.png$`));
     expect(m.confirm.mock.calls[0][0].path).toBe(m.upload.mock.calls[0][0]);
     await waitFor(() => expect(m.toast.success).toHaveBeenCalledWith("Logo je sačuvan."));
+    expect(m.refresh).toHaveBeenCalled(); // pregled prikazuje novi logo
   });
   it("test_AS_156_wrong_type_or_too_big_rejected_in_browser_without_upload", () => {
     show();

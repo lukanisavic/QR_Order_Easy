@@ -5,11 +5,14 @@
  * Javni URL gradi aplikacija iz NEXT_PUBLIC_SUPABASE_URL.
  */
 const BUCKET = "venue-images";
+const GALLERY_PATH = /^\/galerija\/[a-z-]+\.webp$/;
 
 /** Pretvara vrijednost iz baze u URL za prikaz (null ostaje null; /galerija/... ostaje relativno). */
 export function storedImageUrl(value: string | null | undefined, supabaseUrl: string | undefined = process.env.NEXT_PUBLIC_SUPABASE_URL): string | null {
   if (!value) return null;
-  if (value.startsWith("/") || /^https?:\/\//.test(value)) return value;
+  if (GALLERY_PATH.test(value)) return value;
+  // Baza čuva samo putanje; svaka druga vrijednost koja liči na URL ili apsolutnu/protokol-relativnu putanju se ne prikazuje.
+  if (value.startsWith("/") || value.startsWith("\\") || /^[a-z][a-z0-9+.-]*:/i.test(value) || value.includes("..")) return null;
   if (!supabaseUrl) return null;
   return `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/public/${BUCKET}/${value}`;
 }

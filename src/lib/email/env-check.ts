@@ -1,4 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
+import { normalizeInstagram, whatsappLink } from "@/config/site";
 
 const REQUIRED = ["CONTACT_TO_EMAIL", "CONTACT_FROM_EMAIL", "RESEND_API_KEY"] as const;
 
@@ -17,11 +18,15 @@ export function warnIfContactEmailMisconfigured(env: Record<string, string | und
   return missing;
 }
 
-const SOCIAL = ["NEXT_PUBLIC_INSTAGRAM_URL", "NEXT_PUBLIC_CONTACT_PHONE"] as const;
-
-/** Imena nedostajućih javnih env varijabli za dugmad društvenih mreža (samo imena). */
+/**
+ * Imena javnih env varijabli za dugmad društvenih mreža čija NORMALIZOVANA vrijednost je prazna (samo imena):
+ * nepostavljena i postavljena-ali-neispravna vrijednost (npr. lokalni telefon, "instagram.com/p") se isto računaju kao nedostajuće.
+ */
 export function missingSocialEnv(env: Record<string, string | undefined> = process.env): string[] {
-  return SOCIAL.filter((k) => !env[k]?.trim());
+  const missing: string[] = [];
+  if (!normalizeInstagram(env.NEXT_PUBLIC_INSTAGRAM_URL ?? "")) missing.push("NEXT_PUBLIC_INSTAGRAM_URL");
+  if (!whatsappLink(env.NEXT_PUBLIC_CONTACT_PHONE ?? "")) missing.push("NEXT_PUBLIC_CONTACT_PHONE");
+  return missing;
 }
 
 /** Pri startu u produkciji upozori da dugmad Instagram/WhatsApp/Viber neće biti prikazana. */

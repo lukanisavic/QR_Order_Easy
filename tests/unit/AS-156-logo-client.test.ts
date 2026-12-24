@@ -39,13 +39,18 @@ describe("AS-156 logo upload klijent", () => {
     expect(await uploadLogoDirect(deps({ storageUpload: vi.fn(async () => ({ error: { message: "new row violates row-level security" } })) as never }), V, file)).toEqual({ ok: false, error: "forbidden" });
     expect(await uploadLogoDirect(deps({ storageUpload: vi.fn(async () => ({ error: { message: "boom" } })) as never }), V, file)).toEqual({ ok: false, error: "generic" });
   });
-  it("test_AS_156_failed_or_throwing_confirm_removes_uploaded_object", async () => {
+  it("test_AS_156_failed_confirm_removes_uploaded_object", async () => {
     const a = deps({ confirm: vi.fn(async () => ({ ok: false as const, error: "imageBadType" as const })) as never });
     expect(await uploadLogoDirect(a, V, file)).toEqual({ ok: false, error: "imageBadType" });
     expect(a.storageRemove).toHaveBeenCalledWith(`${V}/logo/id1.webp`);
-    const b = deps({ confirm: vi.fn(async () => { throw new Error("net"); }) as never, readStoredLogo: vi.fn(async () => null) as never, storageRemove: vi.fn(async () => { throw new Error("x"); }) as never });
-    expect(await uploadLogoDirect(b, V, file)).toEqual({ ok: false, error: "generic" });
-    expect(b.storageRemove).toHaveBeenCalled();
+  });
+  it("test_AS_156_throwing_confirm_never_removes_the_object_even_when_reread_shows_old_value", async () => {
+    // Trka: poziv je pukao, a upis na serveru može još biti u toku; brisanje bi ostavilo bazu sa putanjom bez objekta.
+    for (const stored of [null, `${V}/logo/stari.webp`]) {
+      const b = deps({ confirm: vi.fn(async () => { throw new Error("net"); }) as never, readStoredLogo: vi.fn(async () => stored) as never });
+      expect(await uploadLogoDirect(b, V, file)).toEqual({ ok: false, error: "generic" });
+      expect(b.storageRemove).not.toHaveBeenCalled();
+    }
   });
   it("test_AS_156_confirm_throws_after_server_saved_keeps_file_and_succeeds", async () => {
     const d = deps({ confirm: vi.fn(async () => { throw new Error("timeout"); }) as never, readStoredLogo: vi.fn(async () => `${V}/logo/id1.webp`) as never });

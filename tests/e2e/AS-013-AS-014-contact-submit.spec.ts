@@ -52,19 +52,28 @@ test.describe("kontakt forma: pravi submit", () => {
     } catch (e) {
       failure = e;
     }
-    // Čišćenje (mora glasno pasti): red samo ako ga pravilo prepoznaje kao test; red ograničenja po (ključ, IP).
-    const found = await admin.from("contact_messages").select("id,email,name").eq("email", email);
-    if (found.error) throw new Error(`čišćenje: čitanje poruka ${found.error.message}`);
-    const ids = (found.data ?? []).filter((m) => isTestContactMessage(m, undefined)).map((m) => m.id);
-    if ((found.data ?? []).length !== ids.length) throw new Error("čišćenje: red ne odgovara pravilima test podataka, ne brišem");
-    if (ids.length > 0) {
-      const del = await admin.from("contact_messages").delete().in("id", ids);
-      if (del.error) throw new Error(`čišćenje: brisanje poruke ${del.error.message}`);
+    // Čišćenje (mora glasno pasti, ali nikad ne smije sakriti stvarni uzrok pada testa)
+    let cleanupError: unknown;
+    try {
+      const found = await admin.from("contact_messages").select("id,email,name").eq("email", email);
+      if (found.error) throw new Error(`čišćenje: čitanje poruka ${found.error.message}`);
+      const ids = (found.data ?? []).filter((m) => isTestContactMessage(m, undefined)).map((m) => m.id);
+      if ((found.data ?? []).length !== ids.length) throw new Error("čišćenje: red ne odgovara pravilima test podataka, ne brišem");
+      if (ids.length > 0) {
+        const del = await admin.from("contact_messages").delete().in("id", ids);
+        if (del.error) throw new Error(`čišćenje: brisanje poruke ${del.error.message}`);
+      }
+      const clr = await admin.rpc("auth_throttle_clear", { p_scope: "contact", p_key: email, p_ip: ip });
+      if (clr.error) throw new Error(`čišćenje: brisanje reda ograničenja ${clr.error.message}`);
+      const left = await admin.from("contact_messages").select("id").eq("email", email);
+      if (left.error || (left.data ?? []).length > 0) throw new Error("čišćenje: poruka je ostala u bazi");
+    } catch (e) {
+      cleanupError = e;
     }
-    const clr = await admin.rpc("auth_throttle_clear", { p_scope: "contact", p_key: email, p_ip: ip });
-    if (clr.error) throw new Error(`čišćenje: brisanje reda ograničenja ${clr.error.message}`);
-    const left = await admin.from("contact_messages").select("id").eq("email", email);
-    if (left.error || (left.data ?? []).length > 0) throw new Error("čišćenje: poruka je ostala u bazi");
-    if (failure) throw failure;
+    if (failure) {
+      if (cleanupError) console.error(`čišćenje je takođe palo: ${String(cleanupError)}`);
+      throw failure; // prvobitni pad ima prednost nad greškom čišćenja
+    }
+    if (cleanupError) throw cleanupError;
   });
 });

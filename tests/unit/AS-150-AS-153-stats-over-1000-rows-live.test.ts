@@ -111,4 +111,15 @@ describe.skipIf(!have)("F176 statistika preko 1000 redova (živa baza)", () => {
     const anon: Client = createClient(url!, anonKey!, liveOpts);
     expect((await anon.rpc("stats_product_totals", { p_venue_id: venue, p_from: day(1), p_to: day(30), p_period: "month" })).error).not.toBeNull();
   }, 60_000);
+
+  it("test_AS_153_unknown_period_raises_instead_of_returning_empty", async () => {
+    for (const fn of ["stats_product_totals", "stats_venue_totals"] as const) {
+      for (const p_period of ["day", "", "WEEK"]) {
+        const r = await owner.rpc(fn, { p_venue_id: venue, p_from: day(1), p_to: day(30), p_period });
+        expect(r.error?.message ?? "", `${fn}/${p_period}`).toMatch(/invalid p_period/);
+      }
+    }
+    const ok = await owner.rpc("stats_venue_totals", { p_venue_id: venue, p_from: day(1), p_to: day(30), p_period: "week" });
+    expect(ok.error).toBeNull();
+  }, 60_000);
 });

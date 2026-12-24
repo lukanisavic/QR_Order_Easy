@@ -91,3 +91,9 @@ export function chartSeries(totals: readonly VenueTotals[], today: string, perio
   }
   return out;
 }
+
+/** Kratka oznaka ose: sedmica "DD.MM." (ponedjeljak), mjesec "MM.YY". */
+export function chartTick(start: string, period: "week" | "month"): string {
+  const [y, m, d] = start.split("-");
+  return period === "month" ? `${m}.${y.slice(2)}` : `${d}.${m}.`;
+}

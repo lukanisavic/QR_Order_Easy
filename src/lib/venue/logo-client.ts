@@ -29,7 +29,8 @@ export async function uploadLogoDirect(deps: LogoUploadDeps, venueId: string, fi
   try {
     res = await deps.confirm({ path });
   } catch {
-    // Poziv je pukao (mreža/timeout): server je možda već upisao putanju. Brišemo samo ako je sigurno da nije.
+    // Poziv je pukao (mreža/timeout): server je možda već upisao putanju. Objekat se NIKAD ne briše odavde (moguća trka sa
+    // upisom koji je u toku); nereferencirane objekte čisti server pri sljedećoj potvrdi (confirmVenueLogo).
     let stored: string | null | undefined;
     try {
       stored = deps.readStoredLogo ? await deps.readStoredLogo() : undefined;
@@ -37,8 +38,6 @@ export async function uploadLogoDirect(deps: LogoUploadDeps, venueId: string, fi
       stored = undefined;
     }
     if (stored === path) return { ok: true, url: null };
-    if (stored === undefined) return { ok: false, error: "generic" }; // stanje nepoznato: ne diramo objekat
-    await removeQuietly(deps, path);
     return { ok: false, error: "generic" };
   }
   if (!res.ok) await removeQuietly(deps, path);

@@ -46,7 +46,8 @@ const LANDING: Record<string, number> = {
   "AS-010-pricing.spec.ts": 1,
   "AS-017-social-buttons.spec.ts": 3,
   "AS-020.spec.ts": 3,
-  "AS-022-AS-020-landing-responsive.spec.ts": 4,
+  "AS-022-AS-020-landing-responsive.spec.ts": 11,
+  "AS-013-AS-014-contact-submit.spec.ts": 2,
 };
 type Spec = { file: string; tests: { projectName: string; status?: string; results: { status: string }[] }[] };
 const mkTest = (projectName: string, status = "passed") => ({ projectName, results: [{ status }] });
@@ -125,6 +126,15 @@ describe("scripts/check-e2e-projects.mjs", () => {
 
   it("test_AS_087_empty_report_fails", () => {
     expect(run({ suites: [] }).code).toBe(1);
+  });
+
+  it("test_AS_013_AS_014_fails_when_contact_submit_spec_has_too_few_tests_and_responsive_spec_below_11", () => {
+    const one = run(report({ override: (f, p) => (f.includes("contact-submit") && p === "desktop-chromium" ? ["passed"] : undefined) }));
+    expect(one.code).toBe(1);
+    expect(one.err).toMatch(/contact-submit.*1 prošlih/);
+    const four = run(report({ override: (f, p) => (f.includes("landing-responsive") && p === "desktop-chromium" ? Array(10).fill("passed") : undefined) }));
+    expect(four.code).toBe(1);
+    expect(four.err).toMatch(/landing-responsive.*10 prošlih/);
   });
 
   it("test_AS_020_fails_when_any_landing_spec_vanishes_or_is_skipped_on_desktop", () => {

@@ -17,6 +17,21 @@ test.describe("landing shell", () => {
     await page.getByRole("button", { name: "English" }).click();
     await expect(page.getByRole("link", { name: "Register your venue" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Log in" })).toBeVisible();
+    // jedan tekst iz SVAKE sekcije mora biti preveden (engleski tekst; srpski se ne smije vidjeti)
+    for (const [region, text] of [
+      ["How it works", "Staff receive the order"],
+      ["What you get", "Live orders"],
+      ["Pricing", "days free trial"],
+      ["Frequently asked questions", "What is QR Order Easy?"],
+      ["Contact", "Send us a message and we will get back to you."],
+      ["Message us on social apps", "Message us on social apps"],
+      ["Does not replace your cash register", "does not replace your cash register"],
+    ] as const) {
+      const section = page.getByRole("region", { name: region });
+      await expect(section, region).toBeAttached();
+      await expect(section, region).toContainText(text);
+    }
+    await expect(page.getByRole("region", { name: "Kako funkcioniše" })).toHaveCount(0);
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.getByRole("link", { name: "Register your venue" })).toBeVisible();

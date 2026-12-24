@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({ notFound: m.notFound }));
 vi.mock("next-intl/server", () => ({
   getTranslations: async (ns: string) => (k: string, v?: Record<string, unknown>) => {
     const s = ((sr as unknown as Record<string, Record<string, string>>)[ns])[k] ?? k;
-    return v ? s.replace(/\{(\w+)\}/g, (_, n) => String(v[n])) : s;
+    return v ? s.replace(/\{(\w+)(?:, number)?\}/g, (_, n) => String(v[n])) : s;
   },
 }));
 vi.mock("@/lib/auth/venue-access.server", () => ({ requireRole: m.role }));

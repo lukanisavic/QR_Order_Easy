@@ -25,6 +25,7 @@ Mapping of the entries where the counts differ (live entry -> repo file):
 | `20261231240000_revoked_session_rls.sql` | `revoked_session_rls` (F133; single entry, applied via MCP) |
 | `20261231250000_m4_hardening.sql` | `m4_hardening` (F139; single entry, applied via MCP) |
 | `20261231260000_m5_minor_fixes.sql` | `20261224143500 m5_minor_fixes` (F155; single entry, applied via the Management API, history row inserted by hand) |
+| `20261231270000_stats_rpc_invalid_period.sql` | `20261224162049 stats_rpc_invalid_period` (F178; single entry, applied via MCP) |
 
 Rule: when adding a new migration, apply it once with MCP `apply_migration` and keep exactly one repo file;
 never re-run the old entries. Fresh databases (local Supabase, CI) are built from the repo files only.

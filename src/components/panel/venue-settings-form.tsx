@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { confirmVenueLogoAction, removeVenueLogoAction, updateVenueSettingsAction } from "@/app/panel/podesavanja/actions";
@@ -19,6 +20,7 @@ type Props = { venueId: string; name: string; logoUrl: string | null; brandColor
 
 export function VenueSettingsForm({ venueId, name: initialName, logoUrl, brandColor: initialColor }: Props) {
   const t = useTranslations("PanelSettings");
+  const router = useRouter();
   const [name, setName] = useState(initialName);
   const [color, setColor] = useState(initialColor ?? "");
   const [err, setErr] = useState<{ error: VenueSettingsErrorKey; field?: VenueSettingsField } | null>(null);
@@ -81,8 +83,10 @@ export function VenueSettingsForm({ venueId, name: initialName, logoUrl, brandCo
         venueId,
         file,
       ).catch(() => ({ ok: false as const, error: "generic" as const }));
-      if (r.ok) toast.success(t("logoSaved"));
-      else if (r.error === "imageTooLarge" || r.error === "imageBadType" || r.error === "imageRequired") setLogoError(t(`errors.${r.error}`));
+      if (r.ok) {
+        toast.success(t("logoSaved"));
+        router.refresh(); // i nakon oporavka (server je sačuvao, odgovor je izgubljen) pregled mora pokazati novi logo
+      } else if (r.error === "imageTooLarge" || r.error === "imageBadType" || r.error === "imageRequired") setLogoError(t(`errors.${r.error}`));
       else toast.error(t(`errors.${r.error}`));
     });
   };

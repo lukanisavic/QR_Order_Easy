@@ -32,7 +32,7 @@
     },
     "pricing": {
       "title": "Pricing",
-      "price": "€{price} per month",
+      "price": "€{price, number} per month",
       "priceOnRequest": "Price on request",
       "trial": "{days} days free trial",
       "payment": "The subscription is not paid in the app. Payment is arranged directly with us, by phone, email or Instagram.",
@@ -46,13 +46,13 @@
         "guestApp": { "q": "Does a guest need to install an app?", "a": "No. Guests just scan the QR code with their phone and the menu opens in the browser, with no install and no account." },
         "receipt": { "q": "What about receipts and the cash register?", "a": "Your venue keeps issuing receipts exactly as before. The app does not issue receipts or replace the register; payment and fiscalization stay the way you have always done them." },
         "trial": { "q": "Is there a free trial?", "a": "Yes, you can use the app free for the first {days} days." },
-        "price": { "q": "How much does it cost?", "a": "The price is €{price} per month. Payment is arranged directly with us, not inside the app." },
+        "price": { "q": "How much does it cost?", "a": "The price is €{price, number} per month. Payment is arranged directly with us, not inside the app." },
         "priceOnRequest": { "q": "How much does it cost?", "a": "We agree the price directly with you. Payment is not made inside the app." },
         "start": { "q": "How do I get started?", "a": "Register your venue, wait for approval, add your menu and tables, then print the QR codes." }
       }
     },
     "social": { "title": "Message us on social apps", "open": { "instagram": "Open our Instagram profile", "whatsapp": "Open a WhatsApp chat with us", "viber": "Open a Viber chat with us" } },
-    "disclaimer": { "title": "Please note", "text": "The app does not issue receipts and does not replace your cash register. It only speeds up ordering: the order reaches staff faster, while billing and fiscal receipts stay exactly as you do them today." },
+    "disclaimer": { "title": "Does not replace your cash register", "text": "The app does not issue receipts and does not replace your cash register. It only speeds up ordering: the order reaches staff faster, while billing and fiscal receipts stay exactly as you do them today." },
     "nav": { "login": "Log in", "register": "Register" },
     "contact": {
       "title": "Contact",
@@ -839,7 +839,7 @@
     "goToOrders": "Go to orders",
     "serveTitle": "Average time to serve",
     "serveNone": "—",
-    "serveMinutes": "{minutes} min",
+    "serveMinutes": "{minutes, number} min",
     "serveHint": "From order submission to the Served status. Rejected orders are not counted."
   },
   "PanelHome": {
@@ -847,7 +847,7 @@
     "active": "Active now",
     "serve": "Average serve time (today)",
     "serveNone": "—",
-    "serveMinutes": "{minutes} min",
+    "serveMinutes": "{minutes, number} min",
     "loadError": "Could not load the summary. Please try again.",
     "empty": "No orders yet today. Once guests start ordering you will see them here.",
     "quickLinks": "Quick links",

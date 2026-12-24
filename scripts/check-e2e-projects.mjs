@@ -18,7 +18,8 @@ export const REQUIRED_SPECS = {
   "AS-010-pricing.spec.ts": { min: 1, projects: DESKTOP_ONLY },
   "AS-017-social-buttons.spec.ts": { min: 3, projects: DESKTOP_ONLY },
   "AS-020.spec.ts": { min: 3, projects: DESKTOP_ONLY },
-  "AS-022-AS-020-landing-responsive.spec.ts": { min: 4, projects: DESKTOP_ONLY },
+  "AS-022-AS-020-landing-responsive.spec.ts": { min: 11, projects: DESKTOP_ONLY }, // 4 širine x 2 jezika + 3 posebna testa
+  "AS-013-AS-014-contact-submit.spec.ts": { min: 2, projects: DESKTOP_ONLY },
   "AS-048-AS-066-AS-075-AS-093-guest-route-reopen.spec.ts": 6,
   "AS-087-AS-094-AS-097-AS-047-AS-092-AS-116-AS-117-guest-route.spec.ts": 1,
   "AS-098-guest-branding.spec.ts": 1,

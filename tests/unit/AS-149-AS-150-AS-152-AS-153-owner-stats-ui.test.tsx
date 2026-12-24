@@ -3,9 +3,9 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import sr from "../../messages/sr.json";
-import { aggregateProductStats, aggregateVenueStats } from "@/lib/stats/aggregate";
+import { avgServeSecondsOf } from "@/lib/stats/serve-time";
 import {
-  addDays, bestSellerRange, chartFrom, chartSeries, countRanges, parseBestSellerPeriod, parseChartPeriod, topProducts,
+  addDays, bestSellerRange, chartFrom, chartTick, chartSeries, countRanges, parseBestSellerPeriod, parseChartPeriod, topProducts,
 } from "@/lib/stats/owner-stats";
 
 const m = vi.hoisted(() => ({
@@ -16,7 +16,7 @@ const m = vi.hoisted(() => ({
 vi.mock("next-intl/server", () => ({
   getTranslations: async () => (k: string, v?: Record<string, unknown>) => {
     const s = (sr.PanelStats as unknown as Record<string, string>)[k] ?? k;
-    return v ? s.replace(/\{(\w+)\}/g, (_, n) => String(v[n])) : s;
+    return v ? s.replace(/\{(\w+)(?:, number)?\}/g, (_, n) => String(v[n])) : s;
   },
 }));
 vi.mock("@/lib/auth/venue-access.server", () => ({ getVenueAccess: async () => m.access }));
@@ -58,11 +58,10 @@ describe("F069 čiste funkcije", () => {
     expect(topProducts([{ start: "a", productName: "B", quantity: 2 }, { start: "a", productName: "A", quantity: 2 }]).map((t) => t.productName)).toEqual(["A", "B"]);
   });
   it("test_AS_152_rejected_do_not_enter_average_serve_time", () => {
-    const [t] = aggregateVenueStats([{ day: "2026-10-14", orders_count: 3, served_count: 1, rejected_count: 2, serve_seconds_sum: 300 }], "week");
-    expect(t.avgServeSeconds).toBe(300); // prosjek dijeli samo sa posluženim, ne sa svim porudžbinama
-    expect(aggregateVenueStats([{ day: "2026-10-14", orders_count: 2, served_count: 0, rejected_count: 2, serve_seconds_sum: 0 }], "week")[0].avgServeSeconds).toBeNull();
-    // najprodavaniji dolaze samo iz dnevnih redova proizvoda (F067 upisuje samo poslužene)
-    expect(aggregateProductStats([{ day: "2026-10-14", product_name: "A", quantity: 1 }], "week")).toHaveLength(1);
+    // Prosjek dijeli samo sa posluženim, ne sa svim porudžbinama; odbijene ne ulaze u zbir sekundi.
+    const t = { start: "2026-10-12", orders: 3, served: 1, rejected: 2, serveSecondsSum: 300, avgServeSeconds: 300 };
+    expect(avgServeSecondsOf([t])).toBe(300);
+    expect(avgServeSecondsOf([{ ...t, orders: 2, served: 0, rejected: 2, serveSecondsSum: 0, avgServeSeconds: null }])).toBeNull();
   });
   it("test_AS_153_chart_series_has_12_buckets_without_gaps", () => {
     expect(chartFrom("2026-10-20", "week")).toBe("2026-08-03");
@@ -108,6 +107,11 @@ describe("F069 sekcija", () => {
     expect(screen.getByTestId("stats-count-month").textContent).toContain("17");
     expect(screen.getByTestId("stats-best-list").textContent).toContain("1. Pivo");
     expect(screen.getAllByTestId("stats-bar")).toHaveLength(2);
+    // Vrijednosti i datumi su vidljivi (ne samo aria-label)
+    expect(screen.getAllByTestId("stats-bar-value").map((e) => e.textContent)).toEqual(["3", "6"]);
+    expect(screen.getAllByTestId("stats-bar-date").map((e) => e.textContent)).toEqual(["10.26", "10.26"]); // mjesečni prikaz: MM.YY
+    expect(chartTick("2026-10-19", "week")).toBe("19.10.");
+    expect(chartTick("2026-02-01", "month")).toBe("02.26");
     expect(screen.getByTestId("stats-period-month").getAttribute("aria-current")).toBe("true");
     expect(screen.getByTestId("stats-chart-month").getAttribute("aria-current")).toBe("true");
     expect(screen.getByTestId("stats-period-7d").getAttribute("href")).toBe("/panel/statistika?period=7d&chart=month");

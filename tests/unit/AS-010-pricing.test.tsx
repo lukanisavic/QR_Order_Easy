@@ -5,13 +5,15 @@ import { resolveAsync } from "../helpers/resolve-async";
 import sr from "../../messages/sr.json";
 import en from "../../messages/en.json";
 import { TRIAL_DAYS } from "@/lib/admin/venue-decision";
+import { createTranslator } from "next-intl";
+import { normalizePriceEur } from "@/config/site";
 import { buildPricing } from "@/lib/landing/pricing";
 
 let current: Record<string, unknown> = sr;
 vi.mock("next-intl/server", () => ({
   getTranslations: async (ns: string) => (k: string, v?: Record<string, string | number>) => {
     const s = k.split(".").reduce<unknown>((o, p) => (o as Record<string, unknown>)[p], current[ns]) as string;
-    return s.replace(/\{(\w+)\}/g, (_, n) => String(v?.[n]));
+    return s.replace(/\{(\w+)(?:, number)?\}/g, (_, n) => String(v?.[n]));
   },
 }));
 
@@ -37,6 +39,7 @@ describe("pricing", () => {
   it("test_AS_010_shows_single_plan_with_monthly_price_in_euros_sr", async () => {
     await renderSection("sr");
     expect(screen.getByTestId("pricing-price").textContent).toBe("15 € mjesečno");
+    expect(screen.getByTestId("pricing-price").textContent).toContain("€");
     expect(screen.getAllByTestId("pricing-price")).toHaveLength(1);
   });
 
@@ -54,6 +57,29 @@ describe("pricing", () => {
     await renderSection("sr");
     expect(screen.getByTestId("pricing-price").textContent).toBe("Cijena na upit");
     expect(screen.getByTestId("pricing-price").textContent).not.toMatch(/\d/);
+  });
+
+  it("test_AS_010_invalid_price_env_falls_back_to_price_on_request_and_accepts_comma_decimals", async () => {
+    for (const bad of ["abc", "0", "-5", "15 eura", "1e3", "12.345", "NaN", "Infinity", "1,2,3", "0.00"]) {
+      expect(normalizePriceEur(bad), bad).toBe("");
+      vi.stubEnv("NEXT_PUBLIC_SUBSCRIPTION_PRICE_EUR", bad);
+      cleanup();
+      await renderSection("sr");
+      expect(screen.getByTestId("pricing-price").textContent, bad).toBe("Cijena na upit");
+    }
+    expect(normalizePriceEur(" 12,5 ")).toBe("12.5");
+    expect(normalizePriceEur("15")).toBe("15");
+    expect(normalizePriceEur("9.90")).toBe("9.9");
+    expect(buildPricing({ subscriptionPriceEur: "12.5", contactEmail: "", contactPhone: "", instagramUrl: "" }).priceEur).toBe(12.5);
+  });
+
+  it("test_AS_010_price_is_formatted_per_language_with_euro_sign", () => {
+    // Prava poruka (ne lažni prevod): sr decimalni zarez, en tačka; znak € uvijek prisutan
+    const tsr = createTranslator({ locale: "sr", messages: sr, namespace: "Landing" });
+    const ten = createTranslator({ locale: "en", messages: en, namespace: "Landing" });
+    expect(tsr("pricing.price", { price: 12.5 })).toBe("12,5 € mjesečno");
+    expect(ten("pricing.price", { price: 12.5 })).toBe("€12.5 per month");
+    expect(tsr("faq.items.price.a", { price: 15 })).toContain("15 € mjesečno");
   });
 
   it("test_AS_011_states_30_days_free_trial_from_app_constant", async () => {

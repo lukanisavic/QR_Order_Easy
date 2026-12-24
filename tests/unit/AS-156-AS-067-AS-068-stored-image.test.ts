@@ -17,6 +17,12 @@ describe("F174 slike se čuvaju kao putanja", () => {
     expect(storedImageUrl("/galerija/kafa.webp", B)).toBe("/galerija/kafa.webp");
     expect(storedImagePath("/galerija/kafa.webp")).toBeNull();
   });
+  it("test_AS_156_foreign_or_malformed_values_are_never_rendered", () => {
+    for (const bad of ["//evil.com/x.png", "https://evil/x", "http://evil/x", "/etc/passwd", "/galerija/../x.webp", "/galerija/a.png", "/galerija/A.webp", "/galerija/x/y.webp", "javascript:alert(1)", "data:image/png;base64,AAAA", "\\\\evil\\x", `${V}/../x.png`]) {
+      expect(storedImageUrl(bad, B), bad).toBeNull();
+    }
+    expect(storedImageUrl("/galerija/kafa-sa-mlijekom.webp", B)).toBe("/galerija/kafa-sa-mlijekom.webp");
+  });
   it("test_AS_067_storage_path_is_returned_for_deletion", () => {
     expect(storedImagePath(`${V}/categories/c-u.png`)).toBe(`${V}/categories/c-u.png`);
     expect(storedImagePath(null)).toBeNull();

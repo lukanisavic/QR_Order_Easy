@@ -1,7 +1,7 @@
 export type FaqItem = { key: "what" | "guestApp" | "receipt" | "trial" | "price" | "priceOnRequest" | "start"; values?: Record<string, string | number> };
 
 /** Čista funkcija: redoslijed pitanja; cijena i dužina probe dolaze iz iste konfiguracije kao sekcija cijene. */
-export function buildFaqItems(priceEur: string | null, trialDays: number): FaqItem[] {
+export function buildFaqItems(priceEur: number | null, trialDays: number): FaqItem[] {
   return [
     { key: "what" },
     { key: "guestApp" },

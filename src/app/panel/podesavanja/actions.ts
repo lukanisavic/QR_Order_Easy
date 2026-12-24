@@ -60,6 +60,11 @@ async function logoDeps(): Promise<LogoDeps> {
       await bucket.remove([path]);
     },
     pathFromUrl: storedImagePath,
+    listLogoObjects: async (venueId) => {
+      const r = await bucket.list(`${venueId}/logo`, { limit: 100 });
+      if (r.error || !r.data) return [];
+      return r.data.filter((o) => o.name).map((o) => ({ path: `${venueId}/logo/${o.name}`, createdAt: o.created_at ?? null }));
+    },
   };
 }
 

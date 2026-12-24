@@ -26,7 +26,7 @@ vi.mock("next-intl", () => ({
 vi.mock("@/components/locale-switcher", () => ({ LocaleSwitcher: () => <div data-testid="sw" /> }));
 
 import Home from "@/app/(marketing)/page";
-import RootLayout, { metadata } from "@/app/layout";
+import RootLayout, { generateMetadata } from "@/app/layout";
 
 describe("AS-165 app shell is covered by tests", () => {
   it("test_AS_165_home_page_renders_heading_and_register_link", async () => {
@@ -45,7 +45,9 @@ describe("AS-165 app shell is covered by tests", () => {
     expect(html).toContain("theme-dark");
     expect(html).toContain("inter-var");
     expect(html).toContain("<p>dijete</p>");
+    const metadata = await generateMetadata();
     expect(metadata.title).toBe("QR Order Easy");
+    expect(metadata.description).toBe(sr.Landing.subtitle); // preveden opis, ne samo naziv
   });
 
   it("test_AS_165_layout_lang_follows_locale_cookie_en_and_falls_back_to_serbian_latin", async () => {

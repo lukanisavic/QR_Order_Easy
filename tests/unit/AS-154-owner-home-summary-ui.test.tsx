@@ -14,7 +14,7 @@ const m = vi.hoisted(() => ({
 vi.mock("next-intl/server", () => ({
   getTranslations: async () => (k: string, v?: Record<string, unknown>) => {
     const s = (sr.PanelHome as unknown as Record<string, string>)[k] ?? k;
-    return v ? s.replace(/\{(\w+)\}/g, (_, n) => String(v[n])) : s;
+    return v ? s.replace(/\{(\w+)(?:, number)?\}/g, (_, n) => String(v[n])) : s;
   },
 }));
 vi.mock("@/lib/auth/venue-access.server", () => ({ getVenueAccess: async () => m.access }));

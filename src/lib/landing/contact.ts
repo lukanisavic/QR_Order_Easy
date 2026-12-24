@@ -1,7 +1,7 @@
 import * as Sentry from "@sentry/nextjs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { sendContactEmail, type ContactEmailInput } from "@/lib/email/contact";
+import { sendContactEmail, type ContactEmailInput, type ContactEmailResult } from "@/lib/email/contact";
 import { isThrottled, recordAttempt, type ThrottleRule } from "@/lib/auth/login-throttle";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -61,7 +61,7 @@ export function validateContact(raw: unknown): { ok: true; data: { name: string;
  * ograničenje pokušaja (fail-closed) i upis u bazu preko admin klijenta. Slanje emaila (F082) je odvojeno i
  * nikad ne smije uticati na upis. U logove i Sentry ne ide sadržaj poruke ni lični podaci.
  */
-export async function submitContact(admin: AdminClient, raw: { name?: unknown; venueName?: unknown; contact?: unknown; message?: unknown; website?: unknown }, ip: string, notify: (m: ContactEmailInput) => Promise<unknown> = sendContactEmail): Promise<ContactResult> {
+export async function submitContact(admin: AdminClient, raw: { name?: unknown; venueName?: unknown; contact?: unknown; message?: unknown; website?: unknown }, ip: string, notify: (m: ContactEmailInput) => Promise<ContactEmailResult | void> = sendContactEmail): Promise<ContactResult> {
   if (typeof raw.website === "string" && raw.website.trim() !== "") return { ok: true, data: { id: null } };
   const v = validateContact({ name: String(raw.name ?? ""), venueName: String(raw.venueName ?? ""), contact: String(raw.contact ?? ""), message: String(raw.message ?? "") });
   if (!v.ok) return v;
@@ -76,10 +76,11 @@ export async function submitContact(admin: AdminClient, raw: { name?: unknown; v
     }
     // Email je sporedan: upis je već uspio, pa greška slanja nikad ne mijenja rezultat.
     try {
-      const r = (await notify(v.data)) as { ok?: boolean; reason?: string } | undefined;
-      if (r && r.ok === false) {
+      const r = await notify(v.data);
+      // skipped_test_data je namjerno preskakanje (test pošiljalac), ne kvar isporuke: bez Sentry signala.
+      if (r && r.ok === false && r.reason !== "skipped_test_data") {
         // Vidljivo u Sentry-ju da produkcija ne isporučuje mailove; bez ličnih podataka (samo tag razloga).
-        Sentry.captureMessage("contact email not delivered", { level: "error", tags: { area: "contact_email", reason: r.reason ?? "unknown" } });
+        Sentry.captureMessage("contact email not delivered", { level: "error", tags: { area: "contact_email", reason: r.reason } });
       }
     } catch {
       Sentry.captureException(new Error("contact notify failed"));

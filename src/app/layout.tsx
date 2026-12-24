@@ -17,10 +17,11 @@ const geistMono = Geist_Mono({
 
 export const instant = false;
 
-export const metadata: Metadata = {
-  title: "QR Order Easy",
-  description: "QR Order Easy",
-};
+/** Opis stranice prati jezik (kolačić NEXT_LOCALE), isti tekst kao podnaslov početne strane. */
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("Landing");
+  return { title: "QR Order Easy", description: t("subtitle") };
+}
 
 export default async function RootLayout({ children }: {
   children: React.ReactNode;

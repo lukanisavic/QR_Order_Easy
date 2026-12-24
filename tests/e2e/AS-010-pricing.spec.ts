@@ -6,6 +6,8 @@ test.describe("pricing", () => {
     const section = page.getByRole("region", { name: "Cijena" });
     await expect(section).toBeVisible();
     await expect(section.getByTestId("pricing-price")).toBeVisible();
+    // cijena je u eurima (znak €) ili, ako nije podešena, "Cijena na upit" bez izmišljenog iznosa
+    await expect(section.getByTestId("pricing-price")).toContainText(/€|Cijena na upit/);
     await expect(section.getByTestId("pricing-trial")).toContainText("30 dana besplatne probe");
     await expect(section.getByTestId("pricing-payment")).toContainText("ne plaća u aplikaciji");
     await expect(section.getByTestId("pricing-payment")).toContainText("Instagram");

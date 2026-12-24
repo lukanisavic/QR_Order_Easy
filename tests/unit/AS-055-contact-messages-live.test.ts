@@ -24,9 +24,10 @@ describe.skipIf(!have)("F084 kontakt poruke u panelu (živa baza)", () => {
   const msgIds: string[] = [];
   let superadmin: Client;
   let owner: Client;
+  let staff: Client;
   let anon: Client;
 
-  async function signedIn(role: "superadmin" | "owner", venueId: string | null): Promise<Client> {
+  async function signedIn(role: "superadmin" | "owner" | "staff", venueId: string | null): Promise<Client> {
     const email = `test-f084-${role}-${sfx}@example.invalid`;
     const password = `Pw-${sfx}-Aa1!`;
     const u = await retryNet(async () => {
@@ -62,6 +63,7 @@ describe.skipIf(!have)("F084 kontakt poruke u panelu (živa baza)", () => {
     venueIds.push(v.id as string);
     superadmin = await signedIn("superadmin", null);
     owner = await signedIn("owner", v.id as string);
+    staff = await signedIn("staff", v.id as string);
   }, 60_000);
 
   afterAll(async () => {
@@ -120,9 +122,9 @@ describe.skipIf(!have)("F084 kontakt poruke u panelu (živa baza)", () => {
     expect((await admin.from("contact_messages").select("message").eq("id", id).single()).data?.message).toBe("Poruka x");
   });
 
-  it("test_AS_055_failure_anon_and_owner_cannot_list_mark_or_delete", async () => {
+  it("test_AS_055_failure_anon_owner_and_staff_cannot_list_mark_or_delete", async () => {
     const id = await seed("o", "2099-05-01T10:00:00Z");
-    for (const who of [anon, owner]) {
+    for (const who of [anon, owner, staff]) {
       expect((await who.from("contact_messages").select("id").eq("id", id)).data ?? []).toHaveLength(0);
       const up = await who.from("contact_messages").update({ read_at: new Date().toISOString() }).eq("id", id).select("id");
       expect(up.data ?? []).toHaveLength(0);

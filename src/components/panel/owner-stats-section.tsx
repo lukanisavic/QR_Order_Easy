@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
 import { podgoricaDate } from "@/lib/admin/trial-expiring";
 import { loadOwnerStats } from "@/lib/stats/owner-load";
-import { BEST_SELLER_PERIODS, parseBestSellerPeriod, parseChartPeriod } from "@/lib/stats/owner-stats";
+import { BEST_SELLER_PERIODS, chartTick, parseBestSellerPeriod, parseChartPeriod } from "@/lib/stats/owner-stats";
 import { createClient } from "@/lib/supabase/server";
 
 type Props = { period?: string; chart?: string };
@@ -94,10 +94,16 @@ export async function OwnerStatsSection({ period, chart }: Props) {
         {series.every((s) => s.orders === 0) ? (
           <p className="text-muted-foreground" data-testid="stats-chart-empty">{t("chartEmpty")}</p>
         ) : (
-          <ul className="flex h-40 items-end gap-1" data-testid="stats-chart">
+          <ul className="flex h-52 items-stretch gap-1" data-testid="stats-chart">
             {series.map((s) => (
-              <li key={s.start} className="flex h-full flex-1 flex-col justify-end" title={t("chartBarLabel", { start: s.start, count: s.orders })}>
-                <div className="w-full rounded-t bg-primary" style={{ height: `${(s.orders / max) * 100}%` }} data-testid="stats-bar" data-start={s.start} data-orders={s.orders} aria-label={t("chartBarLabel", { start: s.start, count: s.orders })} role="img" />
+              <li key={s.start} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1" title={t("chartBarLabel", { start: s.start, count: s.orders })}>
+                <span className="text-xs font-medium tabular-nums" data-testid="stats-bar-value">{s.orders}</span>
+                <div className="flex w-full flex-1 flex-col justify-end">
+                  <div className="w-full rounded-t bg-primary" style={{ height: `${(s.orders / max) * 100}%` }} data-testid="stats-bar" data-start={s.start} data-orders={s.orders} aria-label={t("chartBarLabel", { start: s.start, count: s.orders })} role="img" />
+                </div>
+                <span aria-hidden="true" className="h-9 text-[10px] leading-none text-muted-foreground tabular-nums [writing-mode:vertical-rl] rotate-180 sm:h-auto sm:rotate-0 sm:[writing-mode:horizontal-tb]" data-testid="stats-bar-date">
+                  {chartTick(s.start, chartPeriod)}
+                </span>
               </li>
             ))}
           </ul>
