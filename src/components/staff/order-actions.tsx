@@ -11,7 +11,7 @@ import { acceptOrderAction, advanceOrderAction, rejectOrderAction } from "@/app/
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useStaffOrders } from "@/components/staff/staff-orders-provider";
-import { REJECT_REASON_MAX } from "@/lib/orders/status";
+import { REJECT_REASON_MAX, hasVisibleChar } from "@/lib/orders/status";
 import { nextAdvance, reasonError, type AdvanceStatus, type OrderActionResult } from "@/lib/staff/order-actions";
 
 export function OrderActions({ orderId }: { orderId: string }) {
@@ -128,7 +128,7 @@ export function OrderActions({ orderId }: { orderId: string }) {
           </div>
           <DialogFooter>
             <DialogClose render={<Button type="button" variant="outline" disabled={busy} />}>{t("cancel")}</DialogClose>
-            <Button type="button" variant="destructive" disabled={busy || reason.trim() === ""} onClick={() => void reject()} data-testid="reject-confirm">
+            <Button type="button" variant="destructive" disabled={busy || !hasVisibleChar(reason)} onClick={() => void reject()} data-testid="reject-confirm">
               {t("confirmReject")}
             </Button>
           </DialogFooter>

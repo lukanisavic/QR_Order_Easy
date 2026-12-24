@@ -121,20 +121,26 @@ describe("ProductsManager", () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
   it("test_AS_070_failure_forbidden_and_network_errors_show_toast_and_keep_dialog", async () => {
+    // F155: nestabilan test (pad na CI pod opterećenjem). Uzrok: zadani waitFor/findBy rok od 1 s je prekratak kad je mašina
+    // opterećena, a drugi klik se gubi ako tranzicija prvog još traje. Rokovi su duži, a drugi klik ide tek kad je prvi
+    // ishod u potpunosti obrađen (dijalog otvoren, dugme "Sačuvaj" ponovo omogućeno).
+    const slow = { timeout: 15_000 };
     const a = acts();
     a.create = vi.fn().mockResolvedValueOnce({ ok: false, error: "forbidden" }).mockRejectedValueOnce(new Error("net"));
     setup(CATS, [], a);
     fireEvent.click(screen.getByRole("button", { name: "Dodaj prvi proizvod" }));
-    fireEvent.change(await screen.findByLabelText("Naziv"), { target: { value: "X" } });
+    fireEvent.change(await screen.findByLabelText("Naziv", undefined, slow), { target: { value: "X" } });
     fireEvent.change(screen.getByLabelText("Cijena (€)"), { target: { value: "2" } });
     fireEvent.click(screen.getByRole("button", { name: "Sačuvaj" }));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Nemate dozvolu za ovu radnju."));
-    // Prvi ishod stiže dok je tranzicija još u toku (dugme onemogućeno); čekamo da se oslobodi, inače je sljedeći klik izgubljen.
-    await waitFor(() => expect(screen.getByRole("button", { name: "Sačuvaj" })).toBeEnabled());
+    await waitFor(() => expect(a.create).toHaveBeenCalledTimes(1), slow);
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Nemate dozvolu za ovu radnju."), slow);
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Sačuvaj" })).toBeEnabled(), slow);
     fireEvent.click(screen.getByRole("button", { name: "Sačuvaj" }));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Došlo je do greške. Pokušajte ponovo."));
+    await waitFor(() => expect(a.create).toHaveBeenCalledTimes(2), slow);
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Došlo je do greške. Pokušajte ponovo."), slow);
     expect(screen.getByTestId("product-dialog")).toBeInTheDocument();
-  });
+  }, 40_000);
   it("test_AS_070_list_with_add_button_and_empty_category_message_and_description", async () => {
     const a = acts();
     setup(CATS, [{ id: "p1", categoryId: C1, name: "Kafa", description: "Jaka", price: 3.5 }], a);

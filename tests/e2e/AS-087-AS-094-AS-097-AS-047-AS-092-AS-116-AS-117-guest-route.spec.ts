@@ -13,6 +13,8 @@ import { loadEnvConfig } from "@next/env";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 import { openCategory } from "../helpers/open-category";
+import en from "../../messages/en.json";
+import sr from "../../messages/sr.json";
 
 loadEnvConfig(process.cwd());
 
@@ -199,6 +201,19 @@ test.describe("F040 guest route /m/[token]", () => {
       // AS-116: table label is in Serbian ("Sto:"), not English ("Table:")
       await expect(page.getByTestId("table-name")).toContainText("Sto:");
 
+      // F155: html lang je srpski i sa engleskim kolačićem
+      await expect(page.locator("html")).toHaveAttribute("lang", /^sr/);
+      // F155: nijedan tekst iz en.json koji se razlikuje od srpskog nije na stranici (ni u skrivenom tekstu)
+      const labels = await page.evaluate(() => Array.from(document.querySelectorAll("[aria-label],[title],[alt],[placeholder]")).flatMap((el) => ["aria-label", "title", "alt", "placeholder"].map((a) => el.getAttribute(a) ?? "")));
+      const bodyText = (await page.locator("body").innerText()) + " " + labels.join(" ");
+      const enm = en.GuestMenu as Record<string, string>;
+      const srm = sr.GuestMenu as Record<string, string>;
+      const english = Object.keys(enm).filter((k) => enm[k] !== srm[k] && enm[k].length > 3 && !srm[k].includes(enm[k]) && !enm[k].includes(srm[k])).map((k) => enm[k]);
+      expect(english.length).toBeGreaterThan(20);
+      for (const e of english) expect(bodyText, `engleski tekst na meniju: ${e}`).not.toContain(e);
+      // F155: oznaka oblasti sa obavještenjima je na srpskom
+      await expect(page.locator('section[aria-label^="Obavještenja"]')).toHaveCount(1);
+
       // AS-117: no locale switcher button visible anywhere on the page
       const switcherButton = page.getByRole("button", { name: /srpski|english|jezik|language/i });
       await expect(switcherButton).not.toBeVisible();
@@ -210,6 +225,15 @@ test.describe("F040 guest route /m/[token]", () => {
         await admin.from("venues").delete().eq("id", vid);
       }
     }
+  });
+
+  test("test_AS_116_unknown_path_under_guest_route_is_serbian_404_even_with_english_cookie", async ({ page }) => {
+    await page.context().addCookies([{ name: "NEXT_LOCALE", value: "en", domain: "localhost", path: "/" }]);
+    const res = await page.goto("/m/neki-token/nepostojeca/stranica");
+    expect(res?.status()).toBe(404);
+    await expect(page.locator("html")).toHaveAttribute("lang", /^sr/);
+    await expect(page.getByRole("heading", { name: sr.NotFound.title })).toBeVisible();
+    await expect(page.getByText(en.NotFound.title)).toHaveCount(0);
   });
 
   // ── Side-effect check: other venues unaffected ────────────────────────

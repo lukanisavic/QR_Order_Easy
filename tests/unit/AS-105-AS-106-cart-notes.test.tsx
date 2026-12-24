@@ -35,7 +35,14 @@ describe("AS-105 napomena na stavci", () => {
     renderCart();
     add("Espresso");
     fireEvent.click(screen.getByTestId("cart-button"));
-    expect(screen.getByTestId("cart-item-note-input")).toHaveAttribute("maxlength", "200");
+    // F155: bez HTML maxlength (broji UTF-16 jedinice, emoji kao 2); granicu drži normalizeNote po tačkama koda, kao baza.
+    const input = screen.getByTestId("cart-item-note-input");
+    expect(input).not.toHaveAttribute("maxlength");
+    fireEvent.change(input, { target: { value: "😀".repeat(200) } });
+    expect(Array.from((input as HTMLInputElement).value)).toHaveLength(200);
+    expect(screen.getByTestId("cart-item-note-counter")).toHaveTextContent("200/200");
+    fireEvent.change(input, { target: { value: "😀".repeat(201) } });
+    expect(Array.from((input as HTMLInputElement).value)).toHaveLength(200);
   });
   it("test_AS_105_empty_note_removed_and_bad_stored_note_ignored", () => {
     const withNote = setNote(addToCart([], mk()), "p1", "x");

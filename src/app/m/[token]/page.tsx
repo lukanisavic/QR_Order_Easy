@@ -12,6 +12,8 @@
  * AS-114/AS-115: Dugmad „Pozovi konobara“ i „Želim da platim“.
  */
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { connection } from "next/server";
 import { fetchGuestMenu } from "@/lib/guest/fetch";
 import { gt } from "@/lib/guest/t";
 import { GuestHeader } from "@/components/guest/header";
@@ -23,6 +25,7 @@ import { buildBrandStyle } from "@/lib/guest/branding";
 type Props = { params: Promise<{ token: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  await connection();
   const { token } = await params;
   const state = await fetchGuestMenu(token);
   if (state.kind === "menu") {
@@ -31,7 +34,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: gt("pageTitle") };
 }
 
-export default async function GuestMenuPage({ params }: Props) {
+/**
+ * F155: meni se čita pri svakom zahtjevu (baza, ne keš), pa ide unutar Suspense granice sa connection();
+ * bez toga Next dev prijavljuje „encountered uncached data during prerendering“ za /m/[token].
+ */
+export default function GuestMenuPage({ params }: Props) {
+  return (
+    <Suspense fallback={null}>
+      <GuestMenuContent params={params} />
+    </Suspense>
+  );
+}
+
+async function GuestMenuContent({ params }: Props) {
+  await connection();
   const { token } = await params;
   const state = await fetchGuestMenu(token);
 

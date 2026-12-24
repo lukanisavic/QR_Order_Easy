@@ -36,7 +36,7 @@ test("test_AS_105_AS_106_guest_cart_notes_flow", async ({ page }, info) => {
     await expect(item.getByTestId("cart-item-qty")).toHaveText("2");
     await expect(page.getByTestId("cart-total")).toContainText(/6,50\s€/);
 
-    // 201. znak se odbija (maxlength 200)
+    // 201. znak se odbija (granica 200 po tačkama koda)
     await input.fill("a".repeat(201));
     await expect(input).toHaveValue("a".repeat(200));
     await input.fill("bez šećera");

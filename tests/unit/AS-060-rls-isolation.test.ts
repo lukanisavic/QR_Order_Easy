@@ -128,14 +128,21 @@ describe.skipIf(!have)("F012 izolacija podataka (živa baza, prefiks test-)", ()
   });
 
   it("test_AS_060_guest_anon_cannot_read_orders_or_items_even_by_known_id", async () => {
+    // F155: strožije — kontrolni slučaj (servisni ključ vidi red) i izričita greška pristupa umjesto "prazno ili greška".
+    // Anon nema privilegije nad tabelama, pa upit mora završiti greškom 42501, a ne tihim praznim odgovorom (mrežna greška ne prolazi).
+    const denied = (r: { data: unknown; error: { code?: string } | null }) => {
+      expect(r.error?.code).toBe("42501");
+      expect(r.data).toBeNull();
+    };
     for (const o of [ids.A.ord, ids.B.ord]) {
-      expect((await anon.from("orders").select("*").eq("id", o)).data ?? []).toHaveLength(0);
-      expect((await anon.from("order_items").select("*").eq("order_id", o)).data ?? []).toHaveLength(0);
+      expect((await admin.from("orders").select("id").eq("id", o)).data).toHaveLength(1);
+      denied(await anon.from("orders").select("*").eq("id", o));
+      denied(await anon.from("order_items").select("*").eq("order_id", o));
     }
-    expect((await anon.from("orders").select("*")).data ?? []).toHaveLength(0);
+    denied(await anon.from("orders").select("*"));
     // ni filtriranje po tuđem device_token-u ne otkriva ništa
-    expect((await anon.from("orders").select("*").eq("device_token", "device-B")).data ?? []).toHaveLength(0);
-    expect((await anon.from("service_requests").select("*")).data ?? []).toHaveLength(0);
+    denied(await anon.from("orders").select("*").eq("device_token", "device-B"));
+    denied(await anon.from("service_requests").select("*"));
   });
 
   it("test_AS_061_guest_anon_cannot_change_order_status_or_create_orders", async () => {

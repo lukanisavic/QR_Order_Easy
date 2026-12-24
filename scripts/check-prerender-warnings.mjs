@@ -10,7 +10,7 @@ nextEnv.loadEnvConfig(process.cwd());
 
 const PORT = Number(process.env.CHECK_PORT ?? "3187");
 const BASE = `http://localhost:${PORT}`;
-const ANON_ROUTES = ["/prijava", "/prijava?next=/panel&registered=1", "/panel", "/osoblje", "/admin", "/na-cekanju", "/iskljucen", "/odbijen", "/nalog"];
+const ANON_ROUTES = ["/prijava", "/prijava?next=/panel&registered=1", "/panel", "/osoblje", "/admin", "/na-cekanju", "/iskljucen", "/odbijen", "/nalog", "/m/nepostojeci-token-za-provjeru-1234", "/m/a/b/c"];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function start(args) {

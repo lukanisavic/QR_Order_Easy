@@ -17,11 +17,19 @@ export function stripUnstorable(s: string): string {
   return s.split("\u0000").join("").replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "");
 }
 
-/** Napomena (stavka ili opšta) ≤200 znakova (po tačkama koda, kao u cart.ts); dužina se mjeri poslije trim-a, kao u bazi. */
+/**
+ * F155 (FU-A): isti trim kao u bazi (private.trim_note): razmaci, tab, novi red, NBSP i znakovi nulte širine na krajevima.
+ * Dužina se mjeri po tačkama koda poslije trim-a, a baza prima već skraćen tekst.
+ */
+export function trimNote(s: string): string {
+  return s.replace(/^[\s\u00a0\u1680\u2000-\u200d\u2028\u2029\u202f\u205f\u2060\u3000\ufeff]+|[\s\u00a0\u1680\u2000-\u200d\u2028\u2029\u202f\u205f\u2060\u3000\ufeff]+$/g, "");
+}
+
+/** Napomena (stavka ili opšta) ≤200 znakova (po tačkama koda, kao u cart.ts); trim kao u bazi, pa mjerenje dužine. */
 export const noteSchema = z
   .string()
-  .transform(stripUnstorable)
-  .refine((s) => Array.from(s.trim()).length <= MAX_ORDER_NOTE_LENGTH, { message: "note_too_long" });
+  .transform((s) => trimNote(stripUnstorable(s)))
+  .refine((s) => Array.from(s).length <= MAX_ORDER_NOTE_LENGTH, { message: "note_too_long" });
 
 export const orderItemSchema = z
   .object({
@@ -96,7 +104,7 @@ export function toExpectedPrices(items: CartItem[]): Record<string, number> {
 /** Stavke korpe → samo ono što server smije primiti (bez cijene i naziva). */
 export function toOrderItems(items: CartItem[]): { productId: string; quantity: number; note?: string }[] {
   return items.map((i) => {
-    const note = i.note?.trim();
+    const note = i.note ? trimNote(i.note) : undefined;
     return note ? { productId: i.productId, quantity: i.quantity, note } : { productId: i.productId, quantity: i.quantity };
   });
 }

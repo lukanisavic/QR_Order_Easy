@@ -1,9 +1,11 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { getRequestConfig } from "next-intl/server";
-import { LOCALE_COOKIE, resolveLocale, toIntlLocale } from "./config";
+import { GUEST_ROUTE_HEADER, LOCALE_COOKIE, resolveLocale, toIntlLocale } from "./config";
 
 export default getRequestConfig(async () => {
   const store = await cookies();
-  const locale = resolveLocale(store.get(LOCALE_COOKIE)?.value);
+  // F155 (AS-116/AS-117): gostov meni (/m/*) je uvijek na srpskom, bez obzira na kolačić (html lang, 404, toast oznaka).
+  const guestRoute = (await headers()).get(GUEST_ROUTE_HEADER) === "1";
+  const locale = guestRoute ? "sr" : resolveLocale(store.get(LOCALE_COOKIE)?.value);
   return { locale: toIntlLocale(locale), messages: (await import(`../../messages/${locale}.json`)).default };
 });

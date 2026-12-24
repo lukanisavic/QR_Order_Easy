@@ -6,6 +6,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
 import { gt } from "@/lib/guest/t";
+import { resolveAsync } from "../helpers/resolve-async";
 
 vi.mock("server-only", () => ({}));
 const rpc = vi.fn();
@@ -13,6 +14,7 @@ const createClient = vi.fn(() => ({ rpc }));
 vi.mock("@supabase/supabase-js", () => ({ createClient: (...a: unknown[]) => (createClient as (...x: unknown[]) => unknown)(...a) }));
 const capture = vi.fn();
 vi.mock("@sentry/nextjs", () => ({ captureException: (...a: unknown[]) => capture(...a) }));
+vi.mock("next/server", () => ({ connection: async () => undefined }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/components/guest/service-buttons", () => ({ ServiceButtons: () => null }));
 vi.mock("@/components/guest/cart/guest-menu-cart", () => ({ GuestMenuCart: () => <div data-testid="cart-stub" /> }));
@@ -36,7 +38,8 @@ beforeEach(() => {
 
 async function renderPage() {
   const { default: Page } = await import("@/app/m/[token]/page");
-  render(await Page({ params: Promise.resolve({ token: TOKEN }) }));
+  // F155: stranica je Suspense + async sadržaj (connection()), pa se async komponente prvo razvijaju
+  render(<>{await resolveAsync(await Page({ params: Promise.resolve({ token: TOKEN }) }))}</>);
 }
 
 describe("fetchGuestMenu (stvarna funkcija, lažni klijent)", () => {

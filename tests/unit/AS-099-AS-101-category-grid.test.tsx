@@ -133,7 +133,9 @@ describe("getCategoryProducts", () => {
 // F089: slika ide kroz next/image, pa je src optimizator (/_next/image?url=<izvor>); izvor mora ostati nepromijenjen
 const imageSource = (img: HTMLElement): string => {
   const src = img.getAttribute("src") ?? "";
-  return src.startsWith("/_next/image") ? new URL(src, "http://localhost").searchParams.get("url")! : src;
+  // F155: sa onError rukovaocem next/image ponovo postavlja src, pa jsdom vraća apsolutnu adresu (http://localhost:3000/_next/image?...)
+  const u = new URL(src, "http://localhost");
+  return u.pathname === "/_next/image" ? u.searchParams.get("url")! : src;
 };
 
 describe("test_AS_099_CategoryGrid_shows_categories_as_cards_with_image", () => {
@@ -167,12 +169,12 @@ describe("test_AS_099_CategoryGrid_shows_categories_as_cards_with_image", () => 
     expect(imageSource(img)).toBe("/galerija/kafa.jpg");
   });
 
-  it("renders a placeholder (no img) when image_url is null", () => {
+  it("renders no image and no grey bar when image_url is null (F155)", () => {
     const categories = [makeCategory({ id: "c1", image_url: null })];
     const products = [makeProduct({ id: "p1", category_id: "c1" })];
     render(<CategoryGrid categories={categories} products={products} />);
     expect(screen.queryByTestId("category-image")).not.toBeInTheDocument();
-    expect(screen.getByTestId("category-image-placeholder")).toBeInTheDocument();
+    expect(screen.queryByTestId("category-image-placeholder")).not.toBeInTheDocument();
   });
 
   it("renders category name inside the card", () => {

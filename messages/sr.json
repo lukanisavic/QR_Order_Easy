@@ -1,4 +1,5 @@
 {
+  "Toaster": { "notifications": "Obavještenja" },
   "NotFound": {
     "title": "Stranica nije pronađena",
     "body": "Adresa koju tražite ne postoji ili je premještena.",
@@ -561,6 +562,7 @@
     "myOrdersLoading": "Učitavanje porudžbina…",
     "myOrdersEmpty": "Još nemate poslatih porudžbina.",
     "myOrdersError": "Porudžbine se nisu mogle učitati. Pokušajte ponovo.",
+    "myOrdersStale": "Status se trenutno ne osvježava; prikazani podaci mogu biti zastarjeli.",
     "myOrdersRetry": "Pokušaj ponovo",
     "myOrdersTable": "Sto",
     "statusPending": "Čeka potvrdu",

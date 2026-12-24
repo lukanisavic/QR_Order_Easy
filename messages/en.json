@@ -1,4 +1,5 @@
 {
+  "Toaster": { "notifications": "Notifications" },
   "NotFound": {
     "title": "Page not found",
     "body": "The address you are looking for does not exist or has moved.",
@@ -561,6 +562,7 @@
     "myOrdersLoading": "Loading orders…",
     "myOrdersEmpty": "You have not sent any orders yet.",
     "myOrdersError": "Orders could not be loaded. Please try again.",
+    "myOrdersStale": "Status is not refreshing right now; the data shown may be out of date.",
     "myOrdersRetry": "Try again",
     "myOrdersTable": "Table",
     "statusPending": "Waiting for confirmation",

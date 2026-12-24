@@ -2,6 +2,13 @@ export const locales = ["sr", "en"] as const;
 export type Locale = (typeof locales)[number];
 export const defaultLocale: Locale = "sr";
 export const LOCALE_COOKIE = "NEXT_LOCALE";
+/** Zaglavlje koje proxy postavlja samo za /m/* (gostov meni je uvijek srpski); klijentska vrijednost se briše. */
+export const GUEST_ROUTE_HEADER = "x-guest-route";
+
+/** Putanja gostovog menija: /m ili /m/... */
+export function isGuestPath(pathname: string): boolean {
+  return pathname === "/m" || pathname.startsWith("/m/");
+}
 /** Jezik se pamti po uređaju: kolačić važi za cijeli sajt (path "/") godinu dana. */
 export const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 

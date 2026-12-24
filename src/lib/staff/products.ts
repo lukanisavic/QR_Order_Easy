@@ -3,10 +3,10 @@ import { z } from "zod";
 import { normalizeSearch } from "@/lib/admin/venues";
 
 export type StaffCategory = { id: string; name: string; position: number; created_at: string };
-export type StaffProduct = { id: string; category_id: string; name: string; position: number; is_unavailable: boolean };
+export type StaffProduct = { id: string; category_id: string; name: string; position: number; is_unavailable: boolean; created_at?: string };
 export type ProductGroup = { category: StaffCategory; products: StaffProduct[] };
 
-/** Isti redoslijed kao na meniju gosta: kategorije (position, created_at, id), proizvodi (position, name). */
+/** Isti redoslijed kao na meniju gosta: kategorije (position, created_at, id), proizvodi (position, created_at, id). */
 export function groupProducts(categories: readonly StaffCategory[], products: readonly StaffProduct[], query = ""): ProductGroup[] {
   const q = normalizeSearch(query);
   const cats = [...categories].sort((a, b) => a.position - b.position || a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
@@ -14,7 +14,7 @@ export function groupProducts(categories: readonly StaffCategory[], products: re
   for (const category of cats) {
     const list = products
       .filter((p) => p.category_id === category.id && (q === "" || normalizeSearch(p.name).includes(q)))
-      .sort((a, b) => a.position - b.position || a.name.localeCompare(b.name));
+      .sort((a, b) => a.position - b.position || (a.created_at ?? "").localeCompare(b.created_at ?? "") || a.id.localeCompare(b.id));
     if (list.length > 0) groups.push({ category, products: list });
   }
   return groups;

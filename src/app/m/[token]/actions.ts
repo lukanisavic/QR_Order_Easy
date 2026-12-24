@@ -26,7 +26,7 @@ export async function submitOrderAction(input: unknown): Promise<SubmitOrderResu
       p_table_token: token,
       p_device_token: deviceToken,
       p_items: items.map((i) => ({ product_id: i.productId, quantity: i.quantity, ...(i.note ? { note: i.note } : {}) })),
-      p_note: note?.trim() ? note.trim() : undefined,
+      p_note: note ? note : undefined,
       ...(idempotencyKey ? { p_idempotency_key: idempotencyKey } : {}),
       ...(expectedPrices ? { p_expected_prices: expectedPrices } : {}),
     });

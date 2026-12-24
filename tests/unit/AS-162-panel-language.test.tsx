@@ -7,7 +7,7 @@ import sr from "../../messages/sr.json";
 import en from "../../messages/en.json";
 
 const cookieStore = { get: vi.fn(), set: vi.fn() };
-vi.mock("next/headers", () => ({ cookies: async () => cookieStore }));
+vi.mock("next/headers", () => ({ cookies: async () => cookieStore, headers: async () => ({ get: () => null }) }));
 const refresh = vi.fn();
 const { toastErr } = vi.hoisted(() => ({ toastErr: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { error: toastErr } }));
@@ -103,7 +103,7 @@ describe("AS-163 prebacivanje na engleski i pamćenje", () => {
   });
   it("test_AS_163_root_layout_mounts_toaster_once", async () => {
     const src = (await import("node:fs")).readFileSync("src/app/layout.tsx", "utf8");
-    expect(src.match(/<Toaster \/>/g)?.length).toBe(1);
+    expect(src.match(/<Toaster\b/g)?.length).toBe(1); // F155: sa srpskom/engleskom oznakom oblasti (containerAriaLabel)
   });
   it("test_AS_163_cookie_is_per_browser_not_global_side_effect", async () => {
     cookieStore.get.mockReturnValue(undefined);

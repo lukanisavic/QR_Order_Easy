@@ -7,6 +7,7 @@
  *
  * AS-098: Meni gosta prikazuje logo i glavnu boju lokala.
  */
+import { LogoImage } from "@/components/guest/logo-image";
 import { gt } from "@/lib/guest/t";
 
 type GuestHeaderProps = {
@@ -38,15 +39,7 @@ export function GuestHeader({ venueName, tableName, logoUrl, brandColor }: Guest
       )}
 
       {/* Venue logo — rendered only when a URL is available */}
-      {logoUrl && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={logoUrl}
-          alt={venueName}
-          className="mb-3 h-12 w-auto object-contain"
-          data-testid="venue-logo"
-        />
-      )}
+      {logoUrl && <LogoImage src={logoUrl} alt={venueName} />}
 
       <h1 className="text-2xl font-bold" data-testid="venue-name">
         {venueName}

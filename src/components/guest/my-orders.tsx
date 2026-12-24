@@ -21,7 +21,7 @@ const STATUS_KEY = {
 
 export const MY_ORDERS_POLL_MS = 3000;
 
-type State = { kind: "loading" } | { kind: "error" } | { kind: "ready"; orders: DeviceOrder[] };
+type State = { kind: "loading" } | { kind: "error" } | { kind: "ready"; orders: DeviceOrder[]; stale?: boolean };
 
 export function MyOrders({ token, onClose, onOrderMore }: { token: string; onClose: () => void; onOrderMore: () => void }) {
   const [state, setState] = useState<State>({ kind: "loading" });
@@ -32,9 +32,11 @@ export function MyOrders({ token, onClose, onOrderMore }: { token: string; onClo
       const res = await getDeviceOrdersAction({ token, deviceToken: getDeviceToken() });
       if (res.ok) setState({ kind: "ready", orders: res.orders });
       else if (!silent) setState({ kind: "error" });
+      else setState((cur) => (cur.kind === "ready" ? { ...cur, stale: true } : cur)); // F155: poll ne uspijeva — napomena da je status možda zastario
     } catch {
-      // tihi poll: zadrži posljednje prikazane podatke; samo prvo učitavanje/retry prikazuje grešku
+      // tihi poll: zadrži posljednje prikazane podatke uz napomenu; samo prvo učitavanje/retry prikazuje grešku
       if (!silent) setState({ kind: "error" });
+      else setState((cur) => (cur.kind === "ready" ? { ...cur, stale: true } : cur));
     }
   }, [token]);
 
@@ -100,6 +102,12 @@ export function MyOrders({ token, onClose, onOrderMore }: { token: string; onClo
               {gt("myOrdersRetry")}
             </button>
           </div>
+        )}
+
+        {state.kind === "ready" && state.stale && (
+          <p role="status" className="mb-3 rounded-md border border-destructive/50 p-2 text-sm text-destructive" data-testid="my-orders-stale">
+            {gt("myOrdersStale")}
+          </p>
         )}
 
         {state.kind === "ready" && state.orders.length === 0 && (

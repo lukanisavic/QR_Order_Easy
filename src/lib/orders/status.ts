@@ -22,9 +22,20 @@ export function nextStatuses(from: OrderStatus): readonly OrderStatus[] {
 
 export type RejectReasonResult = { ok: true; reason: string } | { ok: false; error: "reason_required" | "reason_too_long" };
 
+/**
+ * F155 (AS-130): znakovi koji se ne vide (razmaci, kontrolni, nulte širine, usmjeravanje, soft hyphen,
+ * braille prazno U+2800, hangul filler U+3164 itd.). Ogledalo funkcije private.has_visible_char u bazi.
+ */
+const INVISIBLE_CHARS = /[\s\u0000-\u001f\u007f-\u009f\u00a0\u00ad\u034f\u061c\u115f\u1160\u1680\u17b4\u17b5\u180b-\u180f\u2000-\u200f\u2028-\u202f\u205f-\u206f\u2800\u3000\u3164\ufe00-\ufe0f\ufeff\uffa0]/g;
+
+/** Razlog mora imati bar jedan vidljiv znak. */
+export function hasVisibleChar(input: string | null | undefined): boolean {
+  return (input ?? "").replace(INVISIBLE_CHARS, "") !== "";
+}
+
 export function validateRejectReason(input: string | null | undefined): RejectReasonResult {
   const reason = (input ?? "").trim();
-  if (reason === "") return { ok: false, error: "reason_required" };
+  if (!hasVisibleChar(reason)) return { ok: false, error: "reason_required" };
   if (reason.length > REJECT_REASON_MAX) return { ok: false, error: "reason_too_long" };
   return { ok: true, reason };
 }

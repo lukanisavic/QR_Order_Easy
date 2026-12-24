@@ -10,7 +10,7 @@ import type { GuestCategory, GuestProduct } from "./resolve";
 
 /**
  * Returns categories that have at least one visible product,
- * preserving the order received from the RPC (sorted by position, name).
+ * preserving the order received from the RPC (sorted by position, created_at, id).
  *
  * This satisfies AS-101: a category with no visible products is excluded.
  * Order preservation satisfies the guest half of AS-066.
@@ -26,7 +26,7 @@ export function getVisibleCategories(
 
 /**
  * Returns products that belong to the given category, in the order
- * received from the RPC (sorted by position, name).
+ * received from the RPC (sorted by position, created_at, id).
  */
 export function getCategoryProducts(
   categoryId: string,
