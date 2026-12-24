@@ -1,29 +1,76 @@
 name: Deploy smoke
 
-# Pokreće se kad Vercel javi uspješnu produkcijsku objavu; provjerava stvarnu adresu i SHA objavljenog commita.
+# Na svaki push na main čeka da produkcija (/api/version) služi taj commit, pa provjerava živu adresu.
+# Ne traži nove repozitorijumske tajne; PRODUCTION_URL (varijabla) samo mijenja adresu.
 on:
-  deployment_status:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Noviji push zamjenjuje stariji: stari SHA se više ne bi pojavio na produkciji.
+concurrency:
+  group: deploy-smoke
+  cancel-in-progress: true
 
 jobs:
   smoke:
-    if: github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SMOKE: "1"
+      NEXT_PUBLIC_SITE_URL: ${{ vars.PRODUCTION_URL || 'https://qr-order-easy.vercel.app' }}
+      EXPECTED_SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Čekanje da produkcija služi ovaj commit
+        run: node scripts/wait-for-deploy.mjs
+      - run: npm ci
+      - run: npm run test:smoke -- deploy.test
+
+  # Tajne se ne mogu čitati u "if" posla, zato ih provjerava zaseban posao.
+  sentry-config:
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - id: check
+        env:
+          SENTRY_PROBE_TOKEN: ${{ secrets.SENTRY_PROBE_TOKEN }}
+          SENTRY_READ_TOKEN: ${{ secrets.SENTRY_READ_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+        run: |
+          missing=""
+          for name in SENTRY_PROBE_TOKEN SENTRY_READ_TOKEN SENTRY_ORG; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -z "$missing" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=AS-167 Sentry delivery NOT RUN::Nedostaje:$missing. Isporuka u Sentry NIJE provjerena."
+            echo "**AS-167 Sentry delivery: NOT RUN** (nedostaje:$missing)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  sentry-delivery:
+    needs: [smoke, sentry-config]
+    if: needs.sentry-config.outputs.ready == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       SMOKE: "1"
-      # Prava produkcijska adresa je repozitorijumska varijabla PRODUCTION_URL (Settings > Variables), ne example.com
-      NEXT_PUBLIC_SITE_URL: ${{ vars.PRODUCTION_URL }}
-      EXPECTED_SHA: ${{ github.event.deployment.sha }}
+      NEXT_PUBLIC_SITE_URL: ${{ vars.PRODUCTION_URL || 'https://qr-order-easy.vercel.app' }}
       SENTRY_PROBE_TOKEN: ${{ secrets.SENTRY_PROBE_TOKEN }}
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_READ_TOKEN }}
       SENTRY_ORG: ${{ vars.SENTRY_ORG }}
     steps:
-      - name: Provjera da je PRODUCTION_URL postavljen
-        run: |
-          if [ -z "$NEXT_PUBLIC_SITE_URL" ]; then echo "Repozitorijumska varijabla PRODUCTION_URL nije postavljena"; exit 1; fi
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.deployment.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
@@ -31,4 +78,4 @@ jobs:
       - run: npm ci
       - name: Install Playwright chromium (browser Sentry probe)
         run: npx playwright install --with-deps chromium
-      - run: npm run test:smoke
+      - run: npm run test:smoke -- sentry-delivery

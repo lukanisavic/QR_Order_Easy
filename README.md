@@ -218,4 +218,8 @@ Production i Preview; popis imena je u `.env.example`. Adresa se čuva u
 
 ### Provjera objave i Sentry-ja
 
-`SENTRY_PROBE_TOKEN` (najmanje 16 znakova) postavljen je u `.env` i na Vercelu (Production). Uz njega ruta `/api/dev/sentry-probe?id=<oznaka>` (zaglavlje `x-probe-token`) šalje označenu grešku sa servera u Sentry i vraća ID događaja; stranica `/dev/sentry-probe?id=<oznaka>&token=<token>` šalje grešku iz browsera. Bez tokena obje vraćaju 404. Provjera objave: `SMOKE=1 npm run test:smoke`.
+`SENTRY_PROBE_TOKEN` (najmanje 16 znakova) postavljen je u `.env` i na Vercelu (Production). Uz njega ruta `/api/dev/sentry-probe?id=<oznaka>` (zaglavlje `x-probe-token`) šalje označenu grešku sa servera u Sentry i vraća ID događaja; stranica `/dev/sentry-probe?id=<oznaka>` uz isto zaglavlje šalje grešku iz browsera (token se nikad ne stavlja u adresu; zaglavlje dodaje Playwright u smoke testu). Bez tokena obje vraćaju 404.
+
+Provjera objave: `SMOKE=1 npm run test:smoke`. `tests/smoke/deploy.test.ts` ne traži tajne. `tests/smoke/sentry-delivery.test.ts` traži `SENTRY_PROBE_TOKEN`, a za čitanje događaja nazad i `SENTRY_AUTH_TOKEN` (samo čitanje) i `SENTRY_ORG`; u strogom modu (`SMOKE=1` ili `CI`) nedostajuća varijabla je pad "NOT RUN", ne preskakanje.
+
+Na svaki push na `main` GitHub Actions (`deploy-smoke.yml`) čeka da produkcijski `/api/version` vrati taj commit i pokreće `deploy.test.ts`; nove tajne nisu potrebne. Posao `sentry-delivery` radi samo ako postoje tajne `SENTRY_PROBE_TOKEN` i `SENTRY_READ_TOKEN` i varijabla `SENTRY_ORG`; inače je prikazan kao preskočen uz upozorenje "NOT RUN".
