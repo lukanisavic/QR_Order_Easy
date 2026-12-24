@@ -22,7 +22,7 @@ describe.skipIf(!have)("AS-058 lokal A ne mijenja meni lokala B (živa baza)", (
 
   const mkVenue = (...a: Parameters<typeof mkVenueRaw>) => retryNet(() => mkVenueRaw(...a));
   async function mkVenueRaw() {
-    const { data, error } = await admin.from("venues").insert({ name: `F009 test ${suffix}` }).select().single();
+    const { data, error } = await admin.from("venues").insert({ name: `test-f009 ${suffix}` }).select().single();
     if (error || !data) throw error;
     venueIds.push(data.id);
     return data.id;

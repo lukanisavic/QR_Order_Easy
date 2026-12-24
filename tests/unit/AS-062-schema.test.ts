@@ -24,7 +24,7 @@ describe.skipIf(!have)("AS-062 neprijavljen korisnik ne čita profile i lokale (
   async function mkVenueRaw(extra: Record<string, unknown> = {}) {
     const { data, error } = await admin
       .from("venues")
-      .insert({ name: `F008 test ${suffix}`, ...extra })
+      .insert({ name: `test-f008 ${suffix}`, ...extra })
       .select()
       .single();
     if (data) venueIds.push(data.id);

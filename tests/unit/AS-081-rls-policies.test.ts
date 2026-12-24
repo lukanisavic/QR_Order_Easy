@@ -37,7 +37,7 @@ describe.skipIf(!have)("F011 RLS politike (živa baza)", () => {
 
   const mkVenue = (...a: Parameters<typeof mkVenueRaw>) => retryNet(() => mkVenueRaw(...a));
   async function mkVenueRaw(tag: string) {
-    const { data, error } = await admin.from("venues").insert({ name: `F011 ${tag} ${suffix}`, status: "active" }).select().single();
+    const { data, error } = await admin.from("venues").insert({ name: `test-f011 ${tag} ${suffix}`, status: "active" }).select().single();
     if (error || !data) throw error;
     venueIds.push(data.id);
     return data.id;
@@ -197,7 +197,7 @@ describe.skipIf(!have)("F011 RLS politike (živa baza)", () => {
   it("failure_owner_cannot_change_venue_status_or_own_role", async () => {
     const st = await ownerA.from("venues").update({ status: "trial" }).eq("id", A).select();
     expect(st.error).not.toBeNull();
-    const name = await ownerA.from("venues").update({ name: `F011 A2 ${suffix}` }).eq("id", A).select();
+    const name = await ownerA.from("venues").update({ name: `test-f011 A2 ${suffix}` }).eq("id", A).select();
     expect(name.data).toHaveLength(1);
     const role = await staffA.from("profiles").update({ role: "owner" }).eq("id", profileStaffAId).select();
     expect(role.error).not.toBeNull();

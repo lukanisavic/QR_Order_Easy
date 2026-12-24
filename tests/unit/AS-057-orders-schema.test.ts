@@ -22,7 +22,7 @@ describe.skipIf(!have)("AS-057 / AS-059 porudžbine i stolovi su izolovani po lo
 
   const mkVenue = (...a: Parameters<typeof mkVenueRaw>) => retryNet(() => mkVenueRaw(...a));
   async function mkVenueRaw() {
-    const { data, error } = await admin.from("venues").insert({ name: `F010 test ${suffix}` }).select().single();
+    const { data, error } = await admin.from("venues").insert({ name: `test-f010 ${suffix}` }).select().single();
     if (error || !data) throw error;
     venueIds.push(data.id);
     return data.id;

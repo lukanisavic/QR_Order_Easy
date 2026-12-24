@@ -18,6 +18,8 @@ export function isTestUserEmail(email, tag) {
     if (!(e.startsWith("test-") || e.startsWith("test."))) return false;
     return hasSuffix(e, suffixRegex(tag));
   }
+  // F187: stari testovi su pravili korisnike "f0NN-...@example.invalid" (rezervisana RFC 2606 domena, nikad stvarna adresa).
+  if (/^f\d{3}-[a-z0-9.-]+@example\.invalid$/.test(e)) return hasSuffix(e, suffixRegex(tag));
   if (!e.startsWith("test-")) return false;
   if (!(e.endsWith("@example.invalid") || e.endsWith("@x.test"))) return false;
   return hasSuffix(e, suffixRegex(tag));
@@ -29,6 +31,8 @@ export function isTestVenue(venue, ownerEmails, tag) {
   const name = venue.name ?? "";
   // F124: stari testovi (F008/F009/F010) su imenovali lokale "F0NN test <sufiks>" (bez test- prefiksa).
   if (/^F0\d\d test [a-z0-9]+$/.test(name)) return hasSuffix(name, suffixRegex(tag));
+  // F187: stari F011 testovi: "F011 A <sufiks>" / "F011 B <sufiks>".
+  if (/^F0\d\d [A-Z] [a-z0-9]+$/.test(name)) return hasSuffix(name, suffixRegex(tag));
   return /^test/i.test(name) && hasSuffix(name, suffixRegex(tag));
 }
 
