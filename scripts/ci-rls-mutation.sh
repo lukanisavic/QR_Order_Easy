@@ -5,7 +5,9 @@
 set -uo pipefail
 DB_URL=$(grep -E '^DB_URL=' "$RUNNER_TEMP/supabase.env" | head -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//')
 [ -n "$DB_URL" ] || { echo "Nedostaje DB_URL"; exit 1; }
-case "$DB_URL" in *127.0.0.1*|*localhost*) ;; *) echo "Odbijeno: DB_URL nije lokalni"; exit 1;; esac
+# Host se parsira kao URL i mora biti TACNO 127.0.0.1 ili localhost (ne podniz: npr. 127.0.0.1.evil.com).
+DB_HOST=$(DB_URL="$DB_URL" node -e 'try{console.log(new URL(process.env.DB_URL).hostname)}catch{console.log("")}')
+case "$DB_HOST" in 127.0.0.1|localhost) ;; *) echo "Odbijeno: DB_URL nije lokalni (host='$DB_HOST')"; exit 1;; esac
 
 # Tačno vraćanje: na početku (nepromijenjen stek, tek primijenjene migracije) snimimo definicije SVIH politika
 # u javnoj šemi kao "alter policy" skriptu; restore je ponovo primijeni. Na kraju se hash definicija provjerava.
@@ -18,7 +20,19 @@ psql "$DB_URL" -At -v ON_ERROR_STOP=1 -c "select format('alter policy %I on %I.%
 [ -s "$WORK/restore.sql" ] || { echo "Nema politika za snimanje"; exit 1; }
 HASH0=$(psql "$DB_URL" -At -c "$POLDEF" | md5sum | cut -d' ' -f1)
 restore() { psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$WORK/restore.sql"; }
-trap 'restore; rm -rf "$WORK"' EXIT
+# Glasno ciscenje: ako zavrsno vracanje politika ne uspije ili hash nije isti, skripta pada s kodom != 0
+# (cak i ako su svi koraci prosli), da CI nikad ne ostavi tiho mutiran stek.
+cleanup() {
+  local rc=$? crc=0
+  restore || { echo "FAIL: zavrsno vracanje politika nije uspjelo"; crc=1; }
+  if [ $crc -eq 0 ] && [ "$(psql "$DB_URL" -At -c "$POLDEF" | md5sum | cut -d' ' -f1)" != "$HASH0" ]; then
+    echo "FAIL: nakon ciscenja definicije politika se razlikuju od pocetnih"; crc=1
+  fi
+  rm -rf "$WORK" || { echo "FAIL: brisanje $WORK nije uspjelo"; crc=1; }
+  [ $rc -ne 0 ] && exit $rc
+  exit $crc
+}
+trap cleanup EXIT
 
 # Vraca: 0 = test prosao, 1 = test pao ASSERTION-om, 2 = nejasno (preskocen / hook / mreza / infra greska).
 run() {
