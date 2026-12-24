@@ -240,8 +240,8 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F178 | M7 scr.3 opcione popravke: javni signup, logo race, test higijena (FU-10..12) [CLARIFIED-AUTO] [COMPLETE] | 45 | F168 | AS-144, AS-156, AS-150, AS-153, AS-068 |
 | F192 | Prevodi po oblastima + NEXT_REDIRECT šum (F191 FU) [CLARIFIED-AUTO] [COMPLETE] | 30 | F178 | AS-035 |
 | F193 | Kontakt forma atomski throttle + e2e throttle čišćenje (F126 FU) [CLARIFIED-AUTO] [COMPLETE] | 30 | F192 | AS-013, AS-015, AS-032 |
-| F194 | Istek plaćenog plana, trial pri ponovnom uključenju, storage + opozvana sesija (F133 FU) [CLARIFIED-AUTO] | 45 | F193 | AS-046, AS-049, AS-040 |
-| F091 | Završna provjera objave [CLARIFIED] | 15 | F090, F007, F006 | AS-168, AS-169, AS-167 |
+| F194 | Istek plaćenog plana, trial pri ponovnom uključenju, storage + opozvana sesija (F133 FU) [CLARIFIED-AUTO] [COMPLETE] | 45 | F193 | AS-046, AS-049, AS-040 |
+| F091 | Završna provjera objave [CLARIFIED] [COMPLETE] | 15 | F090, F007, F006 | AS-168, AS-169, AS-167 |
 
 ## Pokrivenost
 
