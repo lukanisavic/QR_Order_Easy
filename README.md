@@ -215,3 +215,7 @@ grane dobijaju preview adrese. Env varijable (osim `VERCEL_TOKEN`,
 `SUPABASE_ACCESS_TOKEN` i `SUPERADMIN_*`) postavljene su na Vercelu za
 Production i Preview; popis imena je u `.env.example`. Adresa se čuva u
 `NEXT_PUBLIC_SITE_URL`.
+
+### Provjera objave i Sentry-ja
+
+`SENTRY_PROBE_TOKEN` (najmanje 16 znakova) postavljen je u `.env` i na Vercelu (Production). Uz njega ruta `/api/dev/sentry-probe?id=<oznaka>` (zaglavlje `x-probe-token`) šalje označenu grešku sa servera u Sentry i vraća ID događaja; stranica `/dev/sentry-probe?id=<oznaka>&token=<token>` šalje grešku iz browsera. Bez tokena obje vraćaju 404. Provjera objave: `SMOKE=1 npm run test:smoke`.
