@@ -52,6 +52,8 @@ tests/unit/AS-007-disclaimer.test.tsx
 tests/unit/AS-008-faq.test.tsx
 tests/unit/AS-010-pricing.test.tsx
 tests/unit/AS-165-app.test.tsx
+tests/unit/AS-039-disabled-gate.test.tsx
+tests/unit/AS-098-guest-branding.test.tsx
 tests/unit/AS-055-contact-messages-live.test.ts
 tests/unit/AS-087-AS-172-AS-173-check-e2e-projects-script.test.ts
 tests/e2e/AS-001-AS-003-AS-004-AS-023-landing.spec.ts
@@ -64,7 +66,8 @@ tests/e2e/AS-013-AS-014-contact-submit.spec.ts
 `npx vitest run` on changed/related files (0)
 `npx tsc --noEmit` (0)
 `npx eslint .` (0)
-`npm test` (0) — full suite with coverage
+`npm test` (0) — full suite with coverage (1914 passed; one live realtime timing flake AS-132 in the full run, passes alone)
+Push of 9d79e53; CI run for that SHA concluded success (GitHub REST API)
 MCP `apply_migration` stats_rpc_invalid_period (live version 20261224162049); `list_migrations` confirms it in live history
 curl GoTrue `/auth/v1/settings` with the publishable key to read `disable_signup` (False)
 
