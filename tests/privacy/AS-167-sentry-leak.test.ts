@@ -15,7 +15,13 @@ const CLIENT_IP = "203.0.113.77";
 const COOKIE = "kolacic-tajni-f202";
 const QUERY = "upit-tajni-f202";
 const PROBE_TOKEN = "lazni-probe-token-f202-0123";
-const SECRETS = { USERNAME, EMAIL, PASSWORD, CLIENT_IP, COOKIE, QUERY, PROBE_TOKEN };
+// lažna, neistekla sesija: proxy je provjerava kod (pokvarenog) auth servera
+const b64 = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
+const EXPIRES = Math.floor(Date.now() / 1000) + 3600;
+const ACCESS_TOKEN = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: "f206", exp: EXPIRES })}.cG90cGlzLWYyMDY`;
+const REFRESH_TOKEN = "refresh-tajni-f206";
+const SESSION_COOKIE = `base64-${b64({ access_token: ACCESS_TOKEN, refresh_token: REFRESH_TOKEN, token_type: "bearer", expires_at: EXPIRES, expires_in: 3600, user: { id: "f206" } })}`;
+const SECRETS = { USERNAME, EMAIL, PASSWORD, CLIENT_IP, COOKIE, QUERY, PROBE_TOKEN, ACCESS_TOKEN, REFRESH_TOKEN, SESSION_COOKIE };
 
 const envelopes: string[] = [];
 const backendCalls: string[] = [];
@@ -24,6 +30,7 @@ let backend: Server;
 let app: ChildProcess | undefined;
 let browser: Browser;
 let site = "";
+let anonymousSessionReports = -1;
 
 function listen(handler: (req: IncomingMessage, res: ServerResponse, body: Buffer) => void): Promise<Server> {
   const server = createServer((req, res) => {
@@ -152,6 +159,12 @@ beforeAll(async () => {
   });
   expect(probe.status).toBe(200);
   await until(() => events().some((e) => JSON.stringify(e).includes("leak-f202")), "probna greška servera");
+  // F206: neprijavljen posjetilac zaštićene stranice, pa posjetilac sa sesijom dok je auth server pokvaren
+  await fetch(`${site}/panel`, { redirect: "manual" });
+  await new Promise((r) => setTimeout(r, 3_000));
+  anonymousSessionReports = events().filter((e) => JSON.stringify(e).includes("proxy session")).length;
+  await fetch(`${site}/panel`, { redirect: "manual", headers: { cookie: `sb-127-auth-token=${SESSION_COOKIE}` } });
+  await until(() => events().some((e) => JSON.stringify(e).includes("proxy session")), "kvar sesije u proxy-ju");
   // spanovi i sesije se šalju u paketima
   await new Promise((r) => setTimeout(r, 8_000));
 });
@@ -180,6 +193,13 @@ describe("AS-167 F202 produkcijski build ne šalje lične podatke u Sentry", () 
     expect(all).not.toContain("http.request.body");
   });
 
+  it("test_AS_167_handled_login_and_proxy_session_failures_are_reported_but_logged_out_visitors_are_not", () => {
+    const titles = events().flatMap((e) => (e.exception?.values ?? []).map((v) => v.value ?? ""));
+    expect(titles).toContain("login: auth unavailable");
+    expect(titles.some((t) => t.startsWith("proxy session: "))).toBe(true);
+    expect(anonymousSessionReports).toBe(0);
+  });
+
   it("test_AS_167_errors_still_arrive_with_stack_trace_route_and_environment", () => {
     const server = events().filter((e) => e.platform === "node");
     const browserEvents = events().filter((e) => e.platform === "javascript");
@@ -188,8 +208,8 @@ describe("AS-167 F202 produkcijski build ne šalje lične podatke u Sentry", () 
       expect(list.some((e) => (e.exception?.values?.at(-1)?.stacktrace?.frames?.length ?? 0) > 0)).toBe(true);
     }
     for (const event of server) expect(event.environment).toBe("preview");
-    // browser ne vidi VERCEL_ENV (FU-E); okruženje mora ipak biti postavljeno
-    for (const event of browserEvents) expect(event.environment).toBe("production");
+    // F206: i browser zna da je ovo preview
+    for (const event of browserEvents) expect(event.environment).toBe("preview");
     expect(server.some((e) => e.transaction?.includes("/prijava"))).toBe(true);
     expect(server.some((e) => e.transaction?.includes("/registracija"))).toBe(true);
     // spanovi su stvarno poslani, dakle provjera curenja ih je obuhvatila

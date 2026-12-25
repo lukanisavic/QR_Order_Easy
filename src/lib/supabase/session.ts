@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isAuthOutage, reportFailure } from "@/lib/report-failure";
 import { getPublicSupabaseEnv } from "./env";
 import { decideRedirect, requiresLiveSession } from "./route-guard";
 
@@ -30,12 +31,16 @@ export async function updateSession(request: NextRequest) {
     const { data, error } = await supabase.auth.getClaims();
     authenticated = Boolean(data?.claims);
     failed = Boolean(error);
+    if (isAuthOutage(error)) reportFailure("proxy session: claims check failed", error);
     if (authenticated && !failed && requiresLiveSession(request.nextUrl.pathname)) {
       // Opozvana sesija: potpis tokena je i dalje valjan, ali auth server je više ne poznaje.
       const { data: live, error: liveError } = await supabase.auth.getUser();
+      if (isAuthOutage(liveError)) reportFailure("proxy session: live check failed", liveError);
       if (liveError || !live?.user) failed = true;
     }
-  } catch {
+  } catch (e) {
+    // bačen 4xx (npr. neispravan token) je obična odjavljenost
+    if (isAuthOutage(e)) reportFailure("proxy session: check threw", e);
     failed = true;
   }
   // Greška pri provjeri sesije: zaštićene rute se tretiraju kao neprijavljene (fail closed).

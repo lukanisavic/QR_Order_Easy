@@ -3,7 +3,12 @@ import type { Database } from "@/lib/supabase/database.types";
 import { ymdSchema, type ProductTotals, type StatsPeriod, type VenueTotals } from "./aggregate";
 
 type Client = SupabaseClient<Database>;
-export type StatsResult<T> = { ok: true; data: T } | { ok: false; error: "invalid_range" | "forbidden_or_failed" };
+export type StatsResult<T> = { ok: true; data: T } | { ok: false; error: "invalid_range" | "forbidden_or_failed"; code?: string };
+
+/** Kod greške baze ide uz neuspjeh (za prijavu u Sentry); bez koda ga nema. */
+function failed(error: { code?: string } | null): { ok: false; error: "forbidden_or_failed"; code?: string } {
+  return { ok: false, error: "forbidden_or_failed", ...(error?.code ? { code: error.code } : {}) };
+}
 
 function range(from: string, to: string): boolean {
   return ymdSchema.safeParse(from).success && ymdSchema.safeParse(to).success && from <= to;
@@ -24,7 +29,7 @@ export async function fetchVenueStats(
     const { data, error } = await client
       .rpc("stats_venue_totals", { p_venue_id: venueId, p_from: from, p_to: to, p_period: period })
       .range(off, off + PAGE - 1);
-    if (error || !data) return { ok: false, error: "forbidden_or_failed" };
+    if (error || !data) return failed(error);
     for (const r of data) {
       const ok = ymdSchema.safeParse(r.period_start).success
         && [r.orders_count, r.served_count, r.rejected_count, r.serve_seconds_sum].every((n) => Number.isFinite(Number(n)) && Number(n) >= 0);
@@ -50,7 +55,7 @@ export async function fetchProductStats(
     const { data, error } = await client
       .rpc("stats_product_totals", { p_venue_id: venueId, p_from: from, p_to: to, p_period: period })
       .range(off, off + PAGE - 1);
-    if (error || !data) return { ok: false, error: "forbidden_or_failed" };
+    if (error || !data) return failed(error);
     for (const r of data) {
       const q = Number(r.quantity);
       if (!ymdSchema.safeParse(r.period_start).success || !r.product_name || !Number.isFinite(q) || q < 0) {

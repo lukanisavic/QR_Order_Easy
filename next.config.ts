@@ -22,6 +22,8 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // F206 (AS-167): browser Sentry mora znati da li je preview ili produkcija
+  env: { NEXT_PUBLIC_VERCEL_ENV: process.env.VERCEL_ENV ?? "" },
   images: {
     // F198 (AS-119): 60 za kartice kategorija gosta (manji prenos na sporoj vezi), 75 za sve ostalo
     qualities: [60, 75],

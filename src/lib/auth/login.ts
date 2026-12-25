@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { isAuthOutage, reportFailure } from "@/lib/report-failure";
 import { isPasswordTooLong } from "./password";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -48,12 +49,16 @@ export async function login(admin: AdminClient, signIn: SignIn, raw: unknown, ne
   let error: { status?: number; code?: string } | null;
   try {
     ({ error } = await signIn({ email, password: p.data.password }));
-  } catch {
+  } catch (e) {
+    reportFailure("login: sign-in threw", e);
     return { ok: false, error: "generic" };
   }
   if (error) {
     if (error.status === 429 || error.code === "over_request_rate_limit") return { ok: false, error: "tooManyAttempts" };
-    if (!error.status || error.status >= 500) return { ok: false, error: "generic" };
+    if (isAuthOutage(error)) {
+      reportFailure("login: auth unavailable", error);
+      return { ok: false, error: "generic" };
+    }
     return { ok: false, error: "invalidCredentials" };
   }
   return { ok: true, data: { next: safeNext(next) } };

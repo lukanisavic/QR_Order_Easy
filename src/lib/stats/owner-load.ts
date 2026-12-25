@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
+import { reportFailure } from "@/lib/report-failure";
 import { avgServeSecondsOf, toServeMinutes } from "./serve-time";
 import { fetchProductStats, fetchVenueStats } from "./fetch";
 import {
@@ -28,7 +29,11 @@ export async function loadOwnerStats(
     fetchProductStats(client, venueId, b.from, b.to, "month"),
     fetchVenueStats(client, venueId, chartFrom(today, chartPeriod), today, chartPeriod),
   ]);
-  if (!d.ok || !w.ok || !m.ok || !p.ok || !c.ok) return { ok: false };
+  if (!d.ok || !w.ok || !m.ok || !p.ok || !c.ok) {
+    // jedna prijava po učitavanju, ne po upitu
+    reportFailure("stats: load failed", [d, w, m, p, c].find((x) => !x.ok));
+    return { ok: false };
+  }
   return {
     ok: true,
     data: {

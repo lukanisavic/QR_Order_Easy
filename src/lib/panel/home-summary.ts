@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
+import { reportFailure } from "@/lib/report-failure";
 import { ACTIVE_STATUSES } from "@/lib/staff/orders";
 import { loadOwnerStats } from "@/lib/stats/owner-load";
 
@@ -14,9 +15,11 @@ export async function loadHomeSummary(
       loadOwnerStats(client, venueId, today, "today", "week"),
       client.from("orders").select("id", { count: "exact", head: true }).eq("venue_id", venueId).in("status", [...ACTIVE_STATUSES]),
     ]);
+    if (active.error) reportFailure("stats: active orders count failed", active.error);
     if (!stats.ok || active.error) return { ok: false };
     return { ok: true, data: { today: stats.data.counts.today, active: active.count ?? 0, serveMinutes: stats.data.serveMinutes.today } };
-  } catch {
+  } catch (e) {
+    reportFailure("stats: home summary threw", e);
     return { ok: false };
   }
 }

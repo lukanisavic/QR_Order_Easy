@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { podgoricaDate } from "@/lib/admin/trial-expiring";
 import { requireRole } from "@/lib/auth/venue-access.server";
+import { reportFailure } from "@/lib/report-failure";
 import { loadOwnerStats } from "@/lib/stats/owner-load";
 import { BEST_SELLER_PERIODS, parseBestSellerPeriod } from "@/lib/stats/owner-stats";
 import { createClient } from "@/lib/supabase/server";
@@ -18,6 +19,7 @@ export async function VenueStatsSection({ venueId, period }: { venueId: string; 
   const supabase = await createClient();
   const venue = await supabase.from("venues").select("id, name").eq("id", venueId).maybeSingle();
   if (venue.error) {
+    reportFailure("stats: venue lookup failed", venue.error);
     return <p role="alert" className="text-destructive" data-testid="admin-stats-error">{t("loadError")}</p>;
   }
   if (!venue.data) notFound();

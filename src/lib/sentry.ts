@@ -37,7 +37,8 @@ export function getSentryOptions(dsn: string | undefined) {
   return {
     dsn: dsn.trim(),
     tracesSampleRate: TRACES_SAMPLE_RATE,
-    environment: process.env.VERCEL_ENV ?? process.env.NODE_ENV,
+    // browser nema VERCEL_ENV: next.config ga ugrađuje kao NEXT_PUBLIC_VERCEL_ENV (F206), da preview ne liči na produkciju
+    environment: process.env.VERCEL_ENV || process.env.NEXT_PUBLIC_VERCEL_ENV || process.env.NODE_ENV,
     dataCollection: DATA_COLLECTION,
     beforeSend,
     // SDK 11 šalje spanove pojedinačno (traceLifecycle "stream"): beforeSendTransaction se tada ne poziva.

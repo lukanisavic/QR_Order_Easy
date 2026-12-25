@@ -27,6 +27,16 @@ describe("AS-167 greške se bilježe u Sentry", () => {
     expect(getSentryOptions(DSN)?.environment).toBe(process.env.NODE_ENV);
   });
 
+  it("test_AS_167_browser_environment_is_preview_on_a_preview_deploy", () => {
+    // browser nema VERCEL_ENV, samo ugrađeni NEXT_PUBLIC_VERCEL_ENV
+    vi.stubEnv("VERCEL_ENV", "");
+    vi.stubEnv("NEXT_PUBLIC_VERCEL_ENV", "preview");
+    vi.stubEnv("NODE_ENV", "production");
+    expect(getSentryOptions(DSN)?.environment).toBe("preview");
+    vi.stubEnv("NEXT_PUBLIC_VERCEL_ENV", "");
+    expect(getSentryOptions(DSN)?.environment).toBe("production");
+  });
+
   it("test_AS_167_disabled_when_dsn_missing_or_blank", () => {
     expect(getSentryOptions(undefined)).toBeNull();
     expect(getSentryOptions("")).toBeNull();
