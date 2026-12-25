@@ -306,3 +306,5 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-25T16:04:38Z — F204 COMPLETE (ab801f4): CI, smoke and /api/version confirmed by orchestrator. Out-of-scope note (a hung submitOrder/service-request action can still block the other one) left as non-blocking; judged by M9 scrutiny pass 3. F205 spawned.
 
 - 2026-12-25T16:48:39Z — F205 COMPLETE (code b94644c: CI and smoke green, served in production; 921749b is handoff only, its CI was still queued at this check). F206 spawned.
+
+- 2026-12-25T17:25:42Z — F206 COMPLETE (code dcad5b5: CI, smoke, perf green, served in production; 921749b CI also green; d8a1dc8 is handoff only, CI queued at this check). Delivery of proxy reports from Vercel to Sentry was not observed live, only with a fake Sentry against a production build. Worker commits may carry their own model trailer. F207 spawned.
