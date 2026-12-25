@@ -22,3 +22,6 @@ Superadmin panel, prijava, registracija, na čekanju, odbijen, isključen, nalog
 
 ## Dodatak (F210)
 Tema `.theme-brand` mora obuhvatiti i portale (dijalozi, padajući meniji) i `Toaster`; dugmad najmanje 44 px. Vidi „Notes for the next worker“ u handoffs/F210-handoff.md.
+
+## Dodatak (F211)
+Stranica `/iskljucen` više ne nudi Viber (odluka korisnika o kontaktu); ostali kanali ostaju, test AS-039 uskladiti, `viberLink` ukloniti ako se više ne koristi.
