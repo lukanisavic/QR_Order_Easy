@@ -78,7 +78,8 @@ test("test_AS_205_AS_085_AS_087_AS_089_AS_092_AS_093_AS_094_guest_venue_address"
     await expect(page.getByTestId("order-confirmation")).toBeVisible({ timeout: 30_000 });
     await page.getByTestId("order-done").click();
     await page.getByTestId("call-waiter").click();
-    await expect(page.getByTestId("call-waiter")).toBeDisabled({ timeout: 30_000 });
+    // „pozvan“ se pojavi tek kad server odgovori (dugme je onemogućeno i dok se šalje)
+    await expect(page.getByTestId("call-waiter")).toContainText("Konobar je pozvan", { timeout: 30_000 });
     const orders = (await admin.from("orders").select("table_id").eq("venue_id", venueId)).data!;
     expect(orders).toEqual([{ table_id: table.id }]);
 
