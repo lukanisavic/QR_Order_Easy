@@ -267,3 +267,7 @@ AS-205: Novi QR kodovi vode na adresu /<naziv-lokala>/<kod-stola>, a prethodno �
 AS-206: Vlasniku se pri dodavanju kategorije nude gotovi prijedlozi za Piće i Hranu, a izabrani prijedlog popunjava naziv, grupu i sliku ako postoji u galeriji.
 AS-207: Paneli osoblja, vlasnika i superadmina imaju svijetli izgled sa tamnoplavom navigacijom i narandžastim naglaskom; panel osoblja na telefonu ima navigaciju na dnu.
 AS-208: Demo lokal ima najmanje jednu kategoriju hrane sa proizvodima.
+
+## Dopuna: animacija učitavanja (2026-12-25, odluka korisnika)
+_AS-196 je povučen odlukom korisnika („nek logo se iscrtava uvijek“) i ne provjerava se; zamjenjuje ga AS-209. Tekst ostaje nepromijenjen radi istorije._
+AS-209: Animacija učitavanja logoa prikazuje se pri svakom otvaranju landing stranice, traje najviše 2 sekunde, može se preskočiti dodirom ili tipkom i ne prikazuje se na meniju gosta ni u panelima.
