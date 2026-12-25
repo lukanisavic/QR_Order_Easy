@@ -258,6 +258,25 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F208 | Sigurnost skripti i higijena testova (M9 scr. 2, FU-G) [CLARIFIED-AUTO] | 45 | F207 | AS-013, AS-041, AS-057, AS-062, AS-161, AS-185 |
 | F209 | Zagrijavanje slika i mjerenje odgovora (F203 FU; poslije redizajna) [CLARIFIED-AUTO] | 45 | F203, redizajn | AS-119 |
 
+## M10 — Redizajn (korisnik odobrio ekrane 2026-12-25)
+
+Redosljed: F204–F208, F210–F221, F209, pa M9 scrutiny (3. prolaz) + UX i M10 scrutiny + UX.
+
+| ID | Feature | Min | Zavisi od | Tvrdnje |
+|---|---|---|---|---|
+| F210 | Zajednički stil, font i SVG logo [CLARIFIED-AUTO] | 45 | F208 | AS-192, AS-191, AS-021 |
+| F211 | Početna stranica: novi izgled [CLARIFIED-AUTO] | 45 | F210 | AS-191, AS-193, AS-194, AS-001, AS-002, AS-003, AS-004, AS-006, AS-007, AS-008, AS-009, AS-010, AS-011, AS-012, AS-013, AS-014, AS-017, AS-018, AS-022, AS-189 |
+| F212 | Početna stranica: animacije [CLARIFIED-AUTO] | 45 | F211 | AS-195, AS-196, AS-197, AS-005, AS-021, AS-022 |
+| F213 | Baza: grupe Piće/Hrana i prva grupa [CLARIFIED-AUTO] | 45 | F210 | AS-198, AS-200, AS-199, AS-081 |
+| F214 | Vlasnik: grupa, prva grupa, prijedlozi kategorija [CLARIFIED-AUTO] | 45 | F213 | AS-198, AS-200, AS-206, AS-063, AS-066, AS-068 |
+| F215 | Adresa menija sa nazivom lokala [CLARIFIED-AUTO] | 45 | F213 | AS-205, AS-085, AS-086, AS-087, AS-089, AS-092, AS-093, AS-094, AS-167 |
+| F216 | Meni gosta: grupe i okrugle kategorije [CLARIFIED-AUTO] | 45 | F214, F215 | AS-199, AS-200, AS-201, AS-202, AS-203, AS-204, AS-098, AS-099, AS-101, AS-116, AS-117, AS-119 |
+| F217 | Meni gosta: spisak, korpa, Moje, Konobar, Plati [CLARIFIED-AUTO] | 45 | F216 | AS-100, AS-102, AS-103, AS-104, AS-105, AS-106, AS-107, AS-108, AS-109, AS-110, AS-111, AS-112, AS-113, AS-114, AS-115, AS-118, AS-120, AS-079, AS-202, AS-203 |
+| F218 | Panel osoblja: novi izgled [CLARIFIED-AUTO] | 45 | F210 | AS-207, AS-192, AS-122, AS-123, AS-124, AS-125, AS-126, AS-127, AS-128, AS-129, AS-190 |
+| F219 | Panel vlasnika: novi izgled [CLARIFIED-AUTO] | 45 | F218, F214 | AS-207, AS-192, AS-186 |
+| F220 | Superadmin, prijava i pomoćne stranice: novi izgled [CLARIFIED-AUTO] | 45 | F219 | AS-207, AS-192 |
+| F221 | Demo lokal: hrana [CLARIFIED-AUTO] | 45 | F217, F214 | AS-208, AS-164, AS-199 |
+
 ## Pokrivenost
 
-Tvrdnji pokriveno: 189/189 (100%)
+Tvrdnji pokriveno: 189/189 (100%) + redizajn AS-191…AS-208 (18/18); povučene AS-019, AS-020, AS-180

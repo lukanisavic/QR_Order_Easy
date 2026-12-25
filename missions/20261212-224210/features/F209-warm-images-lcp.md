@@ -2,7 +2,7 @@
 
 **Milestone:** M9
 **Estimated worker time:** 45 minutes
-**Depends on:** F203 (PARTIAL; zatvara ga) i ugradnja redizajna menija gosta (mijenja veličine slika)
+**Depends on:** F203 (PARTIAL; zatvara ga) i F217 (redizajn menija gosta , mijenja veličine slika)
 **Tag:** [CLARIFIED-AUTO] (nasljeđuje F203)
 
 ## Assertion IDs covered

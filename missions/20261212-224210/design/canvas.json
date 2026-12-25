@@ -1,0 +1,128 @@
+{
+"v": 3,
+"createdOnFiles": {
+"v": 1,
+"at": "2026-12-25T15:17:59Z"
+},
+"title": "QR Order Easy – novi izgled",
+"launch": {
+"view": "canvas"
+},
+"pages": [],
+"boards": {
+"Main.dc.html": {
+"x": 0,
+"y": 0,
+"w": 390,
+"h": 844,
+"title": "1. Meni – piće (može da se klikće)",
+"is_interactive": true
+},
+"Hrana.dc.html": {
+"x": 470,
+"y": 0,
+"w": 390,
+"h": 844,
+"title": "2. Meni – hrana",
+"is_interactive": true
+},
+"Spisak.dc.html": {
+"x": 940,
+"y": 0,
+"w": 390,
+"h": 844,
+"title": "3. Kad se uđe u kategoriju",
+"is_interactive": true
+},
+"Korpa.dc.html": {
+"x": 1410,
+"y": 0,
+"w": 390,
+"h": 844,
+"title": "4. Korpa",
+"is_interactive": true
+},
+"Pocetna.dc.html": {
+"x": 0,
+"y": 1260,
+"w": 1280,
+"h": 4960,
+"title": "5. Početna stranica",
+"is_interactive": true,
+"expand": "fill"
+},
+"Ucitavanje.dc.html": {
+"x": 1400,
+"y": 1260,
+"w": 1280,
+"h": 720,
+"title": "6. Animacija učitavanja (na sajtu samo jednom, do 2 s)"
+},
+"Logo.dc.html": {
+"x": 1400,
+"y": 2100,
+"w": 330,
+"h": 120,
+"title": "Logo"
+},
+"Konobar.dc.html": {
+"x": 1400,
+"y": 2660,
+"w": 1280,
+"h": 800,
+"title": "7. Konobar na računaru i tabletu",
+"expand": "fill"
+},
+"KonobarTelefon.dc.html": {
+"x": 2760,
+"y": 2660,
+"w": 390,
+"h": 844,
+"title": "8. Konobar na telefonu"
+},
+"Vlasnik.dc.html": {
+"x": 1400,
+"y": 3584,
+"w": 1280,
+"h": 800,
+"title": "9. Vlasnik",
+"expand": "fill"
+}
+},
+"order": [
+"Main.dc.html",
+"Hrana.dc.html",
+"Spisak.dc.html",
+"Korpa.dc.html",
+"Pocetna.dc.html",
+"Ucitavanje.dc.html",
+"Logo.dc.html",
+"Konobar.dc.html",
+"KonobarTelefon.dc.html",
+"Vlasnik.dc.html"
+],
+"notes": {
+"t1": {
+"x": 0,
+"y": -230,
+"text": "Meni za gosta",
+"kind": "title1",
+"maxW": 1800
+},
+"t2": {
+"x": 0,
+"y": 1000,
+"text": "Početna stranica",
+"kind": "title1",
+"maxW": 1280
+},
+"t3": {
+"x": 1400,
+"y": 2400,
+"text": "Paneli",
+"kind": "title1",
+"maxW": 1280
+}
+},
+"designSystems": []
+}

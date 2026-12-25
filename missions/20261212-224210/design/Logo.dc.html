@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<title>Logo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="display: inline-flex; align-items: center; gap: {{ gap }}; font-family: Outfit, system-ui, sans-serif; font-weight: 700; line-height: 0.95; letter-spacing: -0.02em; color: {{ ink }}">
+<svg role="img" aria-label="QR Order Easy" width="{{ vis }}" height="{{ vis }}" viewBox="0 0 100 100" style="flex: none; display: block"><path d="M8 30V18A10 10 0 0 1 18 8H30M70 8H82A10 10 0 0 1 92 18V30M8 66V80A10 10 0 0 0 18 90H28" stroke="#F2A01E" stroke-width="6" stroke-linecap="round" fill="none"/><g fill="{{ ink }}"><path fill-rule="evenodd" d="M22 19H38A3 3 0 0 1 41 22V38A3 3 0 0 1 38 41H22A3 3 0 0 1 19 38V22A3 3 0 0 1 22 19ZM24 24V36H36V24Z"/><path d="M27.500 27.500H32.500V32.500H27.500Z"/><path fill-rule="evenodd" d="M62 19H78A3 3 0 0 1 81 22V38A3 3 0 0 1 78 41H62A3 3 0 0 1 59 38V22A3 3 0 0 1 62 19ZM64 24V36H76V24Z"/><path d="M67.500 27.500H72.500V32.500H67.500Z"/><path fill-rule="evenodd" d="M22 57H38A3 3 0 0 1 41 60V76A3 3 0 0 1 38 79H22A3 3 0 0 1 19 76V60A3 3 0 0 1 22 57ZM24 62V74H36V62Z"/><path d="M27.500 65.500H32.500V70.500H27.500Z"/><path d="M45 19H50V24H45ZM50 25H55V31H50ZM45 33H50V41H45ZM19 46H25V51H19ZM30 46H41V51H30ZM45 46H50V56H45ZM54 45H60V50H54ZM65 46H71V51H65ZM76 45H81V51H76Z"/></g><g fill="{{ ink }}"><circle cx="67" cy="58.500" r="4"/><path d="M46 84C46 71 55 63 67 63C79 63 88 71 88 84Z"/><rect x="40" y="86.500" width="54" height="5.500" rx="2.750"/></g><path d="M53 79C54.500 73.500 57.500 70 62 68.500" stroke="{{ paper }}" stroke-width="2.600" stroke-linecap="round" fill="none"/></svg>
+<span aria-hidden="true" style="font-size: {{ slova }}; white-space: nowrap">QR Order<br><span style="display: inline-block; transform: skewX(-10deg); color: {{ easy }}">Easy</span></span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tamno": {"editor": "boolean", "default": false}, "vel": {"editor": "int", "default": 96}, "$preview": {"width": 330, "height": 120}}'>
+class Component extends DCLogic {
+renderVals(){const v=+(this.props.vel||96),t=this.props.tamno===true;return{vis:v,gap:Math.round(v*.14)+'px',slova:Math.round(v*.44)+'px',ink:t?'#FFFFFF':'#0E1726',paper:t?'#0E1726':'#EFF1F5',easy:t?'#F2A01E':'#D97F00'}}
+}
+</script>
+</body>
+</html>

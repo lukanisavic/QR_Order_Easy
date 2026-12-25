@@ -246,3 +246,24 @@ AS-189: Kontakt forma ima polja: ime, naziv lokala, telefon ili email, i poruka.
 ## Dopuna nakon odobrenja (2026-12-21, odluka korisnika)
 _AS-180 je povučen odlukom korisnika i ne provjerava se; zamjenjuje ga AS-190. Tekst AS-180 ostaje nepromijenjen radi istorije._
 AS-190: Zahtjev za plaćanje (kartica ili gotovina) stiže u panel osoblja sa nazivom stola i načinom plaćanja, bez ikakvog iznosa računa.
+
+## Dopuna: redizajn (2026-12-25, korisnik odobrio ekrane)
+_AS-019 (Viber) i AS-020 (tamna tema) su povučeni odlukom korisnika i ne provjeravaju se; AS-020 zamjenjuje AS-191, a kontakt AS-194. Tekstovi ostaju nepromijenjeni radi istorije._
+AS-191: Landing stranica ima svijetlosivu pozadinu prvog ekrana, tamnoplave sekcije za animaciju lokala i cijenu, i narandžastu kao glavnu boju.
+AS-192: Logo „QR Order Easy“ (QR, poklopac, uglovi, naziv) prikazuje se kao SVG na landing stranici i u svim panelima.
+AS-193: Zaglavlje landing stranice ostaje vidljivo pri skrolovanju i sadrži Kako radi, Šta dobijate, Cijena, Pitanja, Kontakt, Prijava, Registracija i jedno dugme jezika (EN na srpskom, SR na engleskom); na telefonu se stavke otvaraju dugmetom menija.
+AS-194: Kontakt na landing stranici ima tačno četiri ikonice: mejl, poziv, Instagram i WhatsApp, svaku sa ispravnim linkom i pristupačnim nazivom; Viber ne postoji.
+AS-195: Animacija lokala na landing stranici prelazi iz stanja u kom stolovi mašu konobaru u stanje u kom su svi stolovi poručili, a posjetilac stanje može izabrati i dugmadima.
+AS-196: Animacija učitavanja logoa prikazuje se samo pri prvoj posjeti landing stranici, traje najviše 2 sekunde i ne prikazuje se na meniju gosta.
+AS-197: Kada je u sistemu uključeno smanjeno kretanje, animacije landing stranice se ne pokreću, a sav sadržaj ostaje vidljiv.
+AS-198: Vlasnik svakoj kategoriji određuje grupu Piće ili Hrana.
+AS-199: Kada lokal ima vidljive kategorije u obje grupe, meni gosta ima dugmad Piće i Hrana koja mijenjaju kategorije na istoj stranici; kada postoji samo jedna grupa, dugmad se ne prikazuju.
+AS-200: Meni gosta se otvara na grupi Piće, osim ako je vlasnik u podešavanjima izabrao da prva bude Hrana.
+AS-201: Kategorije u meniju gosta su okrugle slike, tri u redu, sa natpisom u boji lokala; kategorija bez slike prikazuje ikonicu.
+AS-202: Povratak iz kategorije vraća gosta na istu grupu i isti položaj na stranici.
+AS-203: Traka na dnu menija gosta ima stavke Meni, Moje, Konobar, Plati i Korpa, a Korpa prikazuje broj stavki.
+AS-204: Lokal mijenja samo glavnu boju i logo menija; tekst na elementima u boji lokala ima kontrast najmanje 4,5:1 za svaku izabranu boju, a bez izabrane boje koristi se narandžasta.
+AS-205: Novi QR kodovi vode na adresu /<naziv-lokala>/<kod-stola>, a prethodno štampani kodovi sa adresom /m/<kod> i dalje otvaraju meni istog stola.
+AS-206: Vlasniku se pri dodavanju kategorije nude gotovi prijedlozi za Piće i Hranu, a izabrani prijedlog popunjava naziv, grupu i sliku ako postoji u galeriji.
+AS-207: Paneli osoblja, vlasnika i superadmina imaju svijetli izgled sa tamnoplavom navigacijom i narandžastim naglaskom; panel osoblja na telefonu ima navigaciju na dnu.
+AS-208: Demo lokal ima najmanje jednu kategoriju hrane sa proizvodima.

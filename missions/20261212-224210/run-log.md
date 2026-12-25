@@ -296,3 +296,9 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-25T15:08:14Z ISPRAVKA: korisnik NIJE odobrio početak; orkestrator je pogrešno protumačio pitanje 'je li sve jasno?'. F204 radnik zaustavljen, crtanje nije počelo. Ništa ne pokretati do izričitog 'počni'.
 - 2026-12-25T15:13:15Z Korisnikovi odgovori o dizajnu zapisani u design-decisions.md. Rad još nije odobren; čeka se 'počni'.
 - 2026-12-25T15:15:25Z KORISNIK pokrenuo /mission-run poslije dogovora o dizajnu → početak rada odobren. Preflight OK. F204 radnik u pozadini; orkestrator crta ekrane. Ugradnja redizajna tek po odobrenju ekrana.
+
+- 2026-12-25T15:22:18Z — Redesign mockups complete (guest menu, landing, loading animation, logo, staff desktop+phone, owner) on private canvas https://claude.ai/artifact/K3hmvZkYUy4bMxiAGUtGSa . Waiting for user approval; nothing of the new look is in the site. F204 worker still running.
+
+- 2026-12-25T15:27:41Z — USER APPROVED the redesign mockups ("odobravam izgled"), and authorised the Supabase changes the mission needs ("acceptuj supabase sve sto ti treba"). Scope: migrations/schema work for planned features. Unchanged: Caffe Bar Demo orders/requests are never deleted or changed.
+
+- 2026-12-25T15:29:07Z — M10 redesign planned: F210–F221, new assertions AS-191..AS-208; AS-019 and AS-020 retired by user decision; approved screens saved in design/. Decision: venue slug is derived from the name (no DB column) and only the table code identifies the table.

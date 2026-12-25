@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<title>Meni za gosta</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#4a2618}a:hover{color:#2c150c}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; display: flex; flex-direction: column; background: #f3f1ea; color: #3b2015; font-family: Outfit, system-ui, sans-serif">
+<svg aria-hidden="true" width="390" height="844" viewBox="0 0 390 844" style="position: absolute; inset: 0" fill="none">
+<path d="M0 0H138C128 46 96 58 62 70C30 82 24 118 0 132Z" fill="#e6e3d6"/>
+<path d="M390 420C340 440 318 500 262 520C196 544 150 520 96 566C52 604 36 660 0 676V844H390Z" fill="#e9e6da"/>
+<path d="M390 0V96C362 92 352 66 326 52C302 40 290 20 292 0Z" fill="#e6e3d6"/>
+<g stroke="#c3bda6" stroke-width="1.4" stroke-linecap="round"><path d="M18 118C34 84 58 52 96 26"/><path d="M36 86C22 80 16 68 18 54C32 58 40 70 36 86Z"/><path d="M54 62C40 52 38 40 44 28C56 36 60 48 54 62Z"/><path d="M50 68C64 72 78 68 86 56C72 50 58 54 50 68Z"/><path d="M74 42C88 46 100 42 108 30C94 24 82 28 74 42Z"/><path d="M372 128C358 92 344 66 312 38"/><path d="M362 100C376 92 380 80 376 66C364 72 358 86 362 100Z"/><path d="M350 78C336 80 324 74 318 62C332 58 344 64 350 78Z"/><path d="M336 58C348 48 350 36 344 24C332 32 328 46 336 58Z"/></g>
+</svg>
+
+<div style="position: relative; flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 22px 20px 24px">
+
+<sc-if value="{{ isMeni }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; align-items: center; text-align: center">
+<svg role="img" aria-label="Logo lokala" width="58" height="58" viewBox="0 0 58 58" fill="none"><circle cx="29" cy="29" r="28" fill="#3b2015"/><path d="M17 26H37V33C37 38.5 33 42 27 42C21 42 17 38.5 17 33Z" fill="#f3f1ea"/><path d="M37 28H40C46 28 46 37 36 36.500" stroke="#f3f1ea" stroke-width="2.600"/><path d="M23 21C21 18 25 17 23 13M30 21C28 18 32 17 30 13" stroke="#f3f1ea" stroke-width="2" stroke-linecap="round"/></svg>
+<h1 style="margin: 8px 0 0; font-size: 46px; line-height: 1; font-weight: 800; letter-spacing: 0.02em">MENI</h1>
+<p style="margin: 6px 0 0; font-size: 16px; font-weight: 600; letter-spacing: 0.1em">CAFFE BAR DEMO</p>
+<p style="margin: 4px 0 0; font-size: 15px; color: #6b5446">Sto 1</p>
+</div>
+<div style="margin: 18px 0 22px; padding: 4px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; background: #ffffff; border: 1.500px solid #3b2015; border-radius: 14px">
+<button type="button" aria-pressed="{{ piceOn }}" onClick="{{ goPice }}" style="height: 46px; border: 0; border-radius: 10px; font: 700 17px Outfit, sans-serif; cursor: pointer; background: {{ piceBg }}; color: {{ piceFg }}">Piće</button>
+<button type="button" aria-pressed="{{ hranaOn }}" onClick="{{ goHrana }}" style="height: 46px; border: 0; border-radius: 10px; font: 700 17px Outfit, sans-serif; cursor: pointer; background: {{ hranaBg }}; color: {{ hranaFg }}">Hrana</button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 10px">
+<sc-for list="{{ cats }}" as="c" hint-placeholder-count="6">
+<button type="button" onClick="{{ c.open }}" style="display: flex; flex-direction: column; align-items: center; padding: 0; border: 0; background: none; cursor: pointer; color: #3b2015">
+<span style="width: 98px; height: 98px; box-sizing: border-box; border-radius: 50%; border: 2px solid #3b2015; padding: 3px; background: #ffffff; display: block">
+<sc-if value="{{ c.img }}" hint-placeholder-val="{{ true }}"><img src="{{ c.img }}" alt="" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block"></sc-if>
+<sc-if value="{{ c.noImg }}" hint-placeholder-val="{{ false }}"><span style="width: 100%; height: 100%; border-radius: 50%; background: #ece7d9; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#3b2015" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round"><path d="{{ c.icon }}"/></svg></span></sc-if>
+</span>
+<span style="margin-top: -15px; width: 100%; box-sizing: border-box; min-height: 30px; padding: 5px 4px; display: flex; align-items: center; justify-content: center; border: 1.500px solid #3b2015; border-radius: 9px; box-shadow: 2px 2px 0 #3b2015; background: {{ accent }}; color: {{ onAccent }}; font: 700 12.500px Outfit, sans-serif; letter-spacing: 0.03em; text-transform: uppercase">{{ c.name }}</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ isSpisak }}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center">
+<button type="button" aria-label="Nazad na kategorije" onClick="{{ back }}" style="width: 48px; height: 48px; border: 1.500px solid #3b2015; border-radius: 50%; background: #ffffff; color: #3b2015; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5L8 12L15 19"/></svg></button>
+<h1 style="margin: 0; text-align: center; font-size: 32px; line-height: 1.100; font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase">{{ catName }}</h1>
+</div>
+<div style="margin-top: 22px; background: #fffdf8; border: 1.500px solid #3b2015; border-radius: 16px; padding: 4px 16px">
+<sc-for list="{{ items }}" as="p" hint-placeholder-count="5">
+<div style="display: flex; align-items: center; gap: 10px; padding: 14px 0; border-top: {{ p.line }}">
+<div style="flex: 1 1 0; min-width: 0">
+<div style="font-size: 17px; line-height: 1.250; font-weight: 600">{{ p.name }}</div>
+<sc-if value="{{ p.desc }}" hint-placeholder-val="{{ true }}"><div style="margin-top: 3px; font-size: 14px; line-height: 1.350; color: #6b5446">{{ p.desc }}</div></sc-if>
+</div>
+<div style="font-size: 16px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums">{{ p.price }}</div>
+<sc-if value="{{ p.none }}" hint-placeholder-val="{{ true }}"><button type="button" aria-label="{{ p.addLabel }}" onClick="{{ p.add }}" style="flex: none; width: 88px; height: 44px; border: 0; border-radius: 12px; background: {{ accent }}; color: {{ onAccent }}; font: 700 16px Outfit, sans-serif; cursor: pointer">Dodaj</button></sc-if>
+<sc-if value="{{ p.some }}" hint-placeholder-val="{{ false }}"><div style="flex: none; width: 88px; height: 44px; box-sizing: border-box; border: 2px solid {{ accent }}; border-radius: 12px; display: grid; grid-template-columns: 30px minmax(0, 1fr) 30px; align-items: center; text-align: center; font-weight: 700; font-size: 16px">
+<button type="button" aria-label="Manje" onClick="{{ p.sub }}" style="height: 40px; border: 0; background: none; color: #3b2015; font: 600 20px Outfit, sans-serif; cursor: pointer">−</button><span>{{ p.qty }}</span><button type="button" aria-label="Više" onClick="{{ p.add }}" style="height: 40px; border: 0; background: none; color: #3b2015; font: 600 20px Outfit, sans-serif; cursor: pointer">+</button></div></sc-if>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ isKorpa }}" hint-placeholder-val="{{ false }}">
+<h1 style="margin: 6px 0 0; text-align: center; font-size: 32px; font-weight: 800; letter-spacing: 0.02em">KORPA</h1>
+<p style="margin: 4px 0 20px; text-align: center; font-size: 15px; color: #6b5446">Sto 1</p>
+<sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}"><div style="padding: 40px 24px; text-align: center; background: #fffdf8; border: 1.500px solid #3b2015; border-radius: 16px; font-size: 17px; line-height: 1.450">Korpa je prazna. Dodajte nešto iz menija.<br><button type="button" onClick="{{ goMeni }}" style="margin-top: 18px; height: 48px; padding: 0 24px; border: 0; border-radius: 12px; background: {{ accent }}; color: {{ onAccent }}; font: 700 16px Outfit, sans-serif; cursor: pointer">Nazad na meni</button></div></sc-if>
+<sc-if value="{{ full }}" hint-placeholder-val="{{ true }}">
+<div style="background: #fffdf8; border: 1.500px solid #3b2015; border-radius: 16px; padding: 4px 16px 16px">
+<sc-for list="{{ cart }}" as="p" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid #ddd6c5">
+<div style="flex: 1 1 0; min-width: 0"><div style="font-size: 17px; font-weight: 600">{{ p.name }}</div><div style="margin-top: 2px; font-size: 15px; color: #6b5446">{{ p.sum }}</div></div>
+<div style="width: 116px; height: 44px; box-sizing: border-box; border: 2px solid {{ accent }}; border-radius: 12px; display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; align-items: center; text-align: center; font-weight: 700; font-size: 17px"><button type="button" aria-label="Manje" onClick="{{ p.sub }}" style="height: 40px; border: 0; background: none; color: #3b2015; font: 600 22px Outfit, sans-serif; cursor: pointer">−</button><span>{{ p.qty }}</span><button type="button" aria-label="Više" onClick="{{ p.add }}" style="height: 40px; border: 0; background: none; color: #3b2015; font: 600 22px Outfit, sans-serif; cursor: pointer">+</button></div>
+</div>
+</sc-for>
+<label for="nap" style="display: block; margin: 16px 0 6px; font-size: 15px; font-weight: 600">Napomena</label>
+<input id="nap" type="text" placeholder="npr. bez šećera" style="width: 100%; box-sizing: border-box; height: 46px; padding: 0 14px; border: 1.500px solid #a89a85; border-radius: 12px; background: #ffffff; color: #3b2015; font: 400 16px Outfit, sans-serif">
+<div style="display: flex; justify-content: space-between; margin-top: 18px; font-size: 21px; font-weight: 700"><span>Ukupno</span><span>{{ total }}</span></div>
+</div>
+<button type="button" onClick="{{ send }}" style="margin-top: 18px; width: 100%; height: 56px; border: 0; border-radius: 14px; background: {{ accent }}; color: {{ onAccent }}; font: 700 19px Outfit, sans-serif; cursor: pointer">Poruči</button>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{ isMoje }}" hint-placeholder-val="{{ false }}">
+<h1 style="margin: 6px 0 20px; text-align: center; font-size: 32px; line-height: 1.100; font-weight: 800; letter-spacing: 0.02em">MOJE PORUDŽBINE</h1>
+<div style="background: #fffdf8; border: 1.500px solid #3b2015; border-radius: 16px; padding: 18px 16px">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 18px; font-weight: 700">Porudžbina 12</span><span style="font-size: 15px; color: #6b5446">upravo sada</span></div>
+<p style="margin: 8px 0 18px; font-size: 16px; line-height: 1.450">{{ lastOrder }}</p>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{ steps }}" as="s" hint-placeholder-count="4"><div style="border-top: 5px solid {{ s.color }}; padding-top: 8px; font-size: 13px; line-height: 1.250; font-weight: {{ s.weight }}">{{ s.name }}</div></sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isKonobar }}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: 70px; background: #fffdf8; border: 1.500px solid #3b2015; border-radius: 20px; padding: 32px 24px; text-align: center">
+<svg aria-hidden="true" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#3b2015" stroke-width="1.300" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17H20M5.500 17C5.500 12.500 8 9.500 12 9.500C16 9.500 18.500 12.500 18.500 17M12 9.500V7.500M10.500 7.500H13.500M3 20H21"/></svg>
+<h1 style="margin: 12px 0 8px; font-size: 28px; font-weight: 800">{{ callTitle }}</h1>
+<p style="margin: 0 0 24px; font-size: 17px; line-height: 1.450; color: #6b5446">{{ callText }}</p>
+<button type="button" onClick="{{ call }}" style="width: 100%; height: 54px; border: 0; border-radius: 14px; background: {{ accent }}; color: {{ onAccent }}; font: 700 18px Outfit, sans-serif; cursor: pointer">{{ callBtn }}</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ isPlati }}" hint-placeholder-val="{{ false }}">
+<h1 style="margin: 50px 0 8px; text-align: center; font-size: 32px; font-weight: 800">ŽELIM DA PLATIM</h1>
+<p style="margin: 0 0 24px; text-align: center; font-size: 17px; line-height: 1.450; color: #6b5446">{{ payText }}</p>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px">
+<button type="button" onClick="{{ payCard }}" style="height: 150px; border: 1.500px solid #3b2015; border-radius: 18px; background: {{ cardBg }}; color: {{ cardFg }}; font: 700 19px Outfit, sans-serif; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.500" width="18" height="13" rx="2.500"/><path d="M3 10H21M7 15H10"/></svg>Kartica</button>
+<button type="button" onClick="{{ payCash }}" style="height: 150px; border: 1.500px solid #3b2015; border-radius: 18px; background: {{ cashBg }}; color: {{ cashFg }}; font: 700 19px Outfit, sans-serif; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round"><rect x="2.500" y="6.500" width="19" height="11" rx="1.500"/><circle cx="12" cy="12" r="2.700"/><path d="M5.500 9.500V9.510M18.500 14.500V14.510"/></svg>Keš</button>
+</div>
+</sc-if>
+</div>
+
+<nav aria-label="Meni za gosta" style="position: relative; flex: none; height: 78px; box-sizing: border-box; padding: 6px 8px 10px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #fffdf8; border-top: 1.500px solid #3b2015">
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5">
+<button type="button" onClick="{{ t.go }}" aria-current="{{ t.current }}" style="position: relative; padding: 0; border: 0; background: none; color: #3b2015; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; font: {{ t.weight }} 13px Outfit, sans-serif">
+<span style="height: 34px; width: 54px; border-radius: 17px; display: flex; align-items: center; justify-content: center; background: {{ t.bg }}; color: {{ t.fg }}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"><path d="{{ t.icon }}"/></svg></span>{{ t.name }}
+<sc-if value="{{ t.badge }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: -3px; right: 6px; min-width: 22px; height: 22px; box-sizing: border-box; padding: 0 5px; border-radius: 11px; background: #3b2015; color: #ffffff; font: 700 13px/22px Outfit, sans-serif; text-align: center">{{ t.badge }}</span></sc-if>
+</button>
+</sc-for>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"boja":{"editor":"color","default":"#F2A534","options":["#F2A534","#1F6F54","#B3261E","#1D4E89"]},"start":{"editor":"enum","default":"meni","options":["meni","hrana","spisak","korpa","moje","konobar","plati"]},"$preview":{"width":390,"height":844}}'>
+const B='/_blob/';
+const DATA={
+pice:[['Kafa','fe840a2f334042109299f3edc8504852',['Espresso||1.5','Produženi espresso||1.6','Cappuccino|Espresso sa mliječnom pjenom|2','Latte macchiato|Toplo mlijeko, espresso, pjena|2.2','Domaća kafa||1.3','Ledena kafa|Sa sladoledom od vanile|3']],
+['Čaj','16b619be6ed5adc025fbd992a1ac1aeb',['Kamilica||1.5','Zeleni čaj||1.5','Čaj od nane|Uz med i limun|1.7']],
+['Sokovi','75afb6fb2088fbfb07686f8ed214bf93',['Cijeđena narandža|Svježe cijeđena, 0,3 l|3','Limunada|Domaća, sa nanom|2.5','Jabuka||2']],
+['Pivo','d53c0f74507998db13aeaf2473d1a82a',['Točeno pivo|0,5 l|2.5','Točeno pivo|0,3 l|1.8','Tamno pivo|Flaša 0,33 l|2.8']],
+['Vino','a8207f82a26a68f6a66d516c408a11b9',['Vranac|Crno, čaša 0,15 l|3','Krstač|Bijelo, čaša 0,15 l|3','Rosé|Čaša 0,15 l|3.2']],
+['Kokteli','60fe87b56af6bd409b5326fa0414b26a',['Mojito|Rum, limeta, nana, soda|6','Aperol spritz|Aperol, prosecco, soda|5.5','Bezalkoholni mojito|Limeta, nana, soda|4']],
+['Žestoka pića','',['Rakija od loze|0,03 l|2','Viski|0,03 l|3.5','Votka|0,03 l|2.5'],'M8 3H16M9 3V8C9 10 7 11 7 14V20C7 20.600 7.400 21 8 21H16C16.600 21 17 20.600 17 20V14C17 11 15 10 15 8V3M7 15H17']],
+hrana:[['Doručak','68527920c84c70ef93087d8cd5682108',['Omlet|Tri jaja, sir, šunka|4.5','Palačinke|Džem ili krem, dva komada|3.5','Granola|Jogurt, voće, med|4']],
+['Predjela','',['Domaći pršut|Sa sirom i maslinama|7','Bruskete|Paradajz, bosiljak, tri komada|4.5'],'M3 13H21C21 17 17 20 12 20C7 20 3 17 3 13ZM6 13C6 10 8 8.500 10 9.500C11 7 14 7 15 9.500C17 9 18 11 18 13']
+,['Supe','e86eda8abc3bdf2bf02af93122854124',['Krem od bundeve|Sjemenke, feta sir|4','Pileća supa|Sa domaćim rezancima|3.5']],
+['Salate','d91ea3e8c841fd2f169ca94bd578cb5a',['Cezar|Piletina, parmezan, krutoni|6.5','Grčka|Feta, masline, paradajz|5.5','Šopska|Paradajz, krastavac, sir|4']],
+['Sendviči','74418669f2a244f47fb51195c3f94bc2',['Klub sendvič|Piletina, slanina, jaje|5.5','Tost|Šunka i sir|3']],
+['Burgeri','38acaa97283dd42d77c05e0df4380752',['Klasični burger|Junetina 180 g, čedar, salata|7.5','Pileći burger|Hrskava piletina, majonez|6.8']],
+['Pizze','175a9955814fb5cccea89c7c32629025',['Margarita|Paradajz sos, mocarela, bosiljak|7.5','Capricciosa|Šunka, pečurke, mocarela|8.5','Quattro formaggi|Četiri vrste sira|9.5','Vegetariana|Povrće sa roštilja, mocarela|8']],
+['Tjestenina','d726e27abd49a69bf31bb2eff4cf434a',['Arrabbiata|Ljuti paradajz sos|7','Carbonara|Jaje, panceta, parmezan|8']],
+['Roštilj','3efe3670ac5e7498f1cc3587d8409d96',['Ćevapi|Deset komada, luk, ajvar|7','Miješano meso|Za dvije osobe|18','Pileći ražnjić|Sa pomfritom|8']],
+['Glavna jela','d9e0dcba2df1e4f0d574330cdfb135ed',['Biftek|Sa pomfritom i ruzmarinom|16','Bečka šnicla|Pomfrit, limun|9.5']],
+['Dezerti','232cd698447bb2c995deb1f39a02a9e8',['Čokoladna torta||3.5','Krempita||3']]]};
+const P={};['pice','hrana'].forEach(g=>DATA[g].forEach((c,ci)=>c[2]=c[2].map((s,i)=>{const [name,desc,pr]=s.split('|');const id=g+ci+'_'+i;return P[id]={id,name,desc,price:+pr}})));
+const eur=n=>n.toFixed(2).replace('.',',')+' €';
+class Component extends DCLogic {
+constructor(p){super(p);const s=p.start||'meni';
+this.state={tab:['meni','hrana','spisak'].includes(s)?'meni':s,group:s==='hrana'?'hrana':'pice',cat:s==='spisak'?0:null,cart:s==='meni'||s==='hrana'?{}:{pice0_0:2,pice0_2:1},last:'2 × Espresso, 1 × Cappuccino',called:false,pay:''}}
+componentDidUpdate(prev){if(prev.start!==this.props.start){const s=this.props.start;this.setState({tab:['meni','hrana','spisak'].includes(s)?'meni':s,group:s==='hrana'?'hrana':'pice',cat:s==='spisak'?0:null})}}
+renderVals(){
+const s=this.state,accent=/^#[0-9a-f]{6}$/i.test(this.props.boja||'')?this.props.boja:'#F2A534';
+const lin=i=>{const v=parseInt(accent.substr(i,2),16)/255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};
+const L=.2126*lin(1)+.7152*lin(3)+.0722*lin(5),onAccent=1.05/(L+.05)>(L+.05)/.066?'#ffffff':'#3b2015';
+const set=(id,d)=>()=>this.setState(st=>{const c={...st.cart};c[id]=(c[id]||0)+d;if(c[id]<=0)delete c[id];return{cart:c}});
+const ids=Object.keys(s.cart),count=ids.reduce((a,i)=>a+s.cart[i],0),total=ids.reduce((a,i)=>a+s.cart[i]*P[i].price,0);
+const go=t=>()=>this.setState({tab:t,...(t==='meni'?{cat:null}:{})}),meni=s.tab==='meni',cat=s.cat==null?null:DATA[s.group][s.cat];
+const on=g=>s.group===g,T=[['meni','Meni','M5 4H19V20H5ZM9 8H15M9 12H15M9 16H13'],['moje','Moje','M6 3H18V21L15 19L12 21L9 19L6 21ZM9 8H15M9 12H15'],['konobar','Konobar','M4 17H20M5.500 17C5.500 12.500 8 9.500 12 9.500C16 9.500 18.500 12.500 18.500 17M12 9.500V7M3 20H21'],['plati','Plati','M3 6H21V18H3ZM3 10H21M7 15H10'],['korpa','Korpa','M3 4H5L7.500 15H18L20.500 7H6M9 19.500V19.510M17 19.500V19.510']];
+return{accent,onAccent,isMeni:meni&&!cat,isSpisak:meni&&!!cat,isKorpa:s.tab==='korpa',isMoje:s.tab==='moje',isKonobar:s.tab==='konobar',isPlati:s.tab==='plati',
+piceOn:on('pice'),hranaOn:on('hrana'),goPice:()=>this.setState({group:'pice'}),goHrana:()=>this.setState({group:'hrana'}),
+piceBg:on('pice')?accent:'transparent',piceFg:on('pice')?onAccent:'#3b2015',hranaBg:on('hrana')?accent:'transparent',hranaFg:on('hrana')?onAccent:'#3b2015',
+cats:DATA[s.group].map((c,i)=>({name:c[0],img:c[1]?B+c[1]:'',noImg:!c[1],icon:c[3]||'',open:()=>this.setState({cat:i})})),
+back:()=>this.setState({cat:null}),catName:cat?cat[0]:'',goMeni:go('meni'),
+items:cat?cat[2].map((p,i)=>({...p,price:eur(p.price),line:i?'1px solid #ddd6c5':'0',qty:s.cart[p.id]||0,none:!s.cart[p.id],some:!!s.cart[p.id],add:set(p.id,1),sub:set(p.id,-1),addLabel:'Dodaj '+p.name})):[],
+cart:ids.map(i=>({name:P[i].name,qty:s.cart[i],sum:eur(P[i].price*s.cart[i]),add:set(i,1),sub:set(i,-1)})),empty:!count,full:!!count,total:eur(total),
+send:()=>this.setState({last:ids.map(i=>s.cart[i]+' × '+P[i].name).join(', '),cart:{},tab:'moje'}),lastOrder:s.last,
+steps:['Poslato','Prihvaćeno','U pripremi','Posluženo'].map((n,i)=>({name:n,color:i<2?accent:'#ddd6c5',weight:i===1?700:500})),
+call:()=>this.setState({called:!s.called}),callTitle:s.called?'Konobar je pozvan':'Pozovite konobara',callText:s.called?'Osoblje vidi da ga čeka Sto 1.':'Osoblje će odmah vidjeti poziv sa vašeg stola.',callBtn:s.called?'U redu':'Pozovi',
+payText:s.pay?'Konobar stiže sa računom. Plaćanje: '+s.pay+'.':'Izaberite način, a konobar donosi račun za sto.',payCard:()=>this.setState({pay:'kartica'}),payCash:()=>this.setState({pay:'keš'}),
+cardBg:s.pay==='kartica'?accent:'#fffdf8',cardFg:s.pay==='kartica'?onAccent:'#3b2015',cashBg:s.pay==='keš'?accent:'#fffdf8',cashFg:s.pay==='keš'?onAccent:'#3b2015',
+tabs:T.map(([k,name,icon])=>{const a=s.tab===k,k2=k==='korpa';return{name,icon,go:go(k),current:a?'page':undefined,weight:a?700:500,bg:k2?accent:a?'#ece7d9':'transparent',fg:k2?onAccent:'#3b2015',badge:k2&&count?String(count):''}})};
+}
+}
+</script>
+</body>
+</html>

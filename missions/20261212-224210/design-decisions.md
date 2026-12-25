@@ -1,6 +1,6 @@
 # Redizajn — dogovor sa korisnikom (2026-12-25)
 
-_Izvor: korisnikov dokument „dizajn izmjene.docx“ (ne komituje se, repo je javan) i razgovor. Status: korisnik pokrenuo rad (/mission-run) — crtaju se ekrani; ugradnja TEK kad korisnik odobri nacrtane ekrane._
+_Izvor: korisnikov dokument „dizajn izmjene.docx“ (ne komituje se, repo je javan) i razgovor. Status: EKRANI ODOBRENI 2026-12-25 („odobravam izgled“); ugradnja F210–F221. Ekrani: `design/`._
 
 ## Početna stranica
 - Boje kao payscan.me (svijetlosiva ~#EFF1F5 + tamnoplava ~#0E1726), naglasak narandžasta iz korisnikovog logoa. Ne crna pozadina.
