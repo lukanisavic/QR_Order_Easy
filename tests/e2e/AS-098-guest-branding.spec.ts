@@ -85,11 +85,15 @@ test.describe("F041 guest branding /m/[token]", () => {
       { auth: { persistSession: false } },
     );
     const venueIds: string[] = [];
-    // F174: logo_url je putanja u venue-images; objekat ne mora postojati, javni URL gradi aplikacija.
+    // F174: logo_url je putanja u venue-images, javni URL gradi aplikacija.
+    // F200: objekat mora postojati; slika koja se ne učita uklanja se sa menija (i kad pukne prije hydration-a).
+    const onePixelPng = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpR4QAAAABJRU5ErkJggg==", "base64");
     const vidNew = crypto.randomUUID();
     const testLogoPath = `${vidNew}/logo/${crypto.randomUUID()}.png`;
     const testLogoUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/venue-images/${testLogoPath}`;
     try {
+      const up = await admin.storage.from("venue-images").upload(testLogoPath, onePixelPng, { contentType: "image/png" });
+      expect(up.error).toBeNull();
       const vr = await admin
         .from("venues")
         .insert({
@@ -117,7 +121,9 @@ test.describe("F041 guest branding /m/[token]", () => {
       const logo = page.getByTestId("venue-logo");
       await expect(logo).toBeAttached();
       await expect(logo).toHaveAttribute("src", testLogoUrl);
+      await expect.poll(() => logo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
     } finally {
+      await admin.storage.from("venue-images").remove([testLogoPath]);
       for (const vid of venueIds) {
         await admin.from("tables").delete().eq("venue_id", vid);
         await admin.from("products").delete().eq("venue_id", vid);

@@ -36,6 +36,7 @@ tests/unit/AS-143-AS-144-AS-033-staff-live.test.ts
 tests/unit/AS-155-venue-settings-actions.test.ts
 tests/unit/AS-155-venue-settings-logic.test.ts
 tests/unit/AS-182-m4-hardening-live.test.ts
+tests/e2e/AS-098-guest-branding.spec.ts
 
 ## Commands run
 `npm test`, split: offline files (`--fileParallelism --maxWorkers=3`) and the 67 `.env` files serially, blob reports, `npx vitest --merge-reports=.vitest-reports --coverage` (0): 276 files passed, 1 skipped; 2036 tests passed, 2 skipped; statements 94.99, branches 92.71, functions 93.77, lines 95.94 (thresholds 90)
@@ -46,6 +47,8 @@ New F200 offline tests against the old `src` (1, expected): 19 of 21 failed
 `git push origin main` (0)
 CI on 55d3638: verify, smoke, lcp, sentry-config passed; e2e FAILED (1) in the Playwright system package install, before any test ran
 `/api/version` on https://qr-order-easy.vercel.app (0): served 55d3638
+CI on e872b18: verify and smoke passed; e2e FAILED (1): 147 passed, 2 failed (the AS-098 logo test on desktop and pixel-7)
+`npx playwright test AS-098-guest-branding` after the test fix (0): 8 of 8 passed
 
 ## Decisions made
 - FU-7 items, none was already solved:
@@ -63,6 +66,7 @@ CI on 55d3638: verify, smoke, lcp, sentry-config passed; e2e FAILED (1) in the P
 - Two existing tests changed because behaviour changed, not weakened: the AS-182 live test expects `QR182`; the fakes in the two AS-155 venue settings tests now store the written `logo_url` (a row that never changes on write is not realistic once cleanup re-reads it).
 - Migration proven in a rolled-back DO block (before P0001, after QR182, rejected order then deletable, SECURITY DEFINER, search_path and ACL unchanged, replay after disable returns the same order), then applied once with MCP `apply_migration`: live version `20261225110224 table_delete_sqlstate`.
 - MCP used: get_project_url, execute_sql, apply_migration.
+- The AS-098 logo e2e seeded a path with no file and expected the broken `<img>` to stay; it passed only because the load error fired before hydration. With the FU-7 mount check the broken logo is correctly removed, so the test now uploads a real 1x1 PNG, asserts that it loads, and removes it.
 
 ## Out-of-scope work needed
 - Next.js runs client server actions one after another, so a truly hung guest action also delays later polls and actions until the browser gives up. The stale hint is now shown, but aborting would need a route handler with AbortController instead of a server action.
