@@ -320,3 +320,5 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-25T21:20:46Z — F212 COMPLETE (code 58b07b7: CI and smoke green, served in production; screenshots viewed by orchestrator; 49efba4 CI green; d58d3be is handoff only, CI running at this check). Perf (LCP) for the guest menu has not run on 58b07b7: check after the nightly run or on the next menu feature. F213 spawned; the live migration it needs was explicitly authorised by the user on 2026-12-25.
 
 - 2026-12-25T21:27:28Z — USER REQUEST: loading logo on every landing opening (AS-196 retired, AS-209 added) and faster how-it-works steps. F223 created, runs right after F213.
+
+- 2026-12-25T21:46:58Z — F213 COMPLETE (code a2b3105: CI, smoke, perf green, served in production; migration applied once; live data checked by orchestrator: groups set, orders/requests/products counts as expected). Perf green here also covers the F212 state. d58d3be CI green; 102620f is handoff only, CI running at this check. F223 (user request) spawned.
