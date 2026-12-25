@@ -41,7 +41,8 @@ describe("AS-067 potvrda slike kategorije otpremljene direktno u Storage (logika
     expect(validateImageMeta({ type: "image/png", size: IMAGE_MAX_BYTES })).toBeNull();
   });
   it("test_AS_067_replaces_old_image_object", async () => {
-    const d = deps({ currentUrl: vi.fn(async () => "http://x/venue-images/v1/categories/old.png") });
+    // prvo čitanje: stara slika; poslije upisa red pokazuje na novu
+    const d = deps({ currentUrl: vi.fn(async () => `http://x/venue-images/${PATH}`).mockResolvedValueOnce("http://x/venue-images/v1/categories/old.png") });
     await confirmCategoryImage(d, ID, PATH);
     expect(d.removeObject).toHaveBeenCalledWith("v1/categories/old.png");
   });

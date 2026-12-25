@@ -141,12 +141,13 @@ describe("AS-156 logo", () => {
     expect(big.removed).toEqual([PATH]);
     expect(fake.d.setLogoUrl).not.toHaveBeenCalled();
   });
-  it("test_AS_156_db_failure_cleans_up_uploaded_object", async () => {
+  it("test_AS_156_db_error_keeps_uploaded_object_and_zero_rows_removes_it", async () => {
     const e = logoDeps({ setLogoUrl: vi.fn(async () => ({ data: null, error: new Error("x") })) as never });
     expect(await confirmVenueLogo(e.d, PATH)).toEqual({ ok: false, error: "generic" });
-    expect(e.removed).toEqual([PATH]);
+    expect(e.removed).toEqual([]);
     const n = logoDeps({ setLogoUrl: vi.fn(async () => ({ data: [], error: null })) as never });
     expect(await confirmVenueLogo(n.d, PATH)).toEqual({ ok: false, error: "notFound" });
+    expect(n.removed).toEqual([PATH]);
   });
   it("test_AS_156_post_save_cleanup_failure_keeps_db_url_and_new_file_and_reports_ok", async () => {
     const { d, removed } = logoDeps({ removeObject: async () => { throw new Error("storage down"); } }, `http://x/venue-images/${V}/logo/old.png`);

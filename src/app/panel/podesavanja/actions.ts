@@ -4,6 +4,7 @@ import * as Sentry from "@sentry/nextjs";
 import { revalidatePath } from "next/cache";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
 import { IMAGE_BUCKET } from "@/lib/menu/category-image";
+import { reportFailure } from "@/lib/report-failure";
 import { confirmVenueLogo, removeVenueLogo, updateVenueSettings, type LogoDeps, type LogoResult, type VenueSettingsResult } from "@/lib/venue/settings";
 import { storedImagePath } from "@/lib/storage/stored-image";
 import { createClient } from "@/lib/supabase/server";
@@ -58,10 +59,11 @@ async function logoDeps(): Promise<LogoDeps> {
       return { data: r.data, error: r.error };
     },
     removeObject: async (path) => {
-      await bucket.remove([path]);
+      const r = await bucket.remove([path]);
+      if (r?.error) reportFailure("venue logo cleanup failed", r.error);
     },
     pathFromUrl: storedImagePath,
-    reportError: (e) => void Sentry.captureException(e),
+    reportError: (e) => reportFailure("venue logo cleanup failed", e),
     listLogoObjects: async (venueId) => {
       const r = await bucket.list(`${venueId}/logo`, { limit: 100 });
       if (r.error) throw r.error;

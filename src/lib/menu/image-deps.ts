@@ -1,5 +1,6 @@
 import * as Sentry from "@sentry/nextjs";
 import { IMAGE_BUCKET, type ImageDeps } from "@/lib/menu/category-image";
+import { reportFailure } from "@/lib/report-failure";
 import { storedImagePath } from "@/lib/storage/stored-image";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -44,8 +45,25 @@ export function buildImageDeps(supabase: SupabaseClient, actor: ImageDeps["actor
         .eq("id", id)
         .eq("venue_id", venueId)
         .maybeSingle();
-      if (r.error) Sentry.captureException(r.error);
+      if (r.error) throw r.error;
       return r.data?.image_url ?? null;
     },
+    referencedPaths: async (venueId) => {
+      const r = await supabase
+        .from("categories")
+        .select("image_url", { count: "exact" })
+        .eq("venue_id", venueId)
+        .not("image_url", "is", null);
+      if (r.error) throw r.error;
+      // Skraćen odgovor (ograničenje broja redova) bi neke slike u upotrebi proglasio siročićima.
+      if (r.count === null || r.data.length < r.count) throw new Error("incomplete category image list");
+      return new Set(r.data.flatMap((c) => storedImagePath(c.image_url as string) ?? []));
+    },
+    listImageObjects: async (venueId) => {
+      const r = await bucket.list(`${venueId}/categories`, { limit: 1000, sortBy: { column: "created_at", order: "asc" } });
+      if (r.error) throw r.error;
+      return r.data.filter((o) => o.name).map((o) => ({ path: `${venueId}/categories/${o.name}`, createdAt: o.created_at ?? null }));
+    },
+    reportError: (e) => reportFailure("category image cleanup failed", e),
   };
 }

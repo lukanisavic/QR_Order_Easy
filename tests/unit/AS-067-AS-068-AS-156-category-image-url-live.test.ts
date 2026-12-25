@@ -5,7 +5,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, describe, expect, it } from "vitest";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { registerOwner } from "@/lib/auth/register-owner";
-import { IMAGE_BUCKET } from "@/lib/menu/category-image";
+import { confirmCategoryImage, IMAGE_BUCKET } from "@/lib/menu/category-image";
+import { buildImageDeps } from "@/lib/menu/image-deps";
 import { GALLERY, galleryUrl } from "@/lib/menu/gallery";
 
 nextEnv.loadEnvConfig(process.cwd());
@@ -38,6 +39,10 @@ describe.skipIf(!have)("F173 URL slike kategorije (živa baza)", () => {
   };
 
   afterAll(async () => {
+    for (const v of venueIds) {
+      const l = await admin.storage.from(IMAGE_BUCKET).list(`${v}/categories`);
+      if (l.data?.length) await admin.storage.from(IMAGE_BUCKET).remove(l.data.map((o) => `${v}/categories/${o.name}`));
+    }
     for (const id of userIds) await admin.auth.admin.deleteUser(id);
     for (const id of venueIds) await admin.from("venues").delete().eq("id", id);
   }, 60_000);
@@ -76,5 +81,28 @@ describe.skipIf(!have)("F173 URL slike kategorije (živa baza)", () => {
     }
     expect((await a.c.from("categories").update({ image_url: null }).eq("id", a.catId).select("id")).error).toBeNull();
     expect(await cur()).toBeNull();
+  }, 120_000);
+
+  it("test_AS_067_owner_confirm_sweeps_orphaned_category_images_and_keeps_referenced_ones", async () => {
+    const a = await mk("s");
+    const second = await a.c.from("categories").insert({ venue_id: a.venueId, name: "test-f173 s2", position: 2 }).select("id").single();
+    expect(second.error).toBeNull();
+    const id = (c: string) => `${c.repeat(8)}-${c.repeat(4)}-4${c.repeat(3)}-8${c.repeat(3)}-${c.repeat(12)}`;
+    const webp = new Blob([Uint8Array.from([...Buffer.from("RIFF"), 1, 0, 0, 0, ...Buffer.from("WEBP")])], { type: "image/webp" });
+    const put = async (catId: string, c: string) => {
+      const path = `${a.venueId}/categories/${catId}-${id(c)}.webp`;
+      expect((await a.c.storage.from(IMAGE_BUCKET).upload(path, webp, { contentType: "image/webp" })).error).toBeNull();
+      return path;
+    };
+    const orphan = await put(a.catId, "a");
+    const other = await put(second.data!.id as string, "b");
+    expect((await a.c.from("categories").update({ image_url: other }).eq("id", second.data!.id).select("id")).error).toBeNull();
+    const mine = await put(a.catId, "c");
+    // sat unaprijed: objekti su stariji od praga čišćenja
+    const deps = { ...buildImageDeps(a.c, async () => ({ venueId: a.venueId })), now: () => Date.now() + 60 * 60_000 };
+    expect((await confirmCategoryImage(deps, a.catId, mine)).ok).toBe(true);
+    const left = await admin.storage.from(IMAGE_BUCKET).list(`${a.venueId}/categories`);
+    expect((left.data ?? []).map((o) => `${a.venueId}/categories/${o.name}`).sort()).toEqual([mine, other].sort());
+    expect(orphan).not.toBe(mine);
   }, 120_000);
 });

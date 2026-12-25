@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { IMAGE_EXT, IMAGE_MAX_BYTES, sniffImageType } from "@/lib/menu/category-image";
+import { removeUnlessInUse, sweepOrphans, SWEEP_MIN_AGE_MS } from "@/lib/storage/image-cleanup";
 
 /** AS-155/AS-157: dijeljena šema forme i servera (naziv lokala + glavna boja). */
 export const VENUE_NAME_MAX = 120;
@@ -81,8 +82,7 @@ export type LogoDeps = {
   reportError?: (e: unknown) => void;
 };
 
-/** Objekat mlađi od ovoga može biti tuđa otprema koja još čeka potvrdu (druga kartica) — ne dira se. */
-export const LOGO_SWEEP_MIN_AGE_MS = 10 * 60_000;
+export const LOGO_SWEEP_MIN_AGE_MS = SWEEP_MIN_AGE_MS;
 
 /** Server: slika je već u Storage-u; provjerava putanju, stvarni tip (magic bytes) i veličinu pa upisuje URL. */
 export async function confirmVenueLogo(deps: LogoDeps, path: unknown): Promise<LogoResult> {
@@ -94,21 +94,24 @@ export async function confirmVenueLogo(deps: LogoDeps, path: unknown): Promise<L
   if (!bytes) return { ok: false, error: "imageRequired" };
   const sniffed = sniffImageType(bytes);
   const bad: LogoErrorKey | null = bytes.length > IMAGE_MAX_BYTES ? "imageTooLarge" : !sniffed || !path.endsWith(`.${IMAGE_EXT[sniffed]}`) ? "imageBadType" : null;
+  const storedPath = () => storedLogoPath(deps, actor.venueId);
   if (bad) {
-    await removeUnlessInUse(deps, actor.venueId, path);
+    await removeUnlessInUse(deps, storedPath, path);
     return { ok: false, error: bad };
   }
   const old = await deps.currentUrl(actor.venueId).catch(() => null);
   const url = deps.publicUrl(path);
   const upd = await deps.setLogoUrl(actor.venueId, path);
-  if (upd.error || !upd.data || upd.data.length === 0) {
-    await removeUnlessInUse(deps, actor.venueId, path); // upis je možda ipak prošao (izgubljen odgovor)
-    return { ok: false, error: upd.error ? "generic" : "notFound" };
+  // Greška upisa: odgovor je možda izgubljen, a upis prošao ili još traje. Objekat ostaje serverskom čišćenju.
+  if (upd.error) return { ok: false, error: "generic" };
+  if (!upd.data || upd.data.length === 0) {
+    await removeUnlessInUse(deps, storedPath, path);
+    return { ok: false, error: "notFound" };
   }
   // Upis je uspio: ništa odavde ne smije pretvoriti rezultat u grešku (čišćenje starog objekta je najbolji pokušaj).
   try {
     const oldPath = old ? deps.pathFromUrl(old) : null;
-    if (oldPath && oldPath !== path) await removeUnlessInUse(deps, actor.venueId, oldPath);
+    if (oldPath && oldPath !== path) await removeUnlessInUse(deps, storedPath, oldPath);
   } catch {
     // zaostali stari objekat je bezopasan
   }
@@ -122,38 +125,19 @@ async function storedLogoPath(deps: LogoDeps, venueId: string): Promise<string |
   return url ? deps.pathFromUrl(url) : null;
 }
 
-/** Briše objekat samo ako ga baza ne referencira; ako se to ne može provjeriti, ne briše ništa. */
-async function removeUnlessInUse(deps: LogoDeps, venueId: string, path: string): Promise<void> {
-  let used: string | null;
-  try {
-    used = await storedLogoPath(deps, venueId);
-  } catch (e) {
-    deps.reportError?.(e);
-    return;
-  }
-  if (used !== path) await deps.removeObject(path);
-}
-
-/** Najbolji pokušaj: briše stare `<venue>/logo/*` objekte koje baza ne referencira (npr. potvrda je pukla pa klijent nije smio brisati). */
+/** Stari `<venue>/logo/*` objekti koje baza ne referencira. */
 async function sweepUnreferencedLogos(deps: LogoDeps, venueId: string, keepPath: string): Promise<void> {
-  try {
-    if (!deps.listLogoObjects) return;
-    const now = (deps.now ?? Date.now)();
-    const objects = await deps.listLogoObjects(venueId);
-    const inUse = await storedLogoPath(deps, venueId); // poslije listanja: pad čitanja prekida čišćenje
-    for (const o of objects) {
-      if (o.path === keepPath || o.path === inUse || !logoPathRegex(venueId).test(o.path)) continue;
-      const created = o.createdAt ? Date.parse(o.createdAt) : Number.NaN;
-      if (!Number.isFinite(created) || now - created < LOGO_SWEEP_MIN_AGE_MS) continue;
-      try {
-        await deps.removeObject(o.path);
-      } catch {
-        // sljedeće potvrđivanje pokušava ponovo
-      }
-    }
-  } catch (e) {
-    deps.reportError?.(e); // čišćenje nikad ne mijenja ishod uspješnog upisa
-  }
+  const { listLogoObjects } = deps;
+  if (!listLogoObjects) return;
+  await sweepOrphans(deps, {
+    list: () => listLogoObjects(venueId),
+    inUse: async () => {
+      const used = await storedLogoPath(deps, venueId);
+      return new Set(used ? [used] : []);
+    },
+    pattern: logoPathRegex(venueId),
+    keepPath,
+  });
 }
 
 /** Uklanja logo (URL u bazi + objekat u Storage-u). */
@@ -166,7 +150,7 @@ export async function removeVenueLogo(deps: LogoDeps): Promise<LogoResult> {
   if (!upd.data || upd.data.length === 0) return { ok: false, error: "notFound" };
   try {
     const oldPath = old ? deps.pathFromUrl(old) : null;
-    if (oldPath) await removeUnlessInUse(deps, actor.venueId, oldPath);
+    if (oldPath) await removeUnlessInUse(deps, () => storedLogoPath(deps, actor.venueId), oldPath);
   } catch {
     // zaostali objekat je bezopasan
   }

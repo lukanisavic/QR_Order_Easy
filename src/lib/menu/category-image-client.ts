@@ -1,12 +1,13 @@
 import * as Sentry from "@sentry/nextjs";
 import { CATEGORY_IMAGE_MIN_ASPECT, IMAGE_BUCKET, IMAGE_EXT, type ImageResult } from "@/lib/menu/category-image";
 import { compressImage } from "@/lib/menu/image-compress";
+import { isDefiniteRefusal } from "@/lib/storage/image-cleanup";
 
 export type DirectUploadDeps = {
   compress: typeof compressImage;
   /** Direktan upload u Supabase Storage iz browsera (ne ide kroz Next.js/Vercel funkciju). */
   storageUpload: (path: string, blob: Blob) => Promise<{ error: { message?: string; statusCode?: string | number } | null }>;
-  /** Najbolji pokušaj brisanja otpremljenog objekta kad potvrda padne. */
+  /** Najbolji pokušaj brisanja otpremljenog objekta kad ga server sigurno odbije. */
   storageRemove?: (path: string) => Promise<void>;
   confirm: (input: { categoryId: string; path: string }) => Promise<ImageResult>;
   newId: () => string;
@@ -42,10 +43,10 @@ export async function uploadCategoryImageDirect(deps: DirectUploadDeps, venueId:
   try {
     res = await deps.confirm({ categoryId, path });
   } catch {
-    await cleanup();
+    // Odgovor je izgubljen: server je možda već upisao putanju. Objekat se ne briše; nepovezane čisti server.
     return { ok: false, error: "generic" };
   }
-  if (!res.ok) await cleanup();
+  if (!res.ok && isDefiniteRefusal(res.error)) await cleanup();
   return res;
 }
 

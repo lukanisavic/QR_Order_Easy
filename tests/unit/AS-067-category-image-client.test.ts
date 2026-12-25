@@ -144,7 +144,11 @@ describe("AS-067 smanjivanje slike u browseru", () => {
     expect(jpeg.storageRemove).toHaveBeenCalledWith(`${V}/categories/c1-uuid.jpg`);
     const thrown = mk({ storageRemove: vi.fn(async () => { throw new Error("x"); }), confirm: vi.fn(async () => { throw new Error("net"); }) });
     expect(await uploadCategoryImageDirect(thrown, V, fd())).toEqual({ ok: false, error: "generic" });
-    expect(thrown.storageRemove).toHaveBeenCalled();
+    expect(thrown.storageRemove).not.toHaveBeenCalled();
+    // najbolji pokušaj: pad brisanja ne mijenja razlog odbijanja
+    const failing = mk({ storageRemove: vi.fn(async () => { throw new Error("x"); }), confirm: vi.fn(async () => ({ ok: false as const, error: "imageTooLarge" as const })) });
+    expect(await uploadCategoryImageDirect(failing, V, fd())).toEqual({ ok: false, error: "imageTooLarge" });
+    expect(failing.storageRemove).toHaveBeenCalled();
     const odd = mk({ compress: async () => ({ ok: true, blob: new Blob(["j"], { type: "image/gif" }) }) });
     expect(await uploadCategoryImageDirect(odd, V, fd())).toEqual({ ok: false, error: "imageBadType" });
     expect(odd.storageUpload).not.toHaveBeenCalled();

@@ -1,5 +1,6 @@
 import { IMAGE_EXT } from "@/lib/menu/category-image";
 import type { compressImage } from "@/lib/menu/image-compress";
+import { isDefiniteRefusal } from "@/lib/storage/image-cleanup";
 import type { LogoResult } from "@/lib/venue/settings";
 
 export type LogoUploadDeps = {
@@ -40,7 +41,7 @@ export async function uploadLogoDirect(deps: LogoUploadDeps, venueId: string, fi
     if (stored === path) return { ok: true, url: null };
     return { ok: false, error: "generic" };
   }
-  if (!res.ok) await removeQuietly(deps, path);
+  if (!res.ok && isDefiniteRefusal(res.error)) await removeQuietly(deps, path);
   return res;
 }
 
