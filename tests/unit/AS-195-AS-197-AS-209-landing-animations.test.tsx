@@ -1,4 +1,4 @@
-// F212: animacija lokala (AS-195), učitavanje (AS-196), smanjeno kretanje (AS-197), koraci na telefonu (AS-005), crteži (AS-021).
+// F212: animacija lokala (AS-195), učitavanje (AS-209; AS-196 povučen), smanjeno kretanje (AS-197), koraci na telefonu (AS-005), crteži (AS-021).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -184,6 +184,16 @@ describe("AS-005 telefon sa četiri koraka", () => {
     expect(screenOf("receive")).toContain("Aktivne porudžbine");
   });
 
+  it("test_AS_005_phone_moves_on_after_about_two_and_a_half_seconds_with_a_shorter_fade", async () => {
+    vi.useFakeTimers();
+    const { container } = await how();
+    tick(2300);
+    expect(shown(container)).toEqual(["scan"]);
+    tick(300);
+    expect(shown(container)).toEqual(["choose"]);
+    for (const s of container.querySelectorAll("[data-phone-screen]")) expect(s.className).toContain("duration-200");
+  });
+
   it("test_AS_005_clicking_a_step_shows_its_screen_and_stops_switching", async () => {
     vi.useFakeTimers();
     const { container } = await how();
@@ -213,13 +223,15 @@ describe("AS-005 telefon sa četiri koraka", () => {
   });
 });
 
-describe("AS-196 učitavanje", () => {
+// AS-196 ("samo pri prvoj posjeti") je povučen odlukom korisnika („nek logo se iscrtava uvijek“); zamjenjuje ga AS-209.
+describe("AS-209 učitavanje", () => {
   const overlay = () => {
     document.body.innerHTML = `<div id="${INTRO_KEY}" class="intro"></div>`;
     return document.getElementById(INTRO_KEY)!;
   };
-  const run = (now: number, reduced = false) => {
+  const run = (now: number, reduced = false, type: NavigationTimingType = "navigate") => {
     vi.spyOn(performance, "now").mockReturnValue(now);
+    vi.spyOn(performance, "getEntriesByType").mockReturnValue([{ type } as unknown as PerformanceEntry]);
     window.matchMedia = vi.fn(() => ({ matches: reduced })) as unknown as typeof window.matchMedia;
     new Function(INTRO_SCRIPT)();
   };
@@ -228,7 +240,7 @@ describe("AS-196 učitavanje", () => {
     document.body.innerHTML = "";
   });
 
-  it("test_AS_196_first_visit_plays_once_and_is_gone_within_two_seconds_of_navigation", () => {
+  it("test_AS_209_plays_on_every_opening_and_reload_and_is_gone_within_two_seconds", () => {
     vi.useFakeTimers();
     const o = overlay();
     run(150);
@@ -237,12 +249,46 @@ describe("AS-196 učitavanje", () => {
     expect(150 + duration(o)).toBeLessThanOrEqual(2000);
     vi.advanceTimersByTime(duration(o));
     expect(o).not.toHaveAttribute("data-play");
-    const again = overlay();
-    run(150);
-    expect(again).not.toHaveAttribute("data-play");
+    for (const type of ["navigate", "reload"] as const) {
+      const again = overlay();
+      run(150, false, type);
+      expect(again, type).toHaveAttribute("data-play");
+      vi.advanceTimersByTime(duration(again));
+      expect(again).not.toHaveAttribute("data-play");
+    }
   });
 
-  it.each([500, 900, 1300])("test_AS_196_slow_arrival_%sms_shortens_the_animation_to_the_deadline", (now) => {
+  it("test_AS_209_visitor_with_the_old_first_visit_flag_sees_it_and_the_flag_is_removed", () => {
+    localStorage.setItem("qoe-intro", "1");
+    const o = overlay();
+    run(150);
+    expect(o).toHaveAttribute("data-play");
+    expect(localStorage.getItem("qoe-intro")).toBeNull();
+  });
+
+  it("test_AS_209_return_from_browser_cache_is_not_a_new_opening", () => {
+    const o = overlay();
+    run(150, false, "back_forward");
+    expect(o).not.toHaveAttribute("data-play");
+  });
+
+  it("test_AS_209_leaving_the_page_ends_the_layer_so_a_cache_restore_does_not_resume_it", () => {
+    const o = overlay();
+    run(150);
+    fireEvent(window, new Event("pagehide"));
+    expect(o).not.toHaveAttribute("data-play");
+  });
+
+  it("test_AS_209_blocked_storage_still_plays", () => {
+    const o = overlay();
+    vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    run(150);
+    expect(o).toHaveAttribute("data-play");
+  });
+
+  it.each([500, 900, 1300])("test_AS_209_slow_arrival_%sms_shortens_the_animation_to_the_deadline", (now) => {
     const o = overlay();
     run(now);
     expect(o).toHaveAttribute("data-play");
@@ -250,25 +296,17 @@ describe("AS-196 učitavanje", () => {
     expect(INTRO_DEADLINE_MS).toBeLessThanOrEqual(2000);
   });
 
-  it("test_AS_196_too_slow_page_or_reduced_motion_or_blocked_storage_shows_no_animation", () => {
+  it("test_AS_209_too_slow_page_or_AS_197_reduced_motion_shows_no_animation", () => {
     const slow = overlay();
     run(1500);
     expect(slow).not.toHaveAttribute("data-play");
-    localStorage.clear();
     const reduced = overlay();
     run(100, true);
     expect(reduced).not.toHaveAttribute("data-play");
-    const blocked = overlay();
-    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
-      throw new Error("blocked");
-    });
-    expect(() => run(100)).not.toThrow();
-    expect(blocked).not.toHaveAttribute("data-play");
   });
 
-  it("test_AS_196_a_tap_or_key_skips_the_animation", () => {
+  it("test_AS_209_a_tap_or_key_skips_the_animation", () => {
     for (const skip of [(o: HTMLElement) => fireEvent.pointerDown(o), () => fireEvent.keyDown(window, { key: "Tab" })]) {
-      localStorage.clear();
       const o = overlay();
       run(100);
       skip(o);
@@ -276,7 +314,7 @@ describe("AS-196 učitavanje", () => {
     }
   });
 
-  it("test_AS_196_without_javascript_the_layer_is_hidden_and_ends_invisible", () => {
+  it("test_AS_209_without_javascript_the_layer_is_hidden_and_ends_invisible", () => {
     vi.stubGlobal("window", undefined); // server
     const html = renderToStaticMarkup(<IntroAnimation />);
     vi.unstubAllGlobals();
@@ -286,7 +324,7 @@ describe("AS-196 učitavanje", () => {
     expect(css).toMatch(/100% \{\s*opacity: 0;\s*visibility: hidden;/);
   });
 
-  it("test_AS_196_only_the_landing_page_uses_the_animation_never_guest_menu_or_panels", () => {
+  it("test_AS_209_only_the_landing_page_uses_the_animation_never_guest_menu_or_panels", () => {
     const files = (dir: string): string[] => (statSync(dir).isDirectory() ? readdirSync(dir).flatMap((f) => files(join(dir, f))) : [dir]);
     const users = files("src")
       .filter((f) => /\.tsx?$/.test(f) && !f.endsWith("intro-animation.tsx"))

@@ -1,29 +1,35 @@
 "use client";
 
 /**
- * AS-196: animacija učitavanja (design/Ucitavanje.dc.html). Uključuje je mala skripta koja se izvrši čim stigne HTML,
- * samo pri prvoj posjeti; sadržaj stranice je ispod sloja od početka. Cijelo vrijeme od otvaranja do potpuno vidljive
+ * AS-209: animacija učitavanja (design/Ucitavanje.dc.html). Uključuje je mala skripta koja se izvrši čim stigne HTML,
+ * pri svakom otvaranju i osvježavanju početne; sadržaj stranice je ispod sloja od početka. Promjena jezika, linkovi
+ * unutar stranice i povratak iz keša pregledača ne učitavaju nov dokument (ili ga vraćaju kao "back_forward"), pa je ne
+ * ponavljaju. Cijelo vrijeme od otvaranja do potpuno vidljive
  * stranice je najviše 1,9 s: ako je stranica sporo stigla, animacija se skraćuje ili preskače.
  */
+/** id sloja; pod istim imenom su ranije verzije držale oznaku u localStorage, koju skripta briše. */
 export const INTRO_KEY = "qoe-intro";
 export const INTRO_DEADLINE_MS = 1900;
 export const INTRO_MAX_MS = 1600;
 export const INTRO_MIN_MS = 600;
 
 export const INTRO_SCRIPT = `(function(){try{
+try{localStorage.removeItem("${INTRO_KEY}")}catch(e){}
 var o=document.getElementById("${INTRO_KEY}");
-if(!o||localStorage.getItem("${INTRO_KEY}"))return;
-localStorage.setItem("${INTRO_KEY}","1");
+if(!o)return;
+var nav=performance.getEntriesByType("navigation")[0];
+if(nav&&nav.type==="back_forward")return;
 if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
 var left=${INTRO_DEADLINE_MS}-performance.now();
 if(left<${INTRO_MIN_MS})return;
 var ms=Math.round(Math.min(left,${INTRO_MAX_MS}));
 o.style.setProperty("--intro-ms",ms+"ms");
 o.setAttribute("data-play","");
-var end=function(){o.removeAttribute("data-play");removeEventListener("keydown",end)};
+var end=function(){o.removeAttribute("data-play");removeEventListener("keydown",end);removeEventListener("pagehide",end)};
 setTimeout(end,ms);
 o.addEventListener("pointerdown",end);
 addEventListener("keydown",end);
+addEventListener("pagehide",end);
 }catch(e){}})()`;
 
 const CORNERS = "M8 30V18A10 10 0 0 1 18 8H30M70 8H82A10 10 0 0 1 92 18V30M8 66V80A10 10 0 0 0 18 90H28";

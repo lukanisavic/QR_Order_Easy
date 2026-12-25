@@ -1,7 +1,31 @@
-// F212: animacija lokala, telefon, učitavanje i smanjeno kretanje u pravom pregledniku.
+// F212: animacija lokala, telefon, učitavanje (AS-209; AS-196 povučen) i smanjeno kretanje u pravom pregledniku.
 import { expect, test, type Page } from "@playwright/test";
 
-const skipIntro = (page: Page) => page.addInitScript(() => localStorage.setItem("qoe-intro", "1"));
+/** Otvori početnu i sačekaj da animacija učitavanja prođe (prikazuje se pri svakom otvaranju). */
+const open = async (page: Page) => {
+  await page.goto("/");
+  await expect(page.locator("#qoe-intro")).toBeHidden();
+};
+
+/** Broji pokretanja animacije u dokumentu; __plays su trenuci kraja u ms od navigacije. */
+const watchIntro = (page: Page) =>
+  page.addInitScript(() => {
+    const w = window as unknown as { __plays: number[] };
+    w.__plays = [];
+    let playing = false;
+    new MutationObserver(() => {
+      const o = document.querySelector<HTMLElement>("#qoe-intro[data-play]");
+      if (o && !playing) w.__plays.push(performance.now() + parseFloat(o.style.getPropertyValue("--intro-ms")));
+      playing = Boolean(o);
+    }).observe(document, { subtree: true, attributes: true, childList: true });
+  });
+const plays = (page: Page) => page.evaluate(() => (window as unknown as { __plays: number[] }).__plays);
+
+/** Na sporom stroju (stranica stigne poslije 1,2 s) animacija se namjerno preskače. */
+const skipIfSlow = async (page: Page) => {
+  const arrived = await page.evaluate(() => (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming).responseEnd);
+  test.skip((await plays(page)).length === 0 && arrived > 1200, "stranica presporo stigla za animaciju");
+};
 
 /** Sudari vidljivih oblačića međusobno i vidljivog konobara sa stolovima/oblačićima, mjereno na ekranu. */
 const collisions = (page: Page) =>
@@ -23,9 +47,8 @@ const collisions = (page: Page) =>
 test.describe("AS-195 animacija lokala", () => {
   for (const width of [375, 1280]) {
     test(`test_AS_195_AS_022_scene_states_bubbles_and_waiter_path_${width}px`, async ({ page }) => {
-      await skipIntro(page);
       await page.setViewportSize({ width, height: 900 });
-      await page.goto("/");
+      await open(page);
       const stage = page.getByTestId("venue-stage");
       await stage.scrollIntoViewIfNeeded();
       await expect(stage).toHaveAttribute("data-running", "true");
@@ -58,8 +81,7 @@ test.describe("AS-195 animacija lokala", () => {
   }
 
   test("test_AS_195_switches_by_itself_until_a_button_is_chosen_with_the_keyboard", async ({ page }) => {
-    await skipIntro(page);
-    await page.goto("/");
+    await open(page);
     const stage = page.getByTestId("venue-stage");
     await stage.scrollIntoViewIfNeeded();
     await expect(stage).toHaveAttribute("data-scene", "after", { timeout: 8000 });
@@ -73,9 +95,30 @@ test.describe("AS-195 animacija lokala", () => {
 });
 
 test.describe("AS-005 telefon", () => {
+  test("test_AS_005_phone_switches_about_every_two_and_a_half_seconds", async ({ page }) => {
+    await open(page);
+    const section = page.getByRole("region", { name: "Kako funkcioniše" });
+    await section.scrollIntoViewIfNeeded();
+    const shown = section.locator('[data-phone-screen][data-shown="true"]');
+    await expect(shown).toHaveCSS("transition-duration", "0.2s");
+    const changes = await page.evaluate(
+      () =>
+        new Promise<number[]>((done) => {
+          const times: number[] = [];
+          new MutationObserver((records) => {
+            if (records.some((r) => (r.target as Element).getAttribute("data-shown") === "true")) times.push(performance.now());
+            if (times.length === 3) done(times);
+          }).observe(document.querySelector("#how-it-works")!, { subtree: true, attributes: true, attributeFilter: ["data-shown"] });
+        }),
+    );
+    for (const gap of [changes[1] - changes[0], changes[2] - changes[1]]) {
+      expect(gap).toBeGreaterThan(2200);
+      expect(gap).toBeLessThan(3000);
+    }
+  });
+
   test("test_AS_005_clicking_each_step_row_shows_its_phone_screen", async ({ page }) => {
-    await skipIntro(page);
-    await page.goto("/");
+    await open(page);
     const section = page.getByRole("region", { name: "Kako funkcioniše" });
     await section.scrollIntoViewIfNeeded();
     const rows = section.getByRole("listitem");
@@ -88,58 +131,71 @@ test.describe("AS-005 telefon", () => {
   });
 });
 
-test.describe("AS-196 učitavanje", () => {
-  test("test_AS_196_first_visit_only_and_page_fully_visible_within_two_seconds", async ({ page }) => {
-    await page.addInitScript(() => {
-      new MutationObserver((_, o) => {
-        if (document.querySelector("#qoe-intro[data-play]")) {
-          (window as unknown as { introSeen: boolean }).introSeen = true;
-          o.disconnect();
-        }
-      }).observe(document, { subtree: true, attributes: true, childList: true });
-    });
-    const seen = () => page.evaluate(() => Boolean((window as unknown as { introSeen?: boolean }).introSeen));
-    const layer = page.locator("#qoe-intro");
+test.describe("AS-209 učitavanje", () => {
+  const layer = (page: Page) => page.locator("#qoe-intro");
+
+  test("test_AS_209_plays_on_every_opening_and_reload_and_page_is_usable_within_two_seconds", async ({ page }) => {
     await page.goto("/"); // zagrijavanje dev servera se ne mjeri
-    await page.evaluate(() => localStorage.clear());
-    await page.reload({ waitUntil: "commit" });
-    await page.waitForFunction(() => performance.now() >= 2000 && document.querySelector("h1"));
-    await expect(layer).toBeHidden({ timeout: 100 });
-    // klik prolazi do stranice
-    expect(await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest("#qoe-intro"))).toBeNull();
-    await page.reload();
-    expect(await seen()).toBe(false);
-    await expect(layer).toBeHidden();
-    await expect(layer).not.toHaveAttribute("data-play");
+    await page.evaluate(() => localStorage.setItem("qoe-intro", "1")); // oznaka ranije verzije
+    await watchIntro(page);
+    for (const [i, open] of [() => page.reload(), () => page.goto("/"), () => page.reload()].entries()) {
+      await open();
+      await skipIfSlow(page);
+      await expect.poll(() => plays(page).then((p) => p.length), { message: `otvaranje ${i + 1}` }).toBe(1);
+      expect((await plays(page))[0]).toBeLessThanOrEqual(2000);
+      await page.waitForFunction(() => performance.now() >= 2000);
+      await expect(layer(page)).toBeHidden({ timeout: 100 });
+      // klik prolazi do stranice
+      expect(await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest("#qoe-intro"))).toBeNull();
+      expect(await page.evaluate(() => localStorage.getItem("qoe-intro"))).toBeNull();
+    }
   });
 
-  test("test_AS_196_first_visit_animation_actually_plays", async ({ page }) => {
-    await page.goto("/"); // zagrijavanje
-    await page.evaluate(() => localStorage.clear());
-    await page.addInitScript(() => {
-      (window as unknown as { __plays: number[] }).__plays = [];
-      new MutationObserver(() => {
-        const o = document.querySelector<HTMLElement>("#qoe-intro[data-play]");
-        if (o) (window as unknown as { __plays: number[] }).__plays.push(performance.now() + parseFloat(o.style.getPropertyValue("--intro-ms")));
-      }).observe(document, { subtree: true, attributes: true, childList: true });
-    });
-    await page.reload();
-    const ends = await page.evaluate(() => (window as unknown as { __plays: number[] }).__plays);
-    // na sporom stroju (stranica stigne poslije 1,3 s) animacija se namjerno preskače
-    const arrived = await page.evaluate(() => (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming).responseEnd);
-    test.skip(ends.length === 0 && arrived > 1200, "stranica presporo stigla za animaciju");
-    expect(ends.length).toBeGreaterThan(0);
-    expect(ends[0]).toBeLessThanOrEqual(2000);
+  test("test_AS_209_language_change_and_in_page_link_do_not_replay", async ({ page, context }) => {
+    await watchIntro(page);
+    await page.goto("/");
+    await skipIfSlow(page);
+    await expect(layer(page)).toBeHidden();
+    const before = (await plays(page)).length;
+    await page.evaluate(() => ((window as unknown as { sameDocument: boolean }).sameDocument = true));
+    const same = () => page.evaluate(() => (window as unknown as { sameDocument?: boolean }).sameDocument);
+    for (const lang of ["en", "sr"]) {
+      await page.locator(`header button[lang="${lang}"]`).click();
+      await expect(page.locator("html")).toHaveAttribute("lang", new RegExp(`^${lang}`));
+      await expect(page.locator(`header button[lang="${lang}"]`)).toHaveCount(0);
+    }
+    await page.locator('header a[href="#pricing"]').click();
+    await expect.poll(() => new URL(page.url()).hash).not.toBe("");
+    await page.waitForTimeout(500);
+    expect(await same()).toBe(true);
+    expect((await plays(page)).length).toBe(before);
+    await expect(layer(page)).not.toHaveAttribute("data-play");
+    await context.clearCookies();
   });
 
-  test("test_AS_196_not_on_guest_menu_login_or_register", async ({ page }) => {
+  test("test_AS_209_back_to_the_page_from_the_browser_cache_does_not_replay", async ({ page }) => {
+    await watchIntro(page);
+    await page.goto("/");
+    await skipIfSlow(page);
+    await expect(layer(page)).toBeHidden();
+    await page.goto("/prijava");
+    await page.goBack();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    // pregledač ili vrati isti dokument (bfcache) ili ga učita iz keša kao "back_forward"
+    const restored = await page.evaluate(() => (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming).type);
+    if (restored === "back_forward") expect(await plays(page)).toEqual([]);
+    await expect(layer(page)).not.toHaveAttribute("data-play");
+    await expect(layer(page)).toBeHidden();
+  });
+
+  test("test_AS_209_not_on_guest_menu_login_or_register", async ({ page }) => {
     for (const path of ["/m/nepostojeci-token", "/prijava", "/registracija"]) {
       await page.goto(path);
       await expect(page.locator("#qoe-intro"), path).toHaveCount(0);
     }
   });
 
-  test("test_AS_196_without_javascript_content_is_visible_and_nothing_covers_it", async ({ browser, baseURL }) => {
+  test("test_AS_209_without_javascript_content_is_visible_and_nothing_covers_it", async ({ browser, baseURL }) => {
     const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
     const page = await context.newPage();
     await page.goto("/");

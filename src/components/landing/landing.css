@@ -55,7 +55,7 @@
 }
 
 /*
- * Učitavanje (AS-196): sakriveno dok ga skripta ne uključi (bez JavaScripta i pri povratku nema ničega).
+ * Učitavanje (AS-209): sakriveno dok ga skripta ne uključi (bez JavaScripta i pri povratku nema ničega).
  * Cijelo trajanje je --intro-ms; na kraju je sloj nevidljiv i ne hvata klikove.
  */
 .intro {

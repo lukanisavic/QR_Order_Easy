@@ -7,7 +7,7 @@ import { PhoneFrame } from "./mock/phone-frame";
 
 export type HowItWorksAnimationStep = { key: string; title: string; description: string; screenLabel: string; screen: ReactNode };
 
-export const STEP_SWITCH_MS = 3600;
+export const STEP_SWITCH_MS = 2500;
 
 /**
  * AS-005: koraci se pojave kad sekcija uđe u ekran, a telefon ih redom pokazuje (skeniraj, izaberi, poruči, osoblje).
@@ -39,7 +39,7 @@ export function HowItWorksAnimation({ steps }: { steps: HowItWorksAnimationStep[
               key={step.key}
               data-phone-screen={step.key}
               data-shown={i === current}
-              className={`absolute inset-0 transition-[opacity,visibility] duration-300 ${i === current ? "" : "invisible opacity-0"}`}
+              className={`absolute inset-0 transition-[opacity,visibility] duration-200 ${i === current ? "" : "invisible opacity-0"}`}
             >
               {step.screen}
             </div>
