@@ -160,7 +160,26 @@
       "beforeText": "Jedan sto maše, drugi čeka račun, treći bi još jednu turu. Konobar ne stiže svuda.",
       "afterLabel": "Sa QR Order Easy",
       "afterTitle": "Svi su poručili, a niko nije mahao.",
-      "afterText": "Gost poruči telefonom čim je spreman. Konobar zna šta nosi i za koji sto."
+      "afterText": "Gost poruči telefonom čim je spreman. Konobar zna šta nosi i za koji sto.",
+      "choose": "Izaberite stanje lokala",
+      "tables": {
+        "t1": {
+          "call": "Čekamo konobara",
+          "ordered": "Sto 1 · poručeno"
+        },
+        "t2": {
+          "call": "Još jednu turu!",
+          "ordered": "Sto 2 · poručeno"
+        },
+        "t3": {
+          "call": "Halo?",
+          "ordered": "Sto 4 · poručeno"
+        },
+        "t4": {
+          "call": "Račun, molim",
+          "ordered": "Sto 7 · poručeno"
+        }
+      }
     },
     "mock": {
       "guestAlt": "Primjer menija na telefonu gosta",
@@ -230,6 +249,37 @@
         "b": "12,50 €",
         "c": "15,00 €",
         "d": "9,00 €"
+      },
+      "chooseAlt": "Primjer spiska pića na telefonu gosta",
+      "orderAlt": "Primjer korpe na telefonu gosta",
+      "receiveAlt": "Primjer porudžbina na telefonu konobara",
+      "back": "Nazad",
+      "coffeeTitle": "Kafa",
+      "add": "Dodaj",
+      "cartTitle": "KORPA",
+      "noteLabel": "Napomena",
+      "notePlaceholder": "npr. bez šećera",
+      "total": "Ukupno",
+      "send": "Poruči",
+      "products": {
+        "long": "Produženi espresso",
+        "domestic": "Domaća kafa",
+        "iced": "Ledena kafa"
+      },
+      "descriptions": {
+        "cappuccino": "Espresso sa mliječnom pjenom",
+        "macchiato": "Toplo mlijeko, espresso, pjena",
+        "iced": "Sa sladoledom od vanile"
+      },
+      "prices": {
+        "espresso": "1,50 €",
+        "long": "1,60 €",
+        "cappuccino": "2,00 €",
+        "macchiato": "2,20 €",
+        "domestic": "1,30 €",
+        "iced": "3,00 €",
+        "espresso2": "3,00 €",
+        "total": "5,00 €"
       }
     }
   },

@@ -22,7 +22,7 @@ function Glyph({ d, size }: { d: string; size: number }) {
 
 const BTN = "flex min-h-[46px] items-center justify-center rounded-xl px-4 text-[16px]";
 
-function Order({ t, table, ago, lines, note, number, total, primary, secondary }: {
+export function Order({ t, table, ago, lines, note, number, total, primary, secondary }: {
   t: MockT;
   table: string;
   ago: string;

@@ -1,0 +1,151 @@
+/* F212: animacije početne stranice (uvozi ih samo (marketing)/page.tsx, da meni gosta ostane isti). */
+
+/* Scena lokala (AS-195) */
+.scene-busy,
+.scene-calm {
+  transition: opacity 0.45s ease;
+}
+[data-scene="before"] .scene-calm,
+[data-scene="after"] .scene-busy {
+  opacity: 0;
+}
+.scene-wave {
+  transform-origin: 106px 60px;
+  animation: scene-wave 0.7s ease-in-out infinite alternate;
+}
+.scene-walk {
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+.scene-step-fast {
+  animation: scene-step 0.22s ease-in-out infinite alternate;
+}
+.scene-step {
+  animation: scene-step 0.5s ease-in-out infinite alternate;
+}
+/* van ekrana animacije stoje */
+[data-running="false"] :is(.scene-wave, .scene-walk, .scene-step, .scene-step-fast, .phone-scan) {
+  animation-play-state: paused;
+}
+@keyframes scene-wave {
+  from {
+    transform: rotate(-16deg);
+  }
+  to {
+    transform: rotate(16deg);
+  }
+}
+@keyframes scene-step {
+  to {
+    translate: 0 -3px;
+  }
+}
+
+/* Telefon sa četiri koraka (AS-005) */
+.phone-scan {
+  animation: phone-scan 1.8s ease-in-out infinite alternate;
+}
+@keyframes phone-scan {
+  from {
+    transform: translateY(-26px);
+  }
+  to {
+    transform: translateY(26px);
+  }
+}
+
+/*
+ * Učitavanje (AS-196): sakriveno dok ga skripta ne uključi (bez JavaScripta i pri povratku nema ničega).
+ * Cijelo trajanje je --intro-ms; na kraju je sloj nevidljiv i ne hvata klikove.
+ */
+.intro {
+  display: none;
+}
+.intro[data-play] {
+  --intro-ms: 1600ms;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #0e1726;
+  animation: intro-out var(--intro-ms) linear forwards;
+}
+.intro[data-play] .intro-line {
+  stroke-dasharray: 1;
+  animation: intro-line calc(var(--intro-ms) * 0.45) cubic-bezier(0.6, 0, 0.2, 1) both;
+}
+.intro[data-play] .intro-fill {
+  transform-origin: 50% 60%;
+  animation: intro-fill calc(var(--intro-ms) * 0.3) ease-out calc(var(--intro-ms) * 0.28) both;
+}
+.intro[data-play] .intro-name {
+  animation: intro-name calc(var(--intro-ms) * 0.3) ease-out calc(var(--intro-ms) * 0.4) both;
+}
+/* znak nestane prije pozadine, da se ne miješa sa sadržajem ispod */
+.intro[data-play] .intro-content {
+  animation: intro-leave var(--intro-ms) linear forwards;
+}
+@keyframes intro-leave {
+  0%,
+  74% {
+    opacity: 1;
+  }
+  86%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes intro-out {
+  0%,
+  82% {
+    opacity: 1;
+    visibility: visible;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes intro-line {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes intro-fill {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+@keyframes intro-name {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* AS-197: smanjeno kretanje: ništa se ne kreće, sve ostaje vidljivo. */
+@media (prefers-reduced-motion: reduce) {
+  .scene-wave,
+  .scene-walk,
+  .scene-step,
+  .scene-step-fast,
+  .phone-scan {
+    animation: none !important;
+  }
+  .scene-busy,
+  .scene-calm,
+  [data-phone-screen] {
+    transition: none !important;
+  }
+  .intro,
+  .intro[data-play] {
+    display: none;
+  }
+}

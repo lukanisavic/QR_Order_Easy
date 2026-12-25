@@ -160,7 +160,26 @@
       "beforeText": "One table is waving, another is waiting for the bill, a third wants another round. The waiter cannot be everywhere.",
       "afterLabel": "With QR Order Easy",
       "afterTitle": "Everyone has ordered, and nobody waved.",
-      "afterText": "Guests order by phone as soon as they are ready. The waiter knows what to bring and to which table."
+      "afterText": "Guests order by phone as soon as they are ready. The waiter knows what to bring and to which table.",
+      "choose": "Choose the venue state",
+      "tables": {
+        "t1": {
+          "call": "We are waiting",
+          "ordered": "Table 1 · ordered"
+        },
+        "t2": {
+          "call": "Another round!",
+          "ordered": "Table 2 · ordered"
+        },
+        "t3": {
+          "call": "Hello?",
+          "ordered": "Table 4 · ordered"
+        },
+        "t4": {
+          "call": "The bill, please",
+          "ordered": "Table 7 · ordered"
+        }
+      }
     },
     "mock": {
       "guestAlt": "Sample menu on a guest's phone",
@@ -230,6 +249,37 @@
         "b": "€12.50",
         "c": "€15.00",
         "d": "€9.00"
+      },
+      "chooseAlt": "Sample drinks list on a guest phone",
+      "orderAlt": "Sample cart on a guest phone",
+      "receiveAlt": "Sample orders on a waiter phone",
+      "back": "Back",
+      "coffeeTitle": "Coffee",
+      "add": "Add",
+      "cartTitle": "CART",
+      "noteLabel": "Note",
+      "notePlaceholder": "e.g. no sugar",
+      "total": "Total",
+      "send": "Order",
+      "products": {
+        "long": "Long espresso",
+        "domestic": "House coffee",
+        "iced": "Iced coffee"
+      },
+      "descriptions": {
+        "cappuccino": "Espresso with milk foam",
+        "macchiato": "Hot milk, espresso, foam",
+        "iced": "With vanilla ice cream"
+      },
+      "prices": {
+        "espresso": "€1.50",
+        "long": "€1.60",
+        "cappuccino": "€2.00",
+        "macchiato": "€2.20",
+        "domestic": "€1.30",
+        "iced": "€3.00",
+        "espresso2": "€3.00",
+        "total": "€5.00"
       }
     }
   },
