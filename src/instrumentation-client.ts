@@ -1,8 +1,8 @@
 import * as Sentry from "@sentry/nextjs";
-import { dropControlFlowEvent, getSentryOptions } from "@/lib/sentry";
+import { getSentryOptions } from "@/lib/sentry";
 
 // Bez Session Replay (privatnost). NEXT_PUBLIC_* se čita statički.
 const options = getSentryOptions(process.env.NEXT_PUBLIC_SENTRY_DSN);
-if (options) Sentry.init({ ...options, beforeSend: dropControlFlowEvent });
+if (options) Sentry.init(options);
 
 export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;

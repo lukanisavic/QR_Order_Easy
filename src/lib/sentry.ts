@@ -1,16 +1,32 @@
+import type { ExhaustiveDataCollection } from "@sentry/nextjs";
+import { scrubBreadcrumb, scrubEvent, scrubSpan } from "./sentry-scrub";
+
 export const TRACES_SAMPLE_RATE = 0.1;
 
-export type SentryOptions = {
-  dsn: string;
-  tracesSampleRate: number;
-  sendDefaultPii: false;
-  environment: string | undefined;
-};
+/**
+ * F202 (AS-167): šta SDK smije sam da skuplja. U SDK 11 `sendDefaultPii` više ne postoji i sve je UKLJUČENO dok se
+ * ovdje ne isključi. `ExhaustiveDataCollection` obara typecheck kada nova verzija doda kategoriju.
+ * https://docs.sentry.io/platforms/javascript/configuration/options/#dataCollection
+ */
+export const DATA_COLLECTION = {
+  userInfo: false,
+  cookies: false,
+  httpHeaders: { request: false, response: false },
+  httpBodies: [],
+  urlQueryParams: false,
+  graphQL: { document: false, variables: false },
+  genAI: { inputs: false, outputs: false },
+  mcp: { inputs: false, outputs: false },
+  databaseQueryData: false,
+  queues: false,
+  stackFrameVariables: false,
+  frameContextLines: 5,
+} satisfies ExhaustiveDataCollection;
 
 let warned = false;
 
-/** Vraća opcije za Sentry ili null kada DSN nije postavljen (Sentry isključen). */
-export function getSentryOptions(dsn: string | undefined): SentryOptions | null {
+/** Vraća opcije za Sentry.init (server, edge i browser) ili null kada DSN nije postavljen (Sentry isključen). */
+export function getSentryOptions(dsn: string | undefined) {
   if (!dsn || dsn.trim() === "") {
     if (process.env.NODE_ENV === "production" && !warned) {
       warned = true;
@@ -21,8 +37,12 @@ export function getSentryOptions(dsn: string | undefined): SentryOptions | null 
   return {
     dsn: dsn.trim(),
     tracesSampleRate: TRACES_SAMPLE_RATE,
-    sendDefaultPii: false,
     environment: process.env.VERCEL_ENV ?? process.env.NODE_ENV,
+    dataCollection: DATA_COLLECTION,
+    beforeSend,
+    // SDK 11 šalje spanove pojedinačno (traceLifecycle "stream"): beforeSendTransaction se tada ne poziva.
+    beforeSendSpan: scrubSpan,
+    beforeBreadcrumb: scrubBreadcrumb,
   };
 }
 
@@ -51,4 +71,10 @@ export function dropControlFlowEvent<T extends SentryEventLike>(event: T, hint?:
   const values = event.exception?.values ?? [];
   if (values.length > 0 && values.every((v) => isFrameworkControlFlow({ message: v.value }))) return null;
   return event;
+}
+
+/** Jedini beforeSend: prvo odbaci tok kontrole, zatim očisti lične podatke. */
+export function beforeSend<T extends SentryEventLike>(event: T, hint?: { originalException?: unknown }): T | null {
+  const kept = dropControlFlowEvent(event, hint);
+  return kept === null ? null : scrubEvent(kept);
 }

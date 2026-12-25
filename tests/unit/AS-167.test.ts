@@ -17,12 +17,7 @@ afterEach(() => {
 describe("AS-167 greške se bilježe u Sentry", () => {
   it("test_AS_167_options_enabled_when_dsn_set", () => {
     vi.stubEnv("VERCEL_ENV", "production");
-    expect(getSentryOptions(DSN)).toEqual({
-      dsn: DSN,
-      tracesSampleRate: 0.1,
-      sendDefaultPii: false,
-      environment: "production",
-    });
+    expect(getSentryOptions(DSN)).toMatchObject({ dsn: DSN, tracesSampleRate: 0.1, environment: "production" });
     expect(TRACES_SAMPLE_RATE).toBe(0.1);
   });
 
@@ -68,7 +63,7 @@ describe("AS-167 greške se bilježe u Sentry", () => {
     vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", DSN);
     await import(/* @vite-ignore */ path);
     expect(init).toHaveBeenCalledTimes(1);
-    expect(init.mock.calls[0][0]).toMatchObject({ dsn: DSN, sendDefaultPii: false });
+    expect(init.mock.calls[0][0]).toMatchObject({ dsn: DSN, dataCollection: { userInfo: false, cookies: false, httpBodies: [] } });
   });
 
   it("test_AS_167_client_config_inits_with_public_dsn", async () => {

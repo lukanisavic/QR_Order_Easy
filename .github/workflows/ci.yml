@@ -74,6 +74,9 @@ jobs:
       - run: node scripts/check-prerender-warnings.mjs
       - name: Mutation proof of RLS move tests (local stack only)
         run: bash scripts/ci-rls-mutation.sh
+      # F202 (AS-167): produkcijski build sa lažnim backendom i lažnim Sentry-jem; zadnji korak jer prepisuje .next.
+      - name: Sentry privacy (no passwords or personal data leave the app)
+        run: npm run test:privacy
 
   e2e:
     runs-on: ubuntu-latest

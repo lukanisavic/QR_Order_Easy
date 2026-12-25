@@ -2,7 +2,7 @@
 // F192 (AS-035): redirect()/notFound() iz Next.js nisu greške i ne idu u Sentry.
 import { describe, expect, it } from "vitest";
 
-import { dropControlFlowEvent, isFrameworkControlFlow } from "@/lib/sentry";
+import { dropControlFlowEvent, getSentryOptions, isFrameworkControlFlow } from "@/lib/sentry";
 
 const redirectErr = Object.assign(new Error("NEXT_REDIRECT"), { digest: "NEXT_REDIRECT;replace;/prijava;307;" });
 const notFoundErr = Object.assign(new Error("NEXT_HTTP_ERROR_FALLBACK;404"), { digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
@@ -21,9 +21,12 @@ describe("F192 NEXT_REDIRECT šum", () => {
     expect(dropControlFlowEvent(real, { originalException: new Error("boom") })).toBe(real);
   });
   it("test_AS_035_server_edge_and_client_sentry_init_install_the_filter", async () => {
+    // F202: filter je dio zajedničkih opcija; beforeSend iz njih mora i dalje odbaciti redirect.
+    const options = getSentryOptions("https://k@o1.ingest.de.sentry.io/1");
+    expect(options?.beforeSend({}, { originalException: redirectErr })).toBeNull();
     for (const f of ["../../sentry.server.config.ts", "../../sentry.edge.config.ts", "../../src/instrumentation-client.ts"]) {
       const src = (await import("node:fs")).readFileSync(new URL(f, import.meta.url), "utf8");
-      expect(src).toContain("beforeSend: dropControlFlowEvent");
+      expect(src).toContain("Sentry.init(options)");
     }
   });
 });
