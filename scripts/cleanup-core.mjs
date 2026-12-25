@@ -1,6 +1,6 @@
 // F195 (M9 FU-1): logika skripte za čišćenje test podataka, odvojena da se može testirati lažnom bazom.
 // Pravila izbora su u test-data-rules.mjs; ovdje su zaštite oko brisanja.
-import { isProtectedVenue, isTestContactMessage, isTestUserEmail, isTestVenue } from "./test-data-rules.mjs";
+import { isProtectedVenue, isTestContactMessage, isTestUserEmail, isTestVenue, looksLikeTestVenueName } from "./test-data-rules.mjs";
 
 export const DEFAULT_MAX_DELETE = 50;
 const PAGE = 1000;
@@ -78,7 +78,11 @@ export function planCleanup(snap, { tag, venueIds, minutes }, now = Date.now()) 
       const v = snap.venues.find((x) => x.id.toLowerCase() === id);
       if (!v) throw new Error(`Lokal ${id} ne postoji.`);
       if (isProtectedVenue(v)) throw new Error(`Lokal ${id} je zaštićen (demo).`);
-      if ((snap.ownersByVenue.get(v.id) ?? []).some((e) => !isTestUserEmail(e, null))) throw new Error(`Lokal ${id} ima vlasnika koji nije test korisnik.`);
+      const owners = snap.ownersByVenue.get(v.id) ?? [];
+      if (owners.some((e) => !isTestUserEmail(e, null))) throw new Error(`Lokal ${id} ima vlasnika koji nije test korisnik.`);
+      // F208: bez vlasnika ostaje samo naziv kao dokaz. "Testo Pizza" nije test naziv ("test" iza kojeg slijedi slovo).
+      const testName = looksLikeTestVenueName(v.name) && !/^test\p{L}/iu.test(v.name);
+      if (owners.length === 0 && !testName) throw new Error(`Lokal ${id} nema vlasnika, a naziv ne liči na test lokal.`);
       return v;
     });
   } else {

@@ -50,6 +50,8 @@ jobs:
             export "$name=$value"
           done
           npm run seed-demo
+      - name: Playwright install script tests
+        run: node --test scripts/ci-playwright-install.test.mjs
       - run: npm test
       - run: npm run build
       - name: Playwright version (cache key)
@@ -65,11 +67,11 @@ jobs:
           key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium
       - name: Install Playwright browsers (cache miss)
         if: steps.pw-cache.outputs.cache-hit != 'true'
-        timeout-minutes: 22
+        timeout-minutes: 25
         run: bash scripts/ci-playwright-install.sh install chromium
       - name: Install Playwright system deps (cache hit)
         if: steps.pw-cache.outputs.cache-hit == 'true'
-        timeout-minutes: 22
+        timeout-minutes: 25
         run: bash scripts/ci-playwright-install.sh deps chromium
       - run: node scripts/check-prerender-warnings.mjs
       - name: Mutation proof of RLS move tests (local stack only)
@@ -116,11 +118,11 @@ jobs:
           key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-webkit
       - name: Install Playwright browsers (cache miss)
         if: steps.pw-cache.outputs.cache-hit != 'true'
-        timeout-minutes: 22
+        timeout-minutes: 25
         run: bash scripts/ci-playwright-install.sh install chromium webkit
       - name: Install Playwright system deps (cache hit)
         if: steps.pw-cache.outputs.cache-hit == 'true'
-        timeout-minutes: 22
+        timeout-minutes: 25
         run: bash scripts/ci-playwright-install.sh deps chromium webkit
       - name: Playwright (desktop-chromium, pixel-7 samo testovi gosta, safari i iphone samo AS-067)
         run: npx playwright test --project=desktop-chromium --project=pixel-7 --project=desktop-safari --project=iphone --reporter=list,json,github

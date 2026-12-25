@@ -30,6 +30,12 @@ describe.skipIf(!have)("AS-062 neprijavljen korisnik ne čita profile i lokale (
     if (data) venueIds.push(data.id);
     return { data, error };
   }
+  // F208: kad lokal mora nastati, greška baze se vidi (ne "Cannot read properties of null").
+  async function mustMkVenue(extra: Record<string, unknown> = {}) {
+    const { data, error } = await mkVenue(extra);
+    if (error || !data) throw new Error(`test venue insert failed: ${error?.message ?? "no row"}`);
+    return data;
+  }
   const mkUser = (...a: Parameters<typeof mkUserRaw>) => retryNet(() => mkUserRaw(...a));
   async function mkUserRaw(tag: string) {
     const { data, error } = await admin.auth.admin.createUser({
@@ -48,7 +54,7 @@ describe.skipIf(!have)("AS-062 neprijavljen korisnik ne čita profile i lokale (
   });
 
   it("test_AS_062_anon_cannot_read_profiles", async () => {
-    const venue = (await mkVenue({ status: "active" })).data!;
+    const venue = await mustMkVenue({ status: "active" });
     const uid = await mkUser("a");
     const ins = await admin
       .from("profiles")
@@ -65,7 +71,7 @@ describe.skipIf(!have)("AS-062 neprijavljen korisnik ne čita profile i lokale (
 
   it("test_AS_062_anon_cannot_read_venues", async () => {
     // F200: aktivan lokal, inače bi prazan rezultat mogao doći samo od filtera po statusu
-    const venue = (await mkVenue({ status: "active" })).data!;
+    const venue = await mustMkVenue({ status: "active" });
     expect((await admin.from("venues").select("id").eq("id", venue.id)).data).toHaveLength(1);
     const { data } = await anon.from("venues").select("*");
     expect(data ?? []).toHaveLength(0);
@@ -93,7 +99,7 @@ describe.skipIf(!have)("AS-062 neprijavljen korisnik ne čita profile i lokale (
   });
 
   it("test_AS_062_profile_constraints", async () => {
-    const venue = (await mkVenue()).data!;
+    const venue = await mustMkVenue();
     const u1 = await mkUser("b");
     const u2 = await mkUser("c");
     const u3 = await mkUser("d");
@@ -137,8 +143,8 @@ describe.skipIf(!have)("AS-062 neprijavljen korisnik ne čita profile i lokale (
   });
 
   it("test_AS_062_other_venue_unaffected_by_removal", async () => {
-    const a = (await mkVenue()).data!;
-    const b = (await mkVenue()).data!;
+    const a = await mustMkVenue();
+    const b = await mustMkVenue();
     const u = await mkUser("e");
     await admin.from("profiles").insert({ id: u, role: "staff", username: `x.${suffix}`, venue_id: b.id });
     await admin.from("venues").delete().eq("id", a.id);

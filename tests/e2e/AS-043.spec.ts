@@ -1,8 +1,11 @@
 import { loadEnvConfig } from "@next/env";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
+import { cleanupAccounts, randomPassword } from "../helpers/e2e-accounts";
 
 loadEnvConfig(process.cwd());
+
+const PASSWORD = randomPassword();
 
 test.describe("F022 odobravanje i odbijanje lokala", () => {
   test("test_AS_043_044_045_admin_approves_and_rejects_venues", async ({ page }, info) => {
@@ -22,7 +25,7 @@ test.describe("F022 odobravanje i odbijanje lokala", () => {
     };
     const mkUser = async (tag: string, role: "owner" | "superadmin", venueId: string | null) => {
       const email = `test-e2e-f22-${tag}-${sfx}@example.invalid`;
-      const c = await admin.auth.admin.createUser({ email, password: "Lozinka-123", email_confirm: true });
+      const c = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
       userIds.push(c.data.user!.id);
       await admin.from("profiles").insert({
         id: c.data.user!.id, role, username: `test.e22${tag}.${sfx}`.slice(0, 30), venue_id: venueId, display_name: tag,
@@ -32,7 +35,7 @@ test.describe("F022 odobravanje i odbijanje lokala", () => {
     const login = async (who: string) => {
       await page.goto("/prijava");
       await page.getByLabel("Korisničko ime ili email").fill(who);
-      await page.getByLabel("Lozinka").fill("Lozinka-123");
+      await page.getByLabel("Lozinka").fill(PASSWORD);
       await page.getByRole("button", { name: "Prijavi se" }).click();
     };
     const logout = async () => {
@@ -99,9 +102,7 @@ test.describe("F022 odobravanje i odbijanje lokala", () => {
       expect(resp?.status()).toBe(200);
       await expect(page).toHaveURL(/\/odbijen/, { timeout: 15_000 });
     } finally {
-      for (const id of userIds) await admin.from("profiles").delete().eq("id", id);
-      for (const id of userIds) await admin.auth.admin.deleteUser(id);
-      for (const id of venueIds) await admin.from("venues").delete().eq("id", id);
+      expect.soft(await cleanupAccounts(admin, { userIds: userIds, venueIds: venueIds }), "čišćenje test naloga").toEqual([]);
     }
   });
 });

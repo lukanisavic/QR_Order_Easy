@@ -64,6 +64,14 @@ describe("nalog: server action promjene lozinke", () => {
     await changePasswordAction(null, fd(good));
     expect(m.signOut).not.toHaveBeenCalled();
   });
+  it("test_AS_161_failed_session_revocation_is_reported_to_sentry_without_calling_the_change_failed", async () => {
+    m.signOut.mockResolvedValue({ error: { name: "AuthApiError", status: 503, message: "a@b.test novaLozinka22" } });
+    expect(await changePasswordAction(null, fd(good))).toEqual({ ok: true, sessionsKept: true });
+    expect(m.capture).toHaveBeenCalledTimes(1);
+    const [error, context] = m.capture.mock.calls[0];
+    expect((error as Error).message).toBe("password changed but other sessions were not revoked");
+    expect(JSON.stringify([(error as Error).message, context])).not.toMatch(/novaLozinka22|staraLozinka1|a@b\.test/);
+  });
   it("test_AS_161_current_password_is_verified_against_session_email_not_form_input", async () => {
     const f = fd({ ...good, email: "napadac@evil.test" });
     await changePasswordAction(null, f);

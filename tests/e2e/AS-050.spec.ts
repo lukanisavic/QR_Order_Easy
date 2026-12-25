@@ -1,8 +1,11 @@
 import { loadEnvConfig } from "@next/env";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
+import { cleanupAccounts, randomPassword } from "../helpers/e2e-accounts";
 
 loadEnvConfig(process.cwd());
+
+const PASSWORD = randomPassword();
 
 test.describe("F024 superadmin kreira lokal sa vlasnikom", () => {
   test("test_AS_050_admin_creates_approved_venue_and_owner_can_login", async ({ page, browser }, info) => {
@@ -18,13 +21,13 @@ test.describe("F024 superadmin kreira lokal sa vlasnikom", () => {
     try {
       const countMine = async () => (await admin.from("venues").select("id", { count: "exact", head: true }).like("name", `test-e2e-f24 Lokal ${sfx}%`)).count ?? 0;
       const email = `test-e2e-f24-sup-${sfx}@example.invalid`;
-      const c = await admin.auth.admin.createUser({ email, password: "Lozinka-123", email_confirm: true });
+      const c = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
       userIds.push(c.data.user!.id);
       await admin.from("profiles").insert({ id: c.data.user!.id, role: "superadmin", username: `test.e24s.${sfx}`.slice(0, 30), venue_id: null, display_name: "sup" });
 
       await page.goto("/prijava");
       await page.getByLabel("Korisničko ime ili email").fill(email);
-      await page.getByLabel("Lozinka").fill("Lozinka-123");
+      await page.getByLabel("Lozinka").fill(PASSWORD);
       await page.getByRole("button", { name: "Prijavi se" }).click();
       await expect(page).toHaveURL(/\/admin$/, { timeout: 30_000 });
 
@@ -33,7 +36,7 @@ test.describe("F024 superadmin kreira lokal sa vlasnikom", () => {
       await page.getByLabel("Naziv lokala").fill(venueName);
       await page.getByLabel("Korisničko ime vlasnika").fill(ownerName);
       await page.getByLabel("Email vlasnika").fill(ownerEmail);
-      await page.getByLabel("Lozinka vlasnika").fill("Lozinka-123");
+      await page.getByLabel("Lozinka vlasnika").fill(PASSWORD);
       await page.getByRole("button", { name: "Kreiraj lokal" }).click();
       await expect(page.getByTestId("create-venue-success")).toBeVisible({ timeout: 30_000 });
 
@@ -54,7 +57,7 @@ test.describe("F024 superadmin kreira lokal sa vlasnikom", () => {
       await page.getByLabel("Naziv lokala").fill(`${venueName} 2`);
       await page.getByLabel("Korisničko ime vlasnika").fill(ownerName);
       await page.getByLabel("Email vlasnika").fill(`x-${ownerEmail}`);
-      await page.getByLabel("Lozinka vlasnika").fill("Lozinka-123");
+      await page.getByLabel("Lozinka vlasnika").fill(PASSWORD);
       await page.getByRole("button", { name: "Kreiraj lokal" }).click();
       await expect(page.getByRole("alert").filter({ hasText: "već zauzeto" })).toBeVisible({ timeout: 30_000 });
       expect(await countMine()).toBe(1);
@@ -64,14 +67,12 @@ test.describe("F024 superadmin kreira lokal sa vlasnikom", () => {
       const p2 = await ctx.newPage();
       await p2.goto("/prijava");
       await p2.getByLabel("Korisničko ime ili email").fill(ownerName);
-      await p2.getByLabel("Lozinka").fill("Lozinka-123");
+      await p2.getByLabel("Lozinka").fill(PASSWORD);
       await p2.getByRole("button", { name: "Prijavi se" }).click();
       await expect(p2).toHaveURL(/\/panel/, { timeout: 30_000 });
       await ctx.close();
     } finally {
-      for (const id of userIds) await admin.from("profiles").delete().eq("id", id);
-      for (const id of userIds) await admin.auth.admin.deleteUser(id);
-      for (const id of venueIds) await admin.from("venues").delete().eq("id", id);
+      expect.soft(await cleanupAccounts(admin, { userIds: userIds, venueIds: venueIds }), "čišćenje test naloga").toEqual([]);
     }
   });
 });

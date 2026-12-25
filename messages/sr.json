@@ -187,6 +187,7 @@
     "submit": "Promijeni lozinku",
     "back": "Nazad",
     "success": "Lozinka je promijenjena.",
+    "successSessionsKept": "Lozinka je promijenjena, ali odjava na ostalim uređajima nije uspjela.",
     "errors": {
       "currentRequired": "Unesite trenutnu lozinku.",
       "passwordShort": "Nova lozinka mora imati najmanje 8 znakova.",

@@ -22,7 +22,7 @@ export function PasswordForm() {
   useEffect(() => {
     if (!state) return;
     if (state.ok) {
-      toast.success(t("success"));
+      toast.success(t(state.sessionsKept ? "successSessionsKept" : "success"));
       formRef.current?.reset();
     } else if (!state.field) {
       toast.error(t(`errors.${state.error}`));

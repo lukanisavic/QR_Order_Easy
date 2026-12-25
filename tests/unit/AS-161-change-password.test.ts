@@ -81,6 +81,20 @@ describe("F018 promjena sopstvene lozinke", () => {
     await changePassword(b, ok);
     expect(b.revokeOthers).not.toHaveBeenCalled();
   });
+  it.each([
+    ["returns an error", async () => ({ error: { status: 500 } })],
+    [
+      "throws",
+      async () => {
+        throw new Error("network");
+      },
+    ],
+  ])("test_AS_161_password_is_reported_changed_when_session_revocation_%s", async (_n, revoke) => {
+    const onRevokeFailed = vi.fn();
+    const a = auth({ revokeOthers: vi.fn(revoke as PasswordAuth["revokeOthers"]), onRevokeFailed });
+    expect(await changePassword(a, ok)).toEqual({ ok: true, sessionsKept: true });
+    expect(onRevokeFailed).toHaveBeenCalledTimes(1);
+  });
   it("test_AS_161_server_failures_map_to_generic_or_field_errors", async () => {
     expect(await changePassword(auth({ verify: vi.fn(async () => ({ error: { status: 503 } })) }), ok)).toEqual({ ok: false, error: "generic" });
     expect(await changePassword(auth({ update: vi.fn(async () => ({ error: { code: "same_password" } })) }), ok)).toMatchObject({ error: "sameAsCurrent" });

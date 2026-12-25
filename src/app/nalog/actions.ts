@@ -3,6 +3,7 @@
 import * as Sentry from "@sentry/nextjs";
 import { changePassword, type ChangePasswordResult } from "@/lib/auth/change-password";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
+import { reportFailure } from "@/lib/report-failure";
 import { createClient } from "@/lib/supabase/server";
 
 /** Server action: sesija se ponovo provjerava na serveru (ne oslanja se na stranicu/layout). */
@@ -22,6 +23,7 @@ export async function changePasswordAction(_prev: ChangePasswordResult | null, f
         verify: (email, password) => supabase.auth.signInWithPassword({ email, password }),
         update: (password) => supabase.auth.updateUser({ password }),
         revokeOthers: () => supabase.auth.signOut({ scope: "others" }),
+        onRevokeFailed: (cause) => reportFailure("password changed but other sessions were not revoked", cause),
       },
       raw,
     );

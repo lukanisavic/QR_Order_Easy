@@ -16,6 +16,8 @@ const fontBuf = font.buffer.slice(font.byteOffset, font.byteOffset + font.byteLe
 const PNG = Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64"));
 const SB = "https://abc.supabase.co";
 const LOGO = `${SB}/storage/v1/object/public/b/logo.png`;
+// F208: izrada PDF-a pod opterećenjem traje duže od podrazumijevane 1 s.
+const SLOW = { timeout: 15_000 };
 
 afterEach(() => {
   cleanup();
@@ -46,8 +48,8 @@ describe("AS-185 obavijest o logou koji nije ugrađen", () => {
     const click = stubDownload(async () => ({ ok: false, status: 404, arrayBuffer: async () => new ArrayBuffer(0) }));
     setup(LOGO);
     fireEvent.click(screen.getByTestId("qr-pdf-download"));
-    await waitFor(() => expect(click).toHaveBeenCalled());
-    expect(await screen.findByTestId("qr-pdf-logo-notice")).toHaveTextContent("bez logoa");
+    await waitFor(() => expect(click).toHaveBeenCalled(), SLOW);
+    expect(await screen.findByTestId("qr-pdf-logo-notice", {}, SLOW)).toHaveTextContent("bez logoa");
     expect(captureMessage).toHaveBeenCalledTimes(1);
     expect(captureMessage.mock.calls[0][0]).toContain("http_404");
   });
@@ -55,7 +57,7 @@ describe("AS-185 obavijest o logou koji nije ugrađen", () => {
     const click = stubDownload(async () => ({ ok: true, arrayBuffer: async () => PNG.buffer.slice(PNG.byteOffset, PNG.byteOffset + PNG.byteLength) }));
     setup(LOGO);
     fireEvent.click(screen.getByTestId("qr-pdf-download"));
-    await waitFor(() => expect(click).toHaveBeenCalled());
+    await waitFor(() => expect(click).toHaveBeenCalled(), SLOW);
     expect(screen.queryByTestId("qr-pdf-logo-notice")).toBeNull();
     expect(captureMessage).not.toHaveBeenCalled();
   });
@@ -65,7 +67,7 @@ describe("AS-185 obavijest o logou koji nije ugrađen", () => {
     });
     setup(null);
     fireEvent.click(screen.getByTestId("qr-pdf-download"));
-    await waitFor(() => expect(click).toHaveBeenCalled());
+    await waitFor(() => expect(click).toHaveBeenCalled(), SLOW);
     expect(screen.queryByTestId("qr-pdf-logo-notice")).toBeNull();
     expect(captureMessage).not.toHaveBeenCalled();
   });

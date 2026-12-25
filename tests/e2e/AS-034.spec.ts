@@ -1,8 +1,11 @@
 import { loadEnvConfig } from "@next/env";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
+import { cleanupAccounts, randomPassword } from "../helpers/e2e-accounts";
 
 loadEnvConfig(process.cwd());
+
+const PASSWORD = randomPassword();
 
 test.describe("F016 preusmjeravanje po ulozi", () => {
   test("test_AS_034_035_036_037_038_role_flow", async ({ page }, info) => {
@@ -17,7 +20,7 @@ test.describe("F016 preusmjeravanje po ulozi", () => {
     const venueId = v.data!.id as string;
     const mk = async (tag: string, role: "owner" | "staff" | "superadmin") => {
       const email = `test-e2e-f16-${tag}-${sfx}@example.invalid`;
-      const c = await admin.auth.admin.createUser({ email, password: "Lozinka-123", email_confirm: true });
+      const c = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
       ids.push(c.data.user!.id);
       await admin.from("profiles").insert({
         id: c.data.user!.id, role, username: `test.e16${tag}.${sfx}`.slice(0, 30),
@@ -32,7 +35,7 @@ test.describe("F016 preusmjeravanje po ulozi", () => {
       const login = async (who: string) => {
         await page.goto("/prijava");
         await page.getByLabel("Korisničko ime ili email").fill(who);
-        await page.getByLabel("Lozinka").fill("Lozinka-123");
+        await page.getByLabel("Lozinka").fill(PASSWORD);
         await page.getByRole("button", { name: "Prijavi se" }).click();
       };
       const logout = async () => {
@@ -69,9 +72,7 @@ test.describe("F016 preusmjeravanje po ulozi", () => {
       }
       await logout();
     } finally {
-      for (const id of ids) await admin.from("profiles").delete().eq("id", id);
-      for (const id of ids) await admin.auth.admin.deleteUser(id);
-      await admin.from("venues").delete().eq("id", venueId);
+      expect.soft(await cleanupAccounts(admin, { userIds: ids, venueIds: [venueId] }), "čišćenje test naloga").toEqual([]);
     }
   });
 });

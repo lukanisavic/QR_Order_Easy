@@ -1,10 +1,11 @@
 import { loadEnvConfig } from "@next/env";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { expect, type Page, type TestInfo } from "@playwright/test";
+import { cleanupAccounts, randomPassword } from "./e2e-accounts";
 
 loadEnvConfig(process.cwd());
 
-export const PASSWORD = "Lozinka-123";
+export const PASSWORD = randomPassword();
 
 /** Service-role klijent, samo za pripremu podataka i čišćenje (nikad za radnje koje test provjerava). */
 export function adminClient(): SupabaseClient {
@@ -51,9 +52,7 @@ export class Fixture {
       await a.from("tables").delete().eq("venue_id", id);
       await a.from("categories").delete().eq("venue_id", id);
     }
-    for (const id of this.userIds) await a.from("profiles").delete().eq("id", id);
-    for (const id of this.userIds) await a.auth.admin.deleteUser(id);
-    for (const id of this.venueIds) await a.from("venues").delete().eq("id", id);
+    expect.soft(await cleanupAccounts(a, { userIds: this.userIds, venueIds: this.venueIds }), "čišćenje test naloga").toEqual([]);
   }
 }
 

@@ -16,7 +16,7 @@ const SFX = `m1abc2d${TAG}z9`;
 type Row = Record<string, unknown>;
 type Fail = { listUsers?: boolean; table?: string; rpc?: string };
 
-function world(fail: Fail = {}) {
+function world(fail: Fail = {}, extraVenues: Row[] = []) {
   const venues: Row[] = [
     { id: id(1), name: "Caffe Bar Demo", created_at: OLD },
     { id: id(2), name: "Testo Pizza", created_at: OLD },
@@ -24,6 +24,7 @@ function world(fail: Fail = {}) {
     { id: id(4), name: "Test lokal vlasnika", created_at: OLD },
     { id: id(5), name: `Test run ${SFX}`, created_at: OLD },
     { id: id(6), name: "Test bez vlasnika", created_at: OLD },
+    ...extraVenues,
   ];
   const users = [
     { id: "demo", email: "demo.vlasnik@example.invalid", created_at: OLD },
@@ -154,6 +155,24 @@ describe("AS-165 cleanup script safety", () => {
       expect(r.code, bad).toBe(2);
       expect(w.deleted(), bad).toEqual([]);
     }
+  });
+
+  it.each(["Kafana Sunce", "Testo Pizza", "Caffe test", "F011 kafana"])(
+    "test_AS_057_explicit_ids_cannot_delete_an_ownerless_venue_that_does_not_look_like_a_test_%s",
+    async (name) => {
+      const w = world({}, [{ id: id(7), name, created_at: OLD }]);
+      const r = await run(w, ["--delete", CONFIRM, `--venues=${id(6)},${id(7)}`]);
+      expect(r.code).toBe(2);
+      expect(r.errors).toContain("nema vlasnika");
+      expect(w.deleted()).toEqual([]);
+    },
+  );
+
+  it.each(["test-e2e-f154 lokal abc", "test f008 abc", "F011 test ab12cd"])("test_AS_057_explicit_ids_can_delete_an_ownerless_test_venue_%s", async (name) => {
+    const w = world({}, [{ id: id(7), name, created_at: OLD }]);
+    const r = await run(w, ["--delete", CONFIRM, `--venues=${id(7)}`]);
+    expect(r.code).toBe(0);
+    expect(w.calls.rpc.map(([, a]) => (a as { p_venue_id: string }).p_venue_id)).toEqual([id(7)]);
   });
 
   it("test_AS_165_more_items_than_the_maximum_deletes_nothing", async () => {

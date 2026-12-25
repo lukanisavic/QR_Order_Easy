@@ -187,6 +187,7 @@
     "submit": "Change password",
     "back": "Back",
     "success": "Password changed.",
+    "successSessionsKept": "Password changed, but signing out your other devices failed.",
     "errors": {
       "currentRequired": "Enter your current password.",
       "passwordShort": "New password must be at least 8 characters.",

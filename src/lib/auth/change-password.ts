@@ -33,7 +33,8 @@ export type ChangePasswordErrorKey =
   | "generic";
 
 export type ChangePasswordResult =
-  | { ok: true }
+  /** sessionsKept: lozinka JESTE promijenjena, ali ostale sesije nisu poništene. */
+  | { ok: true; sessionsKept?: true }
   | { ok: false; error: ChangePasswordErrorKey; field?: ChangePasswordField };
 
 const KNOWN: ChangePasswordErrorKey[] = ["currentRequired", "passwordShort", "passwordLong", "mismatch", "sameAsCurrent", "wrongCurrent"];
@@ -59,6 +60,8 @@ export type PasswordAuth = {
   update: (password: string) => Promise<{ error: AuthError }>;
   /** Poništava sve ostale sesije (signOut scope "others"); trenutna ostaje. */
   revokeOthers: () => Promise<{ error: AuthError }>;
+  /** Prijava kvara poništavanja sesija (bez ličnih podataka). */
+  onRevokeFailed?: (cause: unknown) => void;
 };
 
 /** Provjerava sesiju na serveru, potvrđuje trenutnu lozinku ponovnom prijavom pa postavlja novu. */
@@ -80,8 +83,15 @@ export async function changePassword(auth: PasswordAuth, raw: unknown): Promise<
     if (upd.error.code === "weak_password") return { ok: false, error: "passwordShort", field: "newPassword" };
     return { ok: false, error: "generic" };
   }
-  // Lozinka je već promijenjena; ako poništavanje ostalih sesija ne uspije, korisnik to mora znati.
-  const rev = await auth.revokeOthers();
-  if (rev.error) return { ok: false, error: "generic" };
-  return { ok: true };
+  // Lozinka je već promijenjena: neuspjelo poništavanje ostalih sesija (i bačena greška) se javlja posebno,
+  // nikad kao neuspjela promjena.
+  let failure: unknown;
+  try {
+    failure = (await auth.revokeOthers()).error;
+  } catch (e) {
+    failure = e;
+  }
+  if (!failure) return { ok: true };
+  auth.onRevokeFailed?.(failure);
+  return { ok: true, sessionsKept: true };
 }

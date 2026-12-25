@@ -1,8 +1,11 @@
 import { loadEnvConfig } from "@next/env";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
+import { cleanupAccounts, randomPassword } from "../helpers/e2e-accounts";
 
 loadEnvConfig(process.cwd());
+
+const PASSWORD = randomPassword();
 
 test.describe("F128 AS-048 lokal radi poslije ponovnog uključivanja", () => {
   test("test_AS_048_owner_works_through_ui_and_rls_after_reenable", async ({ page, browser }, info) => {
@@ -24,7 +27,7 @@ test.describe("F128 AS-048 lokal radi poslije ponovnog uključivanja", () => {
       const tbl = await admin.from("tables").insert({ venue_id: vid, name: "Sto 1", number: 1 }).select("token").single();
       const mkUser = async (tag: string, role: "owner" | "superadmin", venueId: string | null) => {
         const email = `test-e2e-f128-${tag}-${sfx}@example.invalid`;
-        const c = await admin.auth.admin.createUser({ email, password: "Lozinka-123", email_confirm: true });
+        const c = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
         userIds.push(c.data.user!.id);
         await admin.from("profiles").insert({ id: c.data.user!.id, role, username: `test.e128${tag}.${sfx}`.slice(0, 30), venue_id: venueId, display_name: tag });
         return email;
@@ -36,7 +39,7 @@ test.describe("F128 AS-048 lokal radi poslije ponovnog uključivanja", () => {
       const login = async (p: typeof page, who: string) => {
         await p.goto("/prijava");
         await p.getByLabel("Korisničko ime ili email").fill(who);
-        await p.getByLabel("Lozinka").fill("Lozinka-123");
+        await p.getByLabel("Lozinka").fill(PASSWORD);
         await p.getByRole("button", { name: "Prijavi se" }).click();
       };
       await login(page, ownerEmail);
@@ -44,7 +47,7 @@ test.describe("F128 AS-048 lokal radi poslije ponovnog uključivanja", () => {
 
       // čitanja sa korisničkim tokenom vlasnika (ne service ključem)
       const ownerDb = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { persistSession: false } });
-      const si = await ownerDb.auth.signInWithPassword({ email: ownerEmail, password: "Lozinka-123" });
+      const si = await ownerDb.auth.signInWithPassword({ email: ownerEmail, password: PASSWORD });
       expect(si.error).toBeNull();
       // greška upita NIJE "0 redova": svako čitanje mora uspjeti, pa prazan rezultat dolazi od RLS-a, ne od pokvarenog upita
       const rows = async <T,>(q: PromiseLike<{ data: T[] | null; error: { message: string } | null }>) => {
@@ -101,9 +104,7 @@ test.describe("F128 AS-048 lokal radi poslije ponovnog uključivanja", () => {
       expect(back.tables.map((t) => t.token)).toEqual([tbl.data!.token]);
     } finally {
       await supCtx.close();
-      for (const id of userIds) await admin.from("profiles").delete().eq("id", id);
-      for (const id of userIds) await admin.auth.admin.deleteUser(id);
-      for (const id of venueIds) await admin.from("venues").delete().eq("id", id);
+      expect.soft(await cleanupAccounts(admin, { userIds: userIds, venueIds: venueIds }), "čišćenje test naloga").toEqual([]);
     }
   });
 
@@ -125,7 +126,7 @@ test.describe("F128 AS-048 lokal radi poslije ponovnog uključivanja", () => {
       venueIds.push(vid);
       const mkUser = async (tag: string, role: "owner" | "staff" | "superadmin", venueId: string | null) => {
         const email = `test-e2e-f133-${tag}-${sfx}@example.invalid`;
-        const c = await admin.auth.admin.createUser({ email, password: "Lozinka-123", email_confirm: true });
+        const c = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
         userIds.push(c.data.user!.id);
         await admin.from("profiles").insert({ id: c.data.user!.id, role, username: `test.e133${tag}.${sfx}`.slice(0, 30), venue_id: venueId, display_name: tag });
         return email;
@@ -136,7 +137,7 @@ test.describe("F128 AS-048 lokal radi poslije ponovnog uključivanja", () => {
       const login = async (p: typeof page, who: string) => {
         await p.goto("/prijava");
         await p.getByLabel("Korisničko ime ili email").fill(who);
-        await p.getByLabel("Lozinka").fill("Lozinka-123");
+        await p.getByLabel("Lozinka").fill(PASSWORD);
         await p.getByRole("button", { name: "Prijavi se" }).click();
       };
       // dok je isključen: osoblje je blokirano
@@ -166,9 +167,7 @@ test.describe("F128 AS-048 lokal radi poslije ponovnog uključivanja", () => {
     } finally {
       await supCtx.close();
       await stfCtx.close();
-      for (const id of userIds) await admin.from("profiles").delete().eq("id", id);
-      for (const id of userIds) await admin.auth.admin.deleteUser(id);
-      for (const id of venueIds) await admin.from("venues").delete().eq("id", id);
+      expect.soft(await cleanupAccounts(admin, { userIds: userIds, venueIds: venueIds }), "čišćenje test naloga").toEqual([]);
     }
   });
 });

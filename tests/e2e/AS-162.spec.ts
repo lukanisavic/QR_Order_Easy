@@ -1,8 +1,11 @@
 import { loadEnvConfig } from "@next/env";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
+import { cleanupAccounts, randomPassword } from "../helpers/e2e-accounts";
 
 loadEnvConfig(process.cwd());
+
+const PASSWORD = randomPassword();
 
 const ROLES = [
   { role: "owner", url: /\/panel$/, path: "/panel" },
@@ -18,7 +21,7 @@ for (const r of ROLES) {
     const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
     const v = await admin.from("venues").insert({ name: `test-e2e-f19 ${sfx}`, status: "active" }).select("id").single();
     const email = `test-e2e-f19-${sfx}@example.invalid`;
-    const c = await admin.auth.admin.createUser({ email, password: "Lozinka-123", email_confirm: true });
+    const c = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
     const uid = c.data.user!.id;
     try {
       await admin.from("profiles").insert({
@@ -28,7 +31,7 @@ for (const r of ROLES) {
       const login = async (en: boolean) => {
         await page.goto("/prijava");
         await page.getByLabel(en ? "Username or email" : "Korisničko ime ili email").fill(email);
-        await page.getByLabel(en ? "Password" : "Lozinka").fill("Lozinka-123");
+        await page.getByLabel(en ? "Password" : "Lozinka").fill(PASSWORD);
         await page.getByRole("button", { name: en ? "Log in" : "Prijavi se" }).click();
         await expect(page).toHaveURL(r.url, { timeout: 30_000 });
       };
@@ -48,9 +51,7 @@ for (const r of ROLES) {
       await login(true);
       await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
     } finally {
-      await admin.from("profiles").delete().eq("id", uid);
-      await admin.auth.admin.deleteUser(uid);
-      await admin.from("venues").delete().eq("id", v.data!.id);
+      expect.soft(await cleanupAccounts(admin, { userIds: [uid], venueIds: [v.data!.id as string] }), "čišćenje test naloga").toEqual([]);
     }
   });
 }

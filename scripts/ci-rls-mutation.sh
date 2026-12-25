@@ -10,6 +10,10 @@ DB_URL=$(grep -E '^DB_URL=' "$RUNNER_TEMP/supabase.env" | head -1 | cut -d= -f2-
 # Više od jednog "@" libpq i URL parser čitaju različito, pa se i to odbija.
 DB_HOST=$(DB_URL="$DB_URL" node -e 'try{const s=process.env.DB_URL,u=new URL(s);console.log(s.includes("?")||s.includes("#")||s.split("@").length>2?"":u.hostname)}catch{console.log("")}')
 case "$DB_HOST" in 127.0.0.1|localhost) ;; *) echo "Odbijeno: DB_URL nije lokalni (host='$DB_HOST')"; exit 1;; esac
+# F208: vitest pokretanja ispod koriste NEXT_PUBLIC_SUPABASE_URL (ne DB_URL). Mora biti postavljen i lokalan:
+# nepostavljen bi se učitao iz .env (produkcija), pa bi testovi pisali u živu bazu.
+APP_HOST=$(APP_URL="${NEXT_PUBLIC_SUPABASE_URL:-}" node -e 'try{const u=new URL(process.env.APP_URL);console.log(["http:","https:"].includes(u.protocol)?u.hostname:"")}catch{console.log("")}')
+case "$APP_HOST" in 127.0.0.1|localhost) ;; *) echo "Odbijeno: NEXT_PUBLIC_SUPABASE_URL nije lokalni (host='$APP_HOST')"; exit 1;; esac
 # Isto važi za okruženje: PGHOSTADDR/PGSERVICE bi preusmjerili vezu i uz lokalni URL.
 unset PGHOST PGHOSTADDR PGSERVICE PGSERVICEFILE
 

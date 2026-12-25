@@ -57,6 +57,6 @@ jobs:
         run: bash scripts/ci-supabase-env.sh
       - run: npm ci
       - name: Install Playwright chromium
-        timeout-minutes: 22
+        timeout-minutes: 25
         run: bash scripts/ci-playwright-install.sh install chromium
       - run: npm run test:perf

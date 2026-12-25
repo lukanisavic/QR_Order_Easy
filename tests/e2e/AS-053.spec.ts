@@ -1,8 +1,11 @@
 import { loadEnvConfig } from "@next/env";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
+import { cleanupAccounts, randomPassword } from "../helpers/e2e-accounts";
 
 loadEnvConfig(process.cwd());
+
+const PASSWORD = randomPassword();
 
 test.describe("F026 proba ističe za 7 dana", () => {
   test("test_AS_053_admin_sees_trials_expiring_within_7_days_sorted", async ({ page }, info) => {
@@ -20,12 +23,12 @@ test.describe("F026 proba ističe za 7 dana", () => {
         venueIds.push(r.data!.id as string);
       }
       const email = `test-e2e-f26-sup-${sfx}@example.invalid`;
-      const c = await admin.auth.admin.createUser({ email, password: "Lozinka-123", email_confirm: true });
+      const c = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
       userIds.push(c.data.user!.id);
       await admin.from("profiles").insert({ id: c.data.user!.id, role: "superadmin", username: `test.e26.${sfx}`.slice(0, 30), venue_id: null, display_name: "sup" });
       await page.goto("/prijava");
       await page.getByLabel("Korisničko ime ili email").fill(email);
-      await page.getByLabel("Lozinka").fill("Lozinka-123");
+      await page.getByLabel("Lozinka").fill(PASSWORD);
       await page.getByRole("button", { name: "Prijavi se" }).click();
       await expect(page).toHaveURL(/\/admin$/, { timeout: 30_000 });
       const section = page.getByTestId("trial-expiring");
@@ -38,11 +41,7 @@ test.describe("F026 proba ističe za 7 dana", () => {
       expect(iSoon).toBeGreaterThanOrEqual(0);
       expect(iSoon).toBeLessThan(iMid);
     } finally {
-      for (const id of userIds) {
-        await admin.from("profiles").delete().eq("id", id);
-        await admin.auth.admin.deleteUser(id);
-      }
-      for (const id of venueIds) await admin.from("venues").delete().eq("id", id);
+      expect.soft(await cleanupAccounts(admin, { userIds: userIds, venueIds: venueIds }), "čišćenje test naloga").toEqual([]);
     }
   });
 });

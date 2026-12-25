@@ -49,6 +49,14 @@ describe("F018 forma promjene lozinke", () => {
     expect(sent.get("currentPassword")).toBe("staraLozinka1");
     expect(sent.get("newPassword")).toBe("novaLozinka22");
   });
+  it("test_AS_161_kept_sessions_are_told_apart_from_a_failed_change", async () => {
+    m.action.mockResolvedValue({ ok: true, sessionsKept: true });
+    render(wrap(<PasswordForm />));
+    fill("staraLozinka1", "novaLozinka22", "novaLozinka22");
+    await waitFor(() => expect(m.toastOk).toHaveBeenCalledWith("Lozinka je promijenjena, ali odjava na ostalim uređajima nije uspjela."));
+    expect(m.toastErr).not.toHaveBeenCalled();
+    expect((screen.getByLabelText("Nova lozinka") as HTMLInputElement).value).toBe("");
+  });
   it("test_AS_161_field_error_is_shown_next_to_field_in_user_language", async () => {
     m.action.mockResolvedValue({ ok: false, error: "wrongCurrent", field: "currentPassword" });
     render(wrap(<PasswordForm />));
