@@ -5,8 +5,9 @@ import { getPublicSupabaseEnv } from "./env";
 import { decideRedirect, requiresLiveSession } from "./route-guard";
 
 /** Osvježava sesiju u kolačićima i preusmjerava neprijavljene sa zaštićenih ruta. */
-export async function updateSession(request: NextRequest) {
-  let response = NextResponse.next({ request });
+export async function updateSession(request: NextRequest, rewriteTo?: URL) {
+  const pass = () => (rewriteTo ? NextResponse.rewrite(rewriteTo, { request }) : NextResponse.next({ request }));
+  let response = pass();
   const pendingHeaders: Record<string, string> = {};
   const { url, publishableKey } = getPublicSupabaseEnv();
 
@@ -15,7 +16,7 @@ export async function updateSession(request: NextRequest) {
       getAll: () => request.cookies.getAll(),
       setAll: (list, headers) => {
         list.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request });
+        response = pass();
         list.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
         Object.entries(headers ?? {}).forEach(([k, v]) => {
           pendingHeaders[k] = v;

@@ -1,6 +1,9 @@
+import { venueSlug } from "@/lib/guest/address";
+import { TABLE_TOKEN_LENGTH, TABLE_TOKEN_RE } from "./token-format";
+
+export { TABLE_TOKEN_LENGTH, TABLE_TOKEN_RE };
+
 const ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-export const TABLE_TOKEN_LENGTH = 22;
-export const TABLE_TOKEN_RE = /^[0-9A-Za-z]{22}$/;
 
 /** Nasumičan token stola: 22 znaka base62 iz crypto.getRandomValues (bez modulo pristrasnosti). */
 export function generateTableToken(random: (a: Uint8Array) => Uint8Array = (a) => crypto.getRandomValues(a)): string {
@@ -14,7 +17,10 @@ export function generateTableToken(random: (a: Uint8Array) => Uint8Array = (a) =
   return out;
 }
 
-/** Adresa u QR kodu zavisi samo od sajta i tokena (nikad od naziva, cijena ili menija). Bez adrese sajta baca grešku (nema relativnih adresa u QR-u). */
+/**
+ * Stara adresa /m/<token> (kodovi štampani prije F215) zavisi samo od sajta i tokena i radi zauvijek.
+ * Bez adrese sajta baca grešku (nema relativnih adresa u QR-u).
+ */
 export function tableUrl(token: string, site: string | undefined = process.env.NEXT_PUBLIC_SITE_URL, production: boolean = process.env.NODE_ENV === "production"): string {
   const base = (site ?? "").trim().replace(/\/+$/, "");
   if (!/^https?:\/\/[^/]+/i.test(base)) throw new Error("NEXT_PUBLIC_SITE_URL mora biti apsolutna adresa (http/https)");
@@ -23,4 +29,14 @@ export function tableUrl(token: string, site: string | undefined = process.env.N
     throw new Error("NEXT_PUBLIC_SITE_URL mora biti https u produkciji");
   }
   return `${base}/m/${token}`;
+}
+
+/**
+ * F215 (AS-205): adresa za novi QR, PNG i PDF: /<naziv-lokala>/<kod>. Kod drugog oblika (stari 64-hex) proxy ne bi
+ * prepoznao, pa za njega ostaje /m/<token>.
+ */
+export function menuUrl(token: string, venueName: string, site?: string, production?: boolean): string {
+  const legacy = tableUrl(token, site, production);
+  if (!TABLE_TOKEN_RE.test(token)) return legacy;
+  return `${legacy.slice(0, -`/m/${token}`.length)}/${venueSlug(venueName)}/${token}`;
 }

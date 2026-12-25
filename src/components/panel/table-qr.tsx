@@ -4,14 +4,14 @@ import * as Sentry from "@sentry/nextjs";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { qrPngDataUrl, qrPngFileName, qrSvg } from "@/lib/qr/qr";
-import { tableUrl } from "@/lib/qr/token";
+import { menuUrl } from "@/lib/qr/token";
 
-export function TableQr({ token, name }: { token: string; name: string }) {
+export function TableQr({ token, name, venueName = "" }: { token: string; name: string; venueName?: string }) {
   const t = useTranslations("PanelTables");
   // Loš NEXT_PUBLIC_SITE_URL ne smije srušiti prikaz: pokaži poruku o grešci (qrFailed) i prijavi u Sentry.
   const [url, urlError] = (() => {
     try {
-      return [tableUrl(token), false] as const;
+      return [menuUrl(token, venueName), false] as const;
     } catch {
       return ["", true] as const;
     }

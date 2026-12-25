@@ -32,6 +32,8 @@ export function scrubString(value: string): string {
       .replace(/[A-Za-z0-9._%+-]+(?:@|%40)[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[email]")
       // QR token stola daje pristup naručivanju; ruta je dovoljna za otklanjanje grešaka
       .replace(/\/m\/(?!\[)[^/\s"'?#]+/g, "/m/[token]")
+      // F215: isti kod u adresi /<naziv-lokala>/<kod>; nastavak fajla (.js) znači da to nije kod nego putanja koda
+      .replace(/\/(?!m\/)([^/\s"'?#]+)\/[0-9A-Za-z]{22}(?![0-9A-Za-z_-]|\.[0-9A-Za-z])/g, "/$1/[token]")
   );
 }
 

@@ -21,7 +21,10 @@ const EXPIRES = Math.floor(Date.now() / 1000) + 3600;
 const ACCESS_TOKEN = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: "f206", exp: EXPIRES })}.cG90cGlzLWYyMDY`;
 const REFRESH_TOKEN = "refresh-tajni-f206";
 const SESSION_COOKIE = `base64-${b64({ access_token: ACCESS_TOKEN, refresh_token: REFRESH_TOKEN, token_type: "bearer", expires_at: EXPIRES, expires_in: 3600, user: { id: "f206" } })}`;
-const SECRETS = { USERNAME, EMAIL, PASSWORD, CLIENT_IP, COOKIE, QUERY, PROBE_TOKEN, ACCESS_TOKEN, REFRESH_TOKEN, SESSION_COOKIE };
+// F215: kod stola na obje adrese menija (štampana /m/ i /<naziv-lokala>/)
+const TABLE_CODE_M = "f215TajniKodStola00AaM";
+const TABLE_CODE_VENUE = "f215TajniKodStola00AaV";
+const SECRETS = { TABLE_CODE_M, TABLE_CODE_VENUE, USERNAME, EMAIL, PASSWORD, CLIENT_IP, COOKIE, QUERY, PROBE_TOKEN, ACCESS_TOKEN, REFRESH_TOKEN, SESSION_COOKIE };
 
 const envelopes: string[] = [];
 const backendCalls: string[] = [];
@@ -165,6 +168,15 @@ beforeAll(async () => {
   anonymousSessionReports = events().filter((e) => JSON.stringify(e).includes("proxy session")).length;
   await fetch(`${site}/panel`, { redirect: "manual", headers: { cookie: `sb-127-auth-token=${SESSION_COOKIE}` } });
   await until(() => events().some((e) => JSON.stringify(e).includes("proxy session")), "kvar sesije u proxy-ju");
+  // F215: meni gosta na obje adrese (baza je pokvarena), pa greška u browseru poslije navigacije na toj adresi
+  for (const [path, mark] of [[`/m/${TABLE_CODE_M}`, "meni-m-f215"], [`/tajni-lokal/${TABLE_CODE_VENUE}`, "meni-lokal-f215"]]) {
+    await page.goto(`${site}${path}`);
+    await page.getByTestId("guest-load-error").waitFor({ timeout: 30_000 });
+    await page.evaluate(() => fetch(location.href).then(() => {}));
+    await page.evaluate(() => history.pushState({}, "", location.pathname));
+    await page.addScriptTag({ content: `setTimeout(() => { throw new Error("${mark} " + location.href) }, 0)` });
+    await until(() => events().some((e) => JSON.stringify(e).includes(mark)), `greška na ${mark}`);
+  }
   // spanovi i sesije se šalju u paketima
   await new Promise((r) => setTimeout(r, 8_000));
 });
@@ -191,6 +203,14 @@ describe("AS-167 F202 produkcijski build ne šalje lične podatke u Sentry", () 
     expect(all).not.toContain("{{auto}}");
     expect(all).not.toContain('"infer_ip":"auto"');
     expect(all).not.toContain("http.request.body");
+  });
+
+  it("test_AS_167_table_code_of_both_menu_addresses_is_scrubbed_in_server_and_browser_reports", () => {
+    // kontrola: kod je stvarno stigao do baze, dakle strana je otvorena sa njim (curenje provjerava test iznad)
+    const browserText = JSON.stringify(events().filter((e) => e.platform === "javascript"));
+    expect(browserText).toContain("/m/[token]");
+    expect(browserText).toContain("/tajni-lokal/[token]");
+    expect(envelopes.join("\n")).toContain("meni-lokal-f215");
   });
 
   it("test_AS_167_handled_login_and_proxy_session_failures_are_reported_but_logged_out_visitors_are_not", () => {

@@ -42,12 +42,13 @@ test.describe("F035 QR stolova", () => {
       await page.getByRole("button", { name: "Dodaj stolove" }).click();
       await expect(page.getByTestId("table-qr")).toHaveCount(3, { timeout: 30_000 });
 
-      // AS-085: jedinstveni tokeni, QR sadrži /m/<token>
+      // AS-085: jedinstveni tokeni, QR sadrži /<naziv-lokala>/<token> (F215)
       const before = await tokens();
       expect(new Set(before.map((r) => r.token)).size).toBe(3);
       before.forEach((r) => expect(r.token).toMatch(/^[0-9A-Za-z]{22}$/));
       const urls = await page.getByTestId("table-qr-url").allTextContents();
-      expect(urls.map((u) => u.split("/m/")[1]).sort()).toEqual(before.map((r) => r.token).sort());
+      urls.forEach((u) => expect(new URL(u).pathname.split("/")[1]).toBe(`test-e2e-f35-lokal-${sfx}`));
+      expect(urls.map((u) => new URL(u).pathname.split("/")[2]).sort()).toEqual(before.map((r) => r.token).sort());
       expect(await page.getByTestId("table-qr-img").first().getAttribute("src")).toMatch(/^data:image\/svg\+xml/);
 
       // AS-086: promjena naziva i cijena/menija ne mijenja adresu

@@ -9,6 +9,13 @@ const m = vi.hoisted(() => ({
   calls: [] as [string, string, unknown][],
   sentry: vi.fn(),
 }));
+const exported = vi.hoisted(() => ({ venueName: undefined as string | undefined }));
+vi.mock("@/components/panel/qr-pdf-export", () => ({
+  QrPdfExport: (p: { venueName?: string }) => {
+    exported.venueName = p.venueName;
+    return <button type="button" data-testid="qr-pdf-download" />;
+  },
+}));
 vi.mock("@sentry/nextjs", () => ({ captureMessage: m.sentry, captureException: m.sentry }));
 vi.mock("@/lib/auth/venue-access.server", () => ({ getVenueAccess: async () => m.access }));
 vi.mock("@/lib/supabase/server", () => ({
@@ -22,7 +29,7 @@ vi.mock("@/lib/supabase/server", () => ({
               m.calls.push([table, c2, v2]);
               return { order: async () => m.tables };
             },
-            maybeSingle: async () => ({ data: { logo_url: null }, error: null }),
+            maybeSingle: async () => ({ data: { name: "Kafić Šank", logo_url: null }, error: null }),
           };
         },
       }),
@@ -49,6 +56,7 @@ describe("QrPdfSection", () => {
     expect(m.calls).toContainEqual(["tables", "is_active", true]);
     expect(m.calls).toContainEqual(["venues", "id", "v1"]);
     expect(screen.getByTestId("qr-pdf-download")).toBeInTheDocument();
+    expect(exported.venueName).toBe("Kafić Šank"); // F215: ime lokala ide u adresu na kartici
   });
   it("test_AS_090_failure_not_allowed_or_load_error_renders_nothing", async () => {
     m.access = { kind: "anonymous" };

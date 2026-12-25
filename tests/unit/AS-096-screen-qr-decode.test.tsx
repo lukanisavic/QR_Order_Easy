@@ -39,10 +39,10 @@ describe("QR prikazan na ekranu", () => {
   });
   it("test_AS_096_on_screen_qr_decodes_to_absolute_site_url_with_token", async () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://qr-order-easy.vercel.app/");
-    render(wrap(<TableQr token="AbC123xyz987QwErTy4567" name="Sto 1" />));
+    render(wrap(<TableQr token="AbC123xyz987QwErTy4567" name="Sto 1" venueName="Kafić Šank" />));
     const src = (await screen.findByTestId("table-qr-img")).getAttribute("src")!;
     const decoded = decodeSvgDataUrl(src);
-    expect(decoded).toBe("https://qr-order-easy.vercel.app/m/AbC123xyz987QwErTy4567");
+    expect(decoded).toBe("https://qr-order-easy.vercel.app/kafic-sank/AbC123xyz987QwErTy4567");
     expect(decoded).toMatch(/^https:\/\//);
   });
   it("test_AS_096_different_tokens_decode_to_different_urls_on_screen", async () => {

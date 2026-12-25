@@ -7,11 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { loadVenueLogo } from "@/lib/qr/logo";
 import { buildQrPdf, DEFAULT_CARD_TEXT, parseCardText, qrPdfFileName, type CardTextError, type PdfTable } from "@/lib/qr/pdf";
-import { tableUrl } from "@/lib/qr/token";
+import { menuUrl } from "@/lib/qr/token";
 
 export type PdfTableItem = { name: string; token: string };
 
-export function QrPdfExport({ tables, logoUrl }: { tables: PdfTableItem[]; logoUrl: string | null }) {
+export function QrPdfExport({ tables, logoUrl, venueName = "" }: { tables: PdfTableItem[]; logoUrl: string | null; venueName?: string }) {
   const t = useTranslations("PanelQrPdf");
   const [text, setText] = useState(DEFAULT_CARD_TEXT);
   const [error, setError] = useState<CardTextError | "generic" | null>(null);
@@ -38,7 +38,7 @@ export function QrPdfExport({ tables, logoUrl }: { tables: PdfTableItem[]; logoU
     try {
       const fr = await fetch("/fonts/NotoSans-Regular.ttf");
       if (!fr.ok) throw new Error("font");
-      const items: PdfTable[] = tables.map((x) => ({ name: x.name, url: tableUrl(x.token), isActive: true }));
+      const items: PdfTable[] = tables.map((x) => ({ name: x.name, url: menuUrl(x.token, venueName), isActive: true }));
       // AS-185: PDF se uvijek pravi, ali vlasnik mora saznati da logo nije ušao na kartice; greška ide u Sentry.
       let logoFailed = false;
       const onFail = (reason: string) => {

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { GUEST_ROUTE_HEADER, isGuestPath } from "@/i18n/config";
+import { guestRewritePath } from "@/lib/guest/address";
 import { isProbeAuthorized } from "@/lib/sentry-probe";
 import { normalizePathname } from "@/lib/supabase/route-guard";
 import { updateSession } from "@/lib/supabase/session";
@@ -22,7 +23,12 @@ export async function proxy(request: NextRequest) {
   // F155: i18n/request.ts po ovom zaglavlju zna da je gostov meni (uvijek srpski); klijentska vrijednost se ne prihvata.
   request.headers.delete(GUEST_ROUTE_HEADER);
   if (isGuestPath(request.nextUrl.pathname)) request.headers.set(GUEST_ROUTE_HEADER, "1");
-  return updateSession(request);
+  // F215 (AS-205): /<naziv-lokala>/<kod> je ista stranica kao /m/<kod>; interno prepisivanje, adresa u browseru ostaje.
+  const rewritePath = guestRewritePath(request.nextUrl.pathname);
+  if (!rewritePath) return updateSession(request);
+  const target = request.nextUrl.clone();
+  target.pathname = rewritePath;
+  return updateSession(request, target);
 }
 
 export const config = {

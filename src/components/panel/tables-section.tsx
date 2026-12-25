@@ -10,7 +10,11 @@ export async function TablesSection() {
   const access = await getVenueAccess();
   if (access.kind !== "allowed") return null;
   const supabase = await createClient();
-  const r = await supabase.from("tables").select("id, name, number, token, is_active").eq("venue_id", access.venueId).order("number", { ascending: true });
+  const [r, venue] = await Promise.all([
+    supabase.from("tables").select("id, name, number, token, is_active").eq("venue_id", access.venueId).order("number", { ascending: true }),
+    // F215: ime lokala ulazi u adresu QR koda; bez njega kod i dalje radi (lokal i sto određuje samo kod)
+    supabase.from("venues").select("name").eq("id", access.venueId).maybeSingle(),
+  ]);
   if (r.error) {
     return (
       <p role="alert" className="text-destructive" data-testid="tables-error">
@@ -19,5 +23,5 @@ export async function TablesSection() {
     );
   }
   const tables: TableItem[] = (r.data ?? []).map((x) => ({ id: x.id, name: x.name, number: x.number, token: x.token, isActive: x.is_active }));
-  return <TablesManager tables={tables} actions={{ add: addTablesAction, rename: renameTableAction, remove: deleteTableAction, setActive: setTableActiveAction }} />;
+  return <TablesManager venueName={venue.data?.name ?? ""} tables={tables} actions={{ add: addTablesAction, rename: renameTableAction, remove: deleteTableAction, setActive: setTableActiveAction }} />;
 }

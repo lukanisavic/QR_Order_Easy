@@ -12,7 +12,7 @@ export async function QrPdfSection() {
   const supabase = await createClient();
   const [tables, venue] = await Promise.all([
     supabase.from("tables").select("name, token").eq("venue_id", access.venueId).eq("is_active", true).order("number", { ascending: true }),
-    supabase.from("venues").select("logo_url").eq("id", access.venueId).maybeSingle(),
+    supabase.from("venues").select("name, logo_url").eq("id", access.venueId).maybeSingle(),
   ]);
   if (tables.error) {
     Sentry.captureMessage("QR PDF: upit stolova nije uspio", "error");
@@ -23,5 +23,5 @@ export async function QrPdfSection() {
       </p>
     );
   }
-  return <QrPdfExport tables={(tables.data ?? []).map((x) => ({ name: x.name, token: x.token }))} logoUrl={storedImageUrl(venue.data?.logo_url)} />;
+  return <QrPdfExport venueName={venue.data?.name ?? ""} tables={(tables.data ?? []).map((x) => ({ name: x.name, token: x.token }))} logoUrl={storedImageUrl(venue.data?.logo_url)} />;
 }

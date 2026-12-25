@@ -17,7 +17,7 @@ export type TableActions = {
   setActive: (input: { id: string; active: boolean }) => Promise<TableResult>;
 };
 
-export function TablesManager({ tables, actions }: { tables: TableItem[]; actions: TableActions }) {
+export function TablesManager({ tables, actions, venueName }: { tables: TableItem[]; actions: TableActions; venueName?: string }) {
   const t = useTranslations("PanelTables");
   const [pending, start] = useTransition();
   const [count, setCount] = useState("");
@@ -161,7 +161,7 @@ export function TablesManager({ tables, actions }: { tables: TableItem[]; action
                 </Button>
               </div>
               <div className="w-full">
-                <TableQr token={x.token} name={x.name} />
+                <TableQr token={x.token} name={x.name} venueName={venueName} />
               </div>
             </li>
           ))}

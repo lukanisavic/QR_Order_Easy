@@ -19,7 +19,7 @@ vi.mock("@/lib/supabase/server", () => ({
       select: () => ({
         eq: (c: string, v: unknown) => {
           m.eqs.push([table, c, v]);
-          return { order: async () => m.res };
+          return { order: async () => m.res, maybeSingle: async () => ({ data: { name: "Kafić Šank" }, error: null }) };
         },
       }),
     }),
@@ -162,8 +162,13 @@ const show = async () =>
 describe("TablesSection", () => {
   it("test_AS_082_reads_only_own_venue_and_renders_rows", async () => {
     await show();
-    expect(m.eqs).toEqual([["tables", "venue_id", "v1"]]);
+    // F215: uz stolove se čita i ime SVOG lokala (ulazi u adresu QR koda)
+    expect(m.eqs).toEqual([["tables", "venue_id", "v1"], ["venues", "id", "v1"]]);
     expect(screen.getByTestId("table-name")).toHaveTextContent("Sto 1");
+  });
+  it("test_AS_085_qr_links_carry_the_own_venue_name", async () => {
+    await show();
+    expect(await screen.findByTestId("table-qr-url")).toHaveTextContent(/\/kafic-sank\/a{22}$/);
   });
   it("test_AS_082_failure_load_error_alert_and_not_allowed_renders_nothing", async () => {
     m.res = { data: null, error: new Error("x") };

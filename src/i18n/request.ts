@@ -4,7 +4,7 @@ import { GUEST_ROUTE_HEADER, LOCALE_COOKIE, resolveLocale, toIntlLocale } from "
 
 export default getRequestConfig(async () => {
   const store = await cookies();
-  // F155 (AS-116/AS-117): gostov meni (/m/*) je uvijek na srpskom, bez obzira na kolačić (html lang, 404, toast oznaka).
+  // F155 (AS-116/AS-117): gostov meni (/m/* i /<lokal>/<kod>) je uvijek na srpskom, bez obzira na kolačić (html lang, 404, toast oznaka).
   const guestRoute = (await headers()).get(GUEST_ROUTE_HEADER) === "1";
   const locale = guestRoute ? "sr" : resolveLocale(store.get(LOCALE_COOKIE)?.value);
   return { locale: toIntlLocale(locale), messages: (await import(`../../messages/${locale}.json`)).default };
