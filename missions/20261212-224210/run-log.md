@@ -322,3 +322,7 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-25T21:27:28Z — USER REQUEST: loading logo on every landing opening (AS-196 retired, AS-209 added) and faster how-it-works steps. F223 created, runs right after F213.
 
 - 2026-12-25T21:46:58Z — F213 COMPLETE (code a2b3105: CI, smoke, perf green, served in production; migration applied once; live data checked by orchestrator: groups set, orders/requests/products counts as expected). Perf green here also covers the F212 state. d58d3be CI green; 102620f is handoff only, CI running at this check. F223 (user request) spawned.
+
+- 2026-12-25T22:24:32Z — USER: keep working overnight, "acepptuj sve sto ti treba". Read as: continue the approved plan (F223, F214-F222, F209, validators) without waiting, including the Supabase changes it needs. Earlier limits stay: demo venue orders/requests untouched, denied actions are not worked around, no repo visibility change without the user.
+
+- 2026-12-25T22:36:03Z — F223 COMPLETE (code 85c000e: CI and smoke green, served in production; 102620f CI green; 5a26ecc is handoff only, CI running at this check). Demo venue now has 2 orders and 6 requests: the new ones (21:57-21:58 UTC, resolved by the signed-in "Demo vlasnik") fit manual use by the user, no script or test found that creates them; they are user data. F214 spawned.
