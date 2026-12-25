@@ -326,3 +326,5 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-25T22:24:32Z — USER: keep working overnight, "acepptuj sve sto ti treba". Read as: continue the approved plan (F223, F214-F222, F209, validators) without waiting, including the Supabase changes it needs. Earlier limits stay: demo venue orders/requests untouched, denied actions are not worked around, no repo visibility change without the user.
 
 - 2026-12-25T22:36:03Z — F223 COMPLETE (code 85c000e: CI and smoke green, served in production; 102620f CI green; 5a26ecc is handoff only, CI running at this check). Demo venue now has 2 orders and 6 requests: the new ones (21:57-21:58 UTC, resolved by the signed-in "Demo vlasnik") fit manual use by the user, no script or test found that creates them; they are user data. F214 spawned.
+
+- 2026-12-25T23:21:18Z — F214 COMPLETE (code fd24267: CI, smoke, perf green, served in production; 5a26ecc CI green; 6910bae is handoff only, CI running at this check). Live DB checked: demo venue unchanged, 3 accounts. F215 spawned.
