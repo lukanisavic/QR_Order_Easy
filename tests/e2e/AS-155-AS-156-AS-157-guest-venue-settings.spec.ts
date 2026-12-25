@@ -2,7 +2,8 @@ import { expect, test } from "@playwright/test";
 import { adminClient, Fixture, login, suffix, tableToken } from "../helpers/guest-e2e";
 import { openCategory } from "../helpers/open-category";
 
-const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+// F203: 16x16, ne 1x1: logo ide kroz next/image (srcset 1x/2x), a sliku od 1 px s 2x preglednik prijavljuje širine 0.
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFElEQVR4nGNoIBEwjGoY1TB8NQAAJYSAEGy7FvQAAAAASUVORK5CYII=", "base64");
 
 /** F065: vlasnik u panelu mijenja naziv, boju i logo; meni gosta to odmah prikazuje, a drugi lokal ostaje netaknut. */
 test("test_AS_155_AS_156_AS_157_owner_sets_name_colour_logo_and_guest_menu_uses_them", async ({ browser }, info) => {
