@@ -13,6 +13,7 @@ import { AdminCategoriesPanel } from "@/components/admin/admin-categories-panel"
 import type { CategoryRow } from "@/components/panel/categories-manager";
 import { ProductsManager, type ProductCategory, type ProductItem } from "@/components/panel/products-manager";
 import { requireRole } from "@/lib/auth/venue-access.server";
+import { toMenuGroup } from "@/lib/menu/groups";
 import { createClient } from "@/lib/supabase/server";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -23,7 +24,7 @@ export async function VenueMenuSection({ venueId }: { venueId: string }) {
   if (!UUID.test(venueId)) notFound();
   const t = await getTranslations("AdminMenu");
   const supabase = await createClient();
-  const venue = await supabase.from("venues").select("id, name").eq("id", venueId).maybeSingle();
+  const venue = await supabase.from("venues").select("id, name, first_menu_group").eq("id", venueId).maybeSingle();
   if (venue.error) {
     return (
       <p role="alert" className="text-destructive" data-testid="admin-menu-error">
@@ -33,7 +34,7 @@ export async function VenueMenuSection({ venueId }: { venueId: string }) {
   }
   if (!venue.data) notFound();
   const [cats, prods] = await Promise.all([
-    supabase.from("categories").select("id, name, position, image_url, products(count)").eq("venue_id", venueId).order("position", { ascending: true }).order("created_at", { ascending: true }).order("id", { ascending: true }),
+    supabase.from("categories").select("id, name, position, image_url, menu_group, products(count)").eq("venue_id", venueId).order("position", { ascending: true }).order("created_at", { ascending: true }).order("id", { ascending: true }),
     supabase.from("products").select("id, category_id, name, description, price, is_hidden").eq("venue_id", venueId).order("position", { ascending: true }).order("created_at", { ascending: true }).order("id", { ascending: true }),
   ]);
   if (cats.error || prods.error) {
@@ -48,6 +49,7 @@ export async function VenueMenuSection({ venueId }: { venueId: string }) {
     name: c.name,
     imageUrl: storedImageUrl(c.image_url),
     productCount: Array.isArray(c.products) ? (c.products[0]?.count ?? 0) : 0,
+    menuGroup: toMenuGroup(c.menu_group),
   }));
   const categories: ProductCategory[] = (cats.data ?? []).map((c) => ({ id: c.id, name: c.name }));
   const products: ProductItem[] = (prods.data ?? []).map((p) => ({ id: p.id, categoryId: p.category_id, name: p.name, description: p.description, price: Number(p.price), isHidden: p.is_hidden === true }));
@@ -58,7 +60,7 @@ export async function VenueMenuSection({ venueId }: { venueId: string }) {
         <h2 id="admin-menu-categories" className="sr-only">
           {t("categories")}
         </h2>
-        <AdminCategoriesPanel categories={rows} venueId={venueId} />
+        <AdminCategoriesPanel categories={rows} venueId={venueId} firstGroup={toMenuGroup(venue.data.first_menu_group)} />
       </section>
       <section aria-labelledby="admin-menu-products" data-testid="admin-menu-products">
         <h2 id="admin-menu-products" className="sr-only">

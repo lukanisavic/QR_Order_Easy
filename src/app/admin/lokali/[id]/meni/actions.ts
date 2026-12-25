@@ -28,8 +28,8 @@ async function runCategory(venueId: string, fn: (deps: CategoryDeps) => Promise<
         return (r.data?.[0]?.position ?? 0) + 1;
       },
       insert: async (row) => ({ error: (await supabase.from("categories").insert(row)).error }),
-      update: async (vid, id, name) => {
-        const r = await supabase.from("categories").update({ name }).eq("id", id).eq("venue_id", vid).select("id");
+      update: async (vid, id, name, menuGroup) => {
+        const r = await supabase.from("categories").update({ name, ...(menuGroup && { menu_group: menuGroup }) }).eq("id", id).eq("venue_id", vid).select("id");
         return { data: r.data, error: r.error };
       },
       remove: async (vid, id) => {

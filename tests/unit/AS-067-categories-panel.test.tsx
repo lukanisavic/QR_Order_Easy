@@ -8,6 +8,7 @@ const m = vi.hoisted(() => ({
   confirm: vi.fn(async () => ({ ok: true, url: "u" })),
   compress: vi.fn(async () => ({ ok: true, blob: new Blob(["w"], { type: "image/webp" }) })),
 }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({ storage: { from: () => ({ upload: m.upload }) } }) }));
 vi.mock("@/lib/menu/image-compress", () => ({ compressImage: m.compress }));

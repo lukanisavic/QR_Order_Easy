@@ -10,6 +10,7 @@ const m = vi.hoisted(() => ({
   orders: [] as string[],
 }));
 vi.mock("next-intl/server", () => ({ getTranslations: async () => (k: string) => (sr.PanelCategories as unknown as Record<string, string>)[k] }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("@/lib/auth/venue-access.server", () => ({ getVenueAccess: async () => m.access }));
 vi.mock("@/app/panel/kategorije/actions", () => ({ createCategoryAction: vi.fn(), deleteCategoryAction: vi.fn(), renameCategoryAction: vi.fn(), reorderCategoriesAction: vi.fn(), categoryProductCountAction: vi.fn() }));
 vi.mock("@/app/panel/kategorije/image-action", () => ({ selectGalleryImageAction: vi.fn(), confirmCategoryImageAction: vi.fn() }));

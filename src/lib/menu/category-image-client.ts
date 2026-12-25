@@ -11,6 +11,8 @@ export type DirectUploadDeps = {
   storageRemove?: (path: string) => Promise<void>;
   confirm: (input: { categoryId: string; path: string }) => Promise<ImageResult>;
   newId: () => string;
+  /** F214 (AS-067): putanja koju baza trenutno ima za kategoriju — provjera kad je odgovor servera izgubljen. */
+  readStoredImage?: (categoryId: string) => Promise<string | null>;
 };
 
 /**
@@ -44,6 +46,9 @@ export async function uploadCategoryImageDirect(deps: DirectUploadDeps, venueId:
     res = await deps.confirm({ categoryId, path });
   } catch {
     // Odgovor je izgubljen: server je možda već upisao putanju. Objekat se ne briše; nepovezane čisti server.
+    // Ako baza već pokazuje na ovu putanju, slika je sačuvana i ne prikazuje se greška.
+    const stored = await deps.readStoredImage?.(categoryId).catch(() => null);
+    if (stored === path) return { ok: true, url: path };
     return { ok: false, error: "generic" };
   }
   if (!res.ok && isDefiniteRefusal(res.error)) await cleanup();

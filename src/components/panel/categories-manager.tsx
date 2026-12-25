@@ -3,17 +3,20 @@
 import { useTranslations } from "next-intl";
 import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
+import { GalleryGrid } from "@/components/panel/gallery-grid";
+import { GroupIcon, GroupPicker } from "@/components/panel/group-picker";
+import { CategorySuggestions, NewCategoryImage } from "@/components/panel/new-category-fields";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { categoryNameSchema, moveId, type CategoryResult } from "@/lib/menu/categories";
-import { GALLERY, galleryUrl } from "@/lib/menu/gallery";
+import { DEFAULT_MENU_GROUP, MENU_GROUPS, type MenuGroup } from "@/lib/menu/groups";
 import { validateImageMeta, type ImageResult } from "@/lib/menu/category-image";
 
-export type CategoryRow = { id: string; name: string; productCount: number; imageUrl?: string | null };
+export type CategoryRow = { id: string; name: string; productCount: number; imageUrl?: string | null; menuGroup?: MenuGroup };
 export type CategoryActions = {
-  create: (input: { name: string }) => Promise<CategoryResult>;
-  rename: (input: { id: string; name: string }) => Promise<CategoryResult>;
+  create: (input: { name: string; menuGroup?: MenuGroup; galleryKey?: string }) => Promise<CategoryResult>;
+  rename: (input: { id: string; name: string; menuGroup?: MenuGroup }) => Promise<CategoryResult>;
   remove: (input: { id: string }) => Promise<CategoryResult>;
   reorder: (input: { ids: string[] }) => Promise<CategoryResult>;
   /** Svjež broj proizvoda kategorije (čita se kad se otvori dijalog za brisanje); null = nije uspjelo. */
@@ -24,11 +27,20 @@ export type CategoryActions = {
 
 type Editing = { mode: "create" } | { mode: "rename"; row: CategoryRow };
 
-export function CategoriesManager({ categories, actions }: { categories: CategoryRow[]; actions: CategoryActions }) {
+const groupOf = (c: CategoryRow): MenuGroup => c.menuGroup ?? DEFAULT_MENU_GROUP;
+
+export function CategoriesManager({ categories, actions, firstGroup = DEFAULT_MENU_GROUP }: { categories: CategoryRow[]; actions: CategoryActions; firstGroup?: MenuGroup }) {
   const t = useTranslations("PanelCategories");
+  const tGroup = useTranslations("MenuGroups");
+  // Kao kod gosta: prvo grupa koju je vlasnik izabrao, unutar grupe po redosljedu.
+  const sections = [firstGroup, ...MENU_GROUPS.filter((g) => g !== firstGroup)]
+    .map((group) => ({ group, rows: categories.filter((c) => groupOf(c) === group) }))
+    .filter((s) => s.rows.length > 0);
   const [pending, start] = useTransition();
   const [editing, setEditing] = useState<Editing | null>(null);
   const [name, setName] = useState("");
+  const [group, setGroup] = useState<MenuGroup>(DEFAULT_MENU_GROUP);
+  const [galleryKey, setGalleryKey] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<CategoryRow | null>(null);
   const [freshCount, setFreshCount] = useState<number | null>(null);
@@ -115,11 +127,14 @@ export function CategoriesManager({ categories, actions }: { categories: Categor
 
   const openCreate = () => {
     setName("");
+    setGroup(firstGroup);
+    setGalleryKey(null);
     setFieldError(null);
     setEditing({ mode: "create" });
   };
   const openRename = (row: CategoryRow) => {
     setName(row.name);
+    setGroup(groupOf(row));
     setFieldError(null);
     setEditing({ mode: "rename", row });
   };
@@ -135,7 +150,11 @@ export function CategoriesManager({ categories, actions }: { categories: Categor
     start(async () => {
       let r: CategoryResult;
       try {
-        r = editing.mode === "create" ? await actions.create({ name: parsed.data }) : await actions.rename({ id: editing.row.id, name: parsed.data });
+        // Grupa i slika se šalju samo kad se razlikuju od podrazumijevanog, odnosno od sačuvanog.
+        r =
+          editing.mode === "create"
+            ? await actions.create({ name: parsed.data, ...(group !== DEFAULT_MENU_GROUP && { menuGroup: group }), ...(galleryKey && { galleryKey }) })
+            : await actions.rename({ id: editing.row.id, name: parsed.data, ...(group !== groupOf(editing.row) && { menuGroup: group }) });
       } catch {
         r = { ok: false, error: "generic" };
       }
@@ -151,9 +170,15 @@ export function CategoriesManager({ categories, actions }: { categories: Categor
   };
 
   const move = (id: string, direction: "up" | "down") => {
-    const ids = categories.map((c) => c.id);
-    const next = moveId(ids, id, direction);
-    if (next === ids) return;
+    let moved = false;
+    // Pomjera se unutar grupe; snima se cijeli redosljed onako kako je prikazan.
+    const next = sections.flatMap((s) => {
+      const ids = s.rows.map((c) => c.id);
+      const result = moveId(ids, id, direction);
+      if (result !== ids) moved = true;
+      return result;
+    });
+    if (!moved) return;
     start(async () => {
       let r: CategoryResult;
       try {
@@ -208,86 +233,119 @@ export function CategoriesManager({ categories, actions }: { categories: Categor
   };
 
   return (
-    <div className="flex flex-col gap-4" data-testid="categories-manager">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold">{t("title")}</h1>
+    <div className="flex w-full max-w-3xl flex-col gap-5" data-testid="categories-manager">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
         {categories.length > 0 ? (
-          <Button type="button" onClick={openCreate}>
+          <Button type="button" className="min-h-11 px-5 text-base font-semibold" onClick={openCreate}>
             {t("add")}
           </Button>
         ) : null}
       </div>
       {categories.length === 0 ? (
-        <div className="flex flex-col items-start gap-3 rounded-lg border p-4" data-testid="categories-empty">
+        <div className="flex flex-col items-start gap-3 rounded-2xl border bg-card p-5 text-card-foreground" data-testid="categories-empty">
           <p>{t("empty")}</p>
-          <Button type="button" onClick={openCreate}>
+          <Button type="button" className="min-h-11 px-5 text-base font-semibold" onClick={openCreate}>
             {t("addFirst")}
           </Button>
         </div>
       ) : (
-        <ul className="flex flex-col gap-2">
-          {categories.map((c, idx) => (
-            <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3" data-testid="category-row">
-              <div className="flex items-center gap-3">
-                {c.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={c.imageUrl} alt={t("imageAria", { name: c.name })} className="size-12 rounded object-cover" data-testid="category-image" />
-                ) : null}
-                <span className="font-medium" data-testid="category-name">
-                  {c.name}
-                </span>{" "}
-                <span className="text-sm text-muted-foreground">{t("productCount", { count: c.productCount })}</span>
-              </div>
-              <div className="flex gap-2">
-                <Button type="button" variant="outline" size="sm" disabled={pending || idx === 0} aria-label={t("moveUpAria", { name: c.name })} onClick={() => move(c.id, "up")}>
-                  ↑
-                </Button>
-                <Button type="button" variant="outline" size="sm" disabled={pending || idx === categories.length - 1} aria-label={t("moveDownAria", { name: c.name })} onClick={() => move(c.id, "down")}>
-                  ↓
-                </Button>
-                {actions.uploadImage ? (
-                  <Button type="button" variant="outline" size="sm" aria-label={t("imageAria", { name: c.name })} onClick={() => setImageFor(c)}>
-                    {c.imageUrl ? t("imageChange") : t("imageAdd")}
-                  </Button>
-                ) : null}
-                <Button type="button" variant="outline" size="sm" aria-label={t("renameAria", { name: c.name })} onClick={() => openRename(c)}>
-                  {t("rename")}
-                </Button>
-                <Button type="button" variant="destructive" size="sm" aria-label={t("deleteAria", { name: c.name })} onClick={() => openDelete(c)}>
-                  {t("delete")}
-                </Button>
-              </div>
-            </li>
+        <>
+          <p className="text-sm text-muted-foreground">{t("orderHint")}</p>
+          {sections.map(({ group: g, rows }) => (
+            <section key={g} className="rounded-2xl border bg-card px-4 py-3 text-card-foreground sm:px-5" data-testid={`category-group-${g}`}>
+              <h2 className="flex items-center gap-2 py-1 text-xl font-bold">
+                <GroupIcon group={g} className="size-5" />
+                {tGroup(g)}
+              </h2>
+              <ul aria-label={t("listAria", { group: tGroup(g) })}>
+                {rows.map((c, idx) => (
+                  <li key={c.id} className="flex flex-wrap items-center gap-2 border-t py-3 first:border-t-0 lg:flex-nowrap" data-testid="category-row">
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                      {c.imageUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={c.imageUrl} alt={t("imageAria", { name: c.name })} className="size-12 shrink-0 rounded-full object-cover" data-testid="category-image" />
+                      ) : (
+                        <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-muted" data-testid="category-icon">
+                          <GroupIcon group={g} className="size-6" />
+                        </span>
+                      )}
+                      <div className="flex min-w-0 flex-col">
+                        <span className="text-lg font-semibold break-words" data-testid="category-name">
+                          {c.name}
+                        </span>
+                        <span className="text-sm text-muted-foreground">{t("productCount", { count: c.productCount })}</span>
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 gap-2">
+                      <Button type="button" variant="outline" className="size-11 text-lg" disabled={pending || idx === 0} aria-label={t("moveUpAria", { name: c.name })} onClick={() => move(c.id, "up")}>
+                        ↑
+                      </Button>
+                      <Button type="button" variant="outline" className="size-11 text-lg" disabled={pending || idx === rows.length - 1} aria-label={t("moveDownAria", { name: c.name })} onClick={() => move(c.id, "down")}>
+                        ↓
+                      </Button>
+                    </div>
+                    <div className="flex w-full flex-wrap gap-2 lg:w-auto lg:shrink-0 lg:flex-nowrap">
+                      {actions.uploadImage ? (
+                        <Button type="button" variant="outline" className="min-h-11" aria-label={t("imageAria", { name: c.name })} onClick={() => setImageFor(c)}>
+                          {c.imageUrl ? t("imageChange") : t("imageAdd")}
+                        </Button>
+                      ) : null}
+                      <Button type="button" variant="outline" className="min-h-11" aria-label={t("renameAria", { name: c.name })} onClick={() => openRename(c)}>
+                        {t("rename")}
+                      </Button>
+                      <Button type="button" variant="destructive" className="min-h-11" aria-label={t("deleteAria", { name: c.name })} onClick={() => openDelete(c)}>
+                        {t("delete")}
+                      </Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </>
       )}
       <Dialog open={editing !== null} onOpenChange={(o) => (o ? null : setEditing(null))}>
-        <DialogContent data-testid="category-dialog">
+        <DialogContent data-testid="category-dialog" showCloseButton={false} className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{editing?.mode === "rename" ? t("renameTitle") : t("addTitle")}</DialogTitle>
-            <DialogDescription>{t("dialogBody")}</DialogDescription>
+            <DialogDescription>{t(editing?.mode === "rename" ? "renameBody" : "dialogBody")}</DialogDescription>
           </DialogHeader>
           <form
-            className="flex flex-col gap-3"
+            className="flex flex-col gap-4"
             onSubmit={(e) => {
               e.preventDefault();
               submit();
             }}
           >
+            <GroupPicker name="category-group" legend={t("groupLabel")} value={group} onChange={setGroup} />
+            {editing?.mode === "create" ? (
+              <CategorySuggestions
+                group={group}
+                existingNames={categories.map((c) => c.name)}
+                onPick={(s) => {
+                  setName(s.name);
+                  setGroup(s.group);
+                  setGalleryKey(s.galleryKey);
+                  setFieldError(null);
+                }}
+              />
+            ) : null}
             <div className="flex flex-col gap-1">
               <label htmlFor="category-name" className="text-sm font-medium">
                 {t("nameLabel")}
               </label>
-              <Input id="category-name" value={name} onChange={(e) => setName(e.target.value)} aria-invalid={fieldError ? true : undefined} autoComplete="off" />
+              <Input id="category-name" className="min-h-11" value={name} onChange={(e) => setName(e.target.value)} aria-invalid={fieldError ? true : undefined} autoComplete="off" />
               {fieldError ? (
                 <p role="alert" className="text-sm text-destructive" data-testid="category-name-error">
                   {fieldError}
                 </p>
               ) : null}
             </div>
+            {editing?.mode === "create" ? <NewCategoryImage group={group} galleryKey={galleryKey} onChange={setGalleryKey} /> : null}
             <DialogFooter>
-              <DialogClose render={<Button type="button" variant="outline" />}>{t("cancel")}</DialogClose>
-              <Button type="submit" disabled={pending}>
+              <DialogClose render={<Button type="button" variant="outline" className="min-h-11" />}>{t("cancel")}</DialogClose>
+              <Button type="submit" className="min-h-11" disabled={pending}>
                 {t("save")}
               </Button>
             </DialogFooter>
@@ -295,13 +353,13 @@ export function CategoriesManager({ categories, actions }: { categories: Categor
         </DialogContent>
       </Dialog>
       <Dialog open={imageFor !== null} onOpenChange={(o) => (o ? null : closeImage())}>
-        <DialogContent data-testid="category-image-dialog" className="max-h-[90dvh] overflow-y-auto">
+        <DialogContent data-testid="category-image-dialog" showCloseButton={false} className="max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{t("imageTitle")}</DialogTitle>
             <DialogDescription>{t("imageHelp")}</DialogDescription>
           </DialogHeader>
           <form
-            className="flex flex-col gap-3"
+            className="flex min-w-0 flex-col gap-3"
             onSubmit={(e) => {
               e.preventDefault();
               submitImage();
@@ -315,6 +373,7 @@ export function CategoriesManager({ categories, actions }: { categories: Categor
                 id="category-image-file"
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
+                className="min-h-11 text-sm file:mr-3 file:min-h-11 file:rounded-lg file:border file:border-input file:bg-card file:px-3 file:text-card-foreground"
                 data-testid="category-image-input"
                 onChange={(e) => pickImage(e.target.files?.[0] ?? null)}
               />
@@ -329,33 +388,15 @@ export function CategoriesManager({ categories, actions }: { categories: Categor
               <img src={previewUrl} alt={t("imagePreview")} className="max-h-48 rounded object-contain" data-testid="category-image-preview" />
             ) : null}
             {actions.selectGalleryImage ? (
-              <fieldset className="flex flex-col gap-2" data-testid="category-gallery">
+              <fieldset className="flex min-w-0 flex-col gap-2" data-testid="category-gallery">
                 <legend className="text-sm font-medium">{t("galleryTitle")}</legend>
                 <p className="text-xs text-muted-foreground">{t("galleryHelp")}</p>
-                <ul className="grid grid-cols-4 gap-2">
-                  {GALLERY.map((g) => (
-                    <li key={g.key}>
-                      <button
-                        type="button"
-                        disabled={pending}
-                        aria-label={t("galleryPick", { label: g.label })}
-                        aria-pressed={imageFor?.imageUrl === galleryUrl(g)}
-                        data-testid={`gallery-${g.key}`}
-                        className="block w-full overflow-hidden rounded border focus-visible:outline-2 focus-visible:outline-offset-2 aria-pressed:ring-2 aria-pressed:ring-primary"
-                        onClick={() => chooseGallery(g.key)}
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={galleryUrl(g)} alt="" loading="lazy" className="aspect-square w-full object-cover" />
-                        <span className="block truncate px-1 text-xs">{g.label}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                <GalleryGrid selectedUrl={imageFor?.imageUrl} disabled={pending} onPick={(g) => chooseGallery(g.key)} />
               </fieldset>
             ) : null}
             <DialogFooter>
-              <DialogClose render={<Button type="button" variant="outline" />}>{t("cancel")}</DialogClose>
-              <Button type="submit" disabled={pending}>
+              <DialogClose render={<Button type="button" variant="outline" className="min-h-11" />}>{t("cancel")}</DialogClose>
+              <Button type="submit" className="min-h-11" disabled={pending}>
                 {t("imageUpload")}
               </Button>
             </DialogFooter>
@@ -363,7 +404,7 @@ export function CategoriesManager({ categories, actions }: { categories: Categor
         </DialogContent>
       </Dialog>
       <Dialog open={deleting !== null} onOpenChange={(o) => (o ? null : setDeleting(null))}>
-        <DialogContent data-testid="category-delete-dialog">
+        <DialogContent data-testid="category-delete-dialog" showCloseButton={false}>
           <DialogHeader>
             <DialogTitle>{t("deleteTitle")}</DialogTitle>
             <DialogDescription>
@@ -372,14 +413,14 @@ export function CategoriesManager({ categories, actions }: { categories: Categor
                 : t("deleteEmpty", { name: deleting?.name ?? "" })}
             </DialogDescription>
             {countFailed ? (
-              <p className="text-sm text-amber-700" role="status" data-testid="category-count-warning">
+              <p className="text-sm text-muted-foreground" role="status" data-testid="category-count-warning">
                 {t("countUnknown")}
               </p>
             ) : null}
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button type="button" variant="outline" />}>{t("cancel")}</DialogClose>
-            <Button type="button" variant="destructive" disabled={pending || countLoading} onClick={confirmDelete}>
+            <DialogClose render={<Button type="button" variant="outline" className="min-h-11" />}>{t("cancel")}</DialogClose>
+            <Button type="button" variant="destructive" className="min-h-11" disabled={pending || countLoading} onClick={confirmDelete}>
               {t("deleteConfirm")}
             </Button>
           </DialogFooter>

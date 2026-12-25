@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MENU_GROUPS, type MenuGroup } from "@/lib/menu/groups";
 import { IMAGE_EXT, IMAGE_MAX_BYTES, sniffImageType } from "@/lib/menu/category-image";
 import { removeUnlessInUse, sweepOrphans, SWEEP_MIN_AGE_MS } from "@/lib/storage/image-cleanup";
 
@@ -18,6 +19,8 @@ export const venueSettingsSchema = z.object({
     .transform((s) => (s ?? "").trim())
     .pipe(z.string().refine((s) => s === "" || HEX_COLOR.test(s), "colorInvalid"))
     .transform((s) => (s === "" ? null : s.toLowerCase())),
+  /** F214 (AS-200): grupa na kojoj se otvara meni gosta; izostavljeno = ne mijenja se. */
+  firstMenuGroup: z.enum(MENU_GROUPS).optional(),
 });
 
 export type VenueSettingsErrorKey = "nameRequired" | "nameTooLong" | "colorInvalid" | "invalidInput" | "forbidden" | "notFound" | "generic";
@@ -38,7 +41,7 @@ export function readableTextColor(hex: string | null | undefined): "#ffffff" | "
 
 export type VenueSettingsDeps = {
   actor: () => Promise<{ venueId: string } | null>;
-  update: (venueId: string, row: { name: string; brand_color: string | null }) => Promise<{ data: { id: string }[] | null; error: unknown }>;
+  update: (venueId: string, row: { name: string; brand_color: string | null; first_menu_group?: MenuGroup }) => Promise<{ data: { id: string }[] | null; error: unknown }>;
 };
 
 export async function updateVenueSettings(deps: VenueSettingsDeps, raw: unknown): Promise<VenueSettingsResult> {
@@ -51,7 +54,8 @@ export async function updateVenueSettings(deps: VenueSettingsDeps, raw: unknown)
     if (m === "colorInvalid") return { ok: false, error: m, field: "brandColor" };
     return { ok: false, error: "invalidInput" };
   }
-  const r = await deps.update(actor.venueId, { name: p.data.name, brand_color: p.data.brandColor });
+  const { name, brandColor, firstMenuGroup } = p.data;
+  const r = await deps.update(actor.venueId, { name, brand_color: brandColor, ...(firstMenuGroup && { first_menu_group: firstMenuGroup }) });
   if (r.error) return { ok: false, error: "generic" };
   if (!r.data || r.data.length === 0) return { ok: false, error: "notFound" };
   return { ok: true };

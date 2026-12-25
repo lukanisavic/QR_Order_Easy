@@ -1,6 +1,7 @@
 /** Ugrađena galerija slika kategorija (F031). Sve slike: Unsplash License (slobodna komercijalna upotreba, bez obaveze navođenja autora). Izvor svake slike je zapisan ovdje i u public/galerija/IZVORI.md. */
 export type GalleryImage = { key: string; label: string; file: string; unsplashFile: string; author: string; authorUrl: string; sourceUrl: string; license: string };
 
+// F214: ključ "pice" i fajl pice.webp su fotografija pice (pizza). Ključ se ne mijenja: čuvaju ga postojeće kategorije i CHECK u bazi.
 export const GALLERY_LICENSE = "Unsplash License";
 export const GALLERY_LICENSE_URL = "https://unsplash.com/license";
 export const GALLERY_PUBLIC_DIR = "/galerija";
@@ -12,7 +13,7 @@ export const GALLERY: readonly GalleryImage[] = [
   { key: "kokteli", label: "Kokteli", file: "kokteli.webp", unsplashFile: "photo-1609951651556-5334e2706168", author: "No Revisions", authorUrl: "https://unsplash.com/@norevisions", sourceUrl: "https://unsplash.com/photos/cocktail-with-lime-and-rosemary-garnish-gA81ZTsql68", license: GALLERY_LICENSE },
   { key: "dorucak", label: "Doručak", file: "dorucak.webp", unsplashFile: "photo-1610015644714-60076be69b30", author: "Defne Kucukmustafa", authorUrl: "https://unsplash.com/@gvdixx", sourceUrl: "https://unsplash.com/photos/pancake-with-strawberry-on-white-ceramic-plate-7P7jEzRmJIU", license: GALLERY_LICENSE },
   { key: "sendvici", label: "Sendviči", file: "sendvici.webp", unsplashFile: "photo-1553909489-cd47e0907980", author: "Mae Mu", authorUrl: "https://unsplash.com/@picoftasty", sourceUrl: "https://unsplash.com/photos/sandwich-on-white-surface-IZ0LRt1khgM", license: GALLERY_LICENSE },
-  { key: "pice", label: "Pice", file: "pice.webp", unsplashFile: "photo-1513104890138-7c749659a591", author: "Ivan Torres", authorUrl: "https://unsplash.com/@iavnt", sourceUrl: "https://unsplash.com/photos/cheese-pizza-with-tomatoes-and-rosemary-MQUqbmszGGM", license: GALLERY_LICENSE },
+  { key: "pice", label: "Pizze", file: "pice.webp", unsplashFile: "photo-1513104890138-7c749659a591", author: "Ivan Torres", authorUrl: "https://unsplash.com/@iavnt", sourceUrl: "https://unsplash.com/photos/cheese-pizza-with-tomatoes-and-rosemary-MQUqbmszGGM", license: GALLERY_LICENSE },
   { key: "salate", label: "Salate", file: "salate.webp", unsplashFile: "photo-1512621776951-a57141f2eefd", author: "Anna Pelzer", authorUrl: "https://unsplash.com/@annapelzer", sourceUrl: "https://unsplash.com/photos/bowl-of-vegetable-salads-IGfIGP5ONV0", license: GALLERY_LICENSE },
   { key: "deserti", label: "Deserti", file: "deserti.webp", unsplashFile: "photo-1588195538326-c5b1e9f80a1b", author: "American Heritage Chocolate", authorUrl: "https://unsplash.com/@americanheritagechocolate", sourceUrl: "https://unsplash.com/photos/white-cake-with-chocolate-syrup-on-white-ceramic-plate-vdx5hPQhXFk", license: GALLERY_LICENSE },
   { key: "glavna-jela", label: "Glavna jela", file: "glavna-jela.webp", unsplashFile: "photo-1600891964092-4316c288032e", author: "Tim Toomey", authorUrl: "https://unsplash.com/@covertnine", sourceUrl: "https://unsplash.com/photos/grilled-meat-on-white-ceramic-plate-pe9dvM1rQkM", license: GALLERY_LICENSE },

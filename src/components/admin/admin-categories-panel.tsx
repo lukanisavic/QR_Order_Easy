@@ -10,13 +10,13 @@ import {
 } from "@/app/admin/lokali/[id]/meni/actions";
 import { adminConfirmCategoryImageAction, adminSelectGalleryImageAction } from "@/app/admin/lokali/[id]/meni/image-actions";
 import { CategoriesManager, type CategoryRow } from "@/components/panel/categories-manager";
-import { IMAGE_BUCKET } from "@/lib/menu/category-image";
-import { uploadCategoryImageDirect } from "@/lib/menu/category-image-client";
-import { compressImage } from "@/lib/menu/image-compress";
-import { createClient } from "@/lib/supabase/client";
+import { useCategoryUpload } from "@/components/panel/use-category-upload";
+import type { MenuGroup } from "@/lib/menu/groups";
 
-/** Klijentski omotač za superadmina: slika ide iz browsera pravo u Storage (folder izabranog lokala), server dobija samo putanju. */
-export function AdminCategoriesPanel({ categories, venueId }: { categories: CategoryRow[]; venueId: string }) {
+/** Klijentski omotač za superadmina (folder i akcije izabranog lokala). */
+export function AdminCategoriesPanel({ categories, venueId, firstGroup }: { categories: CategoryRow[]; venueId: string; firstGroup?: MenuGroup }) {
+  const confirm = useMemo(() => adminConfirmCategoryImageAction.bind(null, venueId), [venueId]);
+  const uploadImage = useCategoryUpload(venueId, confirm);
   const actions = useMemo(
     () => ({
       create: adminCreateCategoryAction.bind(null, venueId),
@@ -25,26 +25,9 @@ export function AdminCategoriesPanel({ categories, venueId }: { categories: Cate
       reorder: adminReorderCategoriesAction.bind(null, venueId),
       productCount: adminCategoryProductCountAction.bind(null, venueId),
       selectGalleryImage: adminSelectGalleryImageAction.bind(null, venueId),
-      uploadImage: (fd: FormData) =>
-        uploadCategoryImageDirect(
-          {
-            compress: compressImage,
-            storageUpload: async (path, blob) => {
-              const r = await createClient().storage.from(IMAGE_BUCKET).upload(path, blob, { contentType: blob.type, upsert: false });
-              return { error: r.error as { message?: string; statusCode?: string | number } | null };
-            },
-            storageRemove: async (path) => {
-              const r = await createClient().storage.from(IMAGE_BUCKET).remove([path]);
-              if (r.error) throw r.error;
-            },
-            confirm: adminConfirmCategoryImageAction.bind(null, venueId),
-            newId: () => crypto.randomUUID(),
-          },
-          venueId,
-          fd,
-        ),
+      uploadImage,
     }),
-    [venueId],
+    [venueId, uploadImage],
   );
-  return <CategoriesManager categories={categories} actions={actions} />;
+  return <CategoriesManager categories={categories} actions={actions} firstGroup={firstGroup} />;
 }

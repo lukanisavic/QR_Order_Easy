@@ -573,7 +573,7 @@
     "deleteAria": "Delete category {name}",
     "addTitle": "New category",
     "renameTitle": "Edit category",
-    "dialogBody": "Enter the category name.",
+    "dialogBody": "Choose a group, then tap a suggestion or type your own name.",
     "nameLabel": "Category name",
     "save": "Save",
     "cancel": "Cancel",
@@ -613,7 +613,17 @@
     "galleryTitle": "Or choose from the gallery",
     "galleryHelp": "Free images for commercial use (Unsplash).",
     "galleryPick": "Choose image: {label}",
-    "gallerySaved": "Gallery image saved."
+    "gallerySaved": "Gallery image saved.",
+    "renameBody": "Change the category name or group.",
+    "groupLabel": "Menu group",
+    "suggestions": "Suggestions (tap to fill in)",
+    "suggestionsUsed": "You already have every suggested category in this group.",
+    "orderHint": "Guests see categories in this order. Arrows move a category within its group.",
+    "listAria": "Categories in group {group}",
+    "imageNone": "No image",
+    "imagePick": "Choose an image",
+    "imagePickOther": "Change image",
+    "imageRemove": "Remove image"
   },
   "PanelProducts": {
     "title": "Products",
@@ -1019,7 +1029,9 @@
       "forbidden": "You do not have permission for this action.",
       "notFound": "Venue not found.",
       "generic": "Something went wrong. Please try again."
-    }
+    },
+    "firstGroupLabel": "First group on the guest menu",
+    "firstGroupHint": "The guest menu opens on this group."
   },
   "PanelTrial": {
     "left_one": "Trial: {count} day left.",
@@ -1080,5 +1092,9 @@
     "status_active": "Active",
     "status_disabled": "Disabled",
     "status_rejected": "Rejected"
+  },
+  "MenuGroups": {
+    "pice": "Drinks",
+    "hrana": "Food"
   }
 }

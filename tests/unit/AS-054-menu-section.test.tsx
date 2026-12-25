@@ -13,7 +13,7 @@ const m = vi.hoisted(() => ({
     throw new Error("NEXT_NOT_FOUND");
   }),
 }));
-vi.mock("next/navigation", () => ({ notFound: m.notFound }));
+vi.mock("next/navigation", () => ({ notFound: m.notFound, useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("next-intl/server", () => ({
   getTranslations: async () => (k: string, v?: Record<string, string>) => ((sr.AdminMenu as unknown as Record<string, string>)[k] ?? k).replace("{name}", v?.name ?? ""),
 }));

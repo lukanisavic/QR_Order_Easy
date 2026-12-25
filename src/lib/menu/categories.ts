@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { findGalleryImage, galleryUrl } from "@/lib/menu/gallery";
+import { MENU_GROUPS, type MenuGroup } from "@/lib/menu/groups";
 
 export const CATEGORY_NAME_MAX = 60;
 
@@ -9,8 +11,10 @@ export const categoryNameSchema = z
   .pipe(z.string().min(1, "nameRequired").max(CATEGORY_NAME_MAX, "nameTooLong"));
 
 const idSchema = z.string().uuid("invalidInput");
-export const createCategorySchema = z.object({ name: categoryNameSchema });
-export const renameCategorySchema = z.object({ id: idSchema, name: categoryNameSchema });
+const menuGroupSchema = z.enum(MENU_GROUPS).optional();
+/** F214: grupa i slika iz galerije su opcioni; bez grupe baza upisuje „pice“. */
+export const createCategorySchema = z.object({ name: categoryNameSchema, menuGroup: menuGroupSchema, galleryKey: z.string().max(40).optional() });
+export const renameCategorySchema = z.object({ id: idSchema, name: categoryNameSchema, menuGroup: menuGroupSchema });
 export const deleteCategorySchema = z.object({ id: idSchema });
 
 export type CategoryErrorKey = "nameRequired" | "nameTooLong" | "invalidInput" | "forbidden" | "notFound" | "generic";
@@ -22,8 +26,8 @@ export type CategoryDeps = {
   /** Vraća lokal vlasnika ili null ako korisnik nije vlasnik aktivnog lokala. */
   actor: () => Promise<CategoryActor>;
   nextPosition: (venueId: string) => Promise<number>;
-  insert: (row: { venue_id: string; name: string; position: number }) => Promise<{ error: unknown }>;
-  update: (venueId: string, id: string, name: string) => Promise<{ data: { id: string }[] | null; error: unknown }>;
+  insert: (row: { venue_id: string; name: string; position: number; menu_group?: MenuGroup; image_url?: string }) => Promise<{ error: unknown }>;
+  update: (venueId: string, id: string, name: string, menuGroup?: MenuGroup) => Promise<{ data: { id: string }[] | null; error: unknown }>;
   remove: (venueId: string, id: string) => Promise<{ data: { id: string }[] | null; error: unknown }>;
   /** Slika kategorije prije brisanja (best effort). */
   currentImageUrl?: (venueId: string, id: string) => Promise<string | null>;
@@ -43,10 +47,14 @@ function zodKey(issues: { message: string }[]): CategoryErrorKey {
 export async function createCategory(deps: CategoryDeps, raw: unknown): Promise<CategoryResult> {
   const p = createCategorySchema.safeParse(raw);
   if (!p.success) return { ok: false, error: zodKey(p.error.issues) };
+  const { name, menuGroup, galleryKey } = p.data;
+  // Samo poznata slika iz galerije; u bazu ide njena relativna putanja, nikad URL iz zahtjeva.
+  const image = galleryKey === undefined ? null : findGalleryImage(galleryKey);
+  if (galleryKey !== undefined && !image) return { ok: false, error: "invalidInput" };
   const actor = await deps.actor();
   if (!actor) return { ok: false, error: "forbidden" };
   const position = await deps.nextPosition(actor.venueId);
-  const r = await deps.insert({ venue_id: actor.venueId, name: p.data.name, position });
+  const r = await deps.insert({ venue_id: actor.venueId, name, position, ...(menuGroup && { menu_group: menuGroup }), ...(image && { image_url: galleryUrl(image) }) });
   return r.error ? { ok: false, error: "generic" } : { ok: true };
 }
 
@@ -55,7 +63,8 @@ export async function renameCategory(deps: CategoryDeps, raw: unknown): Promise<
   if (!p.success) return { ok: false, error: zodKey(p.error.issues) };
   const actor = await deps.actor();
   if (!actor) return { ok: false, error: "forbidden" };
-  const r = await deps.update(actor.venueId, p.data.id, p.data.name);
+  const { id, name, menuGroup } = p.data;
+  const r = menuGroup ? await deps.update(actor.venueId, id, name, menuGroup) : await deps.update(actor.venueId, id, name);
   if (r.error) return { ok: false, error: "generic" };
   if (!r.data || r.data.length === 0) return { ok: false, error: "notFound" };
   return { ok: true };

@@ -573,7 +573,7 @@
     "deleteAria": "Obriši kategoriju {name}",
     "addTitle": "Nova kategorija",
     "renameTitle": "Izmjena kategorije",
-    "dialogBody": "Unesite naziv kategorije.",
+    "dialogBody": "Izaberite grupu, pa dodirnite prijedlog ili upišite svoj naziv.",
     "nameLabel": "Naziv kategorije",
     "save": "Sačuvaj",
     "cancel": "Otkaži",
@@ -613,7 +613,17 @@
     "galleryTitle": "Ili izaberite iz galerije",
     "galleryHelp": "Besplatne slike za komercijalnu upotrebu (Unsplash).",
     "galleryPick": "Izaberi sliku: {label}",
-    "gallerySaved": "Slika iz galerije je sačuvana."
+    "gallerySaved": "Slika iz galerije je sačuvana.",
+    "renameBody": "Promijenite naziv ili grupu kategorije.",
+    "groupLabel": "Grupa na meniju",
+    "suggestions": "Prijedlozi (dodirnite da popunite)",
+    "suggestionsUsed": "Sve predložene kategorije iz ove grupe već imate.",
+    "orderHint": "Gost vidi kategorije ovim redom. Strelice mijenjaju mjesto unutar grupe.",
+    "listAria": "Kategorije u grupi {group}",
+    "imageNone": "Bez slike",
+    "imagePick": "Izaberi sliku",
+    "imagePickOther": "Promijeni sliku",
+    "imageRemove": "Ukloni sliku"
   },
   "PanelProducts": {
     "title": "Proizvodi",
@@ -1019,7 +1029,9 @@
       "forbidden": "Nemate dozvolu za ovu radnju.",
       "notFound": "Lokal nije pronađen.",
       "generic": "Došlo je do greške. Pokušajte ponovo."
-    }
+    },
+    "firstGroupLabel": "Prva grupa na meniju gosta",
+    "firstGroupHint": "Meni se gostu otvara na ovoj grupi."
   },
   "PanelTrial": {
     "left_one": "Proba: preostao je {count} dan.",
@@ -1080,5 +1092,9 @@
     "status_active": "Aktivni",
     "status_disabled": "Onemogućeni",
     "status_rejected": "Odbijeni"
+  },
+  "MenuGroups": {
+    "pice": "Piće",
+    "hrana": "Hrana"
   }
 }

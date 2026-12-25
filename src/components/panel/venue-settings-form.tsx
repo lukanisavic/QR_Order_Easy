@@ -5,24 +5,28 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { confirmVenueLogoAction, removeVenueLogoAction, updateVenueSettingsAction } from "@/app/panel/podesavanja/actions";
+import { GroupPicker } from "@/components/panel/group-picker";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { IMAGE_BUCKET, validateImageMeta } from "@/lib/menu/category-image";
+import { DEFAULT_MENU_GROUP, type MenuGroup } from "@/lib/menu/groups";
 import { compressImage } from "@/lib/menu/image-compress";
 import { storedImagePath } from "@/lib/storage/stored-image";
 import { createClient } from "@/lib/supabase/client";
 import { uploadLogoDirect } from "@/lib/venue/logo-client";
 import { BRAND_PALETTE, HEX_COLOR, VENUE_NAME_MAX, readableTextColor, type VenueSettingsErrorKey, type VenueSettingsField, type VenueSettingsResult } from "@/lib/venue/settings";
 
-type Props = { venueId: string; name: string; logoUrl: string | null; brandColor: string | null };
+type Props = { venueId: string; name: string; logoUrl: string | null; brandColor: string | null; firstGroup?: MenuGroup };
 
-export function VenueSettingsForm({ venueId, name: initialName, logoUrl, brandColor: initialColor }: Props) {
+export function VenueSettingsForm({ venueId, name: initialName, logoUrl, brandColor: initialColor, firstGroup: initialGroup = DEFAULT_MENU_GROUP }: Props) {
   const t = useTranslations("PanelSettings");
   const router = useRouter();
   const [name, setName] = useState(initialName);
   const [color, setColor] = useState(initialColor ?? "");
+  const [group, setGroup] = useState(initialGroup);
+  const [savedGroup, setSavedGroup] = useState(initialGroup);
   const [err, setErr] = useState<{ error: VenueSettingsErrorKey; field?: VenueSettingsField } | null>(null);
   const [logoError, setLogoError] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
@@ -36,12 +40,13 @@ export function VenueSettingsForm({ venueId, name: initialName, logoUrl, brandCo
     start(async () => {
       let r: VenueSettingsResult;
       try {
-        r = await updateVenueSettingsAction({ name, brandColor: color });
+        r = await updateVenueSettingsAction({ name, brandColor: color, ...(group !== savedGroup && { firstMenuGroup: group }) });
       } catch {
         r = { ok: false, error: "generic" };
       }
       if (r.ok) {
         setErr(null);
+        setSavedGroup(group);
         toast.success(t("saved"));
       } else {
         setErr(r);
@@ -109,6 +114,7 @@ export function VenueSettingsForm({ venueId, name: initialName, logoUrl, brandCo
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="venue-name">{t("nameLabel")}</Label>
           <Input
+            className="min-h-11"
             id="venue-name"
             name="name"
             value={name}
@@ -135,7 +141,7 @@ export function VenueSettingsForm({ venueId, name: initialName, logoUrl, brandCo
                 aria-label={c}
                 aria-pressed={color.toLowerCase() === c}
                 data-testid={`palette-${c.slice(1)}`}
-                className="size-8 rounded-full border-2 focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="size-11 rounded-full border-2 focus-visible:outline-2 focus-visible:outline-offset-2"
                 style={{ backgroundColor: c, borderColor: color.toLowerCase() === c ? "currentColor" : "transparent" }}
                 onClick={() => setColor(c)}
               />
@@ -144,6 +150,7 @@ export function VenueSettingsForm({ venueId, name: initialName, logoUrl, brandCo
           <Label htmlFor="venue-color">{t("colorCustom")}</Label>
           <div className="flex items-center gap-2">
             <Input
+              className="min-h-11"
               id="venue-color"
               name="brandColor"
               value={color}
@@ -153,7 +160,7 @@ export function VenueSettingsForm({ venueId, name: initialName, logoUrl, brandCo
               aria-describedby={colorErr ? "venue-color-error" : undefined}
             />
             {color !== "" && (
-              <Button type="button" variant="outline" size="sm" onClick={() => setColor("")}>
+              <Button type="button" variant="outline" className="min-h-11" onClick={() => setColor("")}>
                 {t("colorClear")}
               </Button>
             )}
@@ -175,7 +182,9 @@ export function VenueSettingsForm({ venueId, name: initialName, logoUrl, brandCo
           </button>
         </fieldset>
 
-        <Button type="submit" disabled={pending}>
+        <GroupPicker name="first-menu-group" legend={t("firstGroupLabel")} hint={t("firstGroupHint")} value={group} onChange={setGroup} />
+
+        <Button type="submit" className="min-h-11" disabled={pending}>
           {t("save")}
         </Button>
       </form>
@@ -193,30 +202,30 @@ export function VenueSettingsForm({ venueId, name: initialName, logoUrl, brandCo
           </p>
         )}
         <Label htmlFor="venue-logo">{logoUrl ? t("logoReplace") : t("logoAdd")}</Label>
-        <Input id="venue-logo" type="file" accept="image/jpeg,image/png,image/webp" onChange={onLogo} disabled={pending} />
+        <Input id="venue-logo" className="min-h-11 py-2.5" type="file" accept="image/jpeg,image/png,image/webp" onChange={onLogo} disabled={pending} />
         {logoError && (
           <p role="alert" className="text-sm text-destructive" data-testid="logo-error">
             {logoError}
           </p>
         )}
         {logoUrl && (
-          <Button type="button" variant="outline" className="w-fit" disabled={pending} onClick={() => setConfirmRemove(true)}>
+          <Button type="button" variant="outline" className="min-h-11 w-fit" disabled={pending} onClick={() => setConfirmRemove(true)}>
             {t("logoRemove")}
           </Button>
         )}
       </section>
 
       <Dialog open={confirmRemove} onOpenChange={setConfirmRemove}>
-        <DialogContent>
+        <DialogContent showCloseButton={false}>
           <DialogHeader>
             <DialogTitle>{t("logoRemoveTitle")}</DialogTitle>
             <DialogDescription>{t("logoRemoveBody")}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setConfirmRemove(false)}>
+            <Button type="button" variant="outline" className="min-h-11" onClick={() => setConfirmRemove(false)}>
               {t("cancel")}
             </Button>
-            <Button type="button" disabled={pending} onClick={removeLogo} data-testid="logo-remove-confirm">
+            <Button type="button" className="min-h-11" disabled={pending} onClick={removeLogo} data-testid="logo-remove-confirm">
               {t("logoRemoveConfirm")}
             </Button>
           </DialogFooter>

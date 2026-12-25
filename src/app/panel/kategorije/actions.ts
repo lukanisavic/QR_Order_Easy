@@ -20,8 +20,8 @@ async function run(fn: (deps: CategoryDeps) => Promise<CategoryResult>): Promise
         return (r.data?.[0]?.position ?? 0) + 1;
       },
       insert: async (row) => ({ error: (await supabase.from("categories").insert(row)).error }),
-      update: async (venueId, id, name) => {
-        const r = await supabase.from("categories").update({ name }).eq("id", id).eq("venue_id", venueId).select("id");
+      update: async (venueId, id, name, menuGroup) => {
+        const r = await supabase.from("categories").update({ name, ...(menuGroup && { menu_group: menuGroup }) }).eq("id", id).eq("venue_id", venueId).select("id");
         return { data: r.data, error: r.error };
       },
       remove: async (venueId, id) => {
