@@ -37,6 +37,9 @@ export default function ThemeDevPage() {
       <section className="theme-dark flex flex-1 justify-center rounded-xl bg-background p-6 text-foreground">
         <Showcase title="Tamna tema" />
       </section>
+      <section className="theme-brand flex flex-1 justify-center rounded-xl p-6">
+        <Showcase title="Tema brenda" />
+      </section>
       <section className="theme-guest flex flex-1 justify-center rounded-xl p-6">
         <Showcase title="Tema gosta" />
       </section>

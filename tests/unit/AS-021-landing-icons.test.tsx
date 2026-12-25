@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { render } from "@testing-library/react";
 import * as IconModule from "@/components/landing/icons";
 import { LANDING_ICONS } from "@/components/landing/icons";
+import { Logo } from "@/components/brand/logo";
 
 function files(dir: string): string[] {
   if (statSync(dir).isFile()) return [dir];
@@ -45,7 +46,7 @@ describe("landing icons", () => {
     const LIBS = "lucide-react|react-icons|@heroicons|@radix-ui/react-icons|@tabler|phosphor|simple-icons|@iconify|@fortawesome|react-feather|@mui/icons-material";
     // obuhvata: import ... from "x", import "x", export ... from "x", require("x"), import("x") i podputanje (x/foo)
     const banned = new RegExp(`(?:from\\s*|import\\s*\\(?\\s*|require\\s*\\(\\s*)["'\`](?:${LIBS})[^"'\`]*["'\`]`);
-    const targets = ["src/components/landing", "src/app/(marketing)", "src/components/locale-switcher.tsx"];
+    const targets = ["src/components/landing", "src/components/brand", "src/app/(marketing)", "src/components/locale-switcher.tsx"];
     const scanned = targets.flatMap((t) => files(t)).filter((f) => /\.(tsx?|jsx?|mjs)$/.test(f));
     expect(scanned.length).toBeGreaterThan(10);
     for (const f of scanned) expect(readFileSync(f, "utf8"), f).not.toMatch(banned);
@@ -56,5 +57,14 @@ describe("landing icons", () => {
       "const m = await import(`simple-icons`);", `const i = await import("@iconify/react");`, `import { X } from "@tabler/icons-react";`,
     ]) expect(bad).toMatch(banned);
     expect(`import { X } from "@/components/landing/icons";`).not.toMatch(banned);
+  });
+});
+
+describe("AS-021 logo", () => {
+  it("test_AS_021_logo_is_hand_drawn_inline_svg_not_an_image_or_library_icon", () => {
+    const { container } = render(<Logo />);
+    const svg = container.querySelector("svg")!;
+    expect(svg.querySelectorAll("path,circle,rect").length).toBeGreaterThan(5);
+    expect(container.querySelector("img, image, use, foreignObject")).toBeNull();
   });
 });

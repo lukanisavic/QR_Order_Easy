@@ -9,6 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CategoryGrid } from "@/components/guest/category-grid";
 import type { GuestCategory, GuestProduct } from "@/lib/guest/resolve";
+import { woff2CodePoints } from "../helpers/woff2-cmap";
 
 afterEach(cleanup);
 
@@ -95,25 +96,20 @@ describe("AS-119 učitavanje menija gosta", () => {
 
   it("test_AS_119_web_fonts_are_not_preloaded_ahead_of_the_menu_image", () => {
     const layout = read("app/layout.tsx");
-    for (const font of ["Inter", "Geist_Mono"]) {
+    for (const font of ["localFont", "Geist_Mono"]) {
       expect(new RegExp(`= ${font}\\(\\{[\\s\\S]*?\\n\\}\\);`).exec(layout)![0]).toContain("preload: false");
     }
   });
 
-  it("test_AS_119_serbian_letters_come_from_the_small_local_font_first", () => {
+  it("test_AS_119_text_comes_from_one_small_local_font_with_serbian_letters", () => {
+    // F210: Outfit (lokalni podskup) zamjenjuje Inter; nema Google fonta za tekst, a fajl mora ostati manji od
+    // ranijih Inter fajlova zajedno (48 KB latin + 4,6 KB čćžšđ).
     const layout = read("app/layout.tsx");
-    expect(layout).toContain('src: "./fonts/inter-sr.woff2"');
-    expect(layout).toContain("adjustFontFallback: false"); // inače bi rezervni font preuzeo sva ostala slova
-    expect(layout).not.toMatch(/subsets:[^\n]*latin-ext"[^\n]*cyrillic/);
-    const range = /unicode-range", value: "([^"]+)"/.exec(layout)![1];
-    const covered = (ch: string) =>
-      range.split(",").some((r) => {
-        const [a, b = a] = r.trim().slice(2).split("-").map((h) => parseInt(h, 16));
-        const cp = ch.codePointAt(0)!;
-        return cp >= a && cp <= b;
-      });
-    expect([..."ČčĆćŠšŽžĐđ"].filter((ch) => !covered(ch))).toEqual([]);
-    expect(statSync(src("app/fonts/inter-sr.woff2")).size).toBeLessThan(10_000);
-    expect(read("app/globals.css")).toContain("--font-sans: var(--font-inter-sr), var(--font-inter);");
+    expect(layout).toContain('src: "./fonts/outfit.woff2"');
+    expect(layout).not.toMatch(/\bInter\b/);
+    expect(statSync(src("app/fonts/outfit.woff2")).size).toBeLessThan(40_000);
+    const have = woff2CodePoints(src("app/fonts/outfit.woff2"));
+    expect([..."ABCabc019ČčĆćŠšŽžĐđ€–„“…"].filter((ch) => !have.has(ch.codePointAt(0)!))).toEqual([]);
+    expect(read("app/globals.css")).toContain("--font-sans: var(--font-outfit), system-ui, sans-serif;");
   });
 });

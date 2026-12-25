@@ -26,7 +26,7 @@ describe("AS-020 landing uses dark theme with orange primary", () => {
 
   it("test_AS_020_static_check_guest_theme_is_light", () => {
     const guest = block(/\.theme-guest\s*\{([^}]*)\}/);
-    expect(guest).toMatch(/--background:\s*#fafaf9/i);
+    expect(guest).toMatch(/--background:\s*#f3f1ea/i); // F210: bež pozadina menija (odobren dizajn)
   });
 
   it("test_AS_020_default_button_uses_primary_color_classes", () => {

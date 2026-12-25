@@ -6,10 +6,9 @@ import sr from "../../messages/sr.json";
 
 vi.mock("@/components/landing/contact-form", () => ({ ContactForm: () => <div data-testid="contact-stub" /> })); // F081: forma je klijentska; pokrivena u AS-013 testovima
 vi.mock("next/font/google", () => ({
-  Inter: () => ({ variable: "inter-var" }),
   Geist_Mono: () => ({ variable: "mono-var" }),
 }));
-vi.mock("next/font/local", () => ({ default: () => ({ variable: "inter-sr-var" }) }));
+vi.mock("next/font/local", () => ({ default: () => ({ variable: "outfit-var" }) }));
 vi.mock("@/app/globals.css", () => ({}));
 // Jezik se izvodi iz (simuliranog) kolačića kroz pravu logiku iz @/i18n/config, a ne fiksnim stringom
 const cookieJar = vi.hoisted(() => ({ value: undefined as string | undefined }));
@@ -44,7 +43,7 @@ describe("AS-165 app shell is covered by tests", () => {
     );
     expect(html).toContain('lang="sr-Latn"');
     expect(html).toContain("theme-dark");
-    expect(html).toContain("inter-var");
+    expect(html).toContain("outfit-var");
     expect(html).toContain("<p>dijete</p>");
     const metadata = await generateMetadata();
     expect(metadata.title).toBe("QR Order Easy");
