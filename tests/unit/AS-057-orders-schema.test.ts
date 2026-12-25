@@ -21,8 +21,9 @@ describe.skipIf(!have)("AS-057 / AS-059 porudžbine i stolovi su izolovani po lo
   const userIds: string[] = [];
 
   const mkVenue = (...a: Parameters<typeof mkVenueRaw>) => retryNet(() => mkVenueRaw(...a));
+  // F199: lokal mora biti aktivan; kod lokala na čekanju RLS ionako ništa ne vraća, pa provjere izolacije ne bi ništa dokazale.
   async function mkVenueRaw() {
-    const { data, error } = await admin.from("venues").insert({ name: `test-f010 ${suffix}` }).select().single();
+    const { data, error } = await admin.from("venues").insert({ name: `test-f010 ${suffix}`, status: "active" }).select().single();
     if (error || !data) throw error;
     venueIds.push(data.id);
     return data.id;
@@ -74,7 +75,10 @@ describe.skipIf(!have)("AS-057 / AS-059 porudžbine i stolovi su izolovani po lo
     expect(seedItem.error).toBeNull();
     const sr = await admin.from("service_requests").insert({ venue_id: b, table_id: tb.id, device_token: "device-token-1", kind: "waiter" });
     expect(sr.error).toBeNull();
+    const ta = await mkTable(a);
     const { client: ownerA } = await userClient(a, "owner", "o");
+    // kontrola: sesija vlasnika je živa i vidi svoje, pa prazan odgovor ispod znači da je tuđe zaista skriveno
+    expect((await ownerA.from("tables").select("id")).data).toEqual([{ id: ta.id }]);
 
     for (const client of [anon, ownerA]) {
       for (const t of ["orders", "order_items", "service_requests"] as const) {
