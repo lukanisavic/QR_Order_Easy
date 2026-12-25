@@ -13,7 +13,7 @@ export const DEMO_STAFF_EMAIL_DOMAIN = "staff.qr-order-easy.invalid";
 export const DEMO_STAFF_EMAIL = `${DEMO_STAFF_USERNAME}@${DEMO_STAFF_EMAIL_DOMAIN}`;
 export const DEMO_TABLE_COUNT = 6;
 
-export type DemoCategory = { name: string; image: string; products: { name: string; description: string; price: number }[] };
+export type DemoCategory = { name: string; image: string; group: "pice" | "hrana"; products: { name: string; description: string; price: number }[] };
 
 const p = (name: string, description: string, price: number) => ({ name, description, price });
 
@@ -21,36 +21,43 @@ export const DEMO_CATEGORIES: readonly DemoCategory[] = [
   {
     name: "Kafa",
     image: "/galerija/kafa.webp",
+    group: "pice",
     products: [p("Espresso", "Klasični espresso, 7 g svježe mljevene kafe.", 1.2), p("Macchiato", "Espresso sa kapom mliječne pjene.", 1.4), p("Cappuccino", "Espresso, topalo mlijeko i pjena.", 1.8), p("Latte", "Espresso sa dosta kremastog mlijeka.", 2.2), p("Ledena kafa", "Hladna kafa sa ledom i kuglom sladoleda.", 2.8)],
   },
   {
     name: "Sokovi",
     image: "/galerija/sokovi.webp",
+    group: "pice",
     products: [p("Pomorandža", "Svježe ceđen sok od pomorandže, 0,3 l.", 3), p("Limunada", "Domaća limunada sa mentom, 0,4 l.", 2.5), p("Gazirani sok", "Izbor gaziranih sokova, 0,25 l.", 2), p("Negazirana voda", "Izvorska voda, 0,33 l.", 1.5)],
   },
   {
     name: "Pivo",
     image: "/galerija/pivo.webp",
+    group: "pice",
     products: [p("Točeno pivo 0,3 l", "Svijetlo točeno pivo.", 2), p("Točeno pivo 0,5 l", "Svijetlo točeno pivo.", 2.8), p("Zanatsko pivo", "Lokalno zanatsko pivo, flaša 0,33 l.", 3.5), p("Bezalkoholno pivo", "Flaša 0,33 l.", 2.5)],
   },
   {
     name: "Kokteli",
     image: "/galerija/kokteli.webp",
+    group: "pice",
     products: [p("Mojito", "Rum, limeta, nana, soda.", 6), p("Aperol Spritz", "Aperol, prosecco, soda, narandža.", 5.5), p("Gin tonik", "Gin, tonik, limun.", 5)],
   },
   {
     name: "Sendviči",
     image: "/galerija/sendvici.webp",
+    group: "hrana",
     products: [p("Tost sa šunkom i sirom", "Topli tost sa šunkom i sirom.", 3), p("Club sendvič", "Piletina, slanina, salata, paradajz.", 5.5), p("Vege sendvič", "Povrće sa humusom na integralnom hljebu.", 4.5)],
   },
   {
     name: "Deserti",
     image: "/galerija/deserti.webp",
+    group: "hrana",
     products: [p("Čokoladna torta", "Parče domaće čokoladne torte.", 3.5), p("Palačinke", "Palačinke sa čokoladom i bananom.", 3.5), p("Sladoled", "Tri kugle po izboru.", 3)],
   },
   {
     name: "Čaj",
     image: "/galerija/caj.webp",
+    group: "pice",
     products: [p("Zeleni čaj", "Šolja zelenog čaja.", 1.8), p("Planinski čaj", "Šolja planinskog čaja sa medom.", 1.8), p("Voćni čaj", "Šolja voćnog čaja.", 2)],
   },
 ];
@@ -58,7 +65,7 @@ export const DEMO_CATEGORIES: readonly DemoCategory[] = [
 export const DEMO_PRODUCT_COUNT = DEMO_CATEGORIES.reduce((n, c) => n + c.products.length, 0);
 
 const productSchema = z.object({ name: z.string().trim().min(1).max(120), description: z.string().max(1000), price: z.number().positive() });
-const categorySchema = z.object({ name: z.string().trim().min(1).max(80), image: z.string().regex(/^\/galerija\/[a-z-]+\.webp$/), products: z.array(productSchema).min(1) });
+const categorySchema = z.object({ name: z.string().trim().min(1).max(80), group: z.enum(["pice", "hrana"]), image: z.string().regex(/^\/galerija\/[a-z-]+\.webp$/), products: z.array(productSchema).min(1) });
 /** Provjera ugrađenog sadržaja (granice kao u šemi baze); bez dupliranih naziva unutar lokala. */
 export const demoContentSchema = z
   .array(categorySchema)
@@ -120,7 +127,7 @@ export interface DemoAdmin {
   insertProfile(p: { id: string; role: "owner" | "staff"; username: string; display_name: string; venue_id: string }): Promise<{ error: Err }>;
   deleteProfile(id: string): Promise<{ error: Err }>;
   listCategories(venueId: string): Res<{ id: string; name: string; position: number }[] | null>;
-  insertCategory(c: { venue_id: string; name: string; position: number; image_url: string }): Res<{ id: string } | null>;
+  insertCategory(c: { venue_id: string; name: string; position: number; image_url: string; menu_group?: "pice" | "hrana" }): Res<{ id: string } | null>;
   deleteCategory(id: string): Promise<{ error: Err }>;
   listProducts(venueId: string): Res<{ id: string; category_id: string; name: string; position: number }[] | null>;
   insertProduct(p: { venue_id: string; category_id: string; name: string; description: string; price: number; position: number }): Res<{ id: string } | null>;
@@ -248,7 +255,7 @@ export async function seedDemoVenue(admin: DemoAdmin, cfg: Pick<DemoConfig, "DEM
     for (const c of DEMO_CATEGORIES) {
       let cat = cats.data.find((x) => x.name === c.name);
       if (!cat) {
-        const r = await admin.insertCategory({ venue_id: vId, name: c.name, position: ++categoryPosition, image_url: c.image });
+        const r = await admin.insertCategory({ venue_id: vId, name: c.name, position: ++categoryPosition, image_url: c.image, menu_group: c.group });
         if (r.error || !r.data) return fail(`Kategorija „${c.name}“ nije kreirana.`);
         const id = r.data.id;
         undo.push({ what: `kategorija ${c.name}`, run: () => admin.deleteCategory(id) });

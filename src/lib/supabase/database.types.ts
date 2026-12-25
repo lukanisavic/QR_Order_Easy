@@ -19,6 +19,7 @@ export type Database = {
           created_at: string
           id: string
           image_url: string | null
+          menu_group: string
           name: string
           position: number
           venue_id: string
@@ -28,6 +29,7 @@ export type Database = {
           created_at?: string
           id?: string
           image_url?: string | null
+          menu_group?: string
           name: string
           position?: number
           venue_id: string
@@ -36,6 +38,7 @@ export type Database = {
           created_at?: string
           id?: string
           image_url?: string | null
+          menu_group?: string
           name?: string
           position?: number
           venue_id?: string
@@ -498,6 +501,7 @@ export type Database = {
         Row: {
           brand_color: string | null
           created_at: string
+          first_menu_group: string
           id: string
           logo_url: string | null
           name: string
@@ -509,6 +513,7 @@ export type Database = {
         Insert: {
           brand_color?: string | null
           created_at?: string
+          first_menu_group?: string
           id?: string
           logo_url?: string | null
           name: string
@@ -519,6 +524,7 @@ export type Database = {
         Update: {
           brand_color?: string | null
           created_at?: string
+          first_menu_group?: string
           id?: string
           logo_url?: string | null
           name?: string

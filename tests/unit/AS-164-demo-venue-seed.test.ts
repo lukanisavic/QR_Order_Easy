@@ -312,3 +312,14 @@ describe("AS-164 demo lokal nije test podatak (teardown ga nikad ne briše)", ()
     }
   });
 });
+
+describe("F213 demo lokal: grupe kategorija", () => {
+  it("test_AS_198_seeded_categories_are_written_with_their_group", async () => {
+    const db = fakeDb();
+    expect((await seedDemoVenue(db.admin, {})).ok).toBe(true);
+    const written = Object.fromEntries(db.t.categories.map((c) => [c.name as string, c.menu_group]));
+    expect(written).toEqual(Object.fromEntries(DEMO_CATEGORIES.map((c) => [c.name, c.group])));
+    expect(written["Sendviči"]).toBe("hrana");
+    expect(written["Kafa"]).toBe("pice");
+  });
+});

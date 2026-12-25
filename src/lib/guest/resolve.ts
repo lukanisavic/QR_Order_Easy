@@ -1,3 +1,4 @@
+import { toMenuGroup, type MenuGroup } from "@/lib/menu/groups";
 import { storedImageUrl } from "@/lib/storage/stored-image";
 
 /**
@@ -10,6 +11,8 @@ export type GuestCategory = {
   name: string;
   position: number;
   image_url: string | null;
+  /** F213: grupa kategorije; resolveState je uvijek popunjava. */
+  menu_group?: MenuGroup;
 };
 
 export type GuestProduct = {
@@ -31,6 +34,8 @@ export type GuestMenuData = {
   venue_status: string;
   venue_logo_url: string | null;
   venue_brand_color: string | null;
+  /** F213 (AS-200): grupa na kojoj se meni otvara; resolveState je uvijek popunjava. */
+  venue_first_menu_group?: MenuGroup;
   categories: GuestCategory[];
   products: GuestProduct[];
 };
@@ -58,7 +63,12 @@ export function resolveState(raw: unknown): GuestMenuState {
     data: {
       ...d,
       venue_logo_url: storedImageUrl(d.venue_logo_url),
-      categories: (d.categories ?? []).map((c) => ({ ...c, image_url: storedImageUrl(c.image_url) })),
+      venue_first_menu_group: toMenuGroup(d.venue_first_menu_group),
+      categories: (d.categories ?? []).map((c) => ({
+        ...c,
+        image_url: storedImageUrl(c.image_url),
+        menu_group: toMenuGroup(c.menu_group),
+      })),
     },
   };
 }
