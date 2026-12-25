@@ -49,6 +49,18 @@ describe("AS-119 učitavanje menija gosta", () => {
     expect(readFileSync(src("../next.config.ts"), "utf8")).toContain("qualities: [60, 75]");
   });
 
+  it("test_AS_119_menu_width_does_not_depend_on_image_sizes", () => {
+    // bez w-full širina menija prati slike koje stižu, pa kasnija (šira) kartica postane novi LCP element.
+    // Stvarni raspored provjerava tests/perf (jsdom ga ne računa).
+    const main = read("app/m/[token]/page.tsx").match(/<main[^>]*?className="([^"]*)"[^>]*?data-testid="guest-menu"/);
+    expect(main?.[1].split(" ")).toContain("w-full");
+  });
+
+  it("test_AS_119_functions_run_next_to_the_database", () => {
+    // baza je u eu-west-1; podrazumijevana Vercel regija (iad1) dodaje prekookeanski put svakom upitu menija
+    expect(JSON.parse(readFileSync(src("../vercel.json"), "utf8")).regions).toEqual(["dub1"]);
+  });
+
   it("test_AS_119_optimized_images_stay_cached_for_31_days", () => {
     expect(readFileSync(src("../next.config.ts"), "utf8")).toContain("minimumCacheTTL: 2678400");
   });

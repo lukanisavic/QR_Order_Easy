@@ -97,7 +97,8 @@ async function GuestMenuContent({ params }: Props) {
 
   return (
     <main
-      className="mx-auto max-w-2xl px-4 pb-24 pt-6"
+      // w-full (F198, AS-119): u flex koloni mx-auto daje širinu po sadržaju, pa se meni širi kako slike stižu i kasnija kartica postaje novi LCP
+      className="mx-auto w-full max-w-2xl px-4 pb-24 pt-6"
       data-testid="guest-menu"
       style={buildBrandStyle(data.venue_brand_color)}
     >
