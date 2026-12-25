@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { resolveAsync } from "../helpers/resolve-async";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import sr from "../../messages/sr.json";
 
@@ -23,7 +23,7 @@ vi.mock("next-intl/server", async () => {
 vi.mock("next-intl", () => ({
   NextIntlClientProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
-vi.mock("@/components/locale-switcher", () => ({ LocaleSwitcher: () => <div data-testid="sw" /> }));
+vi.mock("@/components/landing/language-toggle", () => ({ LanguageToggle: () => <div data-testid="sw" /> }));
 
 import Home from "@/app/(marketing)/page";
 import RootLayout, { generateMetadata } from "@/app/layout";
@@ -31,8 +31,9 @@ import RootLayout, { generateMetadata } from "@/app/layout";
 describe("AS-165 app shell is covered by tests", () => {
   it("test_AS_165_home_page_renders_heading_and_register_link", async () => {
     render(await resolveAsync(await Home()));
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("QR Order Easy");
-    expect(screen.getByRole("link", { name: "Registruj svoj lokal" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Skeniraj. Izaberi. Poruči.");
+    expect(within(screen.getByRole("banner")).getByRole("img", { name: "QR Order Easy" })).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Registruj svoj lokal" })[0]).toHaveAttribute("href", "/registracija");
   });
 
   it("test_AS_165_layout_sets_serbian_latin_lang_dark_theme_and_children", async () => {

@@ -60,16 +60,46 @@ test.describe("AS-022 landing nema horizontalni skrol i koristi se na telefonu",
     }
   }
 
-  test("test_AS_022_nav_usable_on_mobile_login_register_and_language", async ({ page }) => {
+  test("test_AS_022_AS_193_nav_usable_on_mobile_menu_login_register_and_language", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 700 });
     await page.goto("/");
     const nav = page.getByRole("navigation");
-    for (const name of ["Prijava", "Registracija", "English"]) {
-      const el = nav.getByRole(name === "English" ? "button" : "link", { name });
-      await expect(el).toBeInViewport();
+    await expect(nav.getByRole("button", { name: "Switch to English" })).toBeInViewport();
+    await expect(nav.getByRole("link", { name: "Prijava" })).toBeHidden();
+    const menu = nav.getByRole("button", { name: "Otvori meni" });
+    await menu.click();
+    await expect(menu).toHaveAttribute("aria-expanded", "true");
+    for (const name of ["Kako radi", "Šta dobijate", "Cijena", "Pitanja", "Kontakt", "Prijava", "Registracija"]) {
+      await expect(nav.getByRole("link", { name })).toBeInViewport();
     }
+    expect(await smallTapTargets(page)).toEqual([]);
+    // skok na sekciju: meni se zatvara, a naslov ostaje ispod ljepljivog zaglavlja
+    await nav.getByRole("link", { name: "Cijena" }).click();
+    await expect(menu).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByRole("banner")).toBeInViewport();
+    await expect
+      .poll(async () => {
+        const header = (await page.getByRole("banner").boundingBox())!;
+        const section = (await page.getByRole("region", { name: "Cijena" }).boundingBox())!;
+        return Math.abs(section.y - (header.y + header.height)) <= 16;
+      })
+      .toBe(true);
+    await menu.click();
     await nav.getByRole("link", { name: "Prijava" }).click();
     await expect(page).toHaveURL(/\/prijava$/);
+  });
+
+  test("test_AS_193_header_stays_visible_while_scrolling_on_desktop", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    await page.mouse.wheel(0, 3000);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(1000);
+    const box = (await page.getByRole("banner").boundingBox())!;
+    expect(box.y).toBe(0);
+    for (const name of ["Kako radi", "Šta dobijate", "Cijena", "Pitanja", "Kontakt", "Prijava", "Registracija"]) {
+      await expect(page.getByRole("navigation").getByRole("link", { name })).toBeInViewport();
+    }
+    await expect(page.getByRole("button", { name: "Otvori meni" })).toBeHidden();
   });
 
   test("test_AS_022_how_it_works_shows_all_steps_with_reduced_motion", async ({ page }) => {
@@ -84,17 +114,13 @@ test.describe("AS-022 landing nema horizontalni skrol i koristi se na telefonu",
   });
 });
 
-test.describe("AS-020 tamna tema sa narandžastom na telefonu", () => {
-  test("test_AS_020_dark_background_and_orange_cta_at_375px", async ({ page }) => {
+// AS-020 (tamna tema) je povučen; zamjenjuje ga AS-191.
+test.describe("AS-191 svijetla tema sa narandžastom na telefonu", () => {
+  test("test_AS_191_light_background_and_orange_cta_at_375px", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto("/");
-    const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    const [r, g, b] = (bg.match(/[\d.]+/g) ?? []).map((v) => Number(v) / 255);
-    expect(0.2126 * r + 0.7152 * g + 0.0722 * b).toBeLessThan(0.1);
-    const cta = await page.getByRole("main").getByRole("link", { name: "Registruj svoj lokal" }).evaluate((el) => getComputedStyle(el).backgroundColor);
-    const [cr, cg, cb] = (cta.match(/[\d.]+/g) ?? []).map(Number);
-    expect(cr).toBeGreaterThan(200);
-    expect(cr).toBeGreaterThan(cg);
-    expect(cg).toBeGreaterThan(cb);
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(239, 241, 245)");
+    const cta = page.getByRole("region", { name: "Skeniraj. Izaberi. Poruči." }).getByRole("link", { name: "Registruj svoj lokal" });
+    await expect(cta).toHaveCSS("background-color", "rgb(242, 160, 30)");
   });
 });

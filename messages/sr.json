@@ -1,5 +1,7 @@
 {
-  "Toaster": { "notifications": "Obavještenja" },
+  "Toaster": {
+    "notifications": "Obavještenja"
+  },
   "NotFound": {
     "title": "Stranica nije pronađena",
     "body": "Adresa koju tražite ne postoji ili je premještena.",
@@ -14,50 +16,118 @@
     "howItWorks": {
       "title": "Kako funkcioniše",
       "steps": {
-        "scan": { "title": "Skeniraj QR", "description": "Gost skenira QR kod sa stola svojim telefonom." },
-        "choose": { "title": "Izaberi", "description": "Otvara se meni i gost bira jela i pića." },
-        "order": { "title": "Poruči", "description": "Gost šalje porudžbinu iz korpe, bez čekanja konobara." },
-        "receive": { "title": "Osoblje dobija porudžbinu", "description": "Porudžbina odmah stiže na panel osoblja." }
+        "scan": {
+          "title": "Skeniraj QR",
+          "description": "Gost skenira QR kod sa stola svojim telefonom, bez instalacije aplikacije."
+        },
+        "choose": {
+          "title": "Izaberi",
+          "description": "Otvara se meni lokala i gost bira jela i pića."
+        },
+        "order": {
+          "title": "Poruči",
+          "description": "Gost šalje porudžbinu iz korpe, bez čekanja konobara."
+        },
+        "receive": {
+          "title": "Osoblje dobija porudžbinu",
+          "description": "Porudžbina odmah stiže na panel osoblja, sa brojem stola."
+        }
       }
     },
     "features": {
       "title": "Šta dobijate",
       "items": {
-        "menu": { "title": "Digitalni meni", "description": "Jela i pića na jednom mjestu, uvijek ažurno i na jeziku gosta." },
-        "qr": { "title": "QR kodovi po stolu", "description": "Svaki sto ima svoj QR kod, pa porudžbina stiže na pravi sto." },
-        "orders": { "title": "Porudžbine uživo", "description": "Nove porudžbine se pojavljuju odmah, bez osvježavanja stranice." },
-        "stats": { "title": "Statistika", "description": "Pregled prodaje i najtraženijih artikala za bolje odluke." },
-        "staff": { "title": "Nalozi za zaposlene", "description": "Svaki zaposleni ima svoj nalog sa ulogom i pristupom koji mu treba." }
+        "menu": {
+          "title": "Digitalni meni",
+          "description": "Jela i pića na jednom mjestu, uvijek ažurno."
+        },
+        "qr": {
+          "title": "QR kodovi po stolu",
+          "description": "Svaki sto ima svoj kod, pa porudžbina stiže na pravi sto."
+        },
+        "orders": {
+          "title": "Porudžbine uživo",
+          "description": "Nove porudžbine stižu odmah, sa zvukom."
+        },
+        "stats": {
+          "title": "Statistika",
+          "description": "Pregled prodaje i najtraženijih artikala."
+        },
+        "staff": {
+          "title": "Nalozi za zaposlene",
+          "description": "Svaki zaposleni ima svoj nalog."
+        }
       }
     },
     "pricing": {
       "title": "Cijena",
-      "price": "{price, number} € mjesečno",
+      "heading": "Jedan plan, sve uključeno",
+      "amount": "{price, number} €",
+      "period": "mjesečno",
       "priceOnRequest": "Cijena na upit",
-      "trial": "{days} dana besplatne probe",
-      "payment": "Pretplata se ne plaća u aplikaciji. Plaćanje se dogovara direktno s nama, preko telefona, emaila ili Instagrama.",
-      "contactLabel": "Kontakt za dogovor o plaćanju",
-      "channels": { "phone": "Telefon", "email": "E-pošta", "instagram": "Instagram profil" }
+      "trial": "Prvih {days} dana besplatno",
+      "payment": "Pretplata se ne plaća u aplikaciji. Plaćanje se dogovara direktno s nama, preko telefona, mejla ili Instagrama."
     },
     "faq": {
       "title": "Česta pitanja",
       "items": {
-        "what": { "q": "Šta je QR Order Easy?", "a": "To je aplikacija za naručivanje u lokalu: gost skenira QR kod sa stola i šalje porudžbinu, a osoblje je odmah vidi na svom panelu." },
-        "guestApp": { "q": "Treba li gost da instalira aplikaciju?", "a": "Ne. Gost samo skenira QR kod telefonom i meni se otvara u pregledaču, bez instalacije i bez naloga." },
-        "receipt": { "q": "Šta je s računima i kasom?", "a": "Vaš lokal i dalje izdaje račun kao i do sada. Aplikacija ne izdaje račune i ne zamjenjuje kasu, a naplata i fiskalizacija ostaju kako ste ih radili." },
-        "trial": { "q": "Postoji li besplatna proba?", "a": "Da, prvih {days} dana možete koristiti aplikaciju besplatno." },
-        "price": { "q": "Koliko košta?", "a": "Cijena je {price, number} € mjesečno. Plaćanje se dogovara direktno s nama, a ne u aplikaciji." },
-        "priceOnRequest": { "q": "Koliko košta?", "a": "Cijenu dogovaramo direktno s vama. Plaćanje se ne vrši u aplikaciji." },
-        "start": { "q": "Kako da počnem?", "a": "Registrujte svoj lokal, sačekajte odobrenje, dodajte meni i stolove i odštampajte QR kodove." }
+        "what": {
+          "q": "Šta je QR Order Easy?",
+          "a": "Sistem za naručivanje: gost skenira kod na stolu, izabere iz menija i pošalje porudžbinu osoblju."
+        },
+        "guestApp": {
+          "q": "Treba li gost da instalira aplikaciju?",
+          "a": "Ne. Meni se otvara u pregledaču telefona, bez instalacije i bez naloga."
+        },
+        "receipt": {
+          "q": "Šta je s računima i kasom?",
+          "a": "Lokal i dalje izdaje račun kao i do sada. Aplikacija ne zamjenjuje kasu."
+        },
+        "trial": {
+          "q": "Postoji li besplatna proba?",
+          "a": "Da, {days} dana."
+        },
+        "price": {
+          "q": "Koliko košta?",
+          "a": "{price, number} € mjesečno za cijeli lokal."
+        },
+        "priceOnRequest": {
+          "q": "Koliko košta?",
+          "a": "Cijenu dogovaramo direktno s vama. Plaćanje se ne vrši u aplikaciji."
+        },
+        "start": {
+          "q": "Kako da počnem?",
+          "a": "Registrujte lokal, a mi ga odobrimo. Zatim dodate meni i odštampate QR kodove."
+        }
       }
     },
-    "social": { "title": "Pišite nam putem društvenih mreža", "open": { "instagram": "Otvori Instagram profil", "whatsapp": "Otvori WhatsApp razgovor", "viber": "Otvori Viber razgovor" } },
-    "disclaimer": { "title": "Ne zamjenjuje kasu", "text": "Aplikacija ne izdaje račune i ne zamjenjuje kasu. Ona samo ubrzava naručivanje: porudžbina stiže osoblju brže, a naplata i fiskalizacija ostaju kako ste ih do sada radili." },
-    "nav": { "login": "Prijava", "register": "Registracija" },
+    "social": {
+      "label": "Kontakt ikonice",
+      "open": {
+        "email": "Pošalji mejl",
+        "phone": "Pozovi",
+        "instagram": "Otvori Instagram profil",
+        "whatsapp": "Otvori WhatsApp razgovor"
+      }
+    },
+    "disclaimer": {
+      "title": "Ne zamjenjuje kasu",
+      "text": "Aplikacija ne izdaje račune i ne zamjenjuje kasu. Ona samo ubrzava naručivanje, a naplata i fiskalizacija ostaju kako ste ih do sada radili."
+    },
+    "nav": {
+      "login": "Prijava",
+      "register": "Registracija"
+    },
     "contact": {
       "title": "Kontakt",
       "subtitle": "Pošaljite nam poruku i javićemo vam se.",
-      "fields": { "venueName": "Naziv lokala", "name": "Ime", "contact": "Email ili telefon", "message": "Poruka", "website": "Ne popunjavajte ovo polje" },
+      "fields": {
+        "venueName": "Naziv lokala",
+        "name": "Ime",
+        "contact": "Email ili telefon",
+        "message": "Poruka",
+        "website": "Ne popunjavajte ovo polje"
+      },
       "submit": "Pošalji poruku",
       "success": "Hvala! Vaša poruka je poslata, javićemo vam se uskoro.",
       "errors": {
@@ -67,6 +137,99 @@
         "messageInvalid": "Unesite poruku (5 do 2000 znakova).",
         "tooManyAttempts": "Previše pokušaja. Pokušajte ponovo kasnije.",
         "generic": "Poruka nije poslata. Pokušajte ponovo."
+      }
+    },
+    "headline": {
+      "scan": "Skeniraj.",
+      "choose": "Izaberi.",
+      "order": "Poruči."
+    },
+    "heroTrial": "{days} dana besplatne probe",
+    "header": {
+      "how": "Kako radi",
+      "features": "Šta dobijate",
+      "pricing": "Cijena",
+      "faq": "Pitanja",
+      "contact": "Kontakt",
+      "menu": "Otvori meni",
+      "switchLanguage": "Switch to English"
+    },
+    "venue": {
+      "beforeLabel": "Prije",
+      "beforeTitle": "Puna terasa, a jedan konobar.",
+      "beforeText": "Jedan sto maše, drugi čeka račun, treći bi još jednu turu. Konobar ne stiže svuda.",
+      "afterLabel": "Sa QR Order Easy",
+      "afterTitle": "Svi su poručili, a niko nije mahao.",
+      "afterText": "Gost poruči telefonom čim je spreman. Konobar zna šta nosi i za koji sto."
+    },
+    "mock": {
+      "guestAlt": "Primjer menija na telefonu gosta",
+      "qrAlt": "Primjer skeniranja QR koda na stolu",
+      "staffAlt": "Primjer panela osoblja sa porudžbinama",
+      "menuTitle": "MENI",
+      "venueName": "VAŠ LOKAL",
+      "venueStaff": "Vaš lokal",
+      "table1": "Sto 1",
+      "table2": "Sto 2",
+      "table3": "Sto 3",
+      "table4": "Sto 4",
+      "table7": "Sto 7",
+      "drinks": "Piće",
+      "food": "Hrana",
+      "categories": {
+        "coffee": "Kafa",
+        "tea": "Čaj",
+        "juices": "Sokovi",
+        "beer": "Pivo",
+        "wine": "Vino",
+        "cocktails": "Kokteli",
+        "spirits": "Žestoka pića"
+      },
+      "tabs": {
+        "menu": "Meni",
+        "mine": "Moje",
+        "waiter": "Konobar",
+        "pay": "Plati",
+        "cart": "Korpa"
+      },
+      "nav": {
+        "active": "Aktivne",
+        "tables": "Stolovi",
+        "history": "Istorija",
+        "products": "Proizvodi",
+        "account": "Moj nalog"
+      },
+      "user": "konobar",
+      "activeTitle": "Aktivne porudžbine",
+      "soundOn": "Zvuk je uključen",
+      "callText": "Poziv konobara, prije 1 minut",
+      "payText": "Plaćanje karticom, prije 3 minuta",
+      "resolved": "Riješeno",
+      "waiting": "Na čekanju",
+      "preparing": "U pripremi",
+      "ready": "Spremno",
+      "accept": "Prihvati",
+      "reject": "Odbij",
+      "markReady": "Spremno",
+      "markServed": "Posluženo",
+      "now": "upravo sada",
+      "ago2": "prije 2 minuta",
+      "ago6": "prije 6 minuta",
+      "ago9": "prije 9 minuta",
+      "note": "Napomena: bez šećera",
+      "items": {
+        "coffee": "Domaća kafa",
+        "lemonade": "Limunada",
+        "draft": "Točeno pivo",
+        "salad": "Šopska salata",
+        "juice": "Sok od jabuke",
+        "pie": "Krempita"
+      },
+      "totals": {
+        "a": "5,50 €",
+        "b": "12,50 €",
+        "c": "15,00 €",
+        "d": "9,00 €"
       }
     }
   },

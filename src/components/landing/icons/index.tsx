@@ -5,10 +5,7 @@ export type { LandingIconProps };
 export function QrIcon(p: LandingIconProps) {
   return (
     <IconBase name="qr" {...p}>
-      <rect x="3" y="3" width="7" height="7" rx="1" />
-      <rect x="14" y="3" width="7" height="7" rx="1" />
-      <rect x="3" y="14" width="7" height="7" rx="1" />
-      <path d="M14 14h3v3h-3zM20 14v1M14 20h1M18 20h3v-2" />
+      <path d="M4 4H10V10H4ZM14 4H20V10H14ZM4 14H10V20H4ZM14 14H16V16M20 14V17M14 20H17M20 20V20.01" />
     </IconBase>
   );
 }
@@ -16,9 +13,7 @@ export function QrIcon(p: LandingIconProps) {
 export function CartIcon(p: LandingIconProps) {
   return (
     <IconBase name="cart" {...p}>
-      <path d="M3 4h2.5l2 11h10l2-8H6.5" />
-      <circle cx="9" cy="19" r="1.25" />
-      <circle cx="17" cy="19" r="1.25" />
+      <path d="M3 4H5L7.5 15H18L20.5 7H6M9 19.5V19.51M17 19.5V19.51" />
     </IconBase>
   );
 }
@@ -26,8 +21,7 @@ export function CartIcon(p: LandingIconProps) {
 export function BellIcon(p: LandingIconProps) {
   return (
     <IconBase name="bell" {...p}>
-      <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" />
-      <path d="M10 21h4" />
+      <path d="M6 17V11C6 7.5 8.5 5 12 5C15.5 5 18 7.5 18 11V17M4 17H20M10.5 20H13.5M12 5V3.5" />
     </IconBase>
   );
 }
@@ -44,8 +38,7 @@ export function ClockIcon(p: LandingIconProps) {
 export function ChartIcon(p: LandingIconProps) {
   return (
     <IconBase name="chart" {...p}>
-      <path d="M4 4v16h16" />
-      <path d="M8 16v-4M12 16V8M16 16v-6" />
+      <path d="M4 20H20M7 20V12M12 20V6M17 20V15" />
     </IconBase>
   );
 }
@@ -53,9 +46,7 @@ export function ChartIcon(p: LandingIconProps) {
 export function StaffIcon(p: LandingIconProps) {
   return (
     <IconBase name="staff" {...p}>
-      <circle cx="9" cy="8" r="3.5" />
-      <path d="M2.5 20a6.5 6.5 0 0 1 13 0" />
-      <path d="M16 5a3 3 0 0 1 0 6M18.5 14.5A6 6 0 0 1 21.5 20" />
+      <path d="M9 11A3.2 3.2 0 1 0 9 4.6A3.2 3.2 0 0 0 9 11ZM3 20C3 16 5.5 14 9 14C12.5 14 15 16 15 20M16 5A3 3 0 0 1 16 11M17.5 14.3C20 15 21 17 21 20" />
     </IconBase>
   );
 }
@@ -63,8 +54,7 @@ export function StaffIcon(p: LandingIconProps) {
 export function MenuIcon(p: LandingIconProps) {
   return (
     <IconBase name="menu" {...p}>
-      <path d="M5 3h11l3 3v15H5z" />
-      <path d="M8 9h8M8 13h8M8 17h5" />
+      <path d="M5 4H19V20H5ZM9 8H15M9 12H15M9 16H13" />
     </IconBase>
   );
 }
@@ -81,12 +71,26 @@ export const LANDING_ICONS = {
 
 export type LandingIconName = keyof typeof LANDING_ICONS;
 
+export function MailIcon(p: LandingIconProps) {
+  return (
+    <IconBase name="mail" {...p}>
+      <path d="M3 6H21V18H3ZM3 7L12 13.5L21 7" />
+    </IconBase>
+  );
+}
+
+export function PhoneIcon(p: LandingIconProps) {
+  return (
+    <IconBase name="phone" {...p}>
+      <path d="M5 4H9L10.5 8.5L8 10C9 12.5 11.5 15 14 16L15.5 13.5L20 15V19C20 19.6 19.6 20 19 20C11 20 4 13 4 5C4 4.4 4.4 4 5 4Z" />
+    </IconBase>
+  );
+}
+
 export function InstagramIcon(p: LandingIconProps) {
   return (
     <IconBase name="instagram" {...p}>
-      <rect x="3" y="3" width="18" height="18" rx="5" />
-      <circle cx="12" cy="12" r="4" />
-      <circle cx="17.25" cy="6.75" r="0.75" />
+      <path d="M8 3.5H16C18.5 3.5 20.5 5.5 20.5 8V16C20.5 18.5 18.5 20.5 16 20.5H8C5.5 20.5 3.5 18.5 3.5 16V8C3.5 5.5 5.5 3.5 8 3.5ZM12 8.2A3.8 3.8 0 1 0 12 15.8A3.8 3.8 0 0 0 12 8.2ZM17 7V7.01" />
     </IconBase>
   );
 }
@@ -94,17 +98,7 @@ export function InstagramIcon(p: LandingIconProps) {
 export function WhatsappIcon(p: LandingIconProps) {
   return (
     <IconBase name="whatsapp" {...p}>
-      <path d="M4 20l1.2-4A8 8 0 1 1 8 18.8z" />
-      <path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-.8.8c-.8-.4-1.6-1.2-2-2l.8-.8-1-2z" />
-    </IconBase>
-  );
-}
-
-export function ViberIcon(p: LandingIconProps) {
-  return (
-    <IconBase name="viber" {...p}>
-      <path d="M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-6l-4 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" />
-      <path d="M9 8.5c0 3 1.5 4.5 4.5 4.5l.8-1-1.5-1-.6.6c-.6-.3-1.1-.8-1.4-1.4l.6-.6-1-1.5z" />
+      <path d="M4 20L5.2 16A8 8 0 1 1 8.3 19ZM9 8.5C8.7 11.5 12 15 15.2 15L16 13.3L14 12.3L13 13.2C12 12.8 11.2 12 10.8 11L11.7 10L10.8 8Z" />
     </IconBase>
   );
 }

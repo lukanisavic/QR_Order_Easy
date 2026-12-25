@@ -1,19 +1,18 @@
 import { getTranslations } from "next-intl/server";
+import { Logo } from "@/components/brand/logo";
+import { CONTAINER } from "./styles";
 
+/** Podnožje: logo i napomena da aplikacija ne zamjenjuje kasu (AS-007). */
 export async function Disclaimer() {
   const t = await getTranslations("Landing");
   return (
-    <section
-      id="disclaimer"
-      aria-labelledby="disclaimer-title"
-      className="flex justify-center px-4 py-12 sm:px-8"
-    >
-      <div className="w-full max-w-3xl rounded-lg border bg-muted/40 p-5">
-        <h2 id="disclaimer-title" className="font-semibold">
-          {t("disclaimer.title")}
-        </h2>
-        <p className="mt-2 text-sm text-muted-foreground">{t("disclaimer.text")}</p>
+    <footer className="bg-brand-navy text-white">
+      <div className={`${CONTAINER} flex flex-wrap items-center justify-between gap-x-[60px] gap-y-6 py-11`}>
+        <Logo variant="dark" size={60} />
+        <section id="disclaimer" aria-label={t("disclaimer.title")} className="min-w-0 flex-[0_1_620px]">
+          <p className="text-[16px] text-brand-navy-muted">{t("disclaimer.text")}</p>
+        </section>
       </div>
-    </section>
+    </footer>
   );
 }

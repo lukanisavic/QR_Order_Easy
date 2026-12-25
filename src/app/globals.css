@@ -160,6 +160,40 @@
   color: var(--foreground);
 }
 
+/* F211: početna. Pozadina i iza stranice svijetla; sidra i fokus ne ostaju ispod ljepljivog zaglavlja. */
+body:has(.landing) {
+  background: #eff1f5;
+}
+
+html:has(.landing) {
+  scroll-padding-top: 80px;
+}
+
+/* Slika panela 1280×800 prati širinu okvira; na telefonu pokazuje samo dio sa porudžbinama, da se vidi. */
+.staff-mock {
+  container-type: inline-size;
+  aspect-ratio: 1280 / 800;
+}
+
+.staff-mock > * {
+  transform: scale(tan(atan2(100cqw, 1280px)));
+}
+
+@media (max-width: 639px) {
+  .staff-mock {
+    aspect-ratio: 700 / 640;
+  }
+
+  .staff-mock > * {
+    transform: scale(tan(atan2(100cqw, 700px))) translateX(-236px);
+  }
+}
+
+.landing :focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

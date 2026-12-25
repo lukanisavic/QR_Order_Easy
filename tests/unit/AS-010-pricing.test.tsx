@@ -6,7 +6,8 @@ import sr from "../../messages/sr.json";
 import en from "../../messages/en.json";
 import { TRIAL_DAYS } from "@/lib/admin/venue-decision";
 import { createTranslator } from "next-intl";
-import { normalizePriceEur } from "@/config/site";
+import { getSiteConfig, normalizePriceEur } from "@/config/site";
+import { buildSocialLinks } from "@/lib/landing/social";
 import { buildPricing } from "@/lib/landing/pricing";
 
 let current: Record<string, unknown> = sr;
@@ -70,25 +71,26 @@ describe("pricing", () => {
     expect(normalizePriceEur(" 12,5 ")).toBe("12.5");
     expect(normalizePriceEur("15")).toBe("15");
     expect(normalizePriceEur("9.90")).toBe("9.9");
-    expect(buildPricing({ subscriptionPriceEur: "12.5", contactEmail: "", contactPhone: "", instagramUrl: "" }).priceEur).toBe(12.5);
+    expect(buildPricing({ subscriptionPriceEur: "12.5" }).priceEur).toBe(12.5);
   });
 
   it("test_AS_010_price_is_formatted_per_language_with_euro_sign", () => {
     // Prava poruka (ne lažni prevod): sr decimalni zarez, en tačka; znak € uvijek prisutan
     const tsr = createTranslator({ locale: "sr", messages: sr, namespace: "Landing" });
     const ten = createTranslator({ locale: "en", messages: en, namespace: "Landing" });
-    expect(tsr("pricing.price", { price: 12.5 })).toBe("12,5 € mjesečno");
-    expect(ten("pricing.price", { price: 12.5 })).toBe("€12.5 per month");
+    const full = (t: typeof tsr) => `${t("pricing.amount", { price: 12.5 })} ${t("pricing.period")}`;
+    expect(full(tsr)).toBe("12,5 € mjesečno");
+    expect(full(ten as unknown as typeof tsr)).toBe("€12.5 per month");
     expect(tsr("faq.items.price.a", { price: 15 })).toContain("15 € mjesečno");
   });
 
   it("test_AS_011_states_30_days_free_trial_from_app_constant", async () => {
     expect(TRIAL_DAYS).toBe(30);
     await renderSection("sr");
-    expect(screen.getByTestId("pricing-trial").textContent).toBe("30 dana besplatne probe");
+    expect(screen.getByTestId("pricing-trial").textContent).toBe("Prvih 30 dana besplatno"); // F211: tekst sa odobrenog ekrana
     cleanup();
     await renderSection("en");
-    expect(screen.getByTestId("pricing-trial").textContent).toBe("30 days free trial");
+    expect(screen.getByTestId("pricing-trial").textContent).toBe("First 30 days free");
   });
 
   it("test_AS_012_says_not_paid_in_app_but_arranged_via_phone_email_instagram", async () => {
@@ -96,14 +98,14 @@ describe("pricing", () => {
     const t = screen.getByTestId("pricing-payment").textContent!;
     expect(t).toMatch(/ne plaća u aplikaciji/);
     expect(t).toMatch(/telefon/);
-    expect(t).toMatch(/email/);
+    expect(t).toMatch(/mejl/);
     expect(t).toMatch(/Instagram/);
-    expect(screen.getByRole("link", { name: /Telefon/ }).getAttribute("href")).toBe("tel:+38761123456");
-    expect(screen.getByRole("link", { name: /E-pošta/ }).getAttribute("href")).toBe("mailto:info@example.com");
-    expect(screen.getByRole("link", { name: /Instagram/ }).getAttribute("href")).toBe("https://instagram.com/qrordereasy");
+    // F211 (AS-194): kanali za dogovor su ikonice u sekciji Kontakt, ne ispisan tekst u cijeni
+    expect(buildSocialLinks(getSiteConfig()).map((l) => l.href)).toEqual(expect.arrayContaining(["tel:+38761123456", "mailto:info@example.com", "https://instagram.com/qrordereasy"]));
+    expect(screen.queryByRole("link", { name: /Telefon|E-pošta/ })).toBeNull();
   });
 
-  it("test_AS_012_en_text_and_no_contact_links_when_unconfigured", async () => {
+  it("test_AS_012_en_text_and_no_invented_contact_when_unconfigured", async () => {
     await renderSection("en");
     expect(screen.getByTestId("pricing-payment").textContent).toMatch(/not paid in the app/);
     cleanup();
@@ -111,18 +113,16 @@ describe("pricing", () => {
     vi.stubEnv("NEXT_PUBLIC_CONTACT_PHONE", "");
     vi.stubEnv("NEXT_PUBLIC_INSTAGRAM_URL", "");
     await renderSection("en");
-    expect(screen.queryAllByRole("link")).toHaveLength(0);
-    expect(buildPricing({ subscriptionPriceEur: "", contactEmail: "", contactPhone: "", instagramUrl: "" })).toEqual({
-      priceEur: null,
-      trialDays: 30,
-      contacts: [],
-    });
+    // jedini link u sekciji je registracija; nema izmišljenih kontakata
+    expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/registracija"]);
+    expect(buildSocialLinks(getSiteConfig())).toEqual([]);
+    expect(buildPricing({ subscriptionPriceEur: "" })).toEqual({ priceEur: null, trialDays: 30 });
   });
 
   it("test_AS_010_texts_in_both_locales_and_no_hardcoded_copy", () => {
     for (const m of [sr, en]) {
       const p = (m as { Landing: { pricing: Record<string, unknown> } }).Landing.pricing;
-      expect(p.title && p.price && p.trial && p.payment).toBeTruthy();
+      expect(p.title && p.heading && p.amount && p.period && p.trial && p.payment).toBeTruthy();
     }
     expect(readFileSync("src/components/landing/pricing.tsx", "utf8")).not.toMatch(/mjesečno|besplatn|Instagram"|\b15\b|\b30\b/);
   });

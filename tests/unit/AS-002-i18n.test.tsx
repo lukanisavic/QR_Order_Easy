@@ -41,8 +41,8 @@ describe("AS-002 landing is Serbian by default", () => {
 
   it("test_AS_002_landing_page_renders_serbian_text_without_cookie", async () => {
     render(<NextIntlClientProvider locale="sr" messages={sr}>{await resolveAsync(await Home())}</NextIntlClientProvider>);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("QR Order Easy");
-    expect(screen.getByRole("link", { name: "Registruj svoj lokal" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Skeniraj. Izaberi. Poruči." })).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Registruj svoj lokal" })).toHaveLength(2);
   });
 
   it("test_AS_002_unknown_cookie_value_falls_back_to_serbian", () => {

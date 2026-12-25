@@ -30,9 +30,11 @@ afterEach(cleanup);
 describe("landing shell", () => {
   it("test_AS_001_first_screen_shows_product_name_and_register_button", async () => {
     await renderLanding("sr");
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("QR Order Easy");
-    const main = screen.getByRole("main");
-    expect(within(main).getByRole("link", { name: "Registruj svoj lokal" })).toHaveAttribute("href", "/registracija");
+    // F211 (odobren ekran): naziv je logo u zaglavlju, naslov prvog ekrana je „Skeniraj. Izaberi. Poruči.“
+    expect(within(screen.getByRole("banner")).getByRole("img", { name: "QR Order Easy" })).toBeInTheDocument();
+    const hero = screen.getByRole("region", { name: "Skeniraj. Izaberi. Poruči." });
+    expect(within(hero).getByRole("heading", { level: 1 })).toBeInTheDocument();
+    expect(within(hero).getByRole("link", { name: "Registruj svoj lokal" })).toHaveAttribute("href", "/registracija");
   });
 
   it("test_AS_023_navigation_has_prijava_and_registracija_links", async () => {
@@ -48,7 +50,8 @@ describe("landing shell", () => {
     const nav = screen.getByRole("navigation");
     expect(within(nav).getByRole("link", { name: "Log in" })).toBeInTheDocument();
     expect(within(nav).getByRole("link", { name: "Register" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Register your venue" })).toBeInTheDocument();
+    const registerLinks = screen.getAllByRole("link", { name: "Register your venue" }); // prvi ekran i cijena
+    expect(registerLinks).toHaveLength(2);
     expect(screen.getByText(en.Landing.subtitle)).toBeInTheDocument();
     expect(screen.queryByText("Prijava")).toBeNull();
     expect(screen.queryByText(sr.Landing.subtitle)).toBeNull();

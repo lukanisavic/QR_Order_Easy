@@ -1,5 +1,7 @@
 {
-  "Toaster": { "notifications": "Notifications" },
+  "Toaster": {
+    "notifications": "Notifications"
+  },
   "NotFound": {
     "title": "Page not found",
     "body": "The address you are looking for does not exist or has moved.",
@@ -14,50 +16,118 @@
     "howItWorks": {
       "title": "How it works",
       "steps": {
-        "scan": { "title": "Scan the QR code", "description": "The guest scans the QR code on the table with their phone." },
-        "choose": { "title": "Choose", "description": "The menu opens and the guest picks food and drinks." },
-        "order": { "title": "Order", "description": "The guest sends the order from the cart, no waiting for a waiter." },
-        "receive": { "title": "Staff receive the order", "description": "The order arrives instantly on the staff panel." }
+        "scan": {
+          "title": "Scan the QR code",
+          "description": "The guest scans the QR code on the table with their phone, with nothing to install."
+        },
+        "choose": {
+          "title": "Choose",
+          "description": "The venue menu opens and the guest picks food and drinks."
+        },
+        "order": {
+          "title": "Order",
+          "description": "The guest sends the order from the cart, no waiting for a waiter."
+        },
+        "receive": {
+          "title": "Staff receive the order",
+          "description": "The order arrives instantly on the staff panel, with the table number."
+        }
       }
     },
     "features": {
       "title": "What you get",
       "items": {
-        "menu": { "title": "Digital menu", "description": "Food and drinks in one place, always up to date and in the guest's language." },
-        "qr": { "title": "QR codes per table", "description": "Every table has its own QR code, so the order reaches the right table." },
-        "orders": { "title": "Live orders", "description": "New orders show up instantly, no page refresh needed." },
-        "stats": { "title": "Statistics", "description": "An overview of sales and best-selling items for better decisions." },
-        "staff": { "title": "Staff accounts", "description": "Every employee gets their own account with the role and access they need." }
+        "menu": {
+          "title": "Digital menu",
+          "description": "Food and drinks in one place, always up to date."
+        },
+        "qr": {
+          "title": "QR codes per table",
+          "description": "Every table has its own code, so the order reaches the right table."
+        },
+        "orders": {
+          "title": "Live orders",
+          "description": "New orders arrive instantly, with a sound."
+        },
+        "stats": {
+          "title": "Statistics",
+          "description": "An overview of sales and best-selling items."
+        },
+        "staff": {
+          "title": "Staff accounts",
+          "description": "Every employee gets their own account."
+        }
       }
     },
     "pricing": {
       "title": "Pricing",
-      "price": "€{price, number} per month",
+      "heading": "One plan, everything included",
+      "amount": "€{price, number}",
+      "period": "per month",
       "priceOnRequest": "Price on request",
-      "trial": "{days} days free trial",
-      "payment": "The subscription is not paid in the app. Payment is arranged directly with us, by phone, email or Instagram.",
-      "contactLabel": "Contact to arrange payment",
-      "channels": { "phone": "Phone", "email": "Email", "instagram": "Instagram" }
+      "trial": "First {days} days free",
+      "payment": "The subscription is not paid in the app. Payment is arranged directly with us, by phone, email or Instagram."
     },
     "faq": {
       "title": "Frequently asked questions",
       "items": {
-        "what": { "q": "What is QR Order Easy?", "a": "It is an ordering app for venues: guests scan the QR code on the table and send an order, and staff see it on their panel right away." },
-        "guestApp": { "q": "Does a guest need to install an app?", "a": "No. Guests just scan the QR code with their phone and the menu opens in the browser, with no install and no account." },
-        "receipt": { "q": "What about receipts and the cash register?", "a": "Your venue keeps issuing receipts exactly as before. The app does not issue receipts or replace the register; payment and fiscalization stay the way you have always done them." },
-        "trial": { "q": "Is there a free trial?", "a": "Yes, you can use the app free for the first {days} days." },
-        "price": { "q": "How much does it cost?", "a": "The price is €{price, number} per month. Payment is arranged directly with us, not inside the app." },
-        "priceOnRequest": { "q": "How much does it cost?", "a": "We agree the price directly with you. Payment is not made inside the app." },
-        "start": { "q": "How do I get started?", "a": "Register your venue, wait for approval, add your menu and tables, then print the QR codes." }
+        "what": {
+          "q": "What is QR Order Easy?",
+          "a": "An ordering system: the guest scans the code on the table, picks from the menu and sends the order to the staff."
+        },
+        "guestApp": {
+          "q": "Does a guest need to install an app?",
+          "a": "No. The menu opens in the phone browser, with no install and no account."
+        },
+        "receipt": {
+          "q": "What about receipts and the cash register?",
+          "a": "Your venue keeps issuing receipts exactly as before. The app does not replace your cash register."
+        },
+        "trial": {
+          "q": "Is there a free trial?",
+          "a": "Yes, {days} days."
+        },
+        "price": {
+          "q": "How much does it cost?",
+          "a": "€{price, number} per month for the whole venue."
+        },
+        "priceOnRequest": {
+          "q": "How much does it cost?",
+          "a": "We agree the price directly with you. Payment is not made inside the app."
+        },
+        "start": {
+          "q": "How do I get started?",
+          "a": "Register your venue and we approve it. Then add your menu and print the QR codes."
+        }
       }
     },
-    "social": { "title": "Message us on social apps", "open": { "instagram": "Open our Instagram profile", "whatsapp": "Open a WhatsApp chat with us", "viber": "Open a Viber chat with us" } },
-    "disclaimer": { "title": "Does not replace your cash register", "text": "The app does not issue receipts and does not replace your cash register. It only speeds up ordering: the order reaches staff faster, while billing and fiscal receipts stay exactly as you do them today." },
-    "nav": { "login": "Log in", "register": "Register" },
+    "social": {
+      "label": "Contact icons",
+      "open": {
+        "email": "Send us an email",
+        "phone": "Call us",
+        "instagram": "Open our Instagram profile",
+        "whatsapp": "Open a WhatsApp chat with us"
+      }
+    },
+    "disclaimer": {
+      "title": "Does not replace your cash register",
+      "text": "The app does not issue receipts and does not replace your cash register. It only speeds up ordering, while billing and fiscal receipts stay exactly as you do them today."
+    },
+    "nav": {
+      "login": "Log in",
+      "register": "Register"
+    },
     "contact": {
       "title": "Contact",
       "subtitle": "Send us a message and we will get back to you.",
-      "fields": { "venueName": "Venue name", "name": "Name", "contact": "Email or phone", "message": "Message", "website": "Do not fill in this field" },
+      "fields": {
+        "venueName": "Venue name",
+        "name": "Name",
+        "contact": "Email or phone",
+        "message": "Message",
+        "website": "Do not fill in this field"
+      },
       "submit": "Send message",
       "success": "Thank you! Your message was sent, we will get back to you soon.",
       "errors": {
@@ -67,6 +137,99 @@
         "messageInvalid": "Enter a message (5 to 2000 characters).",
         "tooManyAttempts": "Too many attempts. Please try again later.",
         "generic": "The message was not sent. Please try again."
+      }
+    },
+    "headline": {
+      "scan": "Scan.",
+      "choose": "Choose.",
+      "order": "Order."
+    },
+    "heroTrial": "{days} days free trial",
+    "header": {
+      "how": "How it works",
+      "features": "What you get",
+      "pricing": "Pricing",
+      "faq": "FAQ",
+      "contact": "Contact",
+      "menu": "Open menu",
+      "switchLanguage": "Prebaci na srpski"
+    },
+    "venue": {
+      "beforeLabel": "Before",
+      "beforeTitle": "A full terrace and one waiter.",
+      "beforeText": "One table is waving, another is waiting for the bill, a third wants another round. The waiter cannot be everywhere.",
+      "afterLabel": "With QR Order Easy",
+      "afterTitle": "Everyone has ordered, and nobody waved.",
+      "afterText": "Guests order by phone as soon as they are ready. The waiter knows what to bring and to which table."
+    },
+    "mock": {
+      "guestAlt": "Sample menu on a guest's phone",
+      "qrAlt": "Sample of scanning the QR code on a table",
+      "staffAlt": "Sample staff panel with orders",
+      "menuTitle": "MENU",
+      "venueName": "YOUR VENUE",
+      "venueStaff": "Your venue",
+      "table1": "Table 1",
+      "table2": "Table 2",
+      "table3": "Table 3",
+      "table4": "Table 4",
+      "table7": "Table 7",
+      "drinks": "Drinks",
+      "food": "Food",
+      "categories": {
+        "coffee": "Coffee",
+        "tea": "Tea",
+        "juices": "Juices",
+        "beer": "Beer",
+        "wine": "Wine",
+        "cocktails": "Cocktails",
+        "spirits": "Spirits"
+      },
+      "tabs": {
+        "menu": "Menu",
+        "mine": "Mine",
+        "waiter": "Waiter",
+        "pay": "Pay",
+        "cart": "Cart"
+      },
+      "nav": {
+        "active": "Active",
+        "tables": "Tables",
+        "history": "History",
+        "products": "Products",
+        "account": "My account"
+      },
+      "user": "waiter",
+      "activeTitle": "Active orders",
+      "soundOn": "Sound is on",
+      "callText": "Waiter call, 1 minute ago",
+      "payText": "Card payment, 3 minutes ago",
+      "resolved": "Done",
+      "waiting": "Waiting",
+      "preparing": "Preparing",
+      "ready": "Ready",
+      "accept": "Accept",
+      "reject": "Reject",
+      "markReady": "Mark ready",
+      "markServed": "Served",
+      "now": "just now",
+      "ago2": "2 minutes ago",
+      "ago6": "6 minutes ago",
+      "ago9": "9 minutes ago",
+      "note": "Note: no sugar",
+      "items": {
+        "coffee": "House coffee",
+        "lemonade": "Lemonade",
+        "draft": "Draft beer",
+        "salad": "Shopska salad",
+        "juice": "Apple juice",
+        "pie": "Cream cake"
+      },
+      "totals": {
+        "a": "€5.50",
+        "b": "€12.50",
+        "c": "€15.00",
+        "d": "€9.00"
       }
     }
   },

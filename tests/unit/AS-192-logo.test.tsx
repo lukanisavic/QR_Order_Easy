@@ -55,11 +55,11 @@ describe("AS-192 logo", () => {
     expect(screen.getByText("Easy").parentElement).toHaveStyle({ fontSize: "44px" });
   });
 
-  it("test_AS_192_landing_header_shows_logo_linking_home_on_dark_background", async () => {
+  it("test_AS_192_landing_header_shows_logo_linking_home_on_light_background", async () => {
     render(wrap(await LandingHeader()));
     const home = screen.getByRole("link", { name: "QR Order Easy" });
     expect(home).toHaveAttribute("href", "/");
-    expect(within(home).getByTestId("logo")).toHaveAttribute("data-variant", "dark");
+    expect(within(home).getByTestId("logo")).toHaveAttribute("data-variant", "light"); // F211: svijetlo zaglavlje
   });
 
   it.each([

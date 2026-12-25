@@ -16,7 +16,9 @@ function block(selector: RegExp) {
   return m![1];
 }
 
-describe("AS-020 landing uses dark theme with orange primary", () => {
+// AS-020 (tamna početna) je povučen odlukom korisnika; zamjenjuje ga AS-191 (AS-191-AS-193-landing.test.tsx).
+// Ove provjere ostaju dok paneli i meni gosta ne pređu na svijetle teme (F216–F220).
+describe("AS-020 dark theme of panels and light guest theme (until they are switched)", () => {
   it("test_AS_020_static_check_dark_theme_has_dark_background_and_orange_primary", () => {
     const dark = block(/:root,\s*\.theme-dark\s*\{([^}]*)\}/);
     expect(dark).toMatch(/--background:\s*#0b0b0f/i);
@@ -48,7 +50,7 @@ describe("AS-020 landing uses dark theme with orange primary", () => {
     expect(screen.getByPlaceholderText("ime")).toBeTruthy();
   });
 
-  it("test_AS_020_static_check_landing_layout_applies_dark_theme_class", () => {
+  it("test_AS_020_static_check_app_body_keeps_dark_theme_class_for_panels", () => {
     const layout = readFileSync(path.resolve(__dirname, "../../src/app/layout.tsx"), "utf8");
     expect(layout).toContain("theme-dark");
   });

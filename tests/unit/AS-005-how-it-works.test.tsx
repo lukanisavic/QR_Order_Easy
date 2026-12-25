@@ -47,8 +47,8 @@ describe("how it works", () => {
       "Poruči",
       "Osoblje dobija porudžbinu",
     ]);
-    // svaki korak ima svoj SVG
-    for (const li of items) expect(li.querySelector("svg[data-landing-icon]")).not.toBeNull();
+    // F211: svaki korak nosi svoj redni broj (po odobrenom ekranu, umjesto ikonice)
+    expect(items.map((li) => li.querySelector("[data-step-number]")?.textContent)).toEqual(["1", "2", "3", "4"]);
   });
 
   it("test_AS_005_steps_render_in_english", async () => {

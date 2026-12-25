@@ -12,7 +12,7 @@ export function IconBase({ name, children, ...props }: LandingIconProps & { name
       height={24}
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.75}
+      strokeWidth={1.8}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

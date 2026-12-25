@@ -20,6 +20,7 @@ async function renderSection(locale: "sr" | "en" = "sr") {
 
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_CONTACT_PHONE", "+387 61 123 456");
+  vi.stubEnv("NEXT_PUBLIC_CONTACT_EMAIL", "info@example.com");
   vi.stubEnv("NEXT_PUBLIC_INSTAGRAM_URL", "https://instagram.com/qrordereasy");
 });
 afterEach(() => {
@@ -41,14 +42,30 @@ describe("social buttons", () => {
     expect(screen.getByTestId("social-whatsapp").getAttribute("href")).toBe("https://wa.me/38761123456");
   });
 
-  it("test_AS_019_viber_button_opens_chat_with_platform_number", async () => {
+  // AS-019 (Viber dugme) je povučen odlukom korisnika; zamjenjuje ga AS-194 (tačno četiri ikonice, bez Vibera).
+  it("test_AS_194_exactly_four_icons_email_phone_instagram_whatsapp_and_no_viber", async () => {
     await renderSection();
-    expect(screen.getByTestId("social-viber").getAttribute("href")).toBe("viber://chat?number=%2B38761123456");
+    const links = screen.getAllByRole("link");
+    expect(links.map((a) => a.getAttribute("href"))).toEqual([
+      "mailto:info@example.com",
+      "tel:+38761123456",
+      "https://instagram.com/qrordereasy",
+      "https://wa.me/38761123456",
+    ]);
+    expect(links.map((a) => a.getAttribute("aria-label"))).toEqual(["Pošalji mejl", "Pozovi", "Otvori Instagram profil", "Otvori WhatsApp razgovor"]);
+    for (const a of links) {
+      expect(a.textContent).toBe(""); // samo ikonica
+      expect(a.querySelector("svg[data-landing-icon]")).not.toBeNull();
+      expect(a.className).toContain("size-[60px]");
+    }
+    expect(document.body.innerHTML.toLowerCase()).not.toContain("viber");
   });
 
-  it("test_AS_017_AS_018_AS_019_buttons_have_localized_accessible_names", async () => {
+  it("test_AS_017_AS_018_AS_194_buttons_have_localized_accessible_names", async () => {
     await renderSection("en");
     expect(screen.getByTestId("social-whatsapp").getAttribute("aria-label")).toBe("Open a WhatsApp chat with us");
+    expect(screen.getByTestId("social-email").getAttribute("aria-label")).toBe("Send us an email");
+    expect(screen.getByTestId("social-phone").getAttribute("aria-label")).toBe("Call us");
     cleanup();
     await renderSection("sr");
     expect(screen.getByTestId("social-whatsapp").getAttribute("aria-label")).toBe("Otvori WhatsApp razgovor");
@@ -57,22 +74,23 @@ describe("social buttons", () => {
   it("test_AS_017_missing_config_hides_buttons_not_invented", async () => {
     vi.stubEnv("NEXT_PUBLIC_CONTACT_PHONE", "");
     vi.stubEnv("NEXT_PUBLIC_INSTAGRAM_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_CONTACT_EMAIL", "");
     await renderSection();
-    expect(screen.queryByTestId("social-instagram")).toBeNull();
-    expect(screen.queryByTestId("social-whatsapp")).toBeNull();
-    expect(screen.queryByTestId("social-viber")).toBeNull();
-    expect(screen.queryByRole("region")).toBeNull();
+    expect(screen.queryAllByRole("link")).toHaveLength(0);
+    expect(screen.queryByRole("list")).toBeNull();
   });
 
-  it("test_AS_018_phone_only_shows_whatsapp_and_viber_but_not_instagram", () => {
-    const l = buildSocialLinks({ instagramUrl: "", whatsappUrl: "https://wa.me/1", viberUrl: "viber://chat?number=%2B1" });
-    expect(l.map((x) => x.key)).toEqual(["whatsapp", "viber"]);
+  it("test_AS_018_phone_only_shows_call_and_whatsapp_but_not_email_or_instagram", () => {
+    const l = buildSocialLinks({ contactEmail: "", contactPhone: "+387 (0)61 123 456", instagramUrl: "", whatsappUrl: "https://wa.me/1" });
+    expect(l).toEqual([{ key: "phone", href: "tel:+38761123456" }, { key: "whatsapp", href: "https://wa.me/1" }]);
+    // lokalni broj: poziv radi sa upisanim ciframa, WhatsApp se ne nudi
+    expect(buildSocialLinks({ contactEmail: "", contactPhone: "061 123-456", instagramUrl: "", whatsappUrl: "" })).toEqual([{ key: "phone", href: "tel:061123456" }]);
   });
 
-  it("test_AS_019_side_effect_only_social_section_rendered_no_forms", async () => {
+  it("test_AS_194_only_links_rendered_no_forms_or_buttons", async () => {
     await renderSection();
     expect(document.querySelectorAll("form, input, button")).toHaveLength(0);
-    expect(screen.getAllByRole("link")).toHaveLength(3);
+    expect(screen.getAllByRole("link")).toHaveLength(4);
   });
 });
 

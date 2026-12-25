@@ -8,7 +8,7 @@ test.describe("pricing", () => {
     await expect(section.getByTestId("pricing-price")).toBeVisible();
     // cijena je u eurima (znak €) ili, ako nije podešena, "Cijena na upit" bez izmišljenog iznosa
     await expect(section.getByTestId("pricing-price")).toContainText(/€|Cijena na upit/);
-    await expect(section.getByTestId("pricing-trial")).toContainText("30 dana besplatne probe");
+    await expect(section.getByTestId("pricing-trial")).toContainText("Prvih 30 dana besplatno");
     await expect(section.getByTestId("pricing-payment")).toContainText("ne plaća u aplikaciji");
     await expect(section.getByTestId("pricing-payment")).toContainText("Instagram");
   });

@@ -5,19 +5,22 @@ function parse(rgb: string): [number, number, number] {
   return [m[0], m[1], m[2]];
 }
 
-test.describe("AS-020 landing renders dark with orange primary", () => {
-  test("test_AS_020_body_background_is_dark", async ({ page }) => {
+// AS-020 (tamna početna) je povučen odlukom korisnika; zamjenjuje ga AS-191.
+test.describe("AS-191 landing renders light with navy sections and orange primary", () => {
+  test("test_AS_191_page_is_light_gray_and_story_and_pricing_are_navy", async ({ page }) => {
     await page.goto("/");
     const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    const [r, g, b] = parse(bg).map((v) => v / 255);
-    const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    expect(lum).toBeLessThan(0.1);
+    expect(parse(bg)).toEqual([239, 241, 245]);
+    for (const section of [page.getByTestId("venue-story"), page.getByRole("region", { name: "Cijena" })]) {
+      await expect(section).toHaveCSS("background-color", "rgb(14, 23, 38)");
+    }
   });
 
-  test("test_AS_020_primary_button_is_orange", async ({ page }) => {
+  test("test_AS_191_primary_button_is_orange", async ({ page }) => {
     await page.goto("/");
     const bg = await page
       .getByRole("link", { name: "Registruj svoj lokal" })
+      .first()
       .evaluate((el) => getComputedStyle(el).backgroundColor);
     const [r, g, b] = parse(bg).map((v) => v / 255);
     const max = Math.max(r, g, b);
@@ -40,6 +43,6 @@ test.describe("AS-020 landing renders dark with orange primary", () => {
   test("test_AS_002_html_lang_is_serbian_latin_without_cookie", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("lang", "sr-Latn");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("QR Order Easy");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Skeniraj.");
   });
 });

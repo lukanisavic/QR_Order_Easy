@@ -6,14 +6,33 @@ import * as Sentry from "@sentry/nextjs";
 import { useTransition } from "react";
 import { toast } from "sonner";
 import { setLocale } from "@/i18n/actions";
-import { fromIntlLocale, locales } from "@/i18n/config";
+import { fromIntlLocale, locales, type Locale } from "@/i18n/config";
 import { Button } from "@/components/ui/button";
+
+/** Čuva izbor jezika i osvježava stranicu; koriste ga prekidač u panelima i dugme na početnoj. */
+export function useSetLocale() {
+  const t = useTranslations("LocaleSwitcher");
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const change = (loc: Locale) =>
+    startTransition(async () => {
+      try {
+        const res = await setLocale(loc);
+        if (res.ok) router.refresh();
+        else toast.error(t("error"));
+      } catch (e) {
+        // Neuspjelo spremanje jezika: ostaje trenutni jezik; Sentry dobija samo grešku, bez ličnih podataka.
+        Sentry.captureException(e);
+        toast.error(t("error"));
+      }
+    });
+  return { pending, change };
+}
 
 export function LocaleSwitcher() {
   const current = fromIntlLocale(useLocale());
   const t = useTranslations("LocaleSwitcher");
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const { pending, change } = useSetLocale();
 
   return (
     <div role="group" aria-label={t("label")} className="flex gap-2">
@@ -25,19 +44,7 @@ export function LocaleSwitcher() {
           variant={loc === current ? "default" : "outline"}
           aria-pressed={loc === current}
           disabled={pending}
-          onClick={() =>
-            startTransition(async () => {
-              try {
-                const res = await setLocale(loc);
-                if (res.ok) router.refresh();
-                else toast.error(t("error"));
-              } catch (e) {
-                // Neuspjelo spremanje jezika: ostaje trenutni jezik; Sentry dobija samo grešku, bez ličnih podataka.
-                Sentry.captureException(e);
-                toast.error(t("error"));
-              }
-            })
-          }
+          onClick={() => change(loc)}
         >
           {t(loc)}
         </Button>
