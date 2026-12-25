@@ -255,16 +255,17 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F205 | Ponovna pretplata kad se realtime kanal zatvori (M9 scr. 2, FU-D) [CLARIFIED-AUTO] [COMPLETE] | 45 | F204 | AS-122 |
 | F206 | Prijava obrađenih infrastrukturnih grešaka u Sentry (M9 scr. 2, FU-E) [CLARIFIED-AUTO] [COMPLETE] | 45 | F205 | AS-167 |
 | F207 | Ne brisati sliku na koju baza možda pokazuje (M9 scr. 2, FU-F) [CLARIFIED-AUTO] [COMPLETE] | 45 | F206 | AS-067, AS-156 |
-| F208 | Sigurnost skripti i higijena testova (M9 scr. 2, FU-G) [CLARIFIED-AUTO] | 45 | F207 | AS-013, AS-041, AS-057, AS-062, AS-161, AS-185 |
+| F208 | Sigurnost skripti i higijena testova (M9 scr. 2, FU-G) [CLARIFIED-AUTO] [COMPLETE] | 45 | F207 | AS-013, AS-041, AS-057, AS-062, AS-161, AS-185 |
 | F209 | Zagrijavanje slika i mjerenje odgovora (F203 FU; poslije redizajna) [CLARIFIED-AUTO] | 45 | F203, redizajn | AS-119 |
+| F222 | E2E nasumične lozinke i glasno čišćenje svuda (F208 FU) [CLARIFIED-AUTO] | 30 | F221 | AS-062, AS-161 |
 
 ## M10 — Redizajn (korisnik odobrio ekrane 2026-12-25)
 
-Redosljed: F204–F208, F210–F221, F209, pa M9 scrutiny (3. prolaz) + UX i M10 scrutiny + UX.
+Redosljed: F204–F208, F210–F221, F222, F209, pa M9 scrutiny (3. prolaz) + UX i M10 scrutiny + UX.
 
 | ID | Feature | Min | Zavisi od | Tvrdnje |
 |---|---|---|---|---|
-| F210 | Zajednički stil, font i SVG logo [CLARIFIED-AUTO] | 45 | F208 | AS-192, AS-191, AS-021 |
+| F210 | Zajednički stil, font i SVG logo [CLARIFIED-AUTO] | 45 | F208 | AS-192, AS-021 |
 | F211 | Početna stranica: novi izgled [CLARIFIED-AUTO] | 45 | F210 | AS-191, AS-193, AS-194, AS-001, AS-002, AS-003, AS-004, AS-006, AS-007, AS-008, AS-009, AS-010, AS-011, AS-012, AS-013, AS-014, AS-017, AS-018, AS-022, AS-189 |
 | F212 | Početna stranica: animacije [CLARIFIED-AUTO] | 45 | F211 | AS-195, AS-196, AS-197, AS-005, AS-021, AS-022 |
 | F213 | Baza: grupe Piće/Hrana i prva grupa [CLARIFIED-AUTO] | 45 | F210 | AS-198, AS-200, AS-199, AS-081 |
