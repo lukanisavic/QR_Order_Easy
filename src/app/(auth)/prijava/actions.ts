@@ -4,7 +4,7 @@ import * as Sentry from "@sentry/nextjs";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { clientIp } from "@/lib/auth/client-ip";
-import { login, resolveLoginEmail, type LoginResult } from "@/lib/auth/login";
+import { login, type LoginResult } from "@/lib/auth/login";
 import { LOGIN_RULE, clearAttempts, hitThrottle, normalizeKey } from "@/lib/auth/login-throttle";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { afterLoginPath } from "@/lib/auth/roles";
@@ -28,8 +28,9 @@ export async function loginAction(_prev: LoginResult | null, formData: FormData)
   try {
     const admin = createAdminClient();
     const ip = clientIp(await headers());
-    // Isti nalog = isti ključ: korisničko ime se prevodi u email, pa username i email ne daju dva odvojena brojača.
-    const key = (await guard(() => resolveLoginEmail(admin, raw.identifier))) ?? normalizeKey(raw.identifier);
+    // AS-032: ključ je ono što je korisnik ukucao, bez prevođenja u email. Zajednički brojač za korisničko ime i email
+    // otkrivao bi da pripadaju istom nalogu (blokada jednog blokirala bi i drugi). Brojač po IP-u i dalje ograničava zbir.
+    const key = normalizeKey(raw.identifier);
     // Atomski: provjera i upis pokušaja u jednom koraku (paralelni zahtjevi ne prelaze limit).
     if ((await guard(() => hitThrottle(admin, LOGIN_RULE, key, ip))) === true) {
       return { ok: false, error: "tooManyAttempts" };

@@ -6,8 +6,12 @@ set -uo pipefail
 DB_URL=$(grep -E '^DB_URL=' "$RUNNER_TEMP/supabase.env" | head -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//')
 [ -n "$DB_URL" ] || { echo "Nedostaje DB_URL"; exit 1; }
 # Host se parsira kao URL i mora biti TACNO 127.0.0.1 ili localhost (ne podniz: npr. 127.0.0.1.evil.com).
-DB_HOST=$(DB_URL="$DB_URL" node -e 'try{console.log(new URL(process.env.DB_URL).hostname)}catch{console.log("")}')
+# libpq parametri u upitu (?host= / ?hostaddr= / ?service=, i kodirani) nadjačavaju host iz URL-a, pa se odbija svaki upit.
+# Više od jednog "@" libpq i URL parser čitaju različito, pa se i to odbija.
+DB_HOST=$(DB_URL="$DB_URL" node -e 'try{const s=process.env.DB_URL,u=new URL(s);console.log(s.includes("?")||s.includes("#")||s.split("@").length>2?"":u.hostname)}catch{console.log("")}')
 case "$DB_HOST" in 127.0.0.1|localhost) ;; *) echo "Odbijeno: DB_URL nije lokalni (host='$DB_HOST')"; exit 1;; esac
+# Isto važi za okruženje: PGHOSTADDR/PGSERVICE bi preusmjerili vezu i uz lokalni URL.
+unset PGHOST PGHOSTADDR PGSERVICE PGSERVICEFILE
 
 # Tačno vraćanje: na početku (nepromijenjen stek, tek primijenjene migracije) snimimo definicije SVIH politika
 # u javnoj šemi kao "alter policy" skriptu; restore je ponovo primijeni. Na kraju se hash definicija provjerava.
@@ -19,7 +23,13 @@ psql "$DB_URL" -At -v ON_ERROR_STOP=1 -c "select format('alter policy %I on %I.%
   from pg_policies where schemaname='public' order by tablename, policyname" > "$WORK/restore.sql" || exit 1
 [ -s "$WORK/restore.sql" ] || { echo "Nema politika za snimanje"; exit 1; }
 HASH0=$(psql "$DB_URL" -At -c "$POLDEF" | md5sum | cut -d' ' -f1)
-restore() { psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$WORK/restore.sql"; }
+# Privremena politika i pravo koje dodaje anon mutacija (AS-060); "alter policy" skripta ih ne bi uklonila.
+ANON_UNDO="drop policy if exists mutation_orders_anon on public.orders; revoke select on public.orders from anon;"
+ANON_ADDED=0
+restore() {
+  if [ "$ANON_ADDED" = 1 ]; then psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c "$ANON_UNDO" || return 1; ANON_ADDED=0; fi
+  psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$WORK/restore.sql"
+}
 # Glasno ciscenje: ako zavrsno vracanje politika ne uspije ili hash nije isti, skripta pada s kodom != 0
 # (cak i ako su svi koraci prosli), da CI nikad ne ostavi tiho mutiran stek.
 cleanup() {
@@ -79,6 +89,36 @@ check categories_update categories "$G" test_AS_058_owner_A_cannot_move_own_empt
 check tables_update tables "$G" test_AS_058_owner_A_cannot_move_own_empty_table_into_venue_B
 check products_update products "$G" test_AS_058_owner_A_cannot_move_own_product_into_venue_B_with_B_category
 check products_update products tests/unit/AS-081-rls-policies.test.ts test_AS_058_owner_A_cannot_modify_or_delete_products_or_categories_of_B
+
+# F199 (AS-057/060): izolacija ČITANJA. Test mora pasti AssertionError-om dok je mutacija na snazi, a proći poslije
+# vraćanja. Verdikt se čita iz JSON izvještaja, pa ispis koda oko greške ne može zbuniti provjeru.
+readverdict() { # fajl test -> KILLED | PASSED | OTHER | prazno
+  rm -f "$WORK/r.json"
+  NO_COLOR=1 FORCE_COLOR=0 npx vitest run --coverage.enabled=false --reporter=json --outputFile="$WORK/r.json" "$1" -t "$2" > "$WORK/vitest.log" 2>&1
+  [ -s "$WORK/r.json" ] || { tail -5 "$WORK/vitest.log" | sed 's/^/    | /' >&2; return; }
+  node scripts/ci-vitest-verdict.mjs "$WORK/r.json" "AssertionError" | grep -F " $2" | head -1 | cut -d' ' -f1
+}
+readmut() { # ime sql fajl test
+  local v
+  echo "== mutacija čitanja: $1 -> $4"
+  psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c "$2" || exit 1
+  v=$(readverdict "$3" "$4")
+  if [ "$v" = "KILLED" ]; then echo "OK: MUTACIJA $1 -> pao $4"
+  else echo "FAIL: mutacija $1 nije uhvacena u $4 (verdikt: ${v:-nema})"; fail=1; fi
+  restore || exit 1
+  v=$(readverdict "$3" "$4")
+  if [ "$v" = "PASSED" ]; then echo "OK: $4 prolazi uz originalne politike"
+  else echo "FAIL: $4 ne prolazi uz originalne politike (verdikt: ${v:-nema})"; fail=1; fi
+}
+# orders_select bez ograničenja na vlastiti lokal
+SEL="alter policy orders_select on public.orders using ((select private.is_superadmin()) or (select private.venue_is_live()))"
+readmut orders_select_venue_scope "$SEL" tests/unit/AS-057-orders-schema.test.ts test_AS_057_owner_of_venue_A_and_anon_cannot_read_orders_of_venue_B
+readmut orders_select_venue_scope "$SEL" tests/unit/AS-060-rls-isolation.test.ts test_AS_057_owner_A_cannot_read_or_change_orders_of_B
+readmut orders_select_venue_scope "$SEL" tests/unit/AS-060-rls-isolation.test.ts test_AS_059_staff_of_each_venue_sees_only_own_orders_and_tables
+# Gost (anon) dobije čitanje porudžbina
+ANON_ADDED=1
+readmut orders_anon_read "grant select on public.orders to anon; create policy mutation_orders_anon on public.orders for select to anon using (true)" \
+  tests/unit/AS-060-rls-isolation.test.ts test_AS_060_guest_anon_cannot_read_orders_or_items_even_by_known_id
 
 # F125 (AS-029/039/045): za svaku mutaciju politike (venue_is_live uklonjen) SVA TRI testa (pending, rejected,
 # disabled) moraju pasti bas na mutiranoj provjeri; nakon vracanja politika sva tri moraju proci.

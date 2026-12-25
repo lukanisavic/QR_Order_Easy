@@ -15,6 +15,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@sentry/nextjs", () => ({ captureException: m.capture }));
 vi.mock("next/navigation", () => ({ redirect: m.redirect }));
 // Korisničko ime "marko" i email "marko@x.com" su isti nalog (resolveLoginEmail ih oba svodi na email).
+// AS-032: ograničenje pokušaja to ne smije odati.
 vi.mock("@/lib/auth/login", () => ({
   login: m.login,
   resolveLoginEmail: async (_a: unknown, id: string) => (id.includes("@") ? id.toLowerCase() : id.toLowerCase() === "marko" ? "marko@x.com" : null),
@@ -99,13 +100,26 @@ describe("prijava: server action", () => {
     await expect(loginAction(null, fd({ identifier: "a", password: "b" }))).rejects.toThrow("NEXT_REDIRECT");
     expect(m.redirect).toHaveBeenLastCalledWith("/na-cekanju");
   });
-  it("test_AS_032_username_and_email_of_the_same_account_share_one_counter", async () => {
+  it("test_AS_032_exhausting_an_email_never_reveals_which_username_belongs_to_it", async () => {
+    store.rows = [];
     m.login.mockResolvedValue({ ok: false, error: "invalidCredentials" });
-    for (let i = 0; i < 5; i++) await loginAction(null, fd({ identifier: "marko", password: "x" }));
-    for (let i = 0; i < 5; i++) await loginAction(null, fd({ identifier: "Marko@x.com", password: "x" }));
+    for (let i = 0; i < 10; i++) await loginAction(null, fd({ identifier: "Marko@x.com", password: "x" }));
+    expect(await loginAction(null, fd({ identifier: "marko@x.com", password: "x" }))).toEqual({ ok: false, error: "tooManyAttempts" });
+    // "marko" je nalog sa tim emailom, "nepostojeci" nije: odgovor mora biti isti
+    const own = await loginAction(null, fd({ identifier: "marko", password: "x" }));
+    const stranger = await loginAction(null, fd({ identifier: "nepostojeci", password: "x" }));
+    expect(own).toEqual(stranger);
+    expect(own).toEqual({ ok: false, error: "invalidCredentials" });
+  });
+  it("test_AS_032_one_address_stays_capped_across_username_and_email_spellings", async () => {
+    store.rows = [];
+    store.ip = "3.3.3.3";
+    m.login.mockResolvedValue({ ok: false, error: "invalidCredentials" });
+    for (let i = 0; i < 50; i++) await loginAction(null, fd({ identifier: `ime${i % 10}`, password: "x" }));
     m.login.mockClear();
-    expect(await loginAction(null, fd({ identifier: "marko", password: "x" }))).toEqual({ ok: false, error: "tooManyAttempts" });
+    expect(await loginAction(null, fd({ identifier: "marko@x.com", password: "x" }))).toEqual({ ok: false, error: "tooManyAttempts" });
     expect(m.login).not.toHaveBeenCalled();
+    store.ip = "1.1.1.1";
   });
   it("test_AS_032_action_blocks_with_too_many_attempts_after_repeated_failures", async () => {
     m.login.mockResolvedValue({ ok: false, error: "invalidCredentials" });

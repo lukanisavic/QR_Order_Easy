@@ -26,6 +26,6 @@ export function clientIp(h: { get(name: string): string | null }): string {
   const vercel = h.get("x-vercel-forwarded-for")?.split(",")[0]?.trim();
   const real = h.get("x-real-ip")?.trim();
   const first = h.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const ip = vercel || first || real || "unknown";
+  const ip = vercel || real || first || "unknown";
   return normalizeIp(ip).slice(0, 64);
 }

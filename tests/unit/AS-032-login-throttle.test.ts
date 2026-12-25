@@ -16,10 +16,12 @@ const have = Boolean(url && anonKey && secret);
 const opts = liveOpts;
 
 describe("clientIp", () => {
-  it("test_AS_032_client_ip_takes_first_forwarded_entry_then_real_ip_then_unknown", () => {
+  it("test_AS_032_client_ip_prefers_real_ip_over_client_supplied_forwarded_for_then_unknown", () => {
     const h = (o: Record<string, string>) => ({ get: (n: string) => o[n] ?? null });
     expect(clientIp(h({ "x-forwarded-for": "1.2.3.4, 5.6.7.8" }))).toBe("1.2.3.4");
     expect(clientIp(h({ "x-real-ip": "9.9.9.9" }))).toBe("9.9.9.9");
+    // klijent može dopisati x-forwarded-for; x-real-ip postavlja proxy i ima prednost
+    expect(clientIp(h({ "x-forwarded-for": "6.6.6.6", "x-real-ip": "9.9.9.9" }))).toBe("9.9.9.9");
     expect(clientIp(h({}))).toBe("unknown");
   });
 });

@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-// AS-161 / AS-057: mutacijska skripta smije raditi samo na lokalnom steku (host tacno 127.0.0.1/localhost).
+// AS-057 / AS-060: mutacijska skripta smije raditi samo na lokalnom steku (host tacno 127.0.0.1/localhost).
 function runWith(dbUrl: string) {
   const dir = mkdtempSync(join(tmpdir(), "rlsm-"));
   writeFileSync(join(dir, "supabase.env"), `DB_URL="${dbUrl}"\n`);
@@ -21,7 +21,12 @@ describe("ci-rls-mutation host guard", () => {
     "postgresql://postgres:x@db.example.com:5432/localhost",
     "postgresql://127.0.0.1:x@evil.com:5432/postgres",
     "postgresql://postgres:x@notlocalhost:5432/postgres",
-  ])("test_AS_161_AS_057_refuses_non_local_host %s", (u) => {
+    "postgresql://postgres:x@127.0.0.1:5432/postgres?host=db.example.com",
+    "postgresql://postgres:x@localhost:5432/postgres?hostaddr=203.0.113.7",
+    "postgresql://postgres:x@127.0.0.1:5432/postgres?service=production",
+    "postgresql://postgres:x@127.0.0.1:5432/postgres?sslmode=disable&ho%73t=db.example.com",
+    "postgresql://postgres:x@db.example.com:5432@127.0.0.1/postgres",
+  ])("test_AS_057_AS_060_refuses_non_local_host %s", (u) => {
     const r = runWith(u);
     expect(r.status).toBe(1);
     expect(r.stdout).toContain("Odbijeno");

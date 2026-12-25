@@ -19,7 +19,7 @@ export function isProtectedPath(rawPathname: string): boolean {
 }
 
 /** Oblasti u kojima se sesija mora potvrditi na auth serveru (getUser), ne samo iz potpisa tokena (getClaims). */
-export const LIVE_SESSION_PREFIXES = ["/admin", "/panel", "/osoblje"] as const;
+export const LIVE_SESSION_PREFIXES = ["/admin", "/panel", "/osoblje", "/nalog"] as const;
 
 /**
  * F133: getClaims() provjerava samo potpis i rok tokena, pa bi opozvana sesija (admin reset lozinke) prolazila do isteka JWT-a (~1h).
