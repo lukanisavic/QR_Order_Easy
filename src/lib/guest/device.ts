@@ -6,6 +6,9 @@
  */
 export { getDeviceToken } from "@/lib/guest/order";
 
+/** Zaglavlje kojim upit statusa nosi token uređaja (ruta /m/<token>/orders). */
+export const DEVICE_TOKEN_HEADER = "x-device-token";
+
 export type DeviceOrderStatus = "pending" | "accepted" | "preparing" | "ready" | "served" | "rejected";
 
 export type DeviceOrderItem = { name: string; price: number; quantity: number; note: string | null };

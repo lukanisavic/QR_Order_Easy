@@ -2,14 +2,10 @@
 import * as Sentry from "@sentry/nextjs";
 import { createClient } from "@supabase/supabase-js";
 import { getPublicSupabaseEnv } from "@/lib/supabase/env";
-import { z } from "zod";
-import { mapDeviceOrders, type DeviceOrdersResult } from "@/lib/guest/device";
 import { mapRpcResult, type SubmitOrderResult } from "@/lib/guest/order";
 import { validateSubmitInput } from "@/lib/guest/order-schema";
 import { mapServiceRpcResult, type ServiceRequestResult } from "@/lib/guest/service";
 import { serviceRequestSchema } from "@/lib/guest/service-schema";
-
-const deviceOrdersSchema = z.object({ token: z.string().min(22).max(200), deviceToken: z.string().min(8).max(200) });
 
 /**
  * Slanje porudžbine gosta (anon). Server prima samo id proizvoda, količine i napomene;
@@ -43,33 +39,6 @@ export async function submitOrderAction(input: unknown): Promise<SubmitOrderResu
     return mapRpcResult(data);
   } catch (e) {
     Sentry.captureException(e, { extra: { rpc: "submit_order" } });
-    return { ok: false, error: "network" };
-  }
-}
-
-/**
- * Porudžbine ovog uređaja (posljednja 4 sata) preko RPC `get_device_orders`.
- * Baza filtrira po tokenu uređaja i lokalu stola (AS-113, AS-060).
- */
-export async function getDeviceOrdersAction(input: unknown): Promise<DeviceOrdersResult> {
-  const parsed = deviceOrdersSchema.safeParse(input);
-  if (!parsed.success) return { ok: true, orders: [] };
-  try {
-    const { url, publishableKey } = getPublicSupabaseEnv();
-    const supabase = createClient(url, publishableKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-    const { data, error } = await supabase.rpc("get_device_orders", {
-      p_table_token: parsed.data.token,
-      p_device_token: parsed.data.deviceToken,
-    });
-    if (error) {
-      Sentry.captureException(error, { extra: { rpc: "get_device_orders" } });
-      return { ok: false, error: "unknown" };
-    }
-    return { ok: true, orders: mapDeviceOrders(data) };
-  } catch (e) {
-    Sentry.captureException(e, { extra: { rpc: "get_device_orders" } });
     return { ok: false, error: "network" };
   }
 }

@@ -3,8 +3,8 @@ import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/re
 
 const getOrders = vi.fn();
 const submit = vi.fn();
+vi.mock("@/lib/guest/device-orders-client", () => ({ fetchDeviceOrders: (i: unknown) => getOrders(i) }));
 vi.mock("@/app/m/[token]/actions", () => ({
-  getDeviceOrdersAction: (i: unknown) => getOrders(i),
   submitOrderAction: (i: unknown) => submit(i),
 }));
 import { MyOrders } from "@/components/guest/my-orders";

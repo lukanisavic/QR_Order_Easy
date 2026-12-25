@@ -6,9 +6,9 @@ import { getAttemptKey, clearAttemptKey } from "@/lib/guest/order";
 import { gt } from "@/lib/guest/t";
 
 const action = vi.fn();
+vi.mock("@/lib/guest/device-orders-client", () => ({ fetchDeviceOrders: vi.fn().mockResolvedValue({ ok: true, orders: [] }) }));
 vi.mock("@/app/m/[token]/actions", () => ({
   submitOrderAction: (i: unknown) => action(i),
-  getDeviceOrdersAction: vi.fn().mockResolvedValue({ ok: true, orders: [] }),
 }));
 import { GuestMenuCart } from "@/components/guest/cart/guest-menu-cart";
 import { openFirstCategory } from "./open-category-helper";

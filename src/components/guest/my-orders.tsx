@@ -5,10 +5,10 @@
  * Stanja: učitavanje, prazno, greška, lista.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getDeviceOrdersAction } from "@/app/m/[token]/actions";
 import { formatPrice } from "@/lib/format/price";
 import { gt } from "@/lib/guest/t";
 import { getDeviceToken, type DeviceOrder, type DeviceOrderStatus } from "@/lib/guest/device";
+import { fetchDeviceOrders } from "@/lib/guest/device-orders-client";
 
 const STATUS_KEY = {
   pending: "statusPending",
@@ -20,8 +20,10 @@ const STATUS_KEY = {
 } as const satisfies Record<DeviceOrderStatus, Parameters<typeof gt>[0]>;
 
 export const MY_ORDERS_POLL_MS = 3000;
-/** F200: upit koji ne odgovori za ovoliko smatra se neuspjelim (napomena o zastarjelom statusu). */
+/** F200: upit koji ne odgovori za ovoliko se prekida i smatra neuspjelim (napomena o zastarjelom statusu). */
 export const MY_ORDERS_TIMEOUT_MS = 10_000;
+/** Razlog prekida kad se prikaz zatvori: takav upit nije greška. */
+const CLOSED = "closed";
 
 type State = { kind: "loading" } | { kind: "error" } | { kind: "ready"; orders: DeviceOrder[]; stale?: boolean };
 
@@ -32,6 +34,7 @@ export function MyOrders({ token, onClose, onOrderMore }: { token: string; onClo
   const started = useRef(0);
   const busy = useRef(0);
   const applied = useRef(0);
+  const inFlight = useRef(new Set<AbortController>());
 
   const load = useCallback(async (silent = false) => {
     if (silent && busy.current !== 0) return; // prethodni poll još traje: ne gomilaj upite
@@ -44,29 +47,34 @@ export function MyOrders({ token, onClose, onOrderMore }: { token: string; onClo
       if (!silent) setState({ kind: "error" });
       else setState((cur) => (cur.kind === "ready" ? { ...cur, stale: true } : cur));
     };
-    const timeout = setTimeout(() => {
-      if (busy.current === id) busy.current = 0;
-      fail();
-    }, MY_ORDERS_TIMEOUT_MS);
+    const controller = new AbortController();
+    inFlight.current.add(controller);
+    const timeout = setTimeout(() => controller.abort(), MY_ORDERS_TIMEOUT_MS);
     try {
-      const res = await getDeviceOrdersAction({ token, deviceToken: getDeviceToken() });
+      const res = await fetchDeviceOrders({ token, deviceToken: getDeviceToken() }, controller.signal);
       if (!res.ok) fail();
       else if (id > applied.current) {
-        // i zakašnjeli odgovor vrijedi ako u međuvremenu nije primijenjen noviji
         applied.current = id;
         setState({ kind: "ready", orders: res.orders });
       }
     } catch {
-      fail();
+      if (controller.signal.reason !== CLOSED) fail();
     } finally {
       clearTimeout(timeout);
+      inFlight.current.delete(controller);
       if (busy.current === id) busy.current = 0;
     }
   }, [token]);
 
   useEffect(() => {
+    const requests = inFlight.current;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
+    return () => {
+      requests.forEach((c) => c.abort(CLOSED));
+      requests.clear();
+      busy.current = 0;
+    };
   }, [load]);
 
   // AS-111/AS-112: status uživo — RPC poll svakih 3 s dok je tab vidljiv (anon nema Realtime pristup tabelama).

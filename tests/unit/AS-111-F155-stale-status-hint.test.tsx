@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { render, screen, cleanup, act } from "@testing-library/react";
 
 const getOrders = vi.fn();
-vi.mock("@/app/m/[token]/actions", () => ({ getDeviceOrdersAction: (i: unknown) => getOrders(i) }));
+vi.mock("@/lib/guest/device-orders-client", () => ({ fetchDeviceOrders: (i: unknown) => getOrders(i) }));
 import { MyOrders, MY_ORDERS_POLL_MS } from "@/components/guest/my-orders";
 
 const TOKEN = "t".repeat(22);

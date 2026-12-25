@@ -3,7 +3,10 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const getOrders = vi.fn();
-vi.mock("@/app/m/[token]/actions", () => ({ getDeviceOrdersAction: (i: unknown) => getOrders(i) }));
+vi.mock("@/lib/guest/device-orders-client", () => ({
+  fetchDeviceOrders: (i: unknown, signal: AbortSignal) =>
+    Promise.race([getOrders(i), new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason)))]),
+}));
 import { MyOrders, MY_ORDERS_POLL_MS, MY_ORDERS_TIMEOUT_MS } from "@/components/guest/my-orders";
 
 const order = (status: string) => ({
@@ -54,14 +57,15 @@ describe("F200 poll statusa gosta", () => {
     expect(status()).toBe("Spremno");
   });
 
-  it("test_AS_111_slow_answer_still_applies_when_nothing_newer_arrived", async () => {
+  it("test_AS_111_slow_answer_within_the_timeout_still_applies", async () => {
     const slow = hang();
     getOrders.mockResolvedValueOnce(ok("pending")).mockReturnValueOnce(slow.promise).mockReturnValue(new Promise(() => {}));
     mount();
     await flush();
-    await flush(MY_ORDERS_POLL_MS + MY_ORDERS_TIMEOUT_MS);
+    await flush(MY_ORDERS_POLL_MS + MY_ORDERS_TIMEOUT_MS - 1);
     await act(async () => slow.answer(ok("ready")));
     expect(status()).toBe("Spremno");
+    expect(screen.queryByTestId("my-orders-stale")).toBeNull();
   });
 
   it("test_AS_111_hung_first_load_ends_in_error_with_working_retry", async () => {
