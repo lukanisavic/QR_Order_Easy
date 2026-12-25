@@ -19,3 +19,6 @@ Prvi ekran po ekranima 1 i 2: bež pozadina, logo, MENI, naziv, sto, dugmad Pić
 - Svaka nova tvrdnja ima test sa ID-em u imenu. Postojeći testovi se mijenjaju samo gdje se izgled namjerno promijenio (navesti ih u handoff-u); provjere ponašanja se ne slabe.
 - Pun npm test (pragovi 90), lint, typecheck i CI (verify + e2e) zeleni; objavljeno na produkciji i provjereno.
 - Porudžbine i zahtjevi u Caffe Bar Demo netaknuti; obrisani samo sopstveni test podaci; bez stvarne e-pošte.
+
+## Dodatak (F210)
+Tokeni `.theme-guest` postoje, ali nisu uključeni na meniju. F216 uključuje temu za cijeli meni, tako da ni ekrani koje sređuje F217 u međuvremenu ne ostanu nečitljivi. Vidi handoffs/F210-handoff.md.
