@@ -48,12 +48,14 @@ describe.skipIf(!have)("AS-062 neprijavljen korisnik ne čita profile i lokale (
   });
 
   it("test_AS_062_anon_cannot_read_profiles", async () => {
-    const venue = (await mkVenue()).data!;
+    const venue = (await mkVenue({ status: "active" })).data!;
     const uid = await mkUser("a");
     const ins = await admin
       .from("profiles")
       .insert({ id: uid, role: "owner", username: `own.${suffix}`, venue_id: venue.id });
     expect(ins.error).toBeNull();
+    // pozitivna kontrola (F200): profil postoji
+    expect((await admin.from("profiles").select("id").eq("id", uid)).data).toHaveLength(1);
     const { data, error } = await anon.from("profiles").select("*");
     expect(error?.code ?? null).toSatisfy((c: string | null) => c === null || c === "42501");
     expect(data ?? []).toHaveLength(0);
@@ -62,7 +64,9 @@ describe.skipIf(!have)("AS-062 neprijavljen korisnik ne čita profile i lokale (
   });
 
   it("test_AS_062_anon_cannot_read_venues", async () => {
-    await mkVenue();
+    // F200: aktivan lokal, inače bi prazan rezultat mogao doći samo od filtera po statusu
+    const venue = (await mkVenue({ status: "active" })).data!;
+    expect((await admin.from("venues").select("id").eq("id", venue.id)).data).toHaveLength(1);
     const { data } = await anon.from("venues").select("*");
     expect(data ?? []).toHaveLength(0);
   });

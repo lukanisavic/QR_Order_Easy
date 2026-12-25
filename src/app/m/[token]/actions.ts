@@ -14,6 +14,10 @@ const deviceOrdersSchema = z.object({ token: z.string().min(22).max(200), device
 /**
  * Slanje porudžbine gosta (anon). Server prima samo id proizvoda, količine i napomene;
  * cijene i nazive RPC `submit_order` uzima iz baze (AS-121). Bez plaćanja (AS-118).
+ *
+ * F200, ponovljeno slanje: `submit_order` prvo traži porudžbinu sa istim ključem (sto + uređaj + ključ), pa tek onda provjerava
+ * da li je sto aktivan i lokal uključen. Zato ponavljanje već primljenog slanja (izgubljen odgovor) vraća istu porudžbinu i kad su
+ * sto ili lokal u međuvremenu isključeni: gost mora saznati da je porudžbina primljena. Novi ključ se tada odbija; ništa novo se ne upisuje.
  */
 export async function submitOrderAction(input: unknown): Promise<SubmitOrderResult> {
   const v = validateSubmitInput(input);

@@ -50,6 +50,7 @@ async function logoDeps(): Promise<LogoDeps> {
     publicUrl: (path) => bucket.getPublicUrl(path).data.publicUrl,
     currentUrl: async (venueId) => {
       const r = await supabase.from("venues").select("logo_url").eq("id", venueId).maybeSingle();
+      if (r.error) throw r.error;
       return r.data?.logo_url ?? null;
     },
     setLogoUrl: async (venueId, url) => {
@@ -60,9 +61,11 @@ async function logoDeps(): Promise<LogoDeps> {
       await bucket.remove([path]);
     },
     pathFromUrl: storedImagePath,
+    reportError: (e) => void Sentry.captureException(e),
     listLogoObjects: async (venueId) => {
       const r = await bucket.list(`${venueId}/logo`, { limit: 100 });
-      if (r.error || !r.data) return [];
+      if (r.error) throw r.error;
+      if (!r.data) return [];
       return r.data.filter((o) => o.name).map((o) => ({ path: `${venueId}/logo/${o.name}`, createdAt: o.created_at ?? null }));
     },
   };

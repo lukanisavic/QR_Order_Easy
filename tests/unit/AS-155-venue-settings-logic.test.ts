@@ -66,14 +66,18 @@ describe("AS-157 boja", () => {
   });
 });
 
-function logoDeps(over: Partial<LogoDeps> = {}) {
+function logoDeps(over: Partial<LogoDeps> = {}, initialLogo: string | null = null) {
   const removed: string[] = [];
+  let stored = initialLogo;
   const d = {
     actor: async () => ({ venueId: V }),
     download: async () => PNG,
     publicUrl: (p: string) => `http://x/venue-images/${p}`,
-    currentUrl: async () => null as string | null,
-    setLogoUrl: vi.fn(async () => ({ data: [{ id: V }], error: null as unknown })),
+    currentUrl: async () => stored,
+    setLogoUrl: vi.fn(async (_v: string, url: string | null) => {
+      stored = url;
+      return { data: [{ id: V }], error: null as unknown };
+    }),
     removeObject: async (p: string) => void removed.push(p),
     pathFromUrl: (u: string) => u.split("/venue-images/")[1] ?? null,
     ...over,
@@ -107,7 +111,7 @@ describe("AS-156 logo", () => {
     expect(await confirmVenueLogo(g.d, PATH)).toMatchObject({ ok: true });
   });
   it("test_AS_156_confirm_sets_url_and_deletes_previous_logo", async () => {
-    const { d, removed } = logoDeps({ currentUrl: async () => `http://x/venue-images/${V}/logo/old.png` });
+    const { d, removed } = logoDeps({}, `http://x/venue-images/${V}/logo/old.png`);
     expect(await confirmVenueLogo(d, PATH)).toEqual({ ok: true, url: `http://x/venue-images/${PATH}` });
     expect(d.setLogoUrl).toHaveBeenCalledWith(V, PATH);
     expect(removed).toEqual([`${V}/logo/old.png`]);
@@ -145,18 +149,15 @@ describe("AS-156 logo", () => {
     expect(await confirmVenueLogo(n.d, PATH)).toEqual({ ok: false, error: "notFound" });
   });
   it("test_AS_156_post_save_cleanup_failure_keeps_db_url_and_new_file_and_reports_ok", async () => {
-    const { d, removed } = logoDeps({
-      currentUrl: async () => `http://x/venue-images/${V}/logo/old.png`,
-      removeObject: async () => { throw new Error("storage down"); },
-    });
+    const { d, removed } = logoDeps({ removeObject: async () => { throw new Error("storage down"); } }, `http://x/venue-images/${V}/logo/old.png`);
     expect(await confirmVenueLogo(d, PATH)).toEqual({ ok: true, url: `http://x/venue-images/${PATH}` });
     expect(d.setLogoUrl).toHaveBeenCalledWith(V, PATH);
     expect(removed).not.toContain(PATH);
-    const r = logoDeps({ currentUrl: async () => `http://x/venue-images/${PATH}`, removeObject: async () => { throw new Error("x"); } });
+    const r = logoDeps({ removeObject: async () => { throw new Error("x"); } }, `http://x/venue-images/${PATH}`);
     expect(await removeVenueLogo(r.d)).toEqual({ ok: true, url: null });
   });
   it("test_AS_156_remove_clears_url_and_object_only_for_owner", async () => {
-    const { d, removed } = logoDeps({ currentUrl: async () => `http://x/venue-images/${PATH}` });
+    const { d, removed } = logoDeps({}, `http://x/venue-images/${PATH}`);
     expect(await removeVenueLogo(d)).toEqual({ ok: true, url: null });
     expect(d.setLogoUrl).toHaveBeenCalledWith(V, null);
     expect(removed).toEqual([PATH]);

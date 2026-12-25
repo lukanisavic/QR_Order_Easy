@@ -20,8 +20,9 @@ export default defineConfig({
         "**/*.d.ts",
         "**/*.config.*",
         "src/app/dev/**",
-        // Guest route: server components + server-only fetch cannot run in jsdom
-        "src/app/m/**",
+        // Guest route: server components + server-only fetch cannot run in jsdom (actions.ts counts toward the gate)
+        "src/app/m/**/layout.tsx",
+        "src/app/m/**/page.tsx",
         "src/lib/guest/fetch.ts",
       ],
       thresholds: { statements: 90, lines: 90, functions: 90, branches: 90 },

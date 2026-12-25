@@ -4,7 +4,7 @@
  * AS-113: lista dolazi iz RPC-a filtriranog po tokenu uređaja; tuđe porudžbine se ne vide.
  * Stanja: učitavanje, prazno, greška, lista.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getDeviceOrdersAction } from "@/app/m/[token]/actions";
 import { formatPrice } from "@/lib/format/price";
 import { gt } from "@/lib/guest/t";
@@ -20,23 +20,47 @@ const STATUS_KEY = {
 } as const satisfies Record<DeviceOrderStatus, Parameters<typeof gt>[0]>;
 
 export const MY_ORDERS_POLL_MS = 3000;
+/** F200: upit koji ne odgovori za ovoliko smatra se neuspjelim (napomena o zastarjelom statusu). */
+export const MY_ORDERS_TIMEOUT_MS = 10_000;
 
 type State = { kind: "loading" } | { kind: "error" } | { kind: "ready"; orders: DeviceOrder[]; stale?: boolean };
 
 export function MyOrders({ token, onClose, onOrderMore }: { token: string; onClose: () => void; onOrderMore: () => void }) {
   const [state, setState] = useState<State>({ kind: "loading" });
 
+  // F200: redni brojevi upita; busy = upit na koji se još čeka (0 = nema), applied = posljednji primijenjeni odgovor.
+  const started = useRef(0);
+  const busy = useRef(0);
+  const applied = useRef(0);
+
   const load = useCallback(async (silent = false) => {
+    if (silent && busy.current !== 0) return; // prethodni poll još traje: ne gomilaj upite
+    const id = ++started.current;
+    busy.current = id;
     if (!silent) setState({ kind: "loading" });
-    try {
-      const res = await getDeviceOrdersAction({ token, deviceToken: getDeviceToken() });
-      if (res.ok) setState({ kind: "ready", orders: res.orders });
-      else if (!silent) setState({ kind: "error" });
-      else setState((cur) => (cur.kind === "ready" ? { ...cur, stale: true } : cur)); // F155: poll ne uspijeva — napomena da je status možda zastario
-    } catch {
-      // tihi poll: zadrži posljednje prikazane podatke uz napomenu; samo prvo učitavanje/retry prikazuje grešku
+    const fail = () => {
+      if (id < applied.current) return; // noviji upit je već uspio
+      // tihi poll: zadrži posljednje prikazane podatke uz napomenu (F155); samo prvo učitavanje/retry prikazuje grešku
       if (!silent) setState({ kind: "error" });
       else setState((cur) => (cur.kind === "ready" ? { ...cur, stale: true } : cur));
+    };
+    const timeout = setTimeout(() => {
+      if (busy.current === id) busy.current = 0;
+      fail();
+    }, MY_ORDERS_TIMEOUT_MS);
+    try {
+      const res = await getDeviceOrdersAction({ token, deviceToken: getDeviceToken() });
+      if (!res.ok) fail();
+      else if (id > applied.current) {
+        // i zakašnjeli odgovor vrijedi ako u međuvremenu nije primijenjen noviji
+        applied.current = id;
+        setState({ kind: "ready", orders: res.orders });
+      }
+    } catch {
+      fail();
+    } finally {
+      clearTimeout(timeout);
+      if (busy.current === id) busy.current = 0;
     }
   }, [token]);
 

@@ -14,7 +14,7 @@ import { createClient } from "@/lib/supabase/client";
 import { fetchActiveOrders, fetchOrderById } from "@/lib/staff/orders-query";
 import { mergeFetched, noteGone, noteMissing, noteOrder, normalizeOrders, removeOrder, upsertOrder, type SeenRanks, type SoftGone, type StaffOrder } from "@/lib/staff/orders";
 import { fetchOpenRequests, fetchRequestById } from "@/lib/staff/requests-query";
-import { mergeFetchedRequests, noteRequest, noteResolved, normalizeRequests, removeRequest, upsertRequest, type StaffRequest } from "@/lib/staff/requests";
+import { compareRequests, mergeFetchedRequests, noteRequest, noteResolved, normalizeRequests, removeRequest, upsertRequest, type StaffRequest } from "@/lib/staff/requests";
 
 /** Rezervno tiho učitavanje liste dok je tab vidljiv (ako Realtime tiho prestane da radi). */
 export const FALLBACK_POLL_MS = 30_000;
@@ -22,6 +22,9 @@ export const FALLBACK_POLL_MS = 30_000;
 export const SILENT_FAILURES_BEFORE_WARNING = 2;
 /** F168: „spaja se“ koje traje duže od ovoga prikazuje se kao prekid veze (upozorenje), ne kao vječno čekanje. */
 export const CONNECTING_TIMEOUT_MS = 20_000;
+/** F200: razmak do novog pokušaja pretplate ako priprema pukne (udvostručava se do gornje granice). */
+export const SUBSCRIBE_RETRY_BASE_MS = 1_000;
+export const SUBSCRIBE_RETRY_MAX_MS = 30_000;
 
 export type RealtimeState = "connecting" | "connected" | "disconnected";
 
@@ -161,7 +164,8 @@ export function StaffOrdersProvider({
     if (!trackRequests || !requestsReady) return;
     const open = requests.map((r) => ({ id: r.id, status: "pending" as const }));
     if (!requestTrackerRef.current.observe(open)) return;
-    const newest = requests.find((r) => !requestPlayed.current.has(r.id));
+    // F200: kad ih stigne više odjednom, vrsta zvuka je ona najnovijeg (po created_at).
+    const newest = requests.filter((r) => !requestPlayed.current.has(r.id)).sort(compareRequests).at(-1);
     for (const r of requests) requestPlayed.current.add(r.id);
     engineRef.current?.play(newest?.kind ?? "waiter");
   }, [requests, trackRequests, requestsReady]);
@@ -279,7 +283,7 @@ export function StaffOrdersProvider({
       // Dug rad panela: token se osvježava, Realtime mora dobiti novi.
       if (session?.access_token && (event === "TOKEN_REFRESHED" || event === "SIGNED_IN")) {
         hasSession = true;
-        void client.realtime.setAuth(session.access_token);
+        void Promise.resolve(client.realtime.setAuth(session.access_token)).catch((e) => Sentry.captureException(e));
         if (channelState !== "connecting") setRealtime(channelState);
       }
       // F168: odjava ili istekla sesija: kanal više nema token, to se mora vidjeti.
@@ -288,9 +292,12 @@ export function StaffOrdersProvider({
         setRealtime("disconnected");
       }
     });
-    void (async () => {
-      const { data } = await client.auth.getSession();
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    let failures = 0;
+    const connect = async () => {
+      const { data, error } = await client.auth.getSession();
       if (!alive) return;
+      if (error) throw error;
       hasSession = Boolean(data.session?.access_token);
       if (data.session?.access_token) await client.realtime.setAuth(data.session.access_token);
       if (!alive) return;
@@ -317,12 +324,16 @@ export function StaffOrdersProvider({
             });
         },
         onDelete: (id) => {
+          if (!alive) return;
           eventSeq.current += 1;
           noteGone(seen, id);
           setOrders((cur) => removeOrder(cur, id));
         },
-        onConnected: () => void reload(true),
+        onConnected: () => {
+          if (alive) void reload(true);
+        },
         onState: (s) => {
+          if (!alive) return; // uklanjanje kanala javlja CLOSED i poslije gašenja
           channelState = s;
           setRealtime(s === "connected" && !hasSession ? "disconnected" : s);
         },
@@ -348,6 +359,7 @@ export function StaffOrdersProvider({
                   });
               },
               onDelete: (id) => {
+                if (!alive) return;
                 eventSeq.current += 1;
                 noteResolved(seen, id);
                 setRequests((cur) => removeRequest(cur, id));
@@ -355,13 +367,24 @@ export function StaffOrdersProvider({
             }
           : undefined,
       });
-    })();
+    };
+    // F200: odbijen getSession/setAuth ili bačena pretplata ne smije ostati neobrađeno: prijava u Sentry (jednom) i novi pokušaj sa sve dužim razmakom.
+    const start = (): void =>
+      void connect().catch((e) => {
+        if (!alive) return;
+        if (failures === 0) Sentry.captureException(e);
+        setRealtime("disconnected");
+        retryTimer = setTimeout(start, Math.min(SUBSCRIBE_RETRY_BASE_MS * 2 ** failures, SUBSCRIBE_RETRY_MAX_MS));
+        failures += 1;
+      });
+    start();
     const onVisible = () => {
       if (!document.hidden) void reload(true);
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       alive = false;
+      clearTimeout(retryTimer);
       authSub.subscription.unsubscribe();
       document.removeEventListener("visibilitychange", onVisible);
       sub?.unsubscribe();

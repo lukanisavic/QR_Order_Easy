@@ -23,6 +23,7 @@ vi.mock("@/lib/supabase/server", () => ({
         select: () => { const q: Record<string, unknown> = { eq: () => q, maybeSingle: async () => ({ data: { logo_url: m.currentLogo }, error: null }) }; return q; },
         update: (row: unknown) => {
           m.payloads.push(row);
+          if (row && typeof row === "object" && "logo_url" in row) m.currentLogo = (row as { logo_url: string | null }).logo_url;
           const q: Record<string, unknown> = { eq: (c: string, v: unknown) => { m.eqs.push([c, v]); return q; }, select: async () => ({ data: [{ id: "v1" }], error: null }) };
           return q;
         },

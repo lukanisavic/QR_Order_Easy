@@ -138,14 +138,10 @@ describe.skipIf(!have)("F063 zaposleni (živa baza)", () => {
   });
 
   // F178 (AS-144): javna registracija (auth.signUp) mora biti isključena, inače bi neko izvana mogao zauzeti ime zaposlenog.
-  // Hostovani prekidač se ne može promijeniti kroz MCP/API (Dashboard > Authentication > "Allow new users to sign up"), pa je
-  // provjera uslovna: dok je registracija uključena (GoTrue /settings: disable_signup=false), test se preskače sa jasnim razlogom.
-  it("test_AS_144_public_signup_with_staff_domain_is_refused_while_admin_created_staff_works", async (ctx) => {
+  // F200: prekidač je na živom projektu isključen (2026-12-25), pa uključena registracija više nije razlog za preskakanje nego greška.
+  it("test_AS_144_public_signup_with_staff_domain_is_refused_while_admin_created_staff_works", async () => {
     const settings = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: anonKey! } }).then((r) => r.json() as Promise<{ disable_signup?: boolean }>);
-    if (!settings.disable_signup) {
-      ctx.skip(`AS-144: javna registracija je i dalje uključena na ovom projektu (disable_signup=false); isključi "Allow new users to sign up". Repo: supabase/config.toml enable_signup=false.`);
-      return;
-    }
+    expect(settings.disable_signup, 'AS-144: javna registracija je ponovo uključena na Supabase projektu; isključi "Allow new users to sign up" (repo: supabase/config.toml enable_signup=false)').toBe(true);
     const name = staffName("f");
     const r = await anon().auth.signUp({ email: staffEmail(name), password: "Konobar-123" });
     expect(r.error).not.toBeNull();

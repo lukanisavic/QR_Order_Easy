@@ -22,7 +22,7 @@ describe.skipIf(!have)("AS-058 lokal A ne mijenja meni lokala B (živa baza)", (
 
   const mkVenue = (...a: Parameters<typeof mkVenueRaw>) => retryNet(() => mkVenueRaw(...a));
   async function mkVenueRaw() {
-    const { data, error } = await admin.from("venues").insert({ name: `test-f009 ${suffix}` }).select().single();
+    const { data, error } = await admin.from("venues").insert({ name: `test-f009 ${suffix}`, status: "active" }).select().single();
     if (error || !data) throw error;
     venueIds.push(data.id);
     return data.id;
@@ -67,6 +67,9 @@ describe.skipIf(!have)("AS-058 lokal A ne mijenja meni lokala B (živa baza)", (
     const cat = (await mkCat(b)).data!;
     const prod = (await mkProd(b, cat.id)).data!;
     const ownerA = await ownerClient(a, "a");
+    // pozitivna kontrola (F200): vlasnik aktivnog lokala A mijenja svoj meni, pa odbijanja ispod nisu prazna
+    const catA = (await mkCat(a)).data!;
+    expect((await ownerA.from("categories").update({ name: "Moja" }).eq("id", catA.id).select()).data).toHaveLength(1);
 
     for (const client of [anon, ownerA]) {
       const upC = await client.from("categories").update({ name: "Hack" }).eq("id", cat.id).select();
@@ -95,6 +98,9 @@ describe.skipIf(!have)("AS-058 lokal A ne mijenja meni lokala B (živa baza)", (
     const v = await mkVenue();
     const cat = (await mkCat(v)).data!;
     await mkProd(v, cat.id);
+    // pozitivna kontrola (F200): redovi postoje u aktivnom lokalu, prazan rezultat za anon dolazi od zaštite
+    expect((await admin.from("categories").select("id").eq("venue_id", v)).data).toHaveLength(1);
+    expect((await admin.from("products").select("id").eq("venue_id", v)).data).toHaveLength(1);
     expect((await anon.from("categories").select("*")).data ?? []).toHaveLength(0);
     expect((await anon.from("products").select("*")).data ?? []).toHaveLength(0);
   });

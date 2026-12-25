@@ -83,11 +83,11 @@ describe.skipIf(!have)("F139 M4 hardening (živa baza)", () => {
     expect(row.data).toEqual({ table_name: "Terasa", status: "accepted" });
   });
 
-  it("test_AS_182_table_delete_trigger_error_has_code_P0001_for_race_mapping", async () => {
+  it("test_AS_182_table_delete_trigger_error_has_its_own_sqlstate_for_race_mapping", async () => {
     const t = await mkTable(3, "Race");
     await admin.from("orders").insert({ venue_id: venueId, table_id: t.id, device_token: "device-f139-3", status: "pending" });
     const del = await owner.from("tables").delete().eq("id", t.id).select();
-    expect(del.error?.code).toBe("P0001");
+    expect(del.error?.code).toBe("QR182");
   });
 
   it("test_AS_086_superadmin_cannot_change_table_token", async () => {

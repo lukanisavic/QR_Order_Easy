@@ -39,21 +39,27 @@ export function subscribeToVenueOrders(
       if (id) req.onChange(id);
     });
   }
-  const channel: RealtimeChannel = builder
-    .on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: `venue_id=eq.${venueId}` }, (p) => {
-      if (p.eventType === "DELETE") {
-        const id = (p.old as { id?: string }).id;
-        if (id) h.onDelete(id);
-        return;
-      }
-      const id = (p.new as { id?: string }).id;
-      if (id) h.onChange(id);
-    })
-    .subscribe((status) => {
-      const s = connectionFromStatus(status);
-      if (!s) return;
-      h.onState(s);
-      if (s === "connected") h.onConnected();
-    });
+  let channel: RealtimeChannel;
+  try {
+    channel = builder
+      .on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: `venue_id=eq.${venueId}` }, (p) => {
+        if (p.eventType === "DELETE") {
+          const id = (p.old as { id?: string }).id;
+          if (id) h.onDelete(id);
+          return;
+        }
+        const id = (p.new as { id?: string }).id;
+        if (id) h.onChange(id);
+      })
+      .subscribe((status) => {
+        const s = connectionFromStatus(status);
+        if (!s) return;
+        h.onState(s);
+        if (s === "connected") h.onConnected();
+      });
+  } catch (e) {
+    void client.removeChannel(builder); // F200: inače bi novi pokušaj dobio isti, poluspojen kanal
+    throw e;
+  }
   return { unsubscribe: () => void client.removeChannel(channel) };
 }

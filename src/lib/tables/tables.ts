@@ -94,15 +94,21 @@ export async function deleteTable(deps: TableDeps, raw: unknown): Promise<TableR
   if (active === null) return { ok: false, error: "generic" };
   if (active > 0) return { ok: false, error: "hasActiveOrders" };
   const r = await deps.remove(actor.venueId, p.data.id);
-  // Trka: porudžbina stigne između provjere i brisanja; DB trigger tada diže P0001 (AS-182).
+  // Trka: porudžbina stigne između provjere i brisanja; tada brisanje odbija DB trigger (AS-182).
   if (r.error) return { ok: false, error: isActiveOrdersTriggerError(r.error) ? "hasActiveOrders" : "generic" };
   if (!r.data || r.data.length === 0) return { ok: false, error: "notFound" };
   return { ok: true };
 }
 
-/** Greška DB trigger-a „Sto ima aktivne porudžbine“ (errcode P0001). */
+/** SQLSTATE koji trigger `tables_before_delete` diže za „Sto ima aktivne porudžbine“ (F200). */
+export const ACTIVE_ORDERS_SQLSTATE = "QR182";
+const ACTIVE_ORDERS_MESSAGE = "Sto ima aktivne porudžbine";
+
 export function isActiveOrdersTriggerError(e: unknown): boolean {
-  return typeof e === "object" && e !== null && (e as { code?: unknown }).code === "P0001";
+  if (typeof e !== "object" || e === null) return false;
+  const { code, message } = e as { code?: unknown; message?: unknown };
+  // Stari trigger je dizao opšti P0001: priznaje se samo uz svoju poruku, da tuđi RAISE ne postane „aktivne porudžbine“.
+  return code === ACTIVE_ORDERS_SQLSTATE || (code === "P0001" && message === ACTIVE_ORDERS_MESSAGE);
 }
 
 /** Uključuje/isključuje QR stola; token se ne dira (isti štampani kod ponovo radi). */
