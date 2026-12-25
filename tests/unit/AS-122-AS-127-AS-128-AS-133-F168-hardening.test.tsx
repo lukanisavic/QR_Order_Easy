@@ -176,7 +176,12 @@ describe("FU-C: stanje Realtime veze", () => {
     expect(screen.getByTestId("connection-lost")).toBeInTheDocument();
     await act(async () => h.handlers.current!.onState("connected")); // kanal bez tokena ne dobija događaje
     expect(state()).toBe("disconnected");
+    const before = h.subscribes;
     await act(async () => h.authCb.current!("SIGNED_IN", { access_token: "novi" }));
+    // F205: poslije odjave se pretplata pravi iznova; „connected“ tek kad novi kanal to javi
+    await waitFor(() => expect(h.subscribes).toBe(before + 1));
+    expect(state()).toBe("disconnected");
+    await act(async () => h.handlers.current!.onState("connected"));
     expect(state()).toBe("connected");
     expect(screen.queryByTestId("connection-lost")).toBeNull();
   });

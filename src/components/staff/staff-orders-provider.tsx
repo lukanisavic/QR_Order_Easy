@@ -22,9 +22,11 @@ export const FALLBACK_POLL_MS = 30_000;
 export const SILENT_FAILURES_BEFORE_WARNING = 2;
 /** F168: „spaja se“ koje traje duže od ovoga prikazuje se kao prekid veze (upozorenje), ne kao vječno čekanje. */
 export const CONNECTING_TIMEOUT_MS = 20_000;
-/** F200: razmak do novog pokušaja pretplate ako priprema pukne (udvostručava se do gornje granice). */
+/** F200/F205: razmak do novog pokušaja pretplate ako priprema pukne ili se kanal zatvori (udvostručava se do gornje granice). */
 export const SUBSCRIBE_RETRY_BASE_MS = 1_000;
 export const SUBSCRIBE_RETRY_MAX_MS = 30_000;
+/** F205: ako se kanal u grešci ni poslije ovoga nije sam spojio, uklanja se i pravi novi. */
+export const RESUBSCRIBE_AFTER_ERROR_MS = 30_000;
 
 export type RealtimeState = "connecting" | "connected" | "disconnected";
 
@@ -274,6 +276,14 @@ export function StaffOrdersProvider({
     const client = getClient();
     let alive = true;
     let sub: { unsubscribe: () => void } | null = null;
+    // F205: broj tekuće pretplate; sve što javi ranija (i dok se uklanja) se zanemaruje.
+    let generation = 0;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    let errorTimer: ReturnType<typeof setTimeout> | undefined;
+    let failures = 0;
+    let reported = false;
+    let connectedAt: number | null = null;
+    let sessionLost = false;
     let hasSession = false;
     let channelState: RealtimeState = "connecting";
     // F168: nova pretplata počinje iznova kao „spaja se“ (ne nasljeđuje staro stanje).
@@ -284,27 +294,40 @@ export function StaffOrdersProvider({
       if (session?.access_token && (event === "TOKEN_REFRESHED" || event === "SIGNED_IN")) {
         hasSession = true;
         void Promise.resolve(client.realtime.setAuth(session.access_token)).catch((e) => Sentry.captureException(e));
-        if (channelState !== "connecting") setRealtime(channelState);
+        if (sessionLost) {
+          // F205: poslije odjave stari kanal ne vrijedi: nova pretplata i nova lista. Odloženo, jer supabase poziv
+          // unutar onAuthStateChange može da se zaglavi.
+          sessionLost = false;
+          failures = 0;
+          drop();
+          retryTimer = setTimeout(() => {
+            restart();
+            void reload(true);
+          }, 0);
+        } else if (channelState !== "connecting") setRealtime(channelState);
       }
       // F168: odjava ili istekla sesija: kanal više nema token, to se mora vidjeti.
       if (event === "SIGNED_OUT" || (event === "TOKEN_REFRESHED" && !session?.access_token)) {
         hasSession = false;
+        sessionLost = true;
         setRealtime("disconnected");
       }
     });
-    let retryTimer: ReturnType<typeof setTimeout> | undefined;
-    let failures = 0;
     const connect = async () => {
+      const own = generation;
+      const current = () => alive && own === generation;
       const { data, error } = await client.auth.getSession();
-      if (!alive) return;
+      if (!current()) return;
       if (error) throw error;
       hasSession = Boolean(data.session?.access_token);
       if (data.session?.access_token) await client.realtime.setAuth(data.session.access_token);
-      if (!alive) return;
+      if (!current()) return;
       // Bez sesije pretplata nema token pa ne stižu događaji: to se mora vidjeti, ne tiho „connected“.
+      sessionLost = !hasSession;
       if (!hasSession) setRealtime("disconnected");
       sub = subscribeToVenueOrders(client, venueId, {
         onChange: (id) => {
+          if (!current()) return;
           eventSeq.current += 1;
           void fetchOrderById(client, venueId, id)
             .then((o) => {
@@ -324,22 +347,42 @@ export function StaffOrdersProvider({
             });
         },
         onDelete: (id) => {
-          if (!alive) return;
+          if (!current()) return;
           eventSeq.current += 1;
           noteGone(seen, id);
           setOrders((cur) => removeOrder(cur, id));
         },
         onConnected: () => {
-          if (alive) void reload(true);
+          if (current()) void reload(true);
         },
         onState: (s) => {
-          if (!alive) return; // uklanjanje kanala javlja CLOSED i poslije gašenja
+          if (!current()) return; // uklanjanje kanala javlja CLOSED i poslije gašenja
           channelState = s;
           setRealtime(s === "connected" && !hasSession ? "disconnected" : s);
+          if (s === "connected") {
+            clearTimeout(errorTimer);
+            clearTimeout(retryTimer);
+            errorTimer = retryTimer = undefined;
+            connectedAt ??= Date.now();
+            reported = false;
+            return;
+          }
+          // Veza koja je dugo radila počinje iznova od najkraćeg razmaka; ona koja odmah puca ga produžava.
+          if (connectedAt !== null && Date.now() - connectedAt >= SUBSCRIBE_RETRY_MAX_MS) failures = 0;
+          connectedAt = null;
+          // Kanal u grešci biblioteka sama pokušava ponovo; ako ne uspije, pravi se novi.
+          errorTimer ??= setTimeout(restart, RESUBSCRIBE_AFTER_ERROR_MS);
+        },
+        onClosed: () => {
+          if (!current()) return;
+          clearTimeout(errorTimer);
+          errorTimer = undefined;
+          scheduleRestart();
         },
         requests: trackRequests
           ? {
               onChange: (id) => {
+                if (!current()) return;
                 eventSeq.current += 1;
                 void fetchRequestById(client, venueId, id)
                   .then((r) => {
@@ -359,7 +402,7 @@ export function StaffOrdersProvider({
                   });
               },
               onDelete: (id) => {
-                if (!alive) return;
+                if (!current()) return;
                 eventSeq.current += 1;
                 noteResolved(seen, id);
                 setRequests((cur) => removeRequest(cur, id));
@@ -369,14 +412,36 @@ export function StaffOrdersProvider({
       });
     };
     // F200: odbijen getSession/setAuth ili bačena pretplata ne smije ostati neobrađeno: prijava u Sentry (jednom) i novi pokušaj sa sve dužim razmakom.
-    const start = (): void =>
+    const start = (): void => {
+      const own = generation;
       void connect().catch((e) => {
-        if (!alive) return;
-        if (failures === 0) Sentry.captureException(e);
+        if (!alive || own !== generation) return;
+        if (!reported) Sentry.captureException(e);
+        reported = true;
         setRealtime("disconnected");
-        retryTimer = setTimeout(start, Math.min(SUBSCRIBE_RETRY_BASE_MS * 2 ** failures, SUBSCRIBE_RETRY_MAX_MS));
-        failures += 1;
+        scheduleRestart();
       });
+    };
+    // F205: ukloni stari kanal (ako ga ima) i pretplati se iznova.
+    const drop = () => {
+      generation += 1;
+      clearTimeout(retryTimer);
+      clearTimeout(errorTimer);
+      retryTimer = errorTimer = undefined;
+      connectedAt = null;
+      const old = sub;
+      sub = null;
+      old?.unsubscribe();
+    };
+    const restart = () => {
+      drop();
+      start();
+    };
+    const scheduleRestart = () => {
+      if (retryTimer !== undefined) return;
+      retryTimer = setTimeout(restart, Math.min(SUBSCRIBE_RETRY_BASE_MS * 2 ** failures, SUBSCRIBE_RETRY_MAX_MS));
+      failures += 1;
+    };
     start();
     const onVisible = () => {
       if (!document.hidden) void reload(true);
@@ -384,10 +449,9 @@ export function StaffOrdersProvider({
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       alive = false;
-      clearTimeout(retryTimer);
       authSub.subscription.unsubscribe();
       document.removeEventListener("visibilitychange", onVisible);
-      sub?.unsubscribe();
+      drop();
     };
   }, [venueId, reload, seen, soft, trackRequests]);
 
