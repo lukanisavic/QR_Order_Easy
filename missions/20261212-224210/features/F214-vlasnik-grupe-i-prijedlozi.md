@@ -19,3 +19,6 @@ Izbor grupe pri dodavanju/izmjeni kategorije (vlasnik i superadmin), izbor prve 
 - Svaka nova tvrdnja ima test sa ID-em u imenu. Postojeći testovi se mijenjaju samo gdje se izgled namjerno promijenio (navesti ih u handoff-u); provjere ponašanja se ne slabe.
 - Pun npm test (pragovi 90), lint, typecheck i CI (verify + e2e) zeleni; objavljeno na produkciji i provjereno.
 - Porudžbine i zahtjevi u Caffe Bar Demo netaknuti; obrisani samo sopstveni test podaci; bez stvarne e-pošte.
+
+## Dodatak (F207 FU)
+Poslije izgubljenog odgovora pri otpremanju slike kategorije provjeriti čitanjem iz baze da li je slika ipak sačuvana (kao logo klijent), umjesto prikaza greške (AS-067).

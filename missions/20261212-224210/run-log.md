@@ -308,3 +308,5 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-25T16:48:39Z — F205 COMPLETE (code b94644c: CI and smoke green, served in production; 921749b is handoff only, its CI was still queued at this check). F206 spawned.
 
 - 2026-12-25T17:25:42Z — F206 COMPLETE (code dcad5b5: CI, smoke, perf green, served in production; 921749b CI also green; d8a1dc8 is handoff only, CI queued at this check). Delivery of proxy reports from Vercel to Sentry was not observed live, only with a fake Sentry against a production build. Worker commits may carry their own model trailer. F207 spawned.
+
+- 2026-12-25T18:06:58Z — F207 COMPLETE (code 84d4a45: CI, smoke, perf green, served in production; d8a1dc8 CI green; b89850d is handoff only, CI queued at this check). Known minor: after a lost answer the owner sees an error although the category image may be saved (reload shows it) - to be handled in F214, which touches that form. F208 spawned.
