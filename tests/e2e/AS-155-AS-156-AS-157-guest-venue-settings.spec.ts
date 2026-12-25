@@ -45,7 +45,9 @@ test("test_AS_155_AS_156_AS_157_owner_sets_name_colour_logo_and_guest_menu_uses_
     await guest.goto(`/m/${token}`);
     await expect(guest.getByTestId("guest-menu")).toBeVisible({ timeout: 30_000 });
     await expect(guest.getByTestId("venue-name")).toHaveText(newName);
-    await expect(guest.getByTestId("venue-logo")).toHaveAttribute("src", `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/venue-images/${row.logo_url}`);
+    // F203: logo ide kroz next/image; original je u parametru url
+    const logoUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/venue-images/${row.logo_url}`;
+    await expect.poll(async () => new URL((await guest.getByTestId("venue-logo").getAttribute("src"))!, guest.url()).searchParams.get("url")).toBe(logoUrl);
     await openCategory(guest);
     const cart = guest.getByTestId("cart-button");
     await expect(cart).toHaveCSS("background-color", "rgb(37, 99, 235)");

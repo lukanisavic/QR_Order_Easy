@@ -17,6 +17,12 @@ on:
       - "src/app/layout.tsx"
       - "src/app/m/**"
       - "src/components/guest/**"
+      - "src/lib/menu/**"
+      - "src/lib/guest/**"
+      - "src/app/globals.css"
+      - "package.json"
+      - "package-lock.json"
+      - "supabase/migrations/**"
 
 permissions:
   contents: read

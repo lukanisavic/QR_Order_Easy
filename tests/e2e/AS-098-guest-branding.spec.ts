@@ -87,12 +87,13 @@ test.describe("F041 guest branding /m/[token]", () => {
     const venueIds: string[] = [];
     // F174: logo_url je putanja u venue-images, javni URL gradi aplikacija.
     // F200: objekat mora postojati; slika koja se ne učita uklanja se sa menija (i kad pukne prije hydration-a).
-    const onePixelPng = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpR4QAAAABJRU5ErkJggg==", "base64");
+    // F203: 16x16, ne 1x1: logo ide kroz next/image (srcset 1x/2x), a sliku od 1 px s 2x preglednik prijavljuje širine 0.
+    const logoPng = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFElEQVR4nGNoIBEwjGoY1TB8NQAAJYSAEGy7FvQAAAAASUVORK5CYII=", "base64");
     const vidNew = crypto.randomUUID();
     const testLogoPath = `${vidNew}/logo/${crypto.randomUUID()}.png`;
     const testLogoUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/venue-images/${testLogoPath}`;
     try {
-      const up = await admin.storage.from("venue-images").upload(testLogoPath, onePixelPng, { contentType: "image/png" });
+      const up = await admin.storage.from("venue-images").upload(testLogoPath, logoPng, { contentType: "image/png" });
       expect(up.error).toBeNull();
       const vr = await admin
         .from("venues")
@@ -120,7 +121,8 @@ test.describe("F041 guest branding /m/[token]", () => {
       // Logo img element must be present and have the correct src
       const logo = page.getByTestId("venue-logo");
       await expect(logo).toBeAttached();
-      await expect(logo).toHaveAttribute("src", testLogoUrl);
+      // F203: logo ide kroz next/image; original je u parametru url (src je poslije mount-a relativan ili apsolutan)
+      await expect.poll(async () => new URL((await logo.getAttribute("src"))!, page.url()).searchParams.get("url")).toBe(testLogoUrl);
       await expect.poll(() => logo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
     } finally {
       await admin.storage.from("venue-images").remove([testLogoPath]);

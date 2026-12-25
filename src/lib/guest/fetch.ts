@@ -3,6 +3,7 @@ import * as Sentry from "@sentry/nextjs";
 import { createClient } from "@supabase/supabase-js";
 import { getPublicSupabaseEnv } from "@/lib/supabase/env";
 import { cache } from "react";
+import { dropMissingFirstImages } from "./first-image";
 import { resolveRpcResult, type GuestMenuState } from "./resolve";
 
 /**
@@ -16,7 +17,11 @@ export const fetchGuestMenu = cache(async (token: string): Promise<GuestMenuStat
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const result = await supabase.rpc("get_guest_menu", { p_token: token });
-  return resolveRpcResult(result, (error) =>
+  const state = resolveRpcResult(result, (error) =>
     Sentry.captureException(error, { extra: { rpc: "get_guest_menu" } }),
   );
+  if (state.kind !== "menu") return state;
+  // F203 (AS-119): obrisan fajl prve slike ne smije odgoditi prvi ekran
+  const categories = await dropMissingFirstImages(state.data.categories, state.data.products);
+  return { kind: "menu", data: { ...state.data, categories } };
 });

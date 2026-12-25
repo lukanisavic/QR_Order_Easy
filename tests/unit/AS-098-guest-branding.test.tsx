@@ -53,7 +53,7 @@ describe("test_AS_098_guest_header_logo_display", () => {
     );
     const img = screen.getByTestId("venue-logo");
     expect(img).toBeInTheDocument();
-    expect(img).toHaveAttribute("src", "https://example.com/logo.png");
+    expect(new URL(img.getAttribute("src")!, "http://localhost").searchParams.get("url")).toBe("https://example.com/logo.png");
     expect(img).toHaveAttribute("alt", "Caffe Bar Test");
   });
 

@@ -46,6 +46,16 @@ function usePageLoaded(): boolean {
 export function CategoryGrid({ categories, products, onAdd }: CategoryGridProps) {
   const visibleCategories = getVisibleCategories(categories, products);
   const pageLoaded = usePageLoaded();
+  // F203 (AS-119): prioritet ima prva kartica sa slikom koja radi, a ne prva po redu (ona može biti bez slike ili pokvarena)
+  const [brokenImages, setBrokenImages] = useState<ReadonlySet<string>>(new Set());
+  const [loadedImages, setLoadedImages] = useState<ReadonlySet<string>>(new Set());
+  const imageOf = (cat: GuestCategory) => (cat.image_url && !brokenImages.has(cat.image_url) ? cat.image_url : null);
+  const priorityCategory = visibleCategories.find((c) => imageOf(c));
+  const priorityImage = priorityCategory ? imageOf(priorityCategory) : null;
+  // poslije pokvarene slike stranica može već biti "učitana": ostale tada čekaju da stigne zamjenska prva slika
+  const replacementPending = brokenImages.size > 0 && priorityImage !== null && !loadedImages.has(priorityImage);
+  const markBroken = useCallback((src: string) => setBrokenImages((s) => (s.has(src) ? s : new Set(s).add(src))), [setBrokenImages]);
+  const markLoaded = useCallback((src: string) => setLoadedImages((s) => (s.has(src) ? s : new Set(s).add(src))), [setLoadedImages]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const pushed = useRef(false);
   const selectedRef = useRef<string | null>(null);
@@ -172,7 +182,7 @@ export function CategoryGrid({ categories, products, onAdd }: CategoryGridProps)
 
   return (
     <div ref={rootRef} data-testid="category-grid" className="grid gap-4 sm:grid-cols-2">
-      {visibleCategories.map((cat, index) => (
+      {visibleCategories.map((cat) => (
         <button
           key={cat.id}
           type="button"
@@ -181,7 +191,14 @@ export function CategoryGrid({ categories, products, onAdd }: CategoryGridProps)
           data-testid="guest-category"
           data-category-id={cat.id}
         >
-          <CategoryCardImage src={cat.image_url} priority={index === 0} deferred={index > 0 && !pageLoaded} />
+          <CategoryCardImage
+            src={imageOf(cat)}
+            priority={cat === priorityCategory}
+            // već učitana slika se ne vraća u prazno mjesto
+            deferred={cat !== priorityCategory && (!pageLoaded || replacementPending) && !loadedImages.has(cat.image_url ?? "")}
+            onBroken={markBroken}
+            onLoaded={markLoaded}
+          />
           <span className="block p-4 text-lg font-semibold" data-testid="category-name">
             {cat.name}
           </span>
