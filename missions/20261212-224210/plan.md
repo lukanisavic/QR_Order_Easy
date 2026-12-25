@@ -247,7 +247,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F197 | Ojačan demo seed (M9 scr. FU-4) [CLARIFIED-AUTO] [COMPLETE] | 45 | F196 | AS-164 |
 | F198 | Strožija LCP provjera (M9 scr. FU-5) [CLARIFIED-AUTO] [COMPLETE] | 45 | F197 | AS-119 |
 | F199 | Auth i sesija rubni slučajevi (M9 scr. FU-6) [CLARIFIED-AUTO] [COMPLETE] | 45 | F198 | AS-030, AS-032, AS-036, AS-057, AS-060 |
-| F200 | Gost i osoblje robusnost (M9 scr. FU-7) [CLARIFIED-AUTO] | 45 | F199 | AS-122, AS-111, AS-098, AS-182, AS-156 |
+| F200 | Gost i osoblje robusnost (M9 scr. FU-7) [CLARIFIED-AUTO] [COMPLETE] | 45 | F199 | AS-122, AS-111, AS-098, AS-182, AS-156 |
 | F201 | Isijecanje slike kategorije, pouzdan LCP (F198 FU) [CLARIFIED-AUTO] [COMPLETE] | 45 | F198 | AS-119 |
 
 ## Pokrivenost
