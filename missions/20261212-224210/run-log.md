@@ -302,3 +302,5 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-25T15:27:41Z — USER APPROVED the redesign mockups ("odobravam izgled"), and authorised the Supabase changes the mission needs ("acceptuj supabase sve sto ti treba"). Scope: migrations/schema work for planned features. Unchanged: Caffe Bar Demo orders/requests are never deleted or changed.
 
 - 2026-12-25T15:29:07Z — M10 redesign planned: F210–F221, new assertions AS-191..AS-208; AS-019 and AS-020 retired by user decision; approved screens saved in design/. Decision: venue slug is derived from the name (no DB column) and only the table code identifies the table.
+
+- 2026-12-25T16:04:38Z — F204 COMPLETE (ab801f4): CI, smoke and /api/version confirmed by orchestrator. Out-of-scope note (a hung submitOrder/service-request action can still block the other one) left as non-blocking; judged by M9 scrutiny pass 3. F205 spawned.
