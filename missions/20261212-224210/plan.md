@@ -267,7 +267,7 @@ Redosljed: F204–F208, F210–F221, F222, F209, pa M9 scrutiny (3. prolaz) + UX
 |---|---|---|---|---|
 | F210 | Zajednički stil, font i SVG logo [CLARIFIED-AUTO] [COMPLETE] | 45 | F208 | AS-192, AS-021 |
 | F211 | Početna stranica: novi izgled [CLARIFIED-AUTO] [COMPLETE] | 45 | F210 | AS-191, AS-193, AS-194, AS-001, AS-002, AS-003, AS-004, AS-006, AS-007, AS-008, AS-009, AS-010, AS-011, AS-012, AS-013, AS-014, AS-017, AS-018, AS-022, AS-189 |
-| F212 | Početna stranica: animacije [CLARIFIED-AUTO] | 45 | F211 | AS-195, AS-196, AS-197, AS-005, AS-021, AS-022 |
+| F212 | Početna stranica: animacije [CLARIFIED-AUTO] [COMPLETE] | 45 | F211 | AS-195, AS-196, AS-197, AS-005, AS-021, AS-022 |
 | F213 | Baza: grupe Piće/Hrana i prva grupa [CLARIFIED-AUTO] | 45 | F210 | AS-198, AS-200, AS-199, AS-081 |
 | F214 | Vlasnik: grupa, prva grupa, prijedlozi kategorija [CLARIFIED-AUTO] | 45 | F213 | AS-198, AS-200, AS-206, AS-063, AS-066, AS-068 |
 | F215 | Adresa menija sa nazivom lokala [CLARIFIED-AUTO] | 45 | F213 | AS-205, AS-085, AS-086, AS-087, AS-089, AS-092, AS-093, AS-094, AS-167 |
