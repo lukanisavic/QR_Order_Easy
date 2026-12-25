@@ -11,6 +11,10 @@
 ## Scope
 Implementirati **FU-7** iz `missions/20261212-224210/milestones/M9-scrutiny.md` (sekcija "Recommended follow-up features") u cjelosti, svaku stavku. Ako je stavka već riješena u trenutnom kodu, zabilježiti to u handoff-u sa dokazom.
 
+Dodatno (iz F199 handoff-a, samo testovi):
+- AS-144: javni signup je isključen uživo (2026-12-25), pa test u `tests/unit/AS-143-AS-144-AS-033-staff-live.test.ts` više ne smije da se preskoči ako se signup ponovo uključi — tada treba da padne sa jasnom porukom.
+- Testovi izolacije/RLS koji prave lokale bez statusa (`pending`) mogu prolaziti i kad zaštita ne radi (nađeno u AS-057). Pregledati ostale takve testove i ojačati one koji zato ne mogu pasti (aktivan lokal + pozitivna kontrola).
+
 ## Definition of done
 - Testovi sa ID-em asercije u imenu za svaku izmjenu; puni npm test (pragovi 90), lint, typecheck zeleni; CI (verify + e2e) zelen na SHA.
 - Migracije po supabase/migrations/README.md, primijenjene uživo jednom i vidljive u živoj istoriji.
