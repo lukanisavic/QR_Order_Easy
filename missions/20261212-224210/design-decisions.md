@@ -1,6 +1,6 @@
 # Redizajn — dogovor sa korisnikom (2026-12-25)
 
-_Izvor: korisnikov dokument „dizajn izmjene.docx“ (ne komituje se, repo je javan) i razgovor. Status: raspored dogovoren; ekrani se crtaju, ugradnja TEK kad korisnik odobri nacrtane ekrane._
+_Izvor: korisnikov dokument „dizajn izmjene.docx“ (ne komituje se, repo je javan) i razgovor. Status: korisnik pokrenuo rad (/mission-run) — crtaju se ekrani; ugradnja TEK kad korisnik odobri nacrtane ekrane._
 
 ## Početna stranica
 - Boje kao payscan.me (svijetlosiva ~#EFF1F5 + tamnoplava ~#0E1726), naglasak narandžasta iz korisnikovog logoa. Ne crna pozadina.
@@ -25,3 +25,12 @@ _Izvor: korisnikov dokument „dizajn izmjene.docx“ (ne komituje se, repo je j
 
 ## Posljedice za ugovor
 - AS-020 (tamna tema) se povlači odlukom korisnika pri ugradnji i zamjenjuje novom tvrdnjom (tekst ostaje, kao AS-180). Nove tvrdnje dobijaju nove ID-eve poslije odobrenja ekrana.
+
+## Dopune i odgovori korisnika (2026-12-25; imaju prednost nad gornjim tekstom)
+- Prvi ekran menija: dva velika dugmeta PIĆE / HRANA na vrhu mijenjaju kategorije na istoj stranici (ne jedna grupa ispod druge). Prvo je Piće; vlasnik može izabrati Hranu. Povratak iz kategorije vraća na istu grupu i mjesto. Samo jedna grupa → bez dugmadi.
+- Predložene kategorije — Piće: Kafa, Čaj, Sokovi, Pivo, Vino, Kokteli, Žestoka pića. Hrana: Doručak, Predjela, Supe, Salate, Sendviči, Burgeri, Pizze, Tjestenina, Roštilj, Glavna jela, Dezerti. Galeriji nedostaju slike za Predjela i Žestoka pića (`pice.webp` = pizza).
+- Opis proizvoda OSTAJE (ispod naziva, manji); bez opisa red je niži.
+- Lokal mijenja SAMO glavnu boju (i logo); bež pozadina ista za sve. Boja teksta na dugmadima se prilagođava radi čitljivosti.
+- Paneli konobara, vlasnika i superadmina: svi svijetli, isti stil (svijetlosiva, tamnoplava bočna navigacija, narandžasta).
+- Početna: počinje svijetlosivo, animacije na tamnoplavoj.
+- Kontakt ikonice: mejl, poziv, Instagram, WhatsApp. Viber se uklanja (povlači AS-019 pri ugradnji, kao AS-020).
