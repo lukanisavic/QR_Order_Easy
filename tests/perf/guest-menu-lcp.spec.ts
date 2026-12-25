@@ -9,7 +9,10 @@
  * i redove i slike. Keš optimizatora slika se briše prije hladnog uzorka (F198).
  * LCP se čita iz PerformanceObserver-a (bez fiksnih pauza: čeka se na stvarni LCP unos poslije učitavanja).
  */
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import ts from "typescript";
+import { CATEGORY_IMAGE_MIN_ASPECT, IMAGE_MAX_BYTES, IMAGE_TYPES } from "../../src/lib/menu/category-image";
 import { adminClient, Fixture, tableToken } from "../helpers/guest-e2e";
 import { uniqueSuffix } from "../helpers/live-fixtures";
 import { cdpNetworkConditions, clearImageCache, LCP_BUDGET_MS, SLOW_4G } from "../helpers/perf-profile";
@@ -38,38 +41,65 @@ async function seedMenu(fx: Fixture, venueId: string): Promise<void> {
 }
 
 /**
- * Prve kategorije (kartice iznad pregiba) dobijaju slike iz Storage-a, kao da ih je vlasnik otpremio: WebP, najduža
- * strana 1600 px, kvalitet 0,85 (isto kao src/lib/menu/image-compress.ts). Prva je uspravna (kao slika s
- * telefona, najteži prenos), druga položena (mješoviti formati, kao u demo lokalu). Putanje dodaje u `uploaded` odmah po
- * otpremanju, da se obrišu i kad nešto kasnije padne.
+ * Stvarna funkcija kompresije iz aplikacije (src/lib/menu/image-compress.ts), prevedena u JavaScript i izvršena u pregledniku,
+ * s istim opcijama kao pri otpremanju slike kategorije. Ulaz je bezgubitni PNG zadate veličine (kao fotografija s telefona).
+ */
+async function compressAsUpload(page: Page, sizes: [number, number][]): Promise<{ base64: string; type: string; width: number; height: number }[]> {
+  const code = ts.transpileModule(readFileSync("src/lib/menu/image-compress.ts", "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  await page.goto("/galerija/rostilj.webp");
+  return page.evaluate(
+    async ({ code, deps, options, sizes }) => {
+      const mod = {} as { compressImage: (f: File, o: { minAspect: number }) => Promise<{ ok: boolean; blob?: Blob }> };
+      new Function("exports", "require", code)(mod, () => deps);
+      const bitmap = await createImageBitmap(await (await fetch("/galerija/rostilj.webp")).blob());
+      const out = [];
+      for (const [width, height] of sizes) {
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        // isječak srazmjeran cilju (object-cover), bez razvlačenja
+        const k = Math.max(width / bitmap.width, height / bitmap.height);
+        canvas.getContext("2d")!.drawImage(bitmap, (width - bitmap.width * k) / 2, (height - bitmap.height * k) / 2, bitmap.width * k, bitmap.height * k);
+        const png = await new Promise<Blob>((res) => canvas.toBlob((b) => res(b!), "image/png"));
+        const r = await mod.compressImage(new File([png], "telefon.png", { type: "image/png" }), options);
+        if (!r.ok || !r.blob) throw new Error("kompresija nije uspjela");
+        const result = await createImageBitmap(r.blob);
+        const url = await new Promise<string>((res) => {
+          const reader = new FileReader();
+          reader.onload = () => res(reader.result as string);
+          reader.readAsDataURL(r.blob!);
+        });
+        out.push({ base64: url.split(",")[1], type: r.blob.type, width: result.width, height: result.height });
+      }
+      return out;
+    },
+    { code, deps: { IMAGE_MAX_BYTES, IMAGE_TYPES }, options: { minAspect: CATEGORY_IMAGE_MIN_ASPECT }, sizes },
+  );
+}
+
+/**
+ * Prve kategorije (kartice iznad pregiba) dobijaju slike iz Storage-a, kao da ih je vlasnik otpremio (stvarna kompresija i
+ * isijecanje). Prva je uspravna (kao slika s telefona, najteži slučaj), druga položena (mješoviti formati, kao u demo
+ * lokalu). Putanje dodaje u `uploaded` odmah po otpremanju, da se obrišu i kad nešto kasnije padne.
  */
 async function seedStorageImages(fx: Fixture, page: Page, venueId: string, uploaded: string[]): Promise<void> {
   const cats = await fx.admin.from("categories").select("id").eq("venue_id", venueId).order("position").limit(STORAGE_CARDS);
   expect(cats.error).toBeNull();
-  await page.goto("/galerija/rostilj.webp");
-  const encoded = await page.evaluate(async () => {
-    const bitmap = await createImageBitmap(await (await fetch("/galerija/rostilj.webp")).blob());
-    const encode = (width: number, height: number) => {
-      const canvas = document.createElement("canvas");
-      canvas.width = width;
-      canvas.height = height;
-      // isječak srazmjeran cilju (object-cover), bez razvlačenja
-      const k = Math.max(width / bitmap.width, height / bitmap.height);
-      canvas.getContext("2d")!.drawImage(bitmap, (width - bitmap.width * k) / 2, (height - bitmap.height * k) / 2, bitmap.width * k, bitmap.height * k);
-      return canvas.toDataURL("image/webp", 0.85).split(",")[1];
-    };
-    return { landscape: encode(1600, 1067), portrait: encode(1067, 1600) };
-  });
+  const [portrait, landscape] = await compressAsUpload(page, [[1067, 1600], [1600, 1067]]);
+  expect([portrait.width, portrait.height]).toEqual([1067, 1067]);
+  expect([landscape.width, landscape.height]).toEqual([1600, 1067]);
   for (const [i, cat] of cats.data!.entries()) {
-    const body = Buffer.from(i === 1 ? encoded.landscape : encoded.portrait, "base64");
+    const image = i === 1 ? landscape : portrait;
     const objectPath = `${venueId}/categories/${cat.id}-${crypto.randomUUID()}.webp`;
-    const up = await fx.admin.storage.from(BUCKET).upload(objectPath, body, { contentType: "image/webp" });
+    const up = await fx.admin.storage.from(BUCKET).upload(objectPath, Buffer.from(image.base64, "base64"), { contentType: image.type });
     expect(up.error).toBeNull();
     uploaded.push(objectPath);
     const upd = await fx.admin.from("categories").update({ image_url: objectPath }).eq("id", cat.id);
     expect(upd.error).toBeNull();
   }
-  console.log(`AS-119 Storage slike: ${uploaded.length} (uspravna ${Buffer.from(encoded.portrait, "base64").length} B, druga položena ${Buffer.from(encoded.landscape, "base64").length} B)`);
+  console.log(`AS-119 Storage slike: ${uploaded.length} (uspravna ${Buffer.from(portrait.base64, "base64").length} B, druga položena ${Buffer.from(landscape.base64, "base64").length} B)`);
 }
 
 async function throttle(page: Page) {
@@ -80,7 +110,7 @@ async function throttle(page: Page) {
   return cdp;
 }
 
-type LcpSample = { lcp: number; element: string; ttfb: number; image: string };
+type LcpSample = { lcp: number; element: string; ttfb: number; image: string; requests: string };
 
 async function measureLcp(page: Page, url: string): Promise<LcpSample> {
   await page.addInitScript(() => {
@@ -107,7 +137,14 @@ async function measureLcp(page: Page, url: string): Promise<LcpSample> {
     // gdje je vrijeme otišlo (LCP slika: zahtjev, prvi bajt, kraj, bajtovi), da se pad testa može objasniti
     const r = performance.getEntriesByName(w.__lcpElement)[0] as PerformanceResourceTiming | undefined;
     const image = r ? `start ${Math.round(r.startTime)}, prvi bajt ${Math.round(r.responseStart)}, kraj ${Math.round(r.responseEnd)}, ${r.transferSize} B` : "?";
-    return { lcp: w.__lcp, element: w.__lcpElement, ttfb: nav.responseStart - nav.requestStart, image };
+    // F201: vrijeme svakog zahtjeva (početak/prvi bajt/kraj u ms, bajtovi), da se i usamljeni spori uzorak može objasniti
+    const line = (e: PerformanceResourceTiming) => {
+      const u = new URL(e.name);
+      const file = decodeURIComponent(u.searchParams.get("url") ?? u.pathname).split("/").pop();
+      return `${file} ${Math.round(e.startTime)}/${Math.round(e.responseStart)}/${Math.round(e.responseEnd)} ${e.transferSize}B`;
+    };
+    const requests = [nav, ...(performance.getEntriesByType("resource") as PerformanceResourceTiming[])].map(line).join("; ");
+    return { lcp: w.__lcp, element: w.__lcpElement, ttfb: nav.responseStart - nav.requestStart, image, requests };
   });
 }
 
@@ -139,6 +176,7 @@ test.describe("F089 guest menu performance", () => {
       console.log(`AS-119 LCP uzorci (ms): ${times.join(", ")}`);
       console.log(`AS-119 LCP element (hladni): ${samples[0].element}; TTFB zahtjeva (ms): ${samples.map((s) => Math.round(s.ttfb)).join(", ")}`);
       console.log(`AS-119 LCP slika (hladni, ms): ${samples[0].image}`);
+      samples.forEach((s, i) => console.log(`AS-119 zahtjevi uzorka ${i + 1}: ${s.requests}`));
       // meni zauzima cijelu širinu telefona (širina ne smije zavisiti od izabrane slike)
       const width = await first.evaluate((el) => [el.getBoundingClientRect().width, window.innerWidth]);
       expect(width[0]).toBeGreaterThan(width[1] - 40);

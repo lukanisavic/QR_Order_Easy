@@ -1,5 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
-import { IMAGE_BUCKET, IMAGE_EXT, type ImageResult } from "@/lib/menu/category-image";
+import { CATEGORY_IMAGE_MIN_ASPECT, IMAGE_BUCKET, IMAGE_EXT, type ImageResult } from "@/lib/menu/category-image";
 import { compressImage } from "@/lib/menu/image-compress";
 
 export type DirectUploadDeps = {
@@ -20,7 +20,7 @@ export async function uploadCategoryImageDirect(deps: DirectUploadDeps, venueId:
   const categoryId = formData.get("categoryId");
   const file = formData.get("file");
   if (typeof categoryId !== "string" || !(file instanceof Blob) || file.size === 0) return { ok: false, error: "imageRequired" };
-  const c = await deps.compress(file as File);
+  const c = await deps.compress(file as File, { minAspect: CATEGORY_IMAGE_MIN_ASPECT });
   if (!c.ok) return c;
   const ext = IMAGE_EXT[c.blob.type];
   if (!ext) return { ok: false, error: "imageBadType" };

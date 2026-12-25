@@ -2,6 +2,12 @@ import { z } from "zod";
 
 export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export const IMAGE_BUCKET = "venue-images";
+/**
+ * F201 (AS-119): najmanji odnos širina/visina slike kategorije pri otpremanju; viša (uspravna) slika se centralno isiječe.
+ * 1 jer je najuži prikaz kvadratna sličica u listi kategorija (vlasnik i superadmin), a kartica gosta je šira (1,7 do 4):
+ * uz object-cover nijedan prikaz ne gubi ništa što se i ranije vidjelo. Veći odnos (npr. 2:1) bi sličici odsjekao bočne dijelove.
+ */
+export const CATEGORY_IMAGE_MIN_ASPECT = 1;
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export const IMAGE_EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
