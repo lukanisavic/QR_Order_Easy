@@ -250,13 +250,13 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F200 | Gost i osoblje robusnost (M9 scr. FU-7) [CLARIFIED-AUTO] [COMPLETE] | 45 | F199 | AS-122, AS-111, AS-098, AS-182, AS-156 |
 | F201 | Isijecanje slike kategorije, pouzdan LCP (F198 FU) [CLARIFIED-AUTO] [COMPLETE] | 45 | F198 | AS-119 |
 | F202 | Sentry bez lozinki i ličnih podataka (M9 scr. 2, FU-A) [CLARIFIED-AUTO] [COMPLETE] | 45 | F200 | AS-167 |
-| F203 | Brz prvi ekran za svaki uobičajen meni (M9 scr. 2, FU-B) [CLARIFIED-AUTO] | 45 | F202 | AS-119 |
+| F203 | Brz prvi ekran za svaki uobičajen meni (M9 scr. 2, FU-B) [CLARIFIED-AUTO] [PARTIAL→F209] [COMPLETE] | 45 | F202 | AS-119 |
 | F204 | Zaglavljen status ne smije blokirati gosta (M9 scr. 2, FU-C) [CLARIFIED-AUTO] [COMPLETE] | 45 | F203 | AS-111 |
 | F205 | Ponovna pretplata kad se realtime kanal zatvori (M9 scr. 2, FU-D) [CLARIFIED-AUTO] [COMPLETE] | 45 | F204 | AS-122 |
 | F206 | Prijava obrađenih infrastrukturnih grešaka u Sentry (M9 scr. 2, FU-E) [CLARIFIED-AUTO] [COMPLETE] | 45 | F205 | AS-167 |
 | F207 | Ne brisati sliku na koju baza možda pokazuje (M9 scr. 2, FU-F) [CLARIFIED-AUTO] [COMPLETE] | 45 | F206 | AS-067, AS-156 |
 | F208 | Sigurnost skripti i higijena testova (M9 scr. 2, FU-G) [CLARIFIED-AUTO] [COMPLETE] | 45 | F207 | AS-013, AS-041, AS-057, AS-062, AS-161, AS-185 |
-| F209 | Zagrijavanje slika i mjerenje odgovora (F203 FU; poslije redizajna) [CLARIFIED-AUTO] | 45 | F203, redizajn | AS-119 |
+| F209 | Zagrijavanje slika i mjerenje odgovora (F203 FU; poslije redizajna) [CLARIFIED-AUTO] [COMPLETE] | 45 | F203, redizajn | AS-119 |
 | F222 | E2E nasumične lozinke i glasno čišćenje svuda (F208 FU) [CLARIFIED-AUTO] [COMPLETE] | 30 | F221 | AS-062, AS-161 |
 
 ## M10 — Redizajn (korisnik odobrio ekrane 2026-12-25)
