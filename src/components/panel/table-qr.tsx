@@ -51,17 +51,19 @@ export function TableQr({ token, name, venueName = "" }: { token: string; name: 
   if (!svg) return null;
   const src = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
   return (
-    <div className="flex items-center gap-3" data-testid="table-qr">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={t("qrAlt", { name })} width={96} height={96} data-testid="table-qr-img" />
-      <a href={url} className="break-all text-xs text-muted-foreground underline" data-testid="table-qr-url">
+    <div className="flex flex-col gap-3" data-testid="table-qr">
+      <div className="flex items-center justify-center rounded-xl bg-white p-2 ring-1 ring-border">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src} alt={t("qrAlt", { name })} width={160} height={160} data-testid="table-qr-img" />
+      </div>
+      <a href={url} className="inline-flex min-h-11 items-center justify-center text-center text-[15px] break-all text-muted-foreground underline focus-visible:outline-2" data-testid="table-qr-url">
         {url}
       </a>
-      <button type="button" onClick={download} className="rounded border px-2 py-1 text-xs" data-testid="table-qr-download">
+      <button type="button" onClick={download} className="min-h-12 rounded-xl border-[1.5px] border-foreground bg-card px-4 text-base font-bold text-card-foreground hover:bg-muted focus-visible:outline-2" data-testid="table-qr-download">
         {t("downloadPng")}
       </button>
       {dlFailed ? (
-        <p className="text-xs text-destructive" role="alert">
+        <p className="text-base text-destructive" role="alert">
           {t("errors.downloadFailed")}
         </p>
       ) : null}

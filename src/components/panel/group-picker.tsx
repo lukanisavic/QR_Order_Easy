@@ -16,7 +16,7 @@ export function GroupPicker({ name, legend, hint, value, onChange }: Props) {
   const t = useTranslations("MenuGroups");
   return (
     <fieldset className="flex flex-col gap-2" data-testid={name}>
-      <legend className="mb-2 text-sm font-medium">{legend}</legend>
+      <legend className="mb-2 text-base font-semibold">{legend}</legend>
       {hint ? <p className="text-sm text-muted-foreground">{hint}</p> : null}
       <div className="grid grid-cols-2 gap-3">
         {MENU_GROUPS.map((g) => (

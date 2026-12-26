@@ -29,7 +29,8 @@ export function useSetLocale() {
   return { pending, change };
 }
 
-export function LocaleSwitcher() {
+/** `compact`: na telefonu SR/EN (puni naziv ostaje čitaču ekrana), da u zaglavlje stane i dugme „Meni“. */
+export function LocaleSwitcher({ compact = false }: { compact?: boolean } = {}) {
   const current = fromIntlLocale(useLocale());
   const t = useTranslations("LocaleSwitcher");
   const { pending, change } = useSetLocale();
@@ -40,13 +41,22 @@ export function LocaleSwitcher() {
         <Button
           key={loc}
           size="sm"
-          className="h-11 min-w-11 px-4 text-sm"
+          className={`h-11 min-w-11 text-sm ${compact ? "px-2.5 md:px-4" : "px-4"}`}
           variant={loc === current ? "default" : "outline"}
           aria-pressed={loc === current}
           disabled={pending}
           onClick={() => change(loc)}
         >
-          {t(loc)}
+          {compact ? (
+            <>
+              <span className="max-md:sr-only">{t(loc)}</span>
+              <span aria-hidden="true" className="uppercase md:hidden">
+                {loc}
+              </span>
+            </>
+          ) : (
+            t(loc)
+          )}
         </Button>
       ))}
     </div>

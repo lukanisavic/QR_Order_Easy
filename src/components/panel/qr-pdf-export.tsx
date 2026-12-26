@@ -3,6 +3,8 @@
 import * as Sentry from "@sentry/nextjs";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { BTN_MAIN, CARD, EMPTY, FIELD, SECTION_TITLE } from "@/components/panel/ui";
+import { NOTE } from "@/components/staff/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { loadVenueLogo } from "@/lib/qr/logo";
@@ -20,7 +22,7 @@ export function QrPdfExport({ tables, logoUrl, venueName = "" }: { tables: PdfTa
 
   if (tables.length === 0) {
     return (
-      <p className="mt-6 text-sm text-muted-foreground" data-testid="qr-pdf-empty">
+      <p className={`${EMPTY} mt-5`} data-testid="qr-pdf-empty">
         {t("empty")}
       </p>
     );
@@ -65,24 +67,24 @@ export function QrPdfExport({ tables, logoUrl, venueName = "" }: { tables: PdfTa
   }
 
   return (
-    <section className="mt-6 flex flex-col gap-2" data-testid="qr-pdf-export">
-      <h2 className="text-lg font-medium">{t("title")}</h2>
-      <label htmlFor="qr-pdf-text" className="text-sm">
+    <section className={`${CARD} mt-5 flex flex-col gap-3 p-5`} data-testid="qr-pdf-export">
+      <h2 className={SECTION_TITLE}>{t("title")}</h2>
+      <label htmlFor="qr-pdf-text" className="text-base font-semibold">
         {t("textLabel")}
       </label>
       <div className="flex flex-wrap items-start gap-2">
-        <Input id="qr-pdf-text" className="max-w-xs" value={text} onChange={(e) => setText(e.target.value)} data-testid="qr-pdf-text" />
-        <Button type="button" onClick={download} disabled={busy} data-testid="qr-pdf-download">
+        <Input id="qr-pdf-text" className={`${FIELD} max-w-sm flex-[1_1_220px]`} value={text} onChange={(e) => setText(e.target.value)} data-testid="qr-pdf-text" />
+        <Button type="button" className={`${BTN_MAIN} bg-foreground text-background hover:bg-foreground/85`} onClick={download} disabled={busy} data-testid="qr-pdf-download">
           {t("download")}
         </Button>
       </div>
       {logoMissing ? (
-        <p className="text-sm text-amber-700" role="status" data-testid="qr-pdf-logo-notice">
+        <p className={NOTE} role="status" data-testid="qr-pdf-logo-notice">
           {t("logoNotice")}
         </p>
       ) : null}
       {error ? (
-        <p className="text-sm text-destructive" role="alert" data-testid="qr-pdf-error">
+        <p className="text-base text-destructive" role="alert" data-testid="qr-pdf-error">
           {t(`errors.${error}`)}
         </p>
       ) : null}

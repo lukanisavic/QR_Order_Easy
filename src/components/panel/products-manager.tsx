@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
+import { BTN, BTN_LINE, BTN_MAIN, CARD, EMPTY, FIELD, PAGE_TITLE, SELECT } from "@/components/panel/ui";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -130,26 +131,26 @@ export function ProductsManager({ categories, products, actions, categoriesHref 
   const err = (k: keyof Form) => (errors[k] ? t(`errors.${errors[k]}`) : null);
 
   return (
-    <div className="flex flex-col gap-4" data-testid="products-manager">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold">{t("title")}</h1>
+    <div className="flex flex-col gap-5" data-testid="products-manager">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className={PAGE_TITLE}>{t("title")}</h1>
         {categories.length > 0 && products.length > 0 ? (
-          <Button type="button" onClick={openCreate}>
+          <Button type="button" className={BTN_MAIN} onClick={openCreate}>
             {t("add")}
           </Button>
         ) : null}
       </div>
       {categories.length === 0 ? (
-        <div className="flex flex-col items-start gap-3 rounded-lg border p-4" data-testid="products-no-categories">
+        <div className={`${EMPTY} flex flex-col items-center gap-4`} data-testid="products-no-categories">
           <p>{t("noCategories")}</p>
-          <Link href={categoriesHref} className="underline">
+          <Link href={categoriesHref} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-5 font-bold text-primary-foreground focus-visible:outline-2">
             {t("goToCategories")}
           </Link>
         </div>
       ) : products.length === 0 ? (
-        <div className="flex flex-col items-start gap-3 rounded-lg border p-4" data-testid="products-empty">
+        <div className={`${EMPTY} flex flex-col items-center gap-4`} data-testid="products-empty">
           <p>{t("empty")}</p>
-          <Button type="button" onClick={openCreate}>
+          <Button type="button" className={BTN_MAIN} onClick={openCreate}>
             {t("addFirst")}
           </Button>
         </div>
@@ -157,41 +158,41 @@ export function ProductsManager({ categories, products, actions, categoriesHref 
         categories.map((c) => {
           const items = products.filter((p) => p.categoryId === c.id);
           return (
-            <section key={c.id} className="flex flex-col gap-2" data-testid="products-category">
-              <h2 className="text-lg font-medium">{c.name}</h2>
+            <section key={c.id} className={`${CARD} px-4 py-3 sm:px-5`} data-testid="products-category">
+              <h2 className="py-1 text-xl font-bold [overflow-wrap:anywhere]">{c.name}</h2>
               {items.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{t("categoryEmpty")}</p>
+                <p className="py-2 text-base text-muted-foreground">{t("categoryEmpty")}</p>
               ) : (
-                <ul className="flex flex-col gap-2">
+                <ul>
                   {items.map((p) => (
-                    <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3" data-testid="product-row">
-                      <div className="flex min-w-0 flex-col">
-                        <span className="font-medium" data-testid="product-name">
+                    <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t py-3" data-testid="product-row">
+                      <div className="flex min-w-0 flex-[1_1_180px] flex-col items-start gap-0.5 [overflow-wrap:anywhere]">
+                        <span className="text-lg font-semibold" data-testid="product-name">
                           {p.name}
                         </span>
                         {p.isHidden ? (
-                          <span className="text-xs text-muted-foreground" data-testid="product-hidden-badge">
+                          <span className="rounded-full border-[1.5px] border-dashed border-input px-2.5 text-sm font-semibold text-muted-foreground" data-testid="product-hidden-badge">
                             {t("hiddenBadge")}
                           </span>
                         ) : null}
-                        {p.description ? <span className="text-sm text-muted-foreground">{p.description}</span> : null}
+                        {p.description ? <span className="text-[15px] text-muted-foreground">{p.description}</span> : null}
                       </div>
                       {quickId === p.id ? (
                         <div className="flex flex-col gap-1">
-                          <div className="flex items-center gap-1">
+                          <div className="flex flex-wrap items-center gap-2">
                             <Input
                               aria-label={t("quickPriceAria", { name: p.name })}
                               inputMode="decimal"
-                              className="w-24"
+                              className={`${FIELD} w-24`}
                               value={quickPrice}
                               onChange={(e) => setQuickPrice(e.target.value)}
                               aria-invalid={quickError ? true : undefined}
                               autoComplete="off"
                             />
-                            <Button type="button" size="sm" disabled={pending} aria-label={t("quickSaveAria", { name: p.name })} onClick={() => saveQuickPrice(p)}>
+                            <Button type="button" className={BTN_MAIN} disabled={pending} aria-label={t("quickSaveAria", { name: p.name })} onClick={() => saveQuickPrice(p)}>
                               {t("save")}
                             </Button>
-                            <Button type="button" size="sm" variant="outline" onClick={() => setQuickId(null)}>
+                            <Button type="button" variant="outline" className={BTN_LINE} onClick={() => setQuickId(null)}>
                               {t("cancel")}
                             </Button>
                           </div>
@@ -202,16 +203,16 @@ export function ProductsManager({ categories, products, actions, categoriesHref 
                           ) : null}
                         </div>
                       ) : (
-                        <span className="font-medium" data-testid="product-price">
+                        <span className="shrink-0 text-lg font-bold tabular-nums" data-testid="product-price">
                           {formatPrice(p.price)}
                         </span>
                       )}
-                      <div className="flex flex-wrap gap-2">
+                      <div className="flex w-full flex-wrap gap-1.5 xl:w-auto">
                         {quickId === p.id ? null : (
                           <Button
                             type="button"
                             variant="outline"
-                            size="sm"
+                            className={`${BTN_LINE} px-2.5`}
                             aria-label={t("quickPriceEditAria", { name: p.name })}
                             onClick={() => {
                               setQuickId(p.id);
@@ -222,13 +223,13 @@ export function ProductsManager({ categories, products, actions, categoriesHref 
                             {t("quickPrice")}
                           </Button>
                         )}
-                        <Button type="button" variant="outline" size="sm" disabled={pending} aria-label={t(p.isHidden ? "showAria" : "hideAria", { name: p.name })} onClick={() => toggleHidden(p)}>
+                        <Button type="button" variant="outline" className={`${BTN_LINE} px-2.5`} disabled={pending} aria-label={t(p.isHidden ? "showAria" : "hideAria", { name: p.name })} onClick={() => toggleHidden(p)}>
                           {t(p.isHidden ? "show" : "hide")}
                         </Button>
-                        <Button type="button" variant="outline" size="sm" aria-label={t("editAria", { name: p.name })} onClick={() => openEdit(p)}>
+                        <Button type="button" variant="outline" className={`${BTN_LINE} px-2.5`} aria-label={t("editAria", { name: p.name })} onClick={() => openEdit(p)}>
                           {t("edit")}
                         </Button>
-                        <Button type="button" variant="destructive" size="sm" aria-label={t("deleteAria", { name: p.name })} onClick={() => setDeleting(p)}>
+                        <Button type="button" variant="destructive" className={`${BTN} px-2.5`} aria-label={t("deleteAria", { name: p.name })} onClick={() => setDeleting(p)}>
                           {t("delete")}
                         </Button>
                       </div>
@@ -255,10 +256,10 @@ export function ProductsManager({ categories, products, actions, categoriesHref 
             }}
           >
             <div className="flex flex-col gap-1">
-              <label htmlFor="product-name" className="text-sm font-medium">
+              <label htmlFor="product-name" className="text-base font-semibold">
                 {t("nameLabel")}
               </label>
-              <Input id="product-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} aria-invalid={errors.name ? true : undefined} autoComplete="off" />
+              <Input className={FIELD} id="product-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} aria-invalid={errors.name ? true : undefined} autoComplete="off" />
               {err("name") ? (
                 <p role="alert" className="text-sm text-destructive" data-testid="product-name-error">
                   {err("name")}
@@ -266,7 +267,7 @@ export function ProductsManager({ categories, products, actions, categoriesHref 
               ) : null}
             </div>
             <div className="flex flex-col gap-1">
-              <label htmlFor="product-description" className="text-sm font-medium">
+              <label htmlFor="product-description" className="text-base font-semibold">
                 {t("descriptionLabel")}
               </label>
               <textarea
@@ -275,7 +276,7 @@ export function ProductsManager({ categories, products, actions, categoriesHref 
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
                 aria-invalid={errors.description ? true : undefined}
-                className="w-full rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+                className="w-full rounded-xl border-[1.5px] border-input bg-card px-3 py-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               />
               {err("description") ? (
                 <p role="alert" className="text-sm text-destructive" data-testid="product-description-error">
@@ -284,10 +285,10 @@ export function ProductsManager({ categories, products, actions, categoriesHref 
               ) : null}
             </div>
             <div className="flex flex-col gap-1">
-              <label htmlFor="product-price" className="text-sm font-medium">
+              <label htmlFor="product-price" className="text-base font-semibold">
                 {t("priceLabel")}
               </label>
-              <Input id="product-price" inputMode="decimal" placeholder="3,50" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} aria-invalid={errors.price ? true : undefined} autoComplete="off" />
+              <Input className={FIELD} id="product-price" inputMode="decimal" placeholder="3,50" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} aria-invalid={errors.price ? true : undefined} autoComplete="off" />
               {err("price") ? (
                 <p role="alert" className="text-sm text-destructive" data-testid="product-price-error">
                   {err("price")}
@@ -295,7 +296,7 @@ export function ProductsManager({ categories, products, actions, categoriesHref 
               ) : null}
             </div>
             <div className="flex flex-col gap-1">
-              <label htmlFor="product-category" className="text-sm font-medium">
+              <label htmlFor="product-category" className="text-base font-semibold">
                 {t("categoryLabel")}
               </label>
               <select
@@ -303,7 +304,7 @@ export function ProductsManager({ categories, products, actions, categoriesHref 
                 value={form.categoryId}
                 onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
                 aria-invalid={errors.categoryId ? true : undefined}
-                className="h-8 w-full rounded-lg border border-input bg-transparent px-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+                className={SELECT}
               >
                 <option value="">{t("categoryPlaceholder")}</option>
                 {categories.map((c) => (
@@ -319,8 +320,8 @@ export function ProductsManager({ categories, products, actions, categoriesHref 
               ) : null}
             </div>
             <DialogFooter>
-              <DialogClose render={<Button type="button" variant="outline" />}>{t("cancel")}</DialogClose>
-              <Button type="submit" disabled={pending}>
+              <DialogClose render={<Button type="button" variant="outline" className={BTN_LINE} />}>{t("cancel")}</DialogClose>
+              <Button type="submit" className={BTN_MAIN} disabled={pending}>
                 {t("save")}
               </Button>
             </DialogFooter>
@@ -334,8 +335,8 @@ export function ProductsManager({ categories, products, actions, categoriesHref 
             <DialogDescription>{t("deleteBody", { name: deleting?.name ?? "" })}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button type="button" variant="outline" />}>{t("cancel")}</DialogClose>
-            <Button type="button" variant="destructive" disabled={pending} onClick={confirmDelete}>
+            <DialogClose render={<Button type="button" variant="outline" className={BTN_LINE} />}>{t("cancel")}</DialogClose>
+            <Button type="button" variant="destructive" className={BTN} disabled={pending} onClick={confirmDelete}>
               {t("deleteConfirm")}
             </Button>
           </DialogFooter>

@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { OwnerFrame } from "@/components/panel/owner-frame";
 import { StaffFrame } from "@/components/staff/staff-frame";
 import { CARD, PAGE, PAGE_TITLE } from "@/components/staff/ui";
 import { homeFor } from "@/lib/auth/roles";
@@ -18,15 +19,15 @@ export async function NalogContent() {
       {t("back")}
     </a>
   );
-  // F218: osoblje vidi nalog u svom okviru; vlasnik i superadmin prelaze na novi izgled u F219/F220.
-  if (access.kind === "allowed" && access.role === "staff") {
+  // F218/F219: osoblje i vlasnik vide nalog u svom okviru; superadmin prelazi na novi izgled u F220.
+  if (access.kind === "allowed") {
+    const staff = access.role === "staff";
     const identity = await fetchStaffIdentity();
-    return (
-      <StaffFrame identity={identity}>
+    const content = (
         <main className="flex flex-1 flex-col" data-page="nalog">
           <section className={`${PAGE} flex max-w-lg flex-col gap-4`}>
             <h1 className={PAGE_TITLE}>{t("title")}</h1>
-            {identity && (
+            {staff && identity && (
               <p className="text-base md:hidden">
                 <span className="font-semibold">{identity.username}</span>
                 {identity.venueName && <span className="text-muted-foreground"> · {identity.venueName}</span>}
@@ -39,8 +40,8 @@ export async function NalogContent() {
             {back}
           </section>
         </main>
-      </StaffFrame>
     );
+    return staff ? <StaffFrame identity={identity}>{content}</StaffFrame> : OwnerFrame({ venueId: access.venueId, children: content });
   }
   return (
     <main className="flex flex-1 items-center justify-center p-4" data-page="nalog">

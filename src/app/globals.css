@@ -158,7 +158,20 @@ body.theme-brand [data-slot="dialog-overlay"] {
   background: rgb(14 23 38 / 50%);
 }
 
-/* dijalog odbijanja i kod vlasnika (tamna tema do F219): X je dodirna meta od 44 px */
+/* F219: čitljivi naslov i tekst dijaloga na svijetlim panelima (superadmin ostaje kakav jeste do F220). */
+body.theme-brand [data-slot="dialog-title"] {
+  padding-right: 40px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+body.theme-brand [data-slot="dialog-description"],
+body.theme-brand [data-slot="dialog-content"] {
+  font-size: 1rem;
+}
+
+/* dijalog odbijanja: X je dodirna meta od 44 px */
 [data-testid="reject-dialog"] > [data-slot="dialog-close"],
 body.theme-brand [data-slot="dialog-content"] > [data-slot="dialog-close"] {
   width: 44px;

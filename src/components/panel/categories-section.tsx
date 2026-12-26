@@ -2,6 +2,7 @@ import { storedImageUrl } from "@/lib/storage/stored-image";
 import { getTranslations } from "next-intl/server";
 import { CategoriesPanel } from "@/components/panel/categories-panel";
 import type { CategoryRow } from "@/components/panel/categories-manager";
+import { ERROR_BOX } from "@/components/panel/ui";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
 import { toMenuGroup } from "@/lib/menu/groups";
 import { createClient } from "@/lib/supabase/server";
@@ -19,7 +20,7 @@ export async function CategoriesSection() {
     .order("position", { ascending: true }).order("created_at", { ascending: true }).order("id", { ascending: true });
   if (error) {
     return (
-      <p role="alert" className="text-destructive" data-testid="categories-error">
+      <p role="alert" className={`${ERROR_BOX} text-destructive`} data-testid="categories-error">
         {t("loadError")}
       </p>
     );

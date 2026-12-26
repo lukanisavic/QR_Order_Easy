@@ -3,6 +3,8 @@ import { getVenueAccess } from "@/lib/auth/venue-access.server";
 import { trialState } from "@/lib/panel/trial-days";
 import { createClient } from "@/lib/supabase/server";
 
+const BANNER = "mx-4 mt-4 rounded-2xl px-4 py-3 text-base md:mx-7";
+
 /** Server komponenta: preostali dani probe samo za trenutni lokal; ne blokira ništa. */
 export async function TrialBanner() {
   const access = await getVenueAccess();
@@ -17,7 +19,7 @@ export async function TrialBanner() {
   const plural = new Intl.PluralRules(locale);
   if (s.kind === "expired") {
     return (
-      <p role="alert" className="bg-destructive/10 px-4 py-2 text-sm text-destructive" data-testid="trial-banner" data-state="expired">
+      <p role="alert" className={`${BANNER} border-2 border-destructive bg-card font-semibold text-destructive`} data-testid="trial-banner" data-state="expired">
         {t("expired")}
       </p>
     );
@@ -26,7 +28,7 @@ export async function TrialBanner() {
   return (
     <div
       role={s.warn ? "alert" : "status"}
-      className={s.warn ? "bg-amber-100 px-4 py-2 text-sm text-amber-900" : "bg-muted px-4 py-2 text-sm"}
+      className={`${BANNER} ${s.warn ? "border-2 border-primary bg-accent font-semibold text-foreground" : "border bg-card text-muted-foreground"}`}
       data-testid="trial-banner"
       data-state={s.warn ? "warning" : "running"}
     >

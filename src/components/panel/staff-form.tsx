@@ -2,6 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
+import { BTN_MAIN, CARD, FIELD, SECTION_TITLE } from "@/components/panel/ui";
+import { NOTE } from "@/components/staff/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,12 +19,13 @@ export function StaffForm({ action }: { action: (prev: StaffResult | null, fd: F
   const [state, formAction, pending] = useActionState<StaffResult | null, FormData>(action, null);
   const err = state && !state.ok ? state : null;
   return (
-    <form key={state?.ok ? JSON.stringify(state.data) : "form"} action={formAction} className="flex flex-col gap-3 rounded-lg border p-3 sm:max-w-md" noValidate data-testid="staff-form">
-      <h2 className="text-lg font-medium">{t("addTitle")}</h2>
+    <form key={state?.ok ? JSON.stringify(state.data) : "form"} action={formAction} className={`${CARD} flex flex-col gap-4 p-5`} noValidate data-testid="staff-form">
+      <h2 className={SECTION_TITLE}>{t("addTitle")}</h2>
       {fields.map((f) => (
         <div key={f.name} className="flex flex-col gap-1.5">
-          <Label htmlFor={`staff-${f.name}`}>{t(`fields.${f.name}`)}</Label>
+          <Label className="text-base" htmlFor={`staff-${f.name}`}>{t(`fields.${f.name}`)}</Label>
           <Input
+            className={FIELD}
             id={`staff-${f.name}`}
             name={f.name}
             type={f.type}
@@ -44,11 +47,11 @@ export function StaffForm({ action }: { action: (prev: StaffResult | null, fd: F
         </p>
       )}
       {state?.ok && (
-        <p role="status" className="text-sm" data-testid="staff-added">
+        <p role="status" className={NOTE} data-testid="staff-added">
           {t("added")}
         </p>
       )}
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" className={BTN_MAIN} disabled={pending}>
         {t("submit")}
       </Button>
     </form>

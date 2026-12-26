@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { createProductAction, deleteProductAction, setProductHiddenAction, updateProductAction, updateProductPriceAction } from "@/app/panel/proizvodi/actions";
 import { ProductsManager, type ProductCategory, type ProductItem } from "@/components/panel/products-manager";
+import { ERROR_BOX } from "@/components/panel/ui";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
 import { createClient } from "@/lib/supabase/server";
 
@@ -16,7 +17,7 @@ export async function ProductsSection() {
   ]);
   if (cats.error || prods.error) {
     return (
-      <p role="alert" className="text-destructive" data-testid="products-error">
+      <p role="alert" className={`${ERROR_BOX} text-destructive`} data-testid="products-error">
         {t("loadError")}
       </p>
     );

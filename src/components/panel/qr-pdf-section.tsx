@@ -18,7 +18,7 @@ export async function QrPdfSection() {
     Sentry.captureMessage("QR PDF: upit stolova nije uspio", "error");
     const t = await getTranslations("PanelQrPdf");
     return (
-      <p className="mt-6 text-sm text-destructive" role="alert" data-testid="qr-pdf-tables-error">
+      <p className="mt-5 rounded-2xl border-2 border-destructive bg-card p-4 text-base text-destructive" role="alert" data-testid="qr-pdf-tables-error">
         {t("errors.tablesFailed")}
       </p>
     );

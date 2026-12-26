@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect } from "react";
 import { useTranslations } from "next-intl";
+import { ACTIVE_COUNT_EVENT } from "@/components/panel/use-active-order-count";
 import { StaffIcon } from "@/components/staff/icons";
 import { useStaffOrdersOptional } from "@/components/staff/staff-orders-provider";
+import { PAGE_TITLE } from "@/components/staff/ui";
 import { isStaffTabActive, STAFF_BASE, staffNav } from "@/lib/staff/nav";
 
 const ITEM =
@@ -22,10 +25,21 @@ export function StaffNav({ base = STAFF_BASE, showAccount = true }: { base?: str
   const pathname = usePathname();
   const ctx = useStaffOrdersOptional();
   const count = ctx?.load.kind === "ready" ? ctx.orders.length : 0;
+  const tPanel = useTranslations("PanelNav");
+  const ready = ctx?.load.kind === "ready";
+
+  // F219: vlasnikova bočna traka je van ove pretplate, pa joj ekran porudžbina javlja tačan broj.
+  useEffect(() => {
+    if (base !== STAFF_BASE && ready) window.dispatchEvent(new CustomEvent(ACTIVE_COUNT_EVENT, { detail: count }));
+  }, [base, ready, count]);
 
   if (base !== STAFF_BASE) {
+    // Stolovi, Istorija i Proizvodi imaju svoj naslov (h1); na „Aktivne“ je ovo jedini.
+    const Title = pathname === base ? "h1" : "p";
     return (
-      <nav aria-label={t("label")} data-testid="staff-nav" className="flex flex-wrap items-center gap-x-1 border-b px-2">
+      <>
+      <Title className={`${PAGE_TITLE} px-4 pt-5 md:px-7 md:pt-7`}>{tPanel("orders")}</Title>
+      <nav aria-label={t("label")} data-testid="staff-nav" className="flex flex-wrap items-center gap-x-1 border-b px-2 md:px-4">
         {staffNav(base).map(({ key, href }) => {
           const active = isStaffTabActive(href, pathname, base);
           return (
@@ -41,6 +55,7 @@ export function StaffNav({ base = STAFF_BASE, showAccount = true }: { base?: str
           );
         })}
       </nav>
+      </>
     );
   }
 

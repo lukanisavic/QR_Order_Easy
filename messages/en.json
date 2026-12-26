@@ -559,7 +559,8 @@
     "staff": "Staff",
     "stats": "Statistics",
     "settings": "Settings",
-    "account": "My account"
+    "account": "My account",
+    "activeCount": "{count, plural, one {# active order} other {# active orders}}"
   },
   "PanelCategories": {
     "title": "Categories",
@@ -1088,7 +1089,8 @@
     "serveTitle": "Average time to serve",
     "serveNone": "—",
     "serveMinutes": "{minutes, number} min",
-    "serveHint": "From order submission to the Served status. Rejected orders are not counted."
+    "serveHint": "From order submission to the Served status. Rejected orders are not counted.",
+    "chartCurrent": "current period (orange)"
   },
   "PanelHome": {
     "today": "Today's orders",
@@ -1100,7 +1102,23 @@
     "empty": "No orders yet today. Once guests start ordering you will see them here.",
     "quickLinks": "Quick links",
     "goToOrders": "Go to orders",
-    "goToMenu": "Go to menu"
+    "goToMenu": "Go to menu",
+    "weekTitle": "Orders this week",
+    "weekEmpty": "No orders this week yet.",
+    "weekToday": "today",
+    "weekDay": "{day}: {count, plural, one {# order} other {# orders}}",
+    "day1": "Mon",
+    "day2": "Tue",
+    "day3": "Wed",
+    "day4": "Thu",
+    "day5": "Fri",
+    "day6": "Sat",
+    "day7": "Sun",
+    "bestTitle": "Best sellers today",
+    "bestEmpty": "Nothing sold today yet.",
+    "quantity": "pcs",
+    "weekError": "The weekly overview could not be loaded. Please try again.",
+    "stats": "All statistics"
   },
   "AdminGlobalStats": {
     "title": "Platform summary",

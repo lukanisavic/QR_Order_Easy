@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { GalleryGrid } from "@/components/panel/gallery-grid";
 import { GroupIcon } from "@/components/panel/group-picker";
+import { BTN_LINE } from "@/components/panel/ui";
 import { Button } from "@/components/ui/button";
 import { findGalleryImage, galleryUrl } from "@/lib/menu/gallery";
 import type { MenuGroup } from "@/lib/menu/groups";
@@ -66,11 +67,11 @@ export function NewCategoryImage({ group, galleryKey, onChange }: { group: MenuG
           </span>
         )}
         {image ? null : <span className="text-sm text-muted-foreground">{t("imageNone")}</span>}
-        <Button type="button" variant="outline" className="min-h-11" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <Button type="button" variant="outline" className={BTN_LINE} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
           {image ? t("imagePickOther") : t("imagePick")}
         </Button>
         {image ? (
-          <Button type="button" variant="outline" className="min-h-11" onClick={() => onChange(null)}>
+          <Button type="button" variant="outline" className={BTN_LINE} onClick={() => onChange(null)}>
             {t("imageRemove")}
           </Button>
         ) : null}

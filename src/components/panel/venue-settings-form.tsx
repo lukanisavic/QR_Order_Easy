@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { confirmVenueLogoAction, removeVenueLogoAction, updateVenueSettingsAction } from "@/app/panel/podesavanja/actions";
 import { GroupPicker } from "@/components/panel/group-picker";
+import { BTN_LINE, BTN_MAIN, CARD, FIELD, FILE_INPUT, SECTION_TITLE } from "@/components/panel/ui";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -109,12 +110,12 @@ export function VenueSettingsForm({ venueId, name: initialName, logoUrl, brandCo
   const colorErr = err?.field === "brandColor" ? err.error : null;
 
   return (
-    <div className="flex flex-col gap-6 sm:max-w-md" data-testid="venue-settings">
-      <form onSubmit={save} className="flex flex-col gap-4 rounded-lg border p-3" noValidate data-testid="venue-settings-form">
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" data-testid="venue-settings">
+      <form onSubmit={save} className={`${CARD} flex flex-col gap-5 p-5`} noValidate data-testid="venue-settings-form">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="venue-name">{t("nameLabel")}</Label>
+          <Label className="text-base font-semibold" htmlFor="venue-name">{t("nameLabel")}</Label>
           <Input
-            className="min-h-11"
+            className={FIELD}
             id="venue-name"
             name="name"
             value={name}
@@ -132,7 +133,7 @@ export function VenueSettingsForm({ venueId, name: initialName, logoUrl, brandCo
         </div>
 
         <fieldset className="flex flex-col gap-2">
-          <legend className="text-sm font-medium">{t("colorLabel")}</legend>
+          <legend className="mb-2 text-base font-semibold">{t("colorLabel")}</legend>
           <div className="flex flex-wrap gap-2" role="group" aria-label={t("palette")}>
             {BRAND_PALETTE.map((c) => (
               <button
@@ -147,10 +148,10 @@ export function VenueSettingsForm({ venueId, name: initialName, logoUrl, brandCo
               />
             ))}
           </div>
-          <Label htmlFor="venue-color">{t("colorCustom")}</Label>
+          <Label className="text-base" htmlFor="venue-color">{t("colorCustom")}</Label>
           <div className="flex items-center gap-2">
             <Input
-              className="min-h-11"
+              className={`${FIELD} min-w-0`}
               id="venue-color"
               name="brandColor"
               value={color}
@@ -160,7 +161,7 @@ export function VenueSettingsForm({ venueId, name: initialName, logoUrl, brandCo
               aria-describedby={colorErr ? "venue-color-error" : undefined}
             />
             {color !== "" && (
-              <Button type="button" variant="outline" className="min-h-11" onClick={() => setColor("")}>
+              <Button type="button" variant="outline" className={BTN_LINE} onClick={() => setColor("")}>
                 {t("colorClear")}
               </Button>
             )}
@@ -174,7 +175,7 @@ export function VenueSettingsForm({ venueId, name: initialName, logoUrl, brandCo
             type="button"
             tabIndex={-1}
             aria-hidden="true"
-            className="pointer-events-none w-fit rounded-full px-4 py-2 text-sm font-medium"
+            className="pointer-events-none w-fit rounded-full px-5 py-2.5 text-base font-bold ring-1 ring-foreground/20"
             style={{ backgroundColor: preview ?? "var(--primary)", color: readableTextColor(preview) ?? "var(--primary-foreground)" }}
             data-testid="color-preview"
           >
@@ -184,32 +185,32 @@ export function VenueSettingsForm({ venueId, name: initialName, logoUrl, brandCo
 
         <GroupPicker name="first-menu-group" legend={t("firstGroupLabel")} hint={t("firstGroupHint")} value={group} onChange={setGroup} />
 
-        <Button type="submit" className="min-h-11" disabled={pending}>
+        <Button type="submit" className={BTN_MAIN} disabled={pending}>
           {t("save")}
         </Button>
       </form>
 
-      <section className="flex flex-col gap-3 rounded-lg border p-3" aria-labelledby="logo-title" data-testid="logo-section">
-        <h2 id="logo-title" className="text-lg font-medium">
+      <section className={`${CARD} flex min-w-0 flex-col gap-3 p-5`} aria-labelledby="logo-title" data-testid="logo-section">
+        <h2 id="logo-title" className={SECTION_TITLE}>
           {t("logoTitle")}
         </h2>
         {logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={logoUrl} alt={t("logoAlt")} className="h-16 w-auto self-start object-contain" data-testid="logo-current" />
+          <img src={logoUrl} alt={t("logoAlt")} className="h-20 w-auto max-w-full self-start rounded-xl border object-contain p-1" data-testid="logo-current" />
         ) : (
-          <p className="text-sm text-muted-foreground" data-testid="logo-empty">
+          <p className="text-base text-muted-foreground" data-testid="logo-empty">
             {t("logoEmpty")}
           </p>
         )}
-        <Label htmlFor="venue-logo">{logoUrl ? t("logoReplace") : t("logoAdd")}</Label>
-        <Input id="venue-logo" className="min-h-11 py-2.5" type="file" accept="image/jpeg,image/png,image/webp" onChange={onLogo} disabled={pending} />
+        <Label className="text-base font-semibold" htmlFor="venue-logo">{logoUrl ? t("logoReplace") : t("logoAdd")}</Label>
+        <Input id="venue-logo" className={`${FILE_INPUT} h-auto border-0 bg-transparent px-0 py-0`} type="file" accept="image/jpeg,image/png,image/webp" onChange={onLogo} disabled={pending} />
         {logoError && (
           <p role="alert" className="text-sm text-destructive" data-testid="logo-error">
             {logoError}
           </p>
         )}
         {logoUrl && (
-          <Button type="button" variant="outline" className="min-h-11 w-fit" disabled={pending} onClick={() => setConfirmRemove(true)}>
+          <Button type="button" variant="outline" className={`${BTN_LINE} w-fit`} disabled={pending} onClick={() => setConfirmRemove(true)}>
             {t("logoRemove")}
           </Button>
         )}
@@ -222,10 +223,10 @@ export function VenueSettingsForm({ venueId, name: initialName, logoUrl, brandCo
             <DialogDescription>{t("logoRemoveBody")}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button type="button" variant="outline" className="min-h-11" onClick={() => setConfirmRemove(false)}>
+            <Button type="button" variant="outline" className={BTN_LINE} onClick={() => setConfirmRemove(false)}>
               {t("cancel")}
             </Button>
-            <Button type="button" className="min-h-11" disabled={pending} onClick={removeLogo} data-testid="logo-remove-confirm">
+            <Button type="button" className={BTN_MAIN} disabled={pending} onClick={removeLogo} data-testid="logo-remove-confirm">
               {t("logoRemoveConfirm")}
             </Button>
           </DialogFooter>

@@ -559,7 +559,8 @@
     "staff": "Zaposleni",
     "stats": "Statistika",
     "settings": "Podešavanja",
-    "account": "Moj nalog"
+    "account": "Moj nalog",
+    "activeCount": "{count, plural, one {# aktivna porudžbina} few {# aktivne porudžbine} other {# aktivnih porudžbina}}"
   },
   "PanelCategories": {
     "title": "Kategorije",
@@ -1088,7 +1089,8 @@
     "serveTitle": "Prosječno vrijeme do posluženja",
     "serveNone": "—",
     "serveMinutes": "{minutes, number} min",
-    "serveHint": "Od slanja porudžbine do statusa Posluženo. Odbijene porudžbine se ne računaju."
+    "serveHint": "Od slanja porudžbine do statusa Posluženo. Odbijene porudžbine se ne računaju.",
+    "chartCurrent": "tekući period (narandžasto)"
   },
   "PanelHome": {
     "today": "Današnje porudžbine",
@@ -1100,7 +1102,23 @@
     "empty": "Još nema porudžbina danas. Kad gosti počnu da naručuju, vidjećete ih ovdje.",
     "quickLinks": "Brzi linkovi",
     "goToOrders": "Idi na porudžbine",
-    "goToMenu": "Idi na meni"
+    "goToMenu": "Idi na meni",
+    "weekTitle": "Porudžbine ove sedmice",
+    "weekEmpty": "Ove sedmice još nema porudžbina.",
+    "weekToday": "danas",
+    "weekDay": "{day}: {count, plural, one {# porudžbina} few {# porudžbine} other {# porudžbina}}",
+    "day1": "Pon",
+    "day2": "Uto",
+    "day3": "Sri",
+    "day4": "Čet",
+    "day5": "Pet",
+    "day6": "Sub",
+    "day7": "Ned",
+    "bestTitle": "Najprodavanije danas",
+    "bestEmpty": "Danas još nema prodatih proizvoda.",
+    "quantity": "kom",
+    "weekError": "Pregled sedmice nije moguće učitati. Pokušajte ponovo.",
+    "stats": "Sva statistika"
   },
   "AdminGlobalStats": {
     "title": "Zbirna statistika platforme",

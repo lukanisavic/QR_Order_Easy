@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { GalleryGrid } from "@/components/panel/gallery-grid";
 import { GroupIcon, GroupPicker } from "@/components/panel/group-picker";
 import { CategorySuggestions, NewCategoryImage } from "@/components/panel/new-category-fields";
+import { BTN, BTN_LINE, BTN_MAIN, EMPTY, FIELD, FILE_INPUT, PAGE_TITLE } from "@/components/panel/ui";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -233,25 +234,25 @@ export function CategoriesManager({ categories, actions, firstGroup = DEFAULT_ME
   };
 
   return (
-    <div className="flex w-full max-w-3xl flex-col gap-5" data-testid="categories-manager">
+    <div className="flex w-full max-w-4xl flex-col gap-5" data-testid="categories-manager">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
+        <h1 className={PAGE_TITLE}>{t("title")}</h1>
         {categories.length > 0 ? (
-          <Button type="button" className="min-h-11 px-5 text-base font-semibold" onClick={openCreate}>
+          <Button type="button" className={BTN_MAIN} onClick={openCreate}>
             {t("add")}
           </Button>
         ) : null}
       </div>
       {categories.length === 0 ? (
-        <div className="flex flex-col items-start gap-3 rounded-2xl border bg-card p-5 text-card-foreground" data-testid="categories-empty">
+        <div className={`${EMPTY} flex flex-col items-center gap-4`} data-testid="categories-empty">
           <p>{t("empty")}</p>
-          <Button type="button" className="min-h-11 px-5 text-base font-semibold" onClick={openCreate}>
+          <Button type="button" className={BTN_MAIN} onClick={openCreate}>
             {t("addFirst")}
           </Button>
         </div>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">{t("orderHint")}</p>
+          <p className="text-base text-muted-foreground">{t("orderHint")}</p>
           {sections.map(({ group: g, rows }) => (
             <section key={g} className="rounded-2xl border bg-card px-4 py-3 text-card-foreground sm:px-5" data-testid={`category-group-${g}`}>
               <h2 className="flex items-center gap-2 py-1 text-xl font-bold">
@@ -278,23 +279,23 @@ export function CategoriesManager({ categories, actions, firstGroup = DEFAULT_ME
                       </div>
                     </div>
                     <div className="flex shrink-0 gap-2">
-                      <Button type="button" variant="outline" className="size-11 text-lg" disabled={pending || idx === 0} aria-label={t("moveUpAria", { name: c.name })} onClick={() => move(c.id, "up")}>
+                      <Button type="button" variant="outline" className="size-11 rounded-xl border-[1.5px] border-input bg-card text-lg" disabled={pending || idx === 0} aria-label={t("moveUpAria", { name: c.name })} onClick={() => move(c.id, "up")}>
                         ↑
                       </Button>
-                      <Button type="button" variant="outline" className="size-11 text-lg" disabled={pending || idx === rows.length - 1} aria-label={t("moveDownAria", { name: c.name })} onClick={() => move(c.id, "down")}>
+                      <Button type="button" variant="outline" className="size-11 rounded-xl border-[1.5px] border-input bg-card text-lg" disabled={pending || idx === rows.length - 1} aria-label={t("moveDownAria", { name: c.name })} onClick={() => move(c.id, "down")}>
                         ↓
                       </Button>
                     </div>
-                    <div className="flex w-full flex-wrap gap-2 lg:w-auto lg:shrink-0 lg:flex-nowrap">
+                    <div className="flex w-full flex-wrap gap-1.5 lg:w-auto lg:shrink-0 lg:flex-nowrap">
                       {actions.uploadImage ? (
-                        <Button type="button" variant="outline" className="min-h-11" aria-label={t("imageAria", { name: c.name })} onClick={() => setImageFor(c)}>
+                        <Button type="button" variant="outline" className={`${BTN_LINE} px-3`} aria-label={t("imageAria", { name: c.name })} onClick={() => setImageFor(c)}>
                           {c.imageUrl ? t("imageChange") : t("imageAdd")}
                         </Button>
                       ) : null}
-                      <Button type="button" variant="outline" className="min-h-11" aria-label={t("renameAria", { name: c.name })} onClick={() => openRename(c)}>
+                      <Button type="button" variant="outline" className={`${BTN_LINE} px-3`} aria-label={t("renameAria", { name: c.name })} onClick={() => openRename(c)}>
                         {t("rename")}
                       </Button>
-                      <Button type="button" variant="destructive" className="min-h-11" aria-label={t("deleteAria", { name: c.name })} onClick={() => openDelete(c)}>
+                      <Button type="button" variant="destructive" className={`${BTN} px-3`} aria-label={t("deleteAria", { name: c.name })} onClick={() => openDelete(c)}>
                         {t("delete")}
                       </Button>
                     </div>
@@ -335,7 +336,7 @@ export function CategoriesManager({ categories, actions, firstGroup = DEFAULT_ME
               <label htmlFor="category-name" className="text-sm font-medium">
                 {t("nameLabel")}
               </label>
-              <Input id="category-name" className="min-h-11" value={name} onChange={(e) => setName(e.target.value)} aria-invalid={fieldError ? true : undefined} autoComplete="off" />
+              <Input id="category-name" className={FIELD} value={name} onChange={(e) => setName(e.target.value)} aria-invalid={fieldError ? true : undefined} autoComplete="off" />
               {fieldError ? (
                 <p role="alert" className="text-sm text-destructive" data-testid="category-name-error">
                   {fieldError}
@@ -344,8 +345,8 @@ export function CategoriesManager({ categories, actions, firstGroup = DEFAULT_ME
             </div>
             {editing?.mode === "create" ? <NewCategoryImage group={group} galleryKey={galleryKey} onChange={setGalleryKey} /> : null}
             <DialogFooter>
-              <DialogClose render={<Button type="button" variant="outline" className="min-h-11" />}>{t("cancel")}</DialogClose>
-              <Button type="submit" className="min-h-11" disabled={pending}>
+              <DialogClose render={<Button type="button" variant="outline" className={BTN_LINE} />}>{t("cancel")}</DialogClose>
+              <Button type="submit" className={BTN_MAIN} disabled={pending}>
                 {t("save")}
               </Button>
             </DialogFooter>
@@ -373,7 +374,7 @@ export function CategoriesManager({ categories, actions, firstGroup = DEFAULT_ME
                 id="category-image-file"
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
-                className="min-h-11 text-sm file:mr-3 file:min-h-11 file:rounded-lg file:border file:border-input file:bg-card file:px-3 file:text-card-foreground"
+                className={FILE_INPUT}
                 data-testid="category-image-input"
                 onChange={(e) => pickImage(e.target.files?.[0] ?? null)}
               />
@@ -395,8 +396,8 @@ export function CategoriesManager({ categories, actions, firstGroup = DEFAULT_ME
               </fieldset>
             ) : null}
             <DialogFooter>
-              <DialogClose render={<Button type="button" variant="outline" className="min-h-11" />}>{t("cancel")}</DialogClose>
-              <Button type="submit" className="min-h-11" disabled={pending}>
+              <DialogClose render={<Button type="button" variant="outline" className={BTN_LINE} />}>{t("cancel")}</DialogClose>
+              <Button type="submit" className={BTN_MAIN} disabled={pending}>
                 {t("imageUpload")}
               </Button>
             </DialogFooter>
@@ -419,8 +420,8 @@ export function CategoriesManager({ categories, actions, firstGroup = DEFAULT_ME
             ) : null}
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button type="button" variant="outline" className="min-h-11" />}>{t("cancel")}</DialogClose>
-            <Button type="button" variant="destructive" className="min-h-11" disabled={pending || countLoading} onClick={confirmDelete}>
+            <DialogClose render={<Button type="button" variant="outline" className={BTN_LINE} />}>{t("cancel")}</DialogClose>
+            <Button type="button" variant="destructive" className={BTN} disabled={pending || countLoading} onClick={confirmDelete}>
               {t("deleteConfirm")}
             </Button>
           </DialogFooter>

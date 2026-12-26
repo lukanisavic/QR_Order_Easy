@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { addTablesAction, deleteTableAction, renameTableAction, setTableActiveAction } from "@/app/panel/stolovi/actions";
 import { TablesManager, type TableItem } from "@/components/panel/tables-manager";
+import { ERROR_BOX } from "@/components/panel/ui";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
 import { createClient } from "@/lib/supabase/server";
 
@@ -17,7 +18,7 @@ export async function TablesSection() {
   ]);
   if (r.error) {
     return (
-      <p role="alert" className="text-destructive" data-testid="tables-error">
+      <p role="alert" className={`${ERROR_BOX} text-destructive`} data-testid="tables-error">
         {t("loadError")}
       </p>
     );

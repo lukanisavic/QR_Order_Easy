@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
+import { BTN, BTN_LINE, BTN_MAIN, CARD, FIELD } from "@/components/panel/ui";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -61,15 +62,15 @@ export function StaffList({ staff, setPassword, remove }: Props) {
 
   return (
     <>
-      <ul className="flex flex-col gap-1" data-testid="staff-list" aria-label={t("listLabel")}>
+      <ul className={`${CARD} divide-y py-1`} data-testid="staff-list" aria-label={t("listLabel")}>
         {staff.map((s) => (
-          <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded border px-3 py-2" data-testid="staff-row">
-            <span>{s.username}</span>
+          <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3" data-testid="staff-row">
+            <span className="min-w-0 text-lg font-semibold [overflow-wrap:anywhere]">{s.username}</span>
             <span className="flex gap-2">
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
+                className={BTN_LINE}
                 onClick={() => {
                   setErr(null);
                   setPasswordValue("");
@@ -78,7 +79,7 @@ export function StaffList({ staff, setPassword, remove }: Props) {
               >
                 {t("newPassword")}
               </Button>
-              <Button type="button" variant="destructive" size="sm" onClick={() => setRmFor(s)}>
+              <Button type="button" variant="destructive" className={BTN} onClick={() => setRmFor(s)}>
                 {t("removeAction")}
               </Button>
             </span>
@@ -93,8 +94,9 @@ export function StaffList({ staff, setPassword, remove }: Props) {
               <DialogTitle>{t("passwordTitle", { name: pwFor?.username ?? "" })}</DialogTitle>
             </DialogHeader>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="staff-new-password">{t("newPassword")}</Label>
+              <Label className="text-base" htmlFor="staff-new-password">{t("newPassword")}</Label>
               <Input
+                className={FIELD}
                 id="staff-new-password"
                 type="password"
                 autoComplete="new-password"
@@ -111,8 +113,8 @@ export function StaffList({ staff, setPassword, remove }: Props) {
               )}
             </div>
             <DialogFooter>
-              <DialogClose render={<Button type="button" variant="outline" />}>{t("cancel")}</DialogClose>
-              <Button type="submit" disabled={pending}>
+              <DialogClose render={<Button type="button" variant="outline" className={BTN_LINE} />}>{t("cancel")}</DialogClose>
+              <Button type="submit" className={BTN_MAIN} disabled={pending}>
                 {t("passwordSubmit")}
               </Button>
             </DialogFooter>
@@ -127,8 +129,8 @@ export function StaffList({ staff, setPassword, remove }: Props) {
             <DialogDescription>{t("removeBody")}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button type="button" variant="outline" />}>{t("cancel")}</DialogClose>
-            <Button type="button" variant="destructive" disabled={pending} onClick={confirmRemove}>
+            <DialogClose render={<Button type="button" variant="outline" className={BTN_LINE} />}>{t("cancel")}</DialogClose>
+            <Button type="button" variant="destructive" className={BTN} disabled={pending} onClick={confirmRemove}>
               {t("removeConfirm")}
             </Button>
           </DialogFooter>
