@@ -271,7 +271,7 @@ Redosljed: F204–F208, F210–F221, F222, F209, pa M9 scrutiny (3. prolaz) + UX
 | F213 | Baza: grupe Piće/Hrana i prva grupa [CLARIFIED-AUTO] [COMPLETE] | 45 | F210 | AS-198, AS-200, AS-199, AS-081 |
 | F223 | Logo se iscrtava uvijek, brži koraci na početnoj [CLARIFIED-AUTO] [COMPLETE] | 30 | F213 | AS-209, AS-005, AS-197 |
 | F214 | Vlasnik: grupa, prva grupa, prijedlozi kategorija [CLARIFIED-AUTO] [COMPLETE] | 45 | F213 | AS-198, AS-200, AS-206, AS-063, AS-066, AS-068 |
-| F215 | Adresa menija sa nazivom lokala [CLARIFIED-AUTO] | 45 | F213 | AS-205, AS-085, AS-086, AS-087, AS-089, AS-092, AS-093, AS-094, AS-167 |
+| F215 | Adresa menija sa nazivom lokala [CLARIFIED-AUTO] [COMPLETE] | 45 | F213 | AS-205, AS-085, AS-086, AS-087, AS-089, AS-092, AS-093, AS-094, AS-167 |
 | F216 | Meni gosta: grupe i okrugle kategorije [CLARIFIED-AUTO] | 45 | F214, F215 | AS-199, AS-200, AS-201, AS-202, AS-203, AS-204, AS-098, AS-099, AS-101, AS-116, AS-117, AS-119 |
 | F217 | Meni gosta: spisak, korpa, Moje, Konobar, Plati [CLARIFIED-AUTO] | 45 | F216 | AS-100, AS-102, AS-103, AS-104, AS-105, AS-106, AS-107, AS-108, AS-109, AS-110, AS-111, AS-112, AS-113, AS-114, AS-115, AS-118, AS-120, AS-079, AS-202, AS-203 |
 | F218 | Panel osoblja: novi izgled [CLARIFIED-AUTO] | 45 | F210 | AS-207, AS-192, AS-122, AS-123, AS-124, AS-125, AS-126, AS-127, AS-128, AS-129, AS-190 |

@@ -328,3 +328,5 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-25T22:36:03Z — F223 COMPLETE (code 85c000e: CI and smoke green, served in production; 102620f CI green; 5a26ecc is handoff only, CI running at this check). Demo venue now has 2 orders and 6 requests: the new ones (21:57-21:58 UTC, resolved by the signed-in "Demo vlasnik") fit manual use by the user, no script or test found that creates them; they are user data. F214 spawned.
 
 - 2026-12-25T23:21:18Z — F214 COMPLETE (code fd24267: CI, smoke, perf green, served in production; 5a26ecc CI green; 6910bae is handoff only, CI running at this check). Live DB checked: demo venue unchanged, 3 accounts. F215 spawned.
+
+- 2026-12-26T00:12:13Z — F215 COMPLETE (code 4638a65: CI, perf, smoke green; 35d3f23 test-only: CI, smoke green, served in production; 6910bae CI green; cb1adfc is handoff only, CI queued at this check). Unknown two-segment and one-segment pages return 404, checked by orchestrator. Live DB unchanged. F216 next.
