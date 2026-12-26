@@ -8,6 +8,7 @@ import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { retryNet } from "../helpers/retry";
 import { CONTACT_RULE, submitContact } from "@/lib/landing/contact";
 import { clearAttempts } from "@/lib/auth/login-throttle";
+import { randomPassword } from "../helpers/e2e-accounts";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -36,7 +37,7 @@ describe.skipIf(!have)("F081 kontakt poruke (živa baza)", () => {
   };
   async function signedIn(role: "superadmin" | "owner", venueId: string | null): Promise<Client> {
     const email = `test-f081-${role}-${sfx}@example.invalid`;
-    const password = `Pw-${sfx}-Aa1!`;
+    const password = randomPassword();
     const u = await retryNet(async () => {
       const r = await admin.auth.admin.createUser({ email, password, email_confirm: true });
       if (r.error || !r.data.user) throw r.error;

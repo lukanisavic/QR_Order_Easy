@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { openCategory } from "../helpers/open-category";
+import { collectCleanup } from "../helpers/loud-cleanup";
 
 /** F162 (AS-100): fokus pri otvaranju/povratku iz kategorije i istorija poslije osvježavanja. */
 test("test_AS_100_guest_category_focus_and_history_after_reload", async ({ page }, info) => {
@@ -48,11 +49,13 @@ test("test_AS_100_guest_category_focus_and_history_after_reload", async ({ page 
     await expect(page.getByTestId("product-name")).toHaveText(["Kafa"]);
     await expect(page.getByTestId("selected-category-name")).toBeFocused();
   } finally {
-    if (vid) {
-      await admin.from("products").delete().eq("venue_id", vid);
-      await admin.from("tables").delete().eq("venue_id", vid);
-      await admin.from("categories").delete().eq("venue_id", vid);
-      await admin.from("venues").delete().eq("id", vid);
-    }
+    expect.soft(await collectCleanup(async (step) => {
+      if (vid) {
+        await step(admin.from("products").delete().eq("venue_id", vid));
+        await step(admin.from("tables").delete().eq("venue_id", vid));
+        await step(admin.from("categories").delete().eq("venue_id", vid));
+        await step(admin.from("venues").delete().eq("id", vid));
+      }
+    }), "čišćenje test podataka").toEqual([]);
   }
 });

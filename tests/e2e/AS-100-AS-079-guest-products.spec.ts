@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { openCategory } from "../helpers/open-category";
+import { collectCleanup } from "../helpers/loud-cleanup";
 
 /**
  * F043: gost (anon, bez prijave) vidi proizvode kategorije sa nazivom, opisom i cijenom
@@ -57,12 +58,14 @@ test("test_AS_100_AS_079_AS_076_guest_sees_products_unavailable_and_prices", asy
     await openCategory(page);
     await expect(esp.getByTestId("product-price")).toHaveText(/^2,25\s€$/);
   } finally {
-    for (const id of venueIds) {
-      await admin.from("products").delete().eq("venue_id", id);
-      await admin.from("tables").delete().eq("venue_id", id);
-      await admin.from("categories").delete().eq("venue_id", id);
-      await admin.from("venues").delete().eq("id", id);
-    }
+    expect.soft(await collectCleanup(async (step) => {
+      for (const id of venueIds) {
+        await step(admin.from("products").delete().eq("venue_id", id));
+        await step(admin.from("tables").delete().eq("venue_id", id));
+        await step(admin.from("categories").delete().eq("venue_id", id));
+        await step(admin.from("venues").delete().eq("id", id));
+      }
+    }), "čišćenje test podataka").toEqual([]);
   }
 });
 
@@ -100,11 +103,13 @@ test("test_AS_100_two_categories_click_shows_only_that_categorys_products", asyn
     await expect(page.getByText("Kafa")).toHaveCount(0);
     await expect(page.getByText("Sok")).toHaveCount(0);
   } finally {
-    if (vid) {
-      await admin.from("products").delete().eq("venue_id", vid);
-      await admin.from("tables").delete().eq("venue_id", vid);
-      await admin.from("categories").delete().eq("venue_id", vid);
-      await admin.from("venues").delete().eq("id", vid);
-    }
+    expect.soft(await collectCleanup(async (step) => {
+      if (vid) {
+        await step(admin.from("products").delete().eq("venue_id", vid));
+        await step(admin.from("tables").delete().eq("venue_id", vid));
+        await step(admin.from("categories").delete().eq("venue_id", vid));
+        await step(admin.from("venues").delete().eq("id", vid));
+      }
+    }), "čišćenje test podataka").toEqual([]);
   }
 });

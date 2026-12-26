@@ -5,6 +5,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { retryNet } from "../helpers/retry";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -32,14 +34,14 @@ describe.skipIf(!have)("F114 status lokala u RLS-u (živa baza, prefiks test-)",
   // Svaki red se pravi kroz admina. `n` razdvaja brojeve stolova između kompleta. Porudžbina je stara 36h
   // (drugi order_day), pa umetanje nove porudžbine ne može pasti na 23505 (daily_number) nego samo na RLS.
   async function seed(n: number): Promise<Ids> {
-    const cat = (await admin.from("categories").insert({ venue_id: V, name: `Kat${n}` }).select().single()).data!;
-    const cat2 = (await admin.from("categories").insert({ venue_id: V, name: `Kat-prazna${n}` }).select().single()).data!;
+    const cat = (await admin.from("categories").insert({ venue_id: V, name: `Kat${n}` }).select().single().throwOnError()).data!;
+    const cat2 = (await admin.from("categories").insert({ venue_id: V, name: `Kat-prazna${n}` }).select().single().throwOnError()).data!;
     const prod = await admin.from("products").insert({ venue_id: V, category_id: cat.id, name: "Pr", price: 3 }).select().single();
     expect(prod.error).toBeNull();
-    const tbl = (await admin.from("tables").insert({ venue_id: V, name: "Sto", number: 1 + n * 10 }).select().single()).data!;
-    const tbl2 = (await admin.from("tables").insert({ venue_id: V, name: "Sto2", number: 2 + n * 10 }).select().single()).data!;
+    const tbl = (await admin.from("tables").insert({ venue_id: V, name: "Sto", number: 1 + n * 10 }).select().single().throwOnError()).data!;
+    const tbl2 = (await admin.from("tables").insert({ venue_id: V, name: "Sto2", number: 2 + n * 10 }).select().single().throwOnError()).data!;
     const old = new Date(Date.now() - 36 * 3600 * 1000).toISOString();
-    const ord = (await admin.from("orders").insert({ venue_id: V, table_id: tbl.id, device_token: "device-f114x", created_at: old }).select().single()).data!;
+    const ord = (await admin.from("orders").insert({ venue_id: V, table_id: tbl.id, device_token: "device-f114x", created_at: old }).select().single().throwOnError()).data!;
     const oi = await admin.from("order_items").insert({ order_id: ord.id, name_snapshot: "Kafa", price_snapshot: 2, quantity: 1 }).select().single();
     expect(oi.error).toBeNull();
     const sr = await admin.from("service_requests").insert({ venue_id: V, table_id: tbl.id, device_token: "device-f114x", kind: "waiter" }).select().single();
@@ -55,7 +57,7 @@ describe.skipIf(!have)("F114 status lokala u RLS-u (živa baza, prefiks test-)",
   const mkUser = (...a: Parameters<typeof mkUserRaw>) => retryNet(() => mkUserRaw(...a));
   async function mkUserRaw(role: "owner" | "staff", tag: string) {
     const email = `test-f114-${tag}-${suffix}@example.invalid`;
-    const password = `Pw-${suffix}-${tag}-Aa1!`;
+    const password = randomPassword();
     const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
     if (error || !data.user) throw error;
     userIds.push(data.user.id);
@@ -87,8 +89,10 @@ describe.skipIf(!have)("F114 status lokala u RLS-u (živa baza, prefiks test-)",
 
   afterAll(async () => {
     if (!admin) return;
-    for (const id of userIds) await admin.auth.admin.deleteUser(id);
-    for (const id of venueIds) await admin.from("venues").delete().eq("id", id);
+    await loudCleanup(async (step) => {
+      for (const id of userIds) await step(admin.auth.admin.deleteUser(id));
+      for (const id of venueIds) await step(admin.from("venues").delete().eq("id", id));
+    });
   });
 
   async function rowCounts(c: Client) {

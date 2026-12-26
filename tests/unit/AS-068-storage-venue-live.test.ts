@@ -5,6 +5,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { retryNet } from "../helpers/retry";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -45,7 +47,7 @@ describe.skipIf(!have)("F031 storage venue_is_live (živa baza, prefiks test-)",
     V = await mk("a");
     other = await mk("b");
     const email = `test-f031-o-${suffix}@example.invalid`;
-    const password = `Pw-${suffix}-Aa1!`;
+    const password = randomPassword();
     const c = await retryNet(() => admin.auth.admin.createUser({ email, password, email_confirm: true }));
     if (c.error || !c.data.user) throw c.error;
     userIds.push(c.data.user.id);
@@ -58,12 +60,14 @@ describe.skipIf(!have)("F031 storage venue_is_live (živa baza, prefiks test-)",
 
   afterAll(async () => {
     if (!admin) return;
-    for (const v of venueIds) {
-      const l = await admin.storage.from("venue-images").list(`${v}/categories`);
-      if (l.data?.length) await admin.storage.from("venue-images").remove(l.data.map((o) => `${v}/categories/${o.name}`));
-    }
-    for (const id of userIds) await admin.auth.admin.deleteUser(id);
-    for (const id of venueIds) await admin.from("venues").delete().eq("id", id);
+    await loudCleanup(async (step) => {
+      for (const v of venueIds) {
+        const l = await step(admin.storage.from("venue-images").list(`${v}/categories`));
+        if (l.data?.length) await step(admin.storage.from("venue-images").remove(l.data.map((o) => `${v}/categories/${o.name}`)));
+      }
+      for (const id of userIds) await step(admin.auth.admin.deleteUser(id));
+      for (const id of venueIds) await step(admin.from("venues").delete().eq("id", id));
+    });
   });
 
   for (const s of ["active", "trial"] as const) {

@@ -7,6 +7,8 @@ import { loadOwnerStats } from "@/lib/stats/owner-load";
 import { assertOk } from "../helpers/assert-ok";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { retryNet } from "../helpers/retry";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -35,7 +37,7 @@ describe.skipIf(!have)("F069 statistika vlasnika (živa baza)", () => {
   }
   async function mkUser(venue_id: string, tag: string, role: "owner" | "staff") {
     const email = `test-f069-${tag}-${sfx}@example.invalid`;
-    const password = `Pw-${sfx}-${tag}-Aa1!`;
+    const password = randomPassword();
     const { data, error } = await retryNet(() => admin.auth.admin.createUser({ email, password, email_confirm: true }));
     if (error || !data.user) throw error;
     userIds.push(data.user.id);
@@ -62,8 +64,8 @@ describe.skipIf(!have)("F069 statistika vlasnika (živa baza)", () => {
     ownerA = await mkUser(A, "oa", "owner");
     ownerB = await mkUser(B, "ob", "owner");
     staffB = await mkUser(B, "sb", "staff");
-    tblA = (await admin.from("tables").insert({ venue_id: A, number: 1, name: "Sto A" }).select("id").single()).data!.id;
-    tblB = (await admin.from("tables").insert({ venue_id: B, number: 1, name: "Sto B" }).select("id").single()).data!.id;
+    tblA = (await admin.from("tables").insert({ venue_id: A, number: 1, name: "Sto A" }).select("id").single().throwOnError()).data!.id;
+    tblB = (await admin.from("tables").insert({ venue_id: B, number: 1, name: "Sto B" }).select("id").single().throwOnError()).data!.id;
     await finished(B, tblB, "served", "2026-10-05T10:00:00Z", [["Alfa F069", 2]]);
     await finished(B, tblB, "served", "2026-10-14T10:00:00Z", [["Beta F069", 3]]);
     await finished(B, tblB, "rejected", "2026-10-14T11:00:00Z", [["Alfa F069", 5]]);
@@ -73,10 +75,12 @@ describe.skipIf(!have)("F069 statistika vlasnika (živa baza)", () => {
   }, 90_000);
 
   afterAll(async () => {
-    for (const v of venueIds) for (const t of ["orders", "service_requests", "products", "tables", "categories"]) await admin.from(t).delete().eq("venue_id", v);
-    for (const v of venueIds) await admin.from("profiles").delete().eq("venue_id", v);
-    for (const u of userIds) await admin.auth.admin.deleteUser(u);
-    for (const v of venueIds) await admin.from("venues").delete().eq("id", v);
+    await loudCleanup(async (step) => {
+      for (const v of venueIds) for (const t of ["orders", "service_requests", "products", "tables", "categories"]) await step(admin.from(t).delete().eq("venue_id", v));
+      for (const v of venueIds) await step(admin.from("profiles").delete().eq("venue_id", v));
+      for (const u of userIds) await step(admin.auth.admin.deleteUser(u));
+      for (const v of venueIds) await step(admin.from("venues").delete().eq("id", v));
+    });
   }, 60_000);
 
   it("test_AS_149_owner_sees_order_counts_for_today_week_and_month", async () => {

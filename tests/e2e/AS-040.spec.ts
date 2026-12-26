@@ -15,8 +15,8 @@ test.describe("F025 superadmin postavlja novu lozinku vlasniku", () => {
     const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
     const userIds: string[] = [];
     const venueIds: string[] = [];
-    const OLD = "StaraLozinka-1";
-    const NEW = "NovaLozinka-9";
+    const OLD = randomPassword();
+    const NEW = randomPassword();
     try {
       const mkOwner = async (tag: string) => {
         const username = `test.e25${tag}.${sfx}`.slice(0, 30);

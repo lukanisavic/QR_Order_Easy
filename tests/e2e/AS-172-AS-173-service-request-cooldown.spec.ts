@@ -2,6 +2,7 @@ import { mkdir } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { openWaiter } from "../helpers/open-category";
+import { collectCleanup } from "../helpers/loud-cleanup";
 
 /** F093: ponovni poziv konobara / zahtjev za plaćanje tek nakon 1 minute (AS-172, AS-173). */
 test("test_AS_172_AS_173_service_request_cooldown_flow", async ({ page }, info) => {
@@ -96,10 +97,12 @@ test("test_AS_172_AS_173_service_request_cooldown_flow", async ({ page }, info) 
     await clickAndWait("pay-card");
     await expect.poll(() => count("pay_card"), { timeout: 30_000 }).toBe(2);
   } finally {
-    if (vid) {
-      await admin.from("service_requests").delete().eq("venue_id", vid);
-      await admin.from("tables").delete().eq("venue_id", vid);
-      await admin.from("venues").delete().eq("id", vid);
-    }
+    expect.soft(await collectCleanup(async (step) => {
+      if (vid) {
+        await step(admin.from("service_requests").delete().eq("venue_id", vid));
+        await step(admin.from("tables").delete().eq("venue_id", vid));
+        await step(admin.from("venues").delete().eq("id", vid));
+      }
+    }), "čišćenje test podataka").toEqual([]);
   }
 });

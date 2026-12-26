@@ -5,6 +5,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { retryNet } from "../helpers/retry";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -34,7 +36,7 @@ describe.skipIf(!have)("F057 pomjeranje statusa (živa baza)", () => {
   }
   async function mkUser(venue_id: string, tag: string, display_name: string) {
     const email = `test-f057-${tag}-${sfx}@example.invalid`;
-    const password = `Pw-${sfx}-${tag}-Aa1!`;
+    const password = randomPassword();
     const { data, error } = await retryNet(() => admin.auth.admin.createUser({ email, password, email_confirm: true }));
     if (error || !data.user) throw error;
     userIds.push(data.user.id);
@@ -63,17 +65,19 @@ describe.skipIf(!have)("F057 pomjeranje statusa (živa baza)", () => {
     staffAName = "Marko Konobar";
     const sa = await mkUser(A, "sa", staffAName); staffA = sa.client; staffAId = sa.id;
     staffB = (await mkUser(B, "sb", "Tuđi")).client;
-    tblA = (await admin.from("tables").insert({ venue_id: A, number: 1, name: "Sto A" }).select("id").single()).data!.id;
+    tblA = (await admin.from("tables").insert({ venue_id: A, number: 1, name: "Sto A" }).select("id").single().throwOnError()).data!.id;
   }, 60_000);
 
   afterAll(async () => {
-    for (const v of venueIds) {
-      await admin.from("orders").delete().eq("venue_id", v);
-      await admin.from("tables").delete().eq("venue_id", v);
-    }
-    for (const v of venueIds) await admin.from("profiles").delete().eq("venue_id", v);
-    for (const u of userIds) await admin.auth.admin.deleteUser(u);
-    for (const v of venueIds) await admin.from("venues").delete().eq("id", v);
+    await loudCleanup(async (step) => {
+      for (const v of venueIds) {
+        await step(admin.from("orders").delete().eq("venue_id", v));
+        await step(admin.from("tables").delete().eq("venue_id", v));
+      }
+      for (const v of venueIds) await step(admin.from("profiles").delete().eq("venue_id", v));
+      for (const u of userIds) await step(admin.auth.admin.deleteUser(u));
+      for (const v of venueIds) await step(admin.from("venues").delete().eq("id", v));
+    });
   }, 60_000);
 
   it("test_AS_131_status_goes_only_forward_step_by_step_and_served_records_who_served", async () => {

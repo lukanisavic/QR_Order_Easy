@@ -7,6 +7,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { retryNet } from "../helpers/retry";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -32,13 +34,13 @@ describe.skipIf(!have)("F170 istekla proba ne gasi lokal (živa baza)", () => {
     const v = await admin.from("venues").insert({ name: `test-f170 ${sfx}`, status: "trial", trial_ends_at: past }).select("id").single();
     if (v.error) throw v.error;
     vid = v.data.id;
-    const cat = (await admin.from("categories").insert({ venue_id: vid, name: "Pića" }).select("id").single()).data!.id;
-    espresso = (await admin.from("products").insert({ venue_id: vid, category_id: cat, name: "Espresso", price: 1.5 }).select("id").single()).data!.id;
-    const t = (await admin.from("tables").insert({ venue_id: vid, number: 1, name: "Sto 1" }).select("id,token").single()).data!;
+    const cat = (await admin.from("categories").insert({ venue_id: vid, name: "Pića" }).select("id").single().throwOnError()).data!.id;
+    espresso = (await admin.from("products").insert({ venue_id: vid, category_id: cat, name: "Espresso", price: 1.5 }).select("id").single().throwOnError()).data!.id;
+    const t = (await admin.from("tables").insert({ venue_id: vid, number: 1, name: "Sto 1" }).select("id,token").single().throwOnError()).data!;
     tableId = t.id; tok = t.token;
 
     const email = `test-f170-s-${sfx}@example.invalid`;
-    const password = `Pw-${sfx}-Aa1!`;
+    const password = randomPassword();
     const c = await retryNet(() => admin.auth.admin.createUser({ email, password, email_confirm: true }));
     if (c.error || !c.data.user) throw c.error;
     userId = c.data.user.id;
@@ -50,18 +52,20 @@ describe.skipIf(!have)("F170 istekla proba ne gasi lokal (živa baza)", () => {
 
   afterAll(async () => {
     if (!admin) return;
-    if (vid) {
-      await admin.from("service_requests").delete().eq("venue_id", vid);
-      await admin.from("orders").delete().eq("venue_id", vid);
-      await admin.from("products").delete().eq("venue_id", vid);
-      await admin.from("tables").delete().eq("venue_id", vid);
-      await admin.from("categories").delete().eq("venue_id", vid);
-    }
-    if (userId) {
-      await admin.from("profiles").delete().eq("id", userId);
-      await admin.auth.admin.deleteUser(userId);
-    }
-    if (vid) await admin.from("venues").delete().eq("id", vid);
+    await loudCleanup(async (step) => {
+      if (vid) {
+        await step(admin.from("service_requests").delete().eq("venue_id", vid));
+        await step(admin.from("orders").delete().eq("venue_id", vid));
+        await step(admin.from("products").delete().eq("venue_id", vid));
+        await step(admin.from("tables").delete().eq("venue_id", vid));
+        await step(admin.from("categories").delete().eq("venue_id", vid));
+      }
+      if (userId) {
+        await step(admin.from("profiles").delete().eq("id", userId));
+        await step(admin.auth.admin.deleteUser(userId));
+      }
+      if (vid) await step(admin.from("venues").delete().eq("id", vid));
+    });
   });
 
   it("test_AS_160_precondition_trial_really_expired_and_status_still_trial", async () => {

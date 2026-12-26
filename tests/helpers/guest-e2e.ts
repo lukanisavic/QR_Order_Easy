@@ -2,6 +2,7 @@ import { loadEnvConfig } from "@next/env";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { expect, type Page, type TestInfo } from "@playwright/test";
 import { cleanupAccounts, randomPassword } from "./e2e-accounts";
+import { collectCleanup } from "./loud-cleanup";
 
 loadEnvConfig(process.cwd());
 
@@ -45,14 +46,13 @@ export class Fixture {
 
   async cleanup(): Promise<void> {
     const a = this.admin;
-    for (const id of this.venueIds) {
-      await a.from("service_requests").delete().eq("venue_id", id);
-      await a.from("orders").delete().eq("venue_id", id);
-      await a.from("products").delete().eq("venue_id", id);
-      await a.from("tables").delete().eq("venue_id", id);
-      await a.from("categories").delete().eq("venue_id", id);
-    }
-    expect.soft(await cleanupAccounts(a, { userIds: this.userIds, venueIds: this.venueIds }), "čišćenje test naloga").toEqual([]);
+    const failures = await collectCleanup(async (step) => {
+      for (const id of this.venueIds) {
+        for (const table of ["service_requests", "orders", "products", "tables", "categories"]) await step(a.from(table).delete().eq("venue_id", id));
+      }
+    });
+    failures.push(...(await cleanupAccounts(a, { userIds: this.userIds, venueIds: this.venueIds })));
+    expect.soft(failures, "čišćenje test naloga").toEqual([]);
   }
 }
 

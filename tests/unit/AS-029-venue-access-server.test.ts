@@ -25,6 +25,10 @@ import { registerOwner } from "@/lib/auth/register-owner";
 import { getVenueAccess, requireRole } from "@/lib/auth/venue-access.server";
 import { logout as logoutAction } from "@/lib/auth/logout";
 import { retryNet } from "../helpers/retry";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
+
+const PASSWORD = randomPassword();
 
 describe("F014 server provjera (mock klijent bez prijave)", () => {
   it("test_AS_029_anonymous_user_gets_anonymous_access", async () => {
@@ -56,7 +60,7 @@ describe.skipIf(!have)("F014 server provjera (živa baza)", () => {
   const mkStaff = (...a: Parameters<typeof mkStaffRaw>) => retryNet(() => mkStaffRaw(...a));
   async function mkStaffRaw(tag: string, venueId: string) {
     const email = `test-f14-${tag}-${sfx}@example.invalid`;
-    const c = await admin.auth.admin.createUser({ email, password: "Lozinka-123", email_confirm: true });
+    const c = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
     if (c.error || !c.data.user) throw new Error(`staff ${tag}`);
     users.push(c.data.user.id);
     const p = await admin
@@ -64,7 +68,7 @@ describe.skipIf(!have)("F014 server provjera (živa baza)", () => {
       .insert({ id: c.data.user.id, role: "staff", username: `test.f14${tag}.${sfx}`.slice(0, 30), venue_id: venueId, display_name: tag });
     if (p.error) throw new Error(`staff profile ${tag}`);
     const cl = createClient(url ?? "http://localhost:54321", anonKey ?? "missing", opts);
-    expect((await cl.auth.signInWithPassword({ email, password: "Lozinka-123" })).error).toBeNull();
+    expect((await cl.auth.signInWithPassword({ email, password: PASSWORD })).error).toBeNull();
     clients[tag] = cl;
   }
 
@@ -73,7 +77,7 @@ describe.skipIf(!have)("F014 server provjera (živa baza)", () => {
     const r = await registerOwner(admin, {
       username: `test.f14${tag}.${sfx}`.slice(0, 30),
       email,
-      password: "Lozinka-123",
+      password: PASSWORD,
       venueName: `test-f14 ${tag} ${sfx}`,
     });
     if (!r.ok) throw new Error(`register ${tag} failed`);
@@ -81,7 +85,7 @@ describe.skipIf(!have)("F014 server provjera (živa baza)", () => {
     venues.push(r.data.venueId);
     ids[tag] = r.data.venueId;
     const c = createClient((url ?? "http://localhost:54321"), (anonKey ?? "missing"), opts);
-    const s = await c.auth.signInWithPassword({ email, password: "Lozinka-123" });
+    const s = await c.auth.signInWithPassword({ email, password: PASSWORD });
     expect(s.error).toBeNull();
     clients[tag] = c;
   }
@@ -90,17 +94,19 @@ describe.skipIf(!have)("F014 server provjera (živa baza)", () => {
     await mk("pend");
     await mk("rej");
     await mk("ok");
-    await admin.from("venues").update({ status: "rejected" }).eq("id", ids.rej);
-    await admin.from("venues").update({ status: "active" }).eq("id", ids.ok);
+    await admin.from("venues").update({ status: "rejected" }).eq("id", ids.rej).throwOnError();
+    await admin.from("venues").update({ status: "active" }).eq("id", ids.ok).throwOnError();
     await mk("dis");
-    await admin.from("venues").update({ status: "disabled" }).eq("id", ids.dis);
+    await admin.from("venues").update({ status: "disabled" }).eq("id", ids.dis).throwOnError();
     await mkStaff("stfpend", ids.pend);
     await mkStaff("stfdis", ids.dis);
     await mkStaff("stfok", ids.ok);
   }, 120000);
   afterAll(async () => {
-    for (const id of venues) await admin.from("venues").delete().eq("id", id);
-    for (const id of users) await admin.auth.admin.deleteUser(id);
+    await loudCleanup(async (step) => {
+      for (const id of venues) await step(admin.from("venues").delete().eq("id", id));
+      for (const id of users) await step(admin.auth.admin.deleteUser(id));
+    });
   });
 
   it("test_AS_029_signed_in_pending_owner_cannot_reach_panel", async () => {

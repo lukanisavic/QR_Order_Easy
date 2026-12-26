@@ -4,6 +4,8 @@ import { createClient } from "@supabase/supabase-js";
 import { afterAll, describe, expect, it } from "vitest";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { retryNet } from "../helpers/retry";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
 
 nextEnv.loadEnvConfig(process.cwd());
 
@@ -42,7 +44,7 @@ describe.skipIf(!have)("AS-058 lokal A ne mijenja meni lokala B (živa baza)", (
   const ownerClient = (...a: Parameters<typeof ownerClientRaw>) => retryNet(() => ownerClientRaw(...a));
   async function ownerClientRaw(venue_id: string, tag: string) {
     const email = `test-f009-${tag}-${suffix}@example.invalid`;
-    const password = `Pw-${suffix}-${tag}-Aa1!`;
+    const password = randomPassword();
     const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
     if (error || !data.user) throw error;
     userIds.push(data.user.id);
@@ -57,8 +59,10 @@ describe.skipIf(!have)("AS-058 lokal A ne mijenja meni lokala B (živa baza)", (
   }
 
   afterAll(async () => {
-    for (const id of userIds) await admin.auth.admin.deleteUser(id);
-    for (const id of venueIds) await admin.from("venues").delete().eq("id", id);
+    await loudCleanup(async (step) => {
+      for (const id of userIds) await step(admin.auth.admin.deleteUser(id));
+      for (const id of venueIds) await step(admin.from("venues").delete().eq("id", id));
+    });
   });
 
   it("test_AS_058_anon_and_other_venue_owner_cannot_modify_or_delete_menu", async () => {

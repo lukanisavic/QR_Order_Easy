@@ -7,6 +7,10 @@ import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { login } from "@/lib/auth/login";
 import { registerOwner } from "@/lib/auth/register-owner";
 import { retryNet } from "../helpers/retry";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
+
+const PASSWORD = randomPassword();
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -18,7 +22,7 @@ const opts = liveOpts;
 describe.skipIf(!have)("F015 prijava (živa baza)", () => {
   const admin = createClient((url ?? "http://localhost:54321"), (secret ?? "missing"), opts);
   const sfx = uniqueSuffix();
-  const pw = "Lozinka-123";
+  const pw = PASSWORD;
   const ownerName = `test.f15o.${sfx}`.slice(0, 30);
   const ownerEmail = `test-f15-o-${sfx}@example.invalid`;
   const staffName = `test.f15s.${sfx}`.slice(0, 30);
@@ -39,18 +43,22 @@ describe.skipIf(!have)("F015 prijava (živa baza)", () => {
     userIds.push(o.data.userId);
     venueId = o.data.venueId;
     const su = await retryNet(() => admin.auth.admin.createUser({ email: `${staffName}@staff.qr-order-easy.invalid`, password: pw, email_confirm: true }));
+    if (su.error) throw su.error;
     userIds.push(su.data.user!.id);
     const sp = await admin.from("profiles").insert({ id: su.data.user!.id, role: "staff", username: staffName, venue_id: venueId });
     if (sp.error) throw new Error("setup staff");
     const au = await retryNet(() => admin.auth.admin.createUser({ email: adminEmail, password: pw, email_confirm: true }));
+    if (au.error) throw au.error;
     userIds.push(au.data.user!.id);
     const ap = await admin.from("profiles").insert({ id: au.data.user!.id, role: "superadmin", username: adminName });
     if (ap.error) throw new Error("setup superadmin");
   });
 
   afterAll(async () => {
-    await admin.from("venues").delete().eq("id", venueId);
-    for (const id of userIds) await admin.auth.admin.deleteUser(id);
+    await loudCleanup(async (step) => {
+      await step(admin.from("venues").delete().eq("id", venueId));
+      for (const id of userIds) await step(admin.auth.admin.deleteUser(id));
+    });
   });
 
   it("test_AS_030_staff_logs_in_with_username_and_password", async () => {

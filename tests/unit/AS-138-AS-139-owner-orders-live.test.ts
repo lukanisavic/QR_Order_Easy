@@ -7,6 +7,8 @@ import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { retryNet } from "../helpers/retry";
 import { fetchServedPage } from "@/lib/staff/history-query";
 import { fetchActiveOrders } from "@/lib/staff/orders-query";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -36,7 +38,7 @@ describe.skipIf(!have)("F062 vlasnik vidi ko je prihvatio i ko poslužio (živa 
   }
   async function mkUser(venue_id: string, tag: string, role: "staff" | "owner", display: string | null) {
     const email = `test-f062-${tag}-${sfx}@example.invalid`;
-    const password = `Pw-${sfx}-${tag}-Aa1!`;
+    const password = randomPassword();
     const { data, error } = await retryNet(() => admin.auth.admin.createUser({ email, password, email_confirm: true }));
     if (error || !data.user) throw error;
     userIds.push(data.user.id);
@@ -56,7 +58,7 @@ describe.skipIf(!have)("F062 vlasnik vidi ko je prihvatio i ko poslužio (živa 
     ownerA = await mkUser(A, "oa", "owner", "Vlasnik A");
     ownerB = await mkUser(B, "ob", "owner", "Vlasnik B");
     const o1 = await admin.from("orders").insert({ venue_id: A, device_token: TOKEN, table_name: "Sto 1" }).select("id").single();
-    const o2 = await admin.from("orders").insert({ venue_id: A, device_token: TOKEN, table_name: "Sto 2" }).select("id").single();
+    const o2 = await admin.from("orders").insert({ venue_id: A, device_token: TOKEN, table_name: "Sto 2" }).select("id").single().throwOnError();
     expect(o1.error).toBeNull();
     served = o1.data!.id;
     active = o2.data!.id;
@@ -67,10 +69,12 @@ describe.skipIf(!have)("F062 vlasnik vidi ko je prihvatio i ko poslužio (živa 
   }, 90_000);
 
   afterAll(async () => {
-    for (const v of venueIds) await admin.from("orders").delete().eq("venue_id", v);
-    for (const v of venueIds) await admin.from("profiles").delete().eq("venue_id", v);
-    for (const u of userIds) await admin.auth.admin.deleteUser(u);
-    for (const v of venueIds) await admin.from("venues").delete().eq("id", v);
+    await loudCleanup(async (step) => {
+      for (const v of venueIds) await step(admin.from("orders").delete().eq("venue_id", v));
+      for (const v of venueIds) await step(admin.from("profiles").delete().eq("venue_id", v));
+      for (const u of userIds) await step(admin.auth.admin.deleteUser(u));
+      for (const v of venueIds) await step(admin.from("venues").delete().eq("id", v));
+    });
   }, 60_000);
 
   it("test_AS_139_owner_history_has_real_accepted_by_and_served_by_of_two_different_employees", async () => {

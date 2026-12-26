@@ -5,6 +5,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { retryNet } from "../helpers/retry";
+import { loudCleanup } from "../helpers/loud-cleanup";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -34,19 +35,21 @@ describe.skipIf(!have)("F167 napomena: dužina poslije trim-a (živa baza)", () 
     admin = createClient(url!, secret!, liveOpts);
     anon = createClient(url!, anonKey!, liveOpts);
     const trial = new Date(Date.now() + 86_400_000 * 20).toISOString();
-    const v = await retryNet(async () => admin.from("venues").insert({ name: `test-f167n ${sfx}`, status: "trial", trial_ends_at: trial }).select("id").single());
+    const v = await retryNet(async () => admin.from("venues").insert({ name: `test-f167n ${sfx}`, status: "trial", trial_ends_at: trial }).select("id").single().throwOnError());
     vid = v.data!.id;
-    const cat = (await admin.from("categories").insert({ venue_id: vid, name: "Pića" }).select("id").single()).data!.id;
-    product = (await admin.from("products").insert({ venue_id: vid, category_id: cat, name: "Espresso", price: 1.5 }).select("id").single()).data!.id;
-    tok = (await admin.from("tables").insert({ venue_id: vid, number: 1, name: "Sto 1" }).select("token").single()).data!.token;
+    const cat = (await admin.from("categories").insert({ venue_id: vid, name: "Pića" }).select("id").single().throwOnError()).data!.id;
+    product = (await admin.from("products").insert({ venue_id: vid, category_id: cat, name: "Espresso", price: 1.5 }).select("id").single().throwOnError()).data!.id;
+    tok = (await admin.from("tables").insert({ venue_id: vid, number: 1, name: "Sto 1" }).select("token").single().throwOnError()).data!.token;
   }, 60_000);
   afterAll(async () => {
     if (!vid) return;
-    await admin.from("orders").delete().eq("venue_id", vid);
-    await admin.from("products").delete().eq("venue_id", vid);
-    await admin.from("tables").delete().eq("venue_id", vid);
-    await admin.from("categories").delete().eq("venue_id", vid);
-    await admin.from("venues").delete().eq("id", vid);
+    await loudCleanup(async (step) => {
+      await step(admin.from("orders").delete().eq("venue_id", vid));
+      await step(admin.from("products").delete().eq("venue_id", vid));
+      await step(admin.from("tables").delete().eq("venue_id", vid));
+      await step(admin.from("categories").delete().eq("venue_id", vid));
+      await step(admin.from("venues").delete().eq("id", vid));
+    });
   }, 60_000);
 
   it("test_AS_174_general_note_of_200_chars_with_surrounding_spaces_is_accepted_and_stored_trimmed", async () => {

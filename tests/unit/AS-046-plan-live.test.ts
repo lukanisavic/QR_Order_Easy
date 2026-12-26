@@ -7,6 +7,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { changeVenuePlan } from "@/lib/admin/venue-plan";
 import { makePlanDeps } from "@/lib/admin/venue-plan-deps";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
+
+const PASSWORD = randomPassword();
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -32,7 +36,7 @@ describe.skipIf(!have)("F133 plan lokala i opoziv sesije (živa baza)", () => {
   };
   const mkUser = async (tag: string, role: "owner" | "superadmin", venueId: string | null) => {
     const email = `test-f133-${tag}-${sfx}@example.invalid`;
-    const c = await admin.auth.admin.createUser({ email, password: "Lozinka-123", email_confirm: true });
+    const c = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
     if (c.error || !c.data.user) throw new Error(`user ${tag}`);
     userIds.push(c.data.user.id);
     const p = await admin.from("profiles").insert({ id: c.data.user.id, role, username: `test.f133${tag}.${sfx}`.slice(0, 30), venue_id: venueId, display_name: tag });
@@ -41,11 +45,11 @@ describe.skipIf(!have)("F133 plan lokala i opoziv sesije (živa baza)", () => {
   };
   const signIn = async (email: string) => {
     const cl = createClient(url ?? "", anonKey ?? "", liveOpts);
-    const s = await cl.auth.signInWithPassword({ email, password: "Lozinka-123" });
+    const s = await cl.auth.signInWithPassword({ email, password: PASSWORD });
     expect(s.error).toBeNull();
     return { cl, token: s.data.session!.access_token };
   };
-  const status = async (id: string) => (await admin.from("venues").select("status, paid_until").eq("id", id).single()).data as { status: string; paid_until: string | null };
+  const status = async (id: string) => (await admin.from("venues").select("status, paid_until").eq("id", id).single().throwOnError()).data as { status: string; paid_until: string | null };
   const plan = (input: unknown, stale?: { status: string; paid_until: string | null }) => {
     const deps = makePlanDeps(supDb, async () => true);
     if (stale) deps.getVenue = async () => ({ data: stale, error: null });
@@ -63,9 +67,11 @@ describe.skipIf(!have)("F133 plan lokala i opoziv sesije (živa baza)", () => {
     ownerEmail = o.email;
   }, 90_000);
   afterAll(async () => {
-    for (const id of userIds) await admin.from("profiles").delete().eq("id", id);
-    for (const id of userIds) await admin.auth.admin.deleteUser(id);
-    for (const id of venueIds) await admin.from("venues").delete().eq("id", id);
+    await loudCleanup(async (step) => {
+      for (const id of userIds) await step(admin.from("profiles").delete().eq("id", id));
+      for (const id of userIds) await step(admin.auth.admin.deleteUser(id));
+      for (const id of venueIds) await step(admin.from("venues").delete().eq("id", id));
+    });
   }, 60_000);
 
   it("test_AS_046_real_db_stale_tab_enable_on_active_venue_keeps_it_active", async () => {
@@ -159,7 +165,7 @@ describe.skipIf(!have)("F133 plan lokala i opoziv sesije (živa baza)", () => {
       const still = await admin.storage.from("venue-images").list(`${v}/categories`);
       expect(still.data?.map((o) => o.name)).toEqual([`f194-${sfx}.png`]);
     } finally {
-      await admin.storage.from("venue-images").remove([path, `${v}/categories/f194-${sfx}-poslije.png`]);
+      expect.soft((await admin.storage.from("venue-images").remove([path, `${v}/categories/f194-${sfx}-poslije.png`])).error, "čišćenje slike").toBeNull();
     }
   });
 });

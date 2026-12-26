@@ -4,6 +4,8 @@ import { createClient } from "@supabase/supabase-js";
 import { afterAll, describe, expect, it } from "vitest";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { retryNet } from "../helpers/retry";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
 
 nextEnv.loadEnvConfig(process.cwd());
 
@@ -40,7 +42,7 @@ describe.skipIf(!have)("AS-062 neprijavljen korisnik ne čita profile i lokale (
   async function mkUserRaw(tag: string) {
     const { data, error } = await admin.auth.admin.createUser({
       email: `test-f008-${tag}-${suffix}@example.invalid`,
-      password: `Pw-${suffix}-${tag}-Aa1!`,
+      password: randomPassword(),
       email_confirm: true,
     });
     if (error || !data.user) throw error;
@@ -49,8 +51,10 @@ describe.skipIf(!have)("AS-062 neprijavljen korisnik ne čita profile i lokale (
   }
 
   afterAll(async () => {
-    for (const id of userIds) await admin.auth.admin.deleteUser(id);
-    for (const id of venueIds) await admin.from("venues").delete().eq("id", id);
+    await loudCleanup(async (step) => {
+      for (const id of userIds) await step(admin.auth.admin.deleteUser(id));
+      for (const id of venueIds) await step(admin.from("venues").delete().eq("id", id));
+    });
   });
 
   it("test_AS_062_anon_cannot_read_profiles", async () => {

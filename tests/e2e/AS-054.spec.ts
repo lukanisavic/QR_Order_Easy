@@ -2,6 +2,7 @@ import { loadEnvConfig } from "@next/env";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 import { cleanupAccounts, randomPassword } from "../helpers/e2e-accounts";
+import { collectCleanup } from "../helpers/loud-cleanup";
 
 loadEnvConfig(process.cwd());
 
@@ -89,9 +90,11 @@ test.describe("F039 superadmin uređuje meni lokala", () => {
       expect(other[0].name).toBe("Tuđi proizvod");
       expect((await admin.from("categories").select("name").eq("venue_id", otherId)).data).toEqual([{ name: "Tuđa" }]);
     } finally {
-      for (const id of venueIds) await admin.from("products").delete().eq("venue_id", id);
-      for (const id of venueIds) await admin.from("categories").delete().eq("venue_id", id);
-      expect.soft(await cleanupAccounts(admin, { userIds: userIds, venueIds: venueIds }), "čišćenje test naloga").toEqual([]);
+      expect.soft(await collectCleanup(async (step) => {
+        for (const id of venueIds) await step(admin.from("products").delete().eq("venue_id", id));
+        for (const id of venueIds) await step(admin.from("categories").delete().eq("venue_id", id));
+        expect.soft(await cleanupAccounts(admin, { userIds: userIds, venueIds: venueIds }), "čišćenje test naloga").toEqual([]);
+      }), "čišćenje test podataka").toEqual([]);
     }
   });
 });

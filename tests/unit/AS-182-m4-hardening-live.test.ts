@@ -7,6 +7,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { retryNet } from "../helpers/retry";
 import { generateTableToken, TABLE_TOKEN_RE } from "@/lib/qr/token";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
 
 nextEnv.loadEnvConfig(process.cwd());
 
@@ -26,7 +28,7 @@ describe.skipIf(!have)("F139 M4 hardening (živa baza)", () => {
 
   async function signedIn(role: "owner" | "superadmin"): Promise<SupabaseClient> {
     const email = `test-f139-${role}-${sfx}@example.invalid`;
-    const password = `Pw-${sfx}-Aa1!`;
+    const password = randomPassword();
     const u = await retryNet(() => admin.auth.admin.createUser({ email, password, email_confirm: true }));
     expect(u.error).toBeNull();
     userIds.push(u.data.user!.id);
@@ -48,16 +50,18 @@ describe.skipIf(!have)("F139 M4 hardening (živa baza)", () => {
   }, 60_000);
 
   afterAll(async () => {
-    if (venueId) {
-      await admin.from("orders").delete().eq("venue_id", venueId);
-      await admin.from("tables").delete().eq("venue_id", venueId);
-      await admin.from("categories").delete().eq("venue_id", venueId);
-    }
-    for (const id of userIds) {
-      await admin.from("profiles").delete().eq("id", id);
-      await admin.auth.admin.deleteUser(id);
-    }
-    if (venueId) await admin.from("venues").delete().eq("id", venueId);
+    await loudCleanup(async (step) => {
+      if (venueId) {
+        await step(admin.from("orders").delete().eq("venue_id", venueId));
+        await step(admin.from("tables").delete().eq("venue_id", venueId));
+        await step(admin.from("categories").delete().eq("venue_id", venueId));
+      }
+      for (const id of userIds) {
+        await step(admin.from("profiles").delete().eq("id", id));
+        await step(admin.auth.admin.deleteUser(id));
+      }
+      if (venueId) await step(admin.from("venues").delete().eq("id", venueId));
+    });
   });
 
   const mkTable = async (number: number, name: string) =>

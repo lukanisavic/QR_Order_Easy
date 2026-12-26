@@ -5,6 +5,10 @@ import { createClient } from "@supabase/supabase-js";
 import { afterAll, describe, expect, it } from "vitest";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { registerOwner } from "@/lib/auth/register-owner";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
+
+const PASSWORD = randomPassword();
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -19,7 +23,7 @@ describe.skipIf(!have)("F013 registracija vlasnika (živa baza)", () => {
   const mk = (tag: string, over: object = {}) => ({
     username: `test.f13${tag}.${sfx}`.slice(0, 30),
     email: `test-f13-${tag}-${sfx}@example.invalid`,
-    password: "Lozinka-123",
+    password: PASSWORD,
     venueName: `test-f13 ${tag} ${sfx}`,
     ...over,
   });
@@ -27,8 +31,10 @@ describe.skipIf(!have)("F013 registracija vlasnika (živa baza)", () => {
   const venueIds: string[] = [];
 
   afterAll(async () => {
-    for (const id of venueIds) await admin.from("venues").delete().eq("id", id);
-    for (const id of userIds) await admin.auth.admin.deleteUser(id);
+    await loudCleanup(async (step) => {
+      for (const id of venueIds) await step(admin.from("venues").delete().eq("id", id));
+      for (const id of userIds) await step(admin.auth.admin.deleteUser(id));
+    });
   });
 
   // Samo lokali ovog pokretanja (ostali testovi paralelno pišu u bazu).
@@ -39,7 +45,7 @@ describe.skipIf(!have)("F013 registracija vlasnika (živa baza)", () => {
 
   // Dokaz da korisnik nije napravljen bez listUsers: kreiranje sa tim emailom mora uspjeti (pa ga brišemo).
   async function expectNoUserWithEmail(email: string) {
-    const c = await admin.auth.admin.createUser({ email, password: "Lozinka-123", email_confirm: true });
+    const c = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
     expect(c.error).toBeNull();
     if (c.data.user) await admin.auth.admin.deleteUser(c.data.user.id);
   }
@@ -87,7 +93,8 @@ describe.skipIf(!have)("F013 registracija vlasnika (živa baza)", () => {
     userIds.push(owner.data.userId);
     venueIds.push(owner.data.venueId);
     const staffName = `test.f13st.${sfx}`.slice(0, 30);
-    const su = await admin.auth.admin.createUser({ email: `test-f13-st-${sfx}@example.invalid`, password: "Lozinka-123", email_confirm: true });
+    const su = await admin.auth.admin.createUser({ email: `test-f13-st-${sfx}@example.invalid`, password: PASSWORD, email_confirm: true });
+    if (su.error) throw su.error;
     userIds.push(su.data.user!.id);
     const ins = await admin.from("profiles").insert({ id: su.data.user!.id, role: "staff", username: staffName, venue_id: owner.data.venueId });
     expect(ins.error).toBeNull();

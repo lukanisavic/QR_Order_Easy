@@ -4,6 +4,7 @@ import nextEnv from "@next/env";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
+import { loudCleanup } from "../helpers/loud-cleanup";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -39,16 +40,18 @@ describe.skipIf(!have)("F093 create_service_request cooldown (živa baza)", () =
     admin = createClient(url!, secret!, opts);
     anon = createClient(url!, anonKey!, opts);
     const trial = new Date(Date.now() + 86_400_000 * 20).toISOString();
-    vid = (await admin.from("venues").insert({ name: `test-f093 ${sfx}`, status: "trial", trial_ends_at: trial }).select("id").single()).data!.id;
-    const t = (await admin.from("tables").insert({ venue_id: vid, number: 1, name: "Sto 1" }).select("id, token").single()).data!;
+    vid = (await admin.from("venues").insert({ name: `test-f093 ${sfx}`, status: "trial", trial_ends_at: trial }).select("id").single().throwOnError()).data!.id;
+    const t = (await admin.from("tables").insert({ venue_id: vid, number: 1, name: "Sto 1" }).select("id, token").single().throwOnError()).data!;
     tableId = t.id; tok = t.token;
-    tok2 = (await admin.from("tables").insert({ venue_id: vid, number: 2, name: "Sto 2" }).select("token").single()).data!.token;
+    tok2 = (await admin.from("tables").insert({ venue_id: vid, number: 2, name: "Sto 2" }).select("token").single().throwOnError()).data!.token;
   });
   afterAll(async () => {
     if (!vid) return;
-    await admin.from("service_requests").delete().eq("venue_id", vid);
-    await admin.from("tables").delete().eq("venue_id", vid);
-    await admin.from("venues").delete().eq("id", vid);
+    await loudCleanup(async (step) => {
+      await step(admin.from("service_requests").delete().eq("venue_id", vid));
+      await step(admin.from("tables").delete().eq("venue_id", vid));
+      await step(admin.from("venues").delete().eq("id", vid));
+    });
   });
 
   it("test_AS_172_waiter_repeat_within_a_minute_is_rejected_then_allowed_after_a_minute", async () => {

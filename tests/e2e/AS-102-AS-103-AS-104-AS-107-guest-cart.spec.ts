@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { openCategory } from "../helpers/open-category";
+import { collectCleanup } from "../helpers/loud-cleanup";
 
 /** F044: korpa gosta — dodaj (AS-102), količina (AS-103), ukloni (AS-104), osvježavanje (AS-107). */
 test("test_AS_102_AS_103_AS_104_AS_107_guest_cart_flow", async ({ page }, info) => {
@@ -44,11 +45,13 @@ test("test_AS_102_AS_103_AS_104_AS_107_guest_cart_flow", async ({ page }, info) 
     await expect(page.getByTestId("cart-item")).toHaveCount(1);
     await expect(page.getByTestId("cart-count")).toHaveText("2");
   } finally {
-    if (vid) {
-      await admin.from("products").delete().eq("venue_id", vid);
-      await admin.from("tables").delete().eq("venue_id", vid);
-      await admin.from("categories").delete().eq("venue_id", vid);
-      await admin.from("venues").delete().eq("id", vid);
-    }
+    expect.soft(await collectCleanup(async (step) => {
+      if (vid) {
+        await step(admin.from("products").delete().eq("venue_id", vid));
+        await step(admin.from("tables").delete().eq("venue_id", vid));
+        await step(admin.from("categories").delete().eq("venue_id", vid));
+        await step(admin.from("venues").delete().eq("id", vid));
+      }
+    }), "čišćenje test podataka").toEqual([]);
   }
 });

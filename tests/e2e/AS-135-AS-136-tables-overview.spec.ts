@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { adminClient, Fixture, login, suffix } from "../helpers/guest-e2e";
+import { collectCleanup } from "../helpers/loud-cleanup";
 
 /** F059: pregled stolova (AS-135) i automatsko oslobađanje (AS-136) kroz pravi panel osoblja i Realtime. */
 test("test_AS_135_AS_136_tables_overview_marks_busy_and_frees_automatically", async ({ browser }, info) => {
@@ -53,8 +54,10 @@ test("test_AS_135_AS_136_tables_overview_marks_busy_and_frees_automatically", as
     await page.screenshot({ path: "missions/20261212-224210/handoffs/evidence/F059-tables-free.png" });
   } finally {
     await ctx.close();
-    await admin.from("service_requests").delete().eq("device_token", "dev-f059-e2e-aaaa");
-    await admin.from("orders").delete().eq("device_token", "dev-f059-e2e-aaaa");
-    await fx.cleanup();
+    expect.soft(await collectCleanup(async (step) => {
+      await step(admin.from("service_requests").delete().eq("device_token", "dev-f059-e2e-aaaa"));
+      await step(admin.from("orders").delete().eq("device_token", "dev-f059-e2e-aaaa"));
+      await fx.cleanup();
+    }), "čišćenje test podataka").toEqual([]);
   }
 });

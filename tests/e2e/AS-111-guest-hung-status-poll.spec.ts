@@ -1,6 +1,7 @@
 import { test, expect, type Request, type Route } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { openCategory, openWaiter } from "../helpers/open-category";
+import { collectCleanup } from "../helpers/loud-cleanup";
 
 /** Upit statusa porudžbina: GET /m/<token>/orders, a i stari oblik (Server Action sa samo dva tokena). */
 function isStatusPoll(r: Request): boolean {
@@ -78,13 +79,15 @@ test("test_AS_111_guest_unanswered_status_poll_blocks_neither_polling_nor_calls_
     await addEspresso();
     await expect.poll(() => rows("orders"), { timeout: 8_000 }).toBe(2);
   } finally {
-    if (vid) {
-      await admin.from("service_requests").delete().eq("venue_id", vid);
-      await admin.from("orders").delete().eq("venue_id", vid);
-      await admin.from("products").delete().eq("venue_id", vid);
-      await admin.from("tables").delete().eq("venue_id", vid);
-      await admin.from("categories").delete().eq("venue_id", vid);
-      await admin.from("venues").delete().eq("id", vid);
-    }
+    expect.soft(await collectCleanup(async (step) => {
+      if (vid) {
+        await step(admin.from("service_requests").delete().eq("venue_id", vid));
+        await step(admin.from("orders").delete().eq("venue_id", vid));
+        await step(admin.from("products").delete().eq("venue_id", vid));
+        await step(admin.from("tables").delete().eq("venue_id", vid));
+        await step(admin.from("categories").delete().eq("venue_id", vid));
+        await step(admin.from("venues").delete().eq("id", vid));
+      }
+    }), "čišćenje test podataka").toEqual([]);
   }
 });

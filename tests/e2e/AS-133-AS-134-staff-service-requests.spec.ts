@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { adminClient, Fixture, login, suffix } from "../helpers/guest-e2e";
+import { collectCleanup } from "../helpers/loud-cleanup";
 
 /** F058: poziv konobara i plaćanje se pojavljuju kod oba zaposlena sa nazivom stola i vrstom (AS-133); Riješeno nestaje kod oba (AS-134). */
 test("test_AS_133_AS_134_requests_appear_marked_and_resolve_for_both_panels", async ({ browser }, info) => {
@@ -47,7 +48,9 @@ test("test_AS_133_AS_134_requests_appear_marked_and_resolve_for_both_panels", as
   } finally {
     await ctxA.close();
     await ctxB.close();
-    await admin.from("service_requests").delete().eq("device_token", "dev-f058-e2e-aaaa");
-    await fx.cleanup();
+    expect.soft(await collectCleanup(async (step) => {
+      await step(admin.from("service_requests").delete().eq("device_token", "dev-f058-e2e-aaaa"));
+      await fx.cleanup();
+    }), "čišćenje test podataka").toEqual([]);
   }
 });

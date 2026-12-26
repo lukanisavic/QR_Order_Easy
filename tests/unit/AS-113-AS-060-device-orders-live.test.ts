@@ -4,6 +4,7 @@ import nextEnv from "@next/env";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
+import { loudCleanup } from "../helpers/loud-cleanup";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -30,25 +31,27 @@ describe.skipIf(!have)("F047 get_device_orders (živa baza, anon)", () => {
     admin = createClient(url!, secret!, opts);
     anon = createClient(url!, anonKey!, opts);
     const trial = new Date(Date.now() + 86_400_000 * 20).toISOString();
-    vid = (await admin.from("venues").insert({ name: `test-f047 ${sfx}`, status: "trial", trial_ends_at: trial }).select("id").single()).data!.id;
-    otherVid = (await admin.from("venues").insert({ name: `test-f047b ${sfx}`, status: "trial", trial_ends_at: trial }).select("id").single()).data!.id;
-    const cat = (await admin.from("categories").insert({ venue_id: vid, name: "Pića" }).select("id").single()).data!.id;
-    const ocat = (await admin.from("categories").insert({ venue_id: otherVid, name: "X" }).select("id").single()).data!.id;
-    prod = (await admin.from("products").insert({ venue_id: vid, category_id: cat, name: "Espresso", price: 1.5 }).select("id").single()).data!.id;
-    await admin.from("products").insert({ venue_id: otherVid, category_id: ocat, name: "Tuđe", price: 2 });
-    tokA = (await admin.from("tables").insert({ venue_id: vid, number: 1, name: "Sto 1" }).select("token").single()).data!.token;
-    tokB = (await admin.from("tables").insert({ venue_id: vid, number: 2, name: "Sto 2" }).select("token").single()).data!.token;
-    tokOther = (await admin.from("tables").insert({ venue_id: otherVid, number: 1, name: "Sto D" }).select("token").single()).data!.token;
+    vid = (await admin.from("venues").insert({ name: `test-f047 ${sfx}`, status: "trial", trial_ends_at: trial }).select("id").single().throwOnError()).data!.id;
+    otherVid = (await admin.from("venues").insert({ name: `test-f047b ${sfx}`, status: "trial", trial_ends_at: trial }).select("id").single().throwOnError()).data!.id;
+    const cat = (await admin.from("categories").insert({ venue_id: vid, name: "Pića" }).select("id").single().throwOnError()).data!.id;
+    const ocat = (await admin.from("categories").insert({ venue_id: otherVid, name: "X" }).select("id").single().throwOnError()).data!.id;
+    prod = (await admin.from("products").insert({ venue_id: vid, category_id: cat, name: "Espresso", price: 1.5 }).select("id").single().throwOnError()).data!.id;
+    await admin.from("products").insert({ venue_id: otherVid, category_id: ocat, name: "Tuđe", price: 2 }).throwOnError();
+    tokA = (await admin.from("tables").insert({ venue_id: vid, number: 1, name: "Sto 1" }).select("token").single().throwOnError()).data!.token;
+    tokB = (await admin.from("tables").insert({ venue_id: vid, number: 2, name: "Sto 2" }).select("token").single().throwOnError()).data!.token;
+    tokOther = (await admin.from("tables").insert({ venue_id: otherVid, number: 1, name: "Sto D" }).select("token").single().throwOnError()).data!.token;
   });
   afterAll(async () => {
-    for (const v of [vid, otherVid]) {
-      if (!v) continue;
-      await admin.from("orders").delete().eq("venue_id", v);
-      await admin.from("products").delete().eq("venue_id", v);
-      await admin.from("tables").delete().eq("venue_id", v);
-      await admin.from("categories").delete().eq("venue_id", v);
-      await admin.from("venues").delete().eq("id", v);
-    }
+    await loudCleanup(async (step) => {
+      for (const v of [vid, otherVid]) {
+        if (!v) continue;
+        await step(admin.from("orders").delete().eq("venue_id", v));
+        await step(admin.from("products").delete().eq("venue_id", v));
+        await step(admin.from("tables").delete().eq("venue_id", v));
+        await step(admin.from("categories").delete().eq("venue_id", v));
+        await step(admin.from("venues").delete().eq("id", v));
+      }
+    });
   });
 
   it("test_AS_110_second_order_same_table_gets_number_2_when_sent_by_guest", async () => {

@@ -23,6 +23,10 @@ vi.mock("next/navigation", () => ({
 
 import { requireRole } from "@/lib/auth/venue-access.server";
 import { retryNet } from "../helpers/retry";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
+
+const PASSWORD = randomPassword();
 
 describe.skipIf(!have)("F016 guard po ulozi (živa baza)", () => {
   const admin = createClient((url ?? "http://localhost:54321"), (secret ?? "missing"), opts);
@@ -34,7 +38,7 @@ describe.skipIf(!have)("F016 guard po ulozi (živa baza)", () => {
   const mkUser = (...a: Parameters<typeof mkUserRaw>) => retryNet(() => mkUserRaw(...a));
   async function mkUserRaw(tag: string, role: "owner" | "staff" | "superadmin") {
     const email = `test-f16-${tag}-${sfx}@example.invalid`;
-    const c = await admin.auth.admin.createUser({ email, password: "Lozinka-123", email_confirm: true });
+    const c = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
     if (c.error || !c.data.user) throw new Error(`user ${tag}`);
     userIds.push(c.data.user.id);
     const p = await admin.from("profiles").insert({
@@ -46,22 +50,24 @@ describe.skipIf(!have)("F016 guard po ulozi (živa baza)", () => {
     });
     if (p.error) throw new Error(`profile ${tag}: ${p.error.code}`);
     const cl = createClient((url ?? "http://localhost:54321"), (anonKey ?? "missing"), opts);
-    const s = await cl.auth.signInWithPassword({ email, password: "Lozinka-123" });
+    const s = await cl.auth.signInWithPassword({ email, password: PASSWORD });
     expect(s.error).toBeNull();
     clients[tag] = cl;
   }
 
   beforeAll(async () => {
-    const v = await admin.from("venues").insert({ name: `test-f16 ${sfx}`, status: "active" }).select("id").single();
+    const v = await admin.from("venues").insert({ name: `test-f16 ${sfx}`, status: "active" }).select("id").single().throwOnError();
     venueId = v.data?.id as string;
     await mkUser("own", "owner");
     await mkUser("stf", "staff");
     await mkUser("sup", "superadmin");
   }, 60000);
   afterAll(async () => {
-    for (const id of userIds) await admin.from("profiles").delete().eq("id", id);
-    for (const id of userIds) await admin.auth.admin.deleteUser(id);
-    if (venueId) await admin.from("venues").delete().eq("id", venueId);
+    await loudCleanup(async (step) => {
+      for (const id of userIds) await step(admin.from("profiles").delete().eq("id", id));
+      for (const id of userIds) await step(admin.auth.admin.deleteUser(id));
+      if (venueId) await step(admin.from("venues").delete().eq("id", venueId));
+    });
   }, 60000);
 
   const go = async (tag: string, area: "admin" | "panel" | "osoblje") => {

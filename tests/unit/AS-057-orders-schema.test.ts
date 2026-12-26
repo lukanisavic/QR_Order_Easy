@@ -4,6 +4,8 @@ import { createClient } from "@supabase/supabase-js";
 import { afterAll, describe, expect, it } from "vitest";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { retryNet } from "../helpers/retry";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
 
 nextEnv.loadEnvConfig(process.cwd());
 
@@ -41,7 +43,7 @@ describe.skipIf(!have)("AS-057 / AS-059 porudžbine i stolovi su izolovani po lo
   const userClient = (...a: Parameters<typeof userClientRaw>) => retryNet(() => userClientRaw(...a));
   async function userClientRaw(venue_id: string, role: "owner" | "staff", tag: string) {
     const email = `test-f010-${tag}-${suffix}@example.invalid`;
-    const password = `Pw-${suffix}-${tag}-Aa1!`;
+    const password = randomPassword();
     // prolazni mrežni prekid ("fetch failed") ne smije rušiti suite: do 3 pokušaja
     let created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
     for (let i = 0; i < 2 && created.error && /fetch failed/i.test(created.error.message); i++) {
@@ -62,8 +64,10 @@ describe.skipIf(!have)("AS-057 / AS-059 porudžbine i stolovi su izolovani po lo
   }
 
   afterAll(async () => {
-    for (const id of userIds) await admin.auth.admin.deleteUser(id);
-    for (const id of venueIds) await admin.from("venues").delete().eq("id", id);
+    await loudCleanup(async (step) => {
+      for (const id of userIds) await step(admin.auth.admin.deleteUser(id));
+      for (const id of venueIds) await step(admin.from("venues").delete().eq("id", id));
+    });
   });
 
   it("test_AS_057_owner_of_venue_A_and_anon_cannot_read_orders_of_venue_B", async () => {

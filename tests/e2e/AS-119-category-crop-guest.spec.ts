@@ -4,6 +4,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import { adminClient, Fixture, login, openGuest, suffix, tableToken } from "../helpers/guest-e2e";
+import { collectCleanup } from "../helpers/loud-cleanup";
 
 /** Uspravna "fotografija" 1200x1800 napravljena u pregledniku (PNG). */
 async function portraitPng(page: Page): Promise<Buffer> {
@@ -76,11 +77,13 @@ test.describe("F201 isijecanje slike kategorije", () => {
       // nuspojava: kategorija drugog lokala nije dirana
       expect((await admin.from("categories").select("image_url").eq("id", otherCat).single()).data!.image_url).toBeNull();
     } finally {
-      for (const v of fx.venueIds) {
-        const l = await admin.storage.from("venue-images").list(`${v}/categories`);
-        if (l.data?.length) await admin.storage.from("venue-images").remove(l.data.map((o) => `${v}/categories/${o.name}`));
-      }
-      await fx.cleanup();
+      expect.soft(await collectCleanup(async (step) => {
+        for (const v of fx.venueIds) {
+          const l = await step(admin.storage.from("venue-images").list(`${v}/categories`));
+          if (l.data?.length) await step(admin.storage.from("venue-images").remove(l.data.map((o) => `${v}/categories/${o.name}`)));
+        }
+        await fx.cleanup();
+      }), "čišćenje test podataka").toEqual([]);
     }
   });
 });

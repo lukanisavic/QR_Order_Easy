@@ -4,6 +4,10 @@ import nextEnv from "@next/env";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
+
+const PASSWORD = randomPassword();
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -14,7 +18,6 @@ if (process.env.CI && !have) throw new Error("CI zahtijeva Supabase tajne za ži
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Client = SupabaseClient<any, "public", any>;
 const opts = liveOpts;
-const PASSWORD = "Lozinka-123";
 
 describe.skipIf(!have)("F096 dnevni broj porudžbine (živa baza)", () => {
   let admin: Client;
@@ -27,11 +30,11 @@ describe.skipIf(!have)("F096 dnevni broj porudžbine (živa baza)", () => {
 
   const mkVenue = async (label: string): Promise<V> => {
     const trial = new Date(Date.now() + 86_400_000 * 20).toISOString();
-    const vid = (await admin.from("venues").insert({ name: `test-f096 ${label} ${sfx}`, status: "trial", trial_ends_at: trial }).select("id").single()).data!.id as string;
+    const vid = (await admin.from("venues").insert({ name: `test-f096 ${label} ${sfx}`, status: "trial", trial_ends_at: trial }).select("id").single().throwOnError()).data!.id as string;
     venues.push(vid);
-    const cat = (await admin.from("categories").insert({ venue_id: vid, name: "Pića" }).select("id").single()).data!.id;
-    const product = (await admin.from("products").insert({ venue_id: vid, category_id: cat, name: "Espresso", price: 1.5 }).select("id").single()).data!.id as string;
-    const t = (await admin.from("tables").insert({ venue_id: vid, number: 1, name: "Sto 1" }).select("id, token").single()).data!;
+    const cat = (await admin.from("categories").insert({ venue_id: vid, name: "Pića" }).select("id").single().throwOnError()).data!.id;
+    const product = (await admin.from("products").insert({ venue_id: vid, category_id: cat, name: "Espresso", price: 1.5 }).select("id").single().throwOnError()).data!.id as string;
+    const t = (await admin.from("tables").insert({ venue_id: vid, number: 1, name: "Sto 1" }).select("id, token").single().throwOnError()).data!;
     return { vid, tok: t.token as string, tableId: t.id as string, product };
   };
   const submit = (v: V, device: string, key?: string) =>
@@ -50,6 +53,7 @@ describe.skipIf(!have)("F096 dnevni broj porudžbine (živa baza)", () => {
   const mkUser = async (role: "owner" | "staff", vid: string) => {
     const email = `test-f096-${role}-${sfx}@example.invalid`;
     const c = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
+    if (c.error) throw c.error;
     users.push(c.data.user!.id);
     await admin.from("profiles").insert({ id: c.data.user!.id, role, username: `test.f096${role}.${sfx}`.slice(0, 30), venue_id: vid, display_name: role });
     const cl = createClient(url!, anonKey!, opts) as Client;
@@ -65,15 +69,17 @@ describe.skipIf(!have)("F096 dnevni broj porudžbine (živa baza)", () => {
     b = await mkVenue("B");
   });
   afterAll(async () => {
-    for (const vid of venues) {
-      await admin.from("orders").delete().eq("venue_id", vid);
-      await admin.from("products").delete().eq("venue_id", vid);
-      await admin.from("tables").delete().eq("venue_id", vid);
-      await admin.from("categories").delete().eq("venue_id", vid);
-    }
-    for (const id of users) await admin.from("profiles").delete().eq("id", id);
-    for (const id of users) await admin.auth.admin.deleteUser(id);
-    for (const vid of venues) await admin.from("venues").delete().eq("id", vid);
+    await loudCleanup(async (step) => {
+      for (const vid of venues) {
+        await step(admin.from("orders").delete().eq("venue_id", vid));
+        await step(admin.from("products").delete().eq("venue_id", vid));
+        await step(admin.from("tables").delete().eq("venue_id", vid));
+        await step(admin.from("categories").delete().eq("venue_id", vid));
+      }
+      for (const id of users) await step(admin.from("profiles").delete().eq("id", id));
+      for (const id of users) await step(admin.auth.admin.deleteUser(id));
+      for (const vid of venues) await step(admin.from("venues").delete().eq("id", vid));
+    });
   });
 
   it("test_AS_177_two_venues_same_day_each_start_from_1", async () => {

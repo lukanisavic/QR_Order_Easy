@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { openCategory } from "../helpers/open-category";
+import { collectCleanup } from "../helpers/loud-cleanup";
 
 /** F148: dvije uzastopne porudžbine sa zatvaranjem preko „Zatvori“ (AS-109, AS-110); svježa cijena (AS-106). */
 test("test_AS_109_AS_110_AS_106_two_consecutive_orders_closing_with_close_button", async ({ page }, info) => {
@@ -60,12 +61,14 @@ test("test_AS_109_AS_110_AS_106_two_consecutive_orders_closing_with_close_button
     await page.getByTestId("cart-remove").click();
     await expect(page.getByTestId("cart-empty")).toBeVisible();
   } finally {
-    if (vid) {
-      await admin.from("orders").delete().eq("venue_id", vid);
-      await admin.from("products").delete().eq("venue_id", vid);
-      await admin.from("tables").delete().eq("venue_id", vid);
-      await admin.from("categories").delete().eq("venue_id", vid);
-      await admin.from("venues").delete().eq("id", vid);
-    }
+    expect.soft(await collectCleanup(async (step) => {
+      if (vid) {
+        await step(admin.from("orders").delete().eq("venue_id", vid));
+        await step(admin.from("products").delete().eq("venue_id", vid));
+        await step(admin.from("tables").delete().eq("venue_id", vid));
+        await step(admin.from("categories").delete().eq("venue_id", vid));
+        await step(admin.from("venues").delete().eq("id", vid));
+      }
+    }), "čišćenje test podataka").toEqual([]);
   }
 });

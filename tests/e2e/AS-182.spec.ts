@@ -1,6 +1,10 @@
 import { loadEnvConfig } from "@next/env";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
+import { collectCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
+
+const PASSWORD = randomPassword();
 
 loadEnvConfig(process.cwd());
 
@@ -20,13 +24,13 @@ test.describe("F100 zabrana brisanja stola sa aktivnom porudžbinom", () => {
       const tid = t.data!.id as string;
       const o = await admin.from("orders").insert({ venue_id: vid, table_id: tid, device_token: "device-f100-e2e", status: "pending" }).select("id").single();
       const email = `test-e2e-f100-own-${sfx}@example.invalid`;
-      const c = await admin.auth.admin.createUser({ email, password: "Lozinka-123", email_confirm: true });
+      const c = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
       userIds.push(c.data.user!.id);
       await admin.from("profiles").insert({ id: c.data.user!.id, role: "owner", username: `test.e100.${sfx}`.slice(0, 30), venue_id: vid, display_name: "own" });
 
       await page.goto("/prijava");
       await page.getByLabel("Korisničko ime ili email").fill(email);
-      await page.getByLabel("Lozinka").fill("Lozinka-123");
+      await page.getByLabel("Lozinka").fill(PASSWORD);
       await page.getByRole("button", { name: "Prijavi se" }).click();
       await expect(page).toHaveURL(/\/panel$/, { timeout: 30_000 });
       await page.goto("/panel/stolovi");
@@ -45,11 +49,13 @@ test.describe("F100 zabrana brisanja stola sa aktivnom porudžbinom", () => {
       const ord = await admin.from("orders").select("table_id, table_name, status").eq("id", o.data!.id).single();
       expect(ord.data).toEqual({ table_id: null, table_name: "Sto 1", status: "served" });
     } finally {
-      for (const id of venueIds) await admin.from("orders").delete().eq("venue_id", id);
-      for (const id of venueIds) await admin.from("tables").delete().eq("venue_id", id);
-      for (const id of userIds) await admin.from("profiles").delete().eq("id", id);
-      for (const id of userIds) await admin.auth.admin.deleteUser(id);
-      for (const id of venueIds) await admin.from("venues").delete().eq("id", id);
+      expect.soft(await collectCleanup(async (step) => {
+        for (const id of venueIds) await step(admin.from("orders").delete().eq("venue_id", id));
+        for (const id of venueIds) await step(admin.from("tables").delete().eq("venue_id", id));
+        for (const id of userIds) await step(admin.from("profiles").delete().eq("id", id));
+        for (const id of userIds) await step(admin.auth.admin.deleteUser(id));
+        for (const id of venueIds) await step(admin.from("venues").delete().eq("id", id));
+      }), "čišćenje test podataka").toEqual([]);
     }
   });
 });

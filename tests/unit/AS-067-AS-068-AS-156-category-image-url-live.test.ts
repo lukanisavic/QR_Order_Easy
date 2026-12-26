@@ -8,6 +8,10 @@ import { registerOwner } from "@/lib/auth/register-owner";
 import { confirmCategoryImage, IMAGE_BUCKET } from "@/lib/menu/category-image";
 import { buildImageDeps } from "@/lib/menu/image-deps";
 import { GALLERY, galleryUrl } from "@/lib/menu/gallery";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
+
+const PASSWORD = randomPassword();
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -26,25 +30,27 @@ describe.skipIf(!have)("F173 URL slike kategorije (živa baza)", () => {
   const venueIds: string[] = [];
   const mk = async (tag: string) => {
     const email = `test-f173-${tag}-${sfx}@example.invalid`;
-    const r = await registerOwner(admin, { username: `test.f173${tag}.${sfx}`.slice(0, 30), email, password: "Lozinka-123", venueName: `test-f173 ${tag} ${sfx}` });
+    const r = await registerOwner(admin, { username: `test.f173${tag}.${sfx}`.slice(0, 30), email, password: PASSWORD, venueName: `test-f173 ${tag} ${sfx}` });
     if (!r.ok) throw new Error(`owner ${r.error}`);
     userIds.push(r.data.userId);
     venueIds.push(r.data.venueId);
     expect((await admin.from("venues").update({ status: "active" }).eq("id", r.data.venueId)).error).toBeNull();
     const c = createClient(url!, anonKey!, liveOpts) as Client;
-    expect((await c.auth.signInWithPassword({ email, password: "Lozinka-123" })).error).toBeNull();
+    expect((await c.auth.signInWithPassword({ email, password: PASSWORD })).error).toBeNull();
     const cat = await c.from("categories").insert({ venue_id: r.data.venueId, name: `test-f173 ${tag}`, position: 1 }).select("id").single();
     expect(cat.error).toBeNull();
     return { venueId: r.data.venueId, c, catId: cat.data!.id as string };
   };
 
   afterAll(async () => {
-    for (const v of venueIds) {
-      const l = await admin.storage.from(IMAGE_BUCKET).list(`${v}/categories`);
-      if (l.data?.length) await admin.storage.from(IMAGE_BUCKET).remove(l.data.map((o) => `${v}/categories/${o.name}`));
-    }
-    for (const id of userIds) await admin.auth.admin.deleteUser(id);
-    for (const id of venueIds) await admin.from("venues").delete().eq("id", id);
+    await loudCleanup(async (step) => {
+      for (const v of venueIds) {
+        const l = await step(admin.storage.from(IMAGE_BUCKET).list(`${v}/categories`));
+        if (l.data?.length) await step(admin.storage.from(IMAGE_BUCKET).remove(l.data.map((o) => `${v}/categories/${o.name}`)));
+      }
+      for (const id of userIds) await step(admin.auth.admin.deleteUser(id));
+      for (const id of venueIds) await step(admin.from("venues").delete().eq("id", id));
+    });
   }, 60_000);
 
   it("test_AS_067_AS_068_AS_156_owner_cannot_write_arbitrary_category_image_url_directly_only_own_path_accepted", async () => {

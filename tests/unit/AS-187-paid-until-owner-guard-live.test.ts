@@ -5,6 +5,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { retryNet } from "../helpers/retry";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -29,7 +31,7 @@ describe.skipIf(!have)("F104 vlasnik ne može mijenjati paid_until (živa baza)"
     });
     venueId = v.id;
     const email = `test-f104-${suffix}@example.invalid`;
-    const password = `Pw-${suffix}-Aa1!`;
+    const password = randomPassword();
     const u = await retryNet(async () => {
       const r = await admin.auth.admin.createUser({ email, password, email_confirm: true });
       if (r.error || !r.data.user) throw r.error;
@@ -43,9 +45,11 @@ describe.skipIf(!have)("F104 vlasnik ne može mijenjati paid_until (živa baza)"
   }, 60_000);
 
   afterAll(async () => {
-    if (venueId) await admin.from("profiles").delete().eq("id", userId);
-    if (userId) await admin.auth.admin.deleteUser(userId);
-    if (venueId) await admin.from("venues").delete().eq("id", venueId);
+    await loudCleanup(async (step) => {
+      if (venueId) await step(admin.from("profiles").delete().eq("id", userId));
+      if (userId) await step(admin.auth.admin.deleteUser(userId));
+      if (venueId) await step(admin.from("venues").delete().eq("id", venueId));
+    });
   }, 60_000);
 
   it("test_AS_187_failure_owner_cannot_change_paid_until", async () => {

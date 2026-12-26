@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { adminClient, Fixture, login, suffix, tableToken } from "../helpers/guest-e2e";
 import { openCategory } from "../helpers/open-category";
+import { collectCleanup } from "../helpers/loud-cleanup";
 
 // F203: 16x16, ne 1x1: logo ide kroz next/image (srcset 1x/2x), a sliku od 1 px s 2x preglednik prijavljuje širine 0.
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFElEQVR4nGNoIBEwjGoY1TB8NQAAJYSAEGy7FvQAAAAASUVORK5CYII=", "base64");
@@ -55,12 +56,14 @@ test("test_AS_155_AS_156_AS_157_owner_sets_name_colour_logo_and_guest_menu_uses_
     await expect(cart).toHaveCSS("background-color", "rgb(37, 99, 235)");
     await expect(cart).toHaveCSS("color", "rgb(255, 255, 255)");
   } finally {
-    for (const v of fx.venueIds) {
-      const l = await admin.storage.from("venue-images").list(`${v}/logo`);
-      if (l.data?.length) await admin.storage.from("venue-images").remove(l.data.map((o) => `${v}/logo/${o.name}`));
-    }
-    await ownerCtx.close();
-    await guestCtx.close();
-    await fx.cleanup();
+    expect.soft(await collectCleanup(async (step) => {
+      for (const v of fx.venueIds) {
+        const l = await step(admin.storage.from("venue-images").list(`${v}/logo`));
+        if (l.data?.length) await step(admin.storage.from("venue-images").remove(l.data.map((o) => `${v}/logo/${o.name}`)));
+      }
+      await ownerCtx.close();
+      await guestCtx.close();
+      await fx.cleanup();
+    }), "čišćenje test podataka").toEqual([]);
   }
 });

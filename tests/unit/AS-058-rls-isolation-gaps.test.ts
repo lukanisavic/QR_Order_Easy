@@ -6,6 +6,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { retryNet } from "../helpers/retry";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
 
 nextEnv.loadEnvConfig(process.cwd());
 
@@ -46,7 +48,7 @@ describe.skipIf(!have)("F115 rupe u RLS izolaciji (živa baza)", () => {
   const mkUser = (...a: Parameters<typeof mkUserRaw>) => retryNet(() => mkUserRaw(...a));
   async function mkUserRaw(venue_id: string, role: "owner" | "staff", tag: string) {
     const email = `test-f115-${tag}-${suffix}@example.invalid`;
-    const password = `Pw-${suffix}-${tag}-Aa1!`;
+    const password = randomPassword();
     const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
     if (error || !data.user) throw error;
     userIds.push(data.user.id);
@@ -116,8 +118,10 @@ describe.skipIf(!have)("F115 rupe u RLS izolaciji (živa baza)", () => {
   }, 60000);
 
   afterAll(async () => {
-    for (const id of userIds) await admin.auth.admin.deleteUser(id);
-    for (const id of venueIds) await admin.from("venues").delete().eq("id", id);
+    await loudCleanup(async (step) => {
+      for (const id of userIds) await step(admin.auth.admin.deleteUser(id));
+      for (const id of venueIds) await step(admin.from("venues").delete().eq("id", id));
+    });
   });
 
   // Bez .select() (RETURNING): inače bi i SELECT politika odbila novi red pa test ne bi dokazivao WITH CHECK.

@@ -5,6 +5,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { generateTableToken, TABLE_TOKEN_RE } from "@/lib/qr/token";
 import { retryNet } from "../helpers/retry";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
 
 nextEnv.loadEnvConfig(process.cwd());
 
@@ -28,7 +30,7 @@ describe.skipIf(!have)("F136 token stola je nepromjenjiv (živa baza)", () => {
     expect(v.error).toBeNull();
     venueId = v.data!.id;
     const email = `test-f136-${suffix}@example.invalid`;
-    const password = `Pw-${suffix}-Aa1!`;
+    const password = randomPassword();
     const u = await retryNet(() => admin.auth.admin.createUser({ email, password, email_confirm: true }));
     expect(u.error).toBeNull();
     userId = u.data.user!.id;
@@ -44,11 +46,13 @@ describe.skipIf(!have)("F136 token stola je nepromjenjiv (živa baza)", () => {
   });
 
   afterAll(async () => {
-    if (venueId) await admin.from("venues").delete().eq("id", venueId);
-    if (userId) {
-      await admin.from("profiles").delete().eq("id", userId);
-      await admin.auth.admin.deleteUser(userId);
-    }
+    await loudCleanup(async (step) => {
+      if (venueId) await step(admin.from("venues").delete().eq("id", venueId));
+      if (userId) {
+        await step(admin.from("profiles").delete().eq("id", userId));
+        await step(admin.auth.admin.deleteUser(userId));
+      }
+    });
   });
 
   it("test_AS_086_owner_cannot_change_table_token_but_can_rename", async () => {

@@ -4,6 +4,7 @@ import nextEnv from "@next/env";
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
+import { loudCleanup } from "../helpers/loud-cleanup";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -23,17 +24,19 @@ describe.skipIf(!have)("F200 ponavljanje slanja poslije isključenja (živa baza
 
   beforeAll(async () => {
     const trial = new Date(Date.now() + 86_400_000 * 20).toISOString();
-    venueId = (await admin.from("venues").insert({ name: `test-f200 ${sfx}`, status: "trial", trial_ends_at: trial }).select("id").single()).data!.id;
-    const cat = (await admin.from("categories").insert({ venue_id: venueId, name: "Pića" }).select("id").single()).data!.id;
-    product = (await admin.from("products").insert({ venue_id: venueId, category_id: cat, name: "Kafa", price: 1 }).select("id").single()).data!.id;
-    const t = (await admin.from("tables").insert({ venue_id: venueId, number: 1, name: "Sto 1" }).select("id,token").single()).data!;
+    venueId = (await admin.from("venues").insert({ name: `test-f200 ${sfx}`, status: "trial", trial_ends_at: trial }).select("id").single().throwOnError()).data!.id;
+    const cat = (await admin.from("categories").insert({ venue_id: venueId, name: "Pića" }).select("id").single().throwOnError()).data!.id;
+    product = (await admin.from("products").insert({ venue_id: venueId, category_id: cat, name: "Kafa", price: 1 }).select("id").single().throwOnError()).data!.id;
+    const t = (await admin.from("tables").insert({ venue_id: venueId, number: 1, name: "Sto 1" }).select("id,token").single().throwOnError()).data!;
     tableId = t.id;
     token = t.token;
   });
   afterAll(async () => {
     if (!venueId) return;
-    for (const table of ["orders", "products", "tables", "categories"]) await admin.from(table).delete().eq("venue_id", venueId);
-    await admin.from("venues").delete().eq("id", venueId);
+    await loudCleanup(async (step) => {
+      for (const table of ["orders", "products", "tables", "categories"]) await step(admin.from(table).delete().eq("venue_id", venueId));
+      await step(admin.from("venues").delete().eq("id", venueId));
+    });
   });
 
   it("test_AS_047_replay_of_an_accepted_order_returns_it_after_disable_and_a_new_order_is_refused", async () => {

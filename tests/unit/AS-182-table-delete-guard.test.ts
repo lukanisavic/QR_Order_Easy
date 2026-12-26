@@ -4,6 +4,8 @@ import { createClient } from "@supabase/supabase-js";
 import { afterAll, describe, expect, it } from "vitest";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { retryNet } from "../helpers/retry";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
 
 nextEnv.loadEnvConfig(process.cwd());
 
@@ -20,10 +22,12 @@ describe.skipIf(!have)("AS-182 sto sa aktivnom porudžbinom se ne briše; istori
   const userIds: string[] = [];
 
   afterAll(async () => {
-    for (const id of venueIds) await admin.from("orders").delete().eq("venue_id", id);
-    for (const id of venueIds) await admin.from("tables").delete().eq("venue_id", id);
-    for (const id of userIds) await admin.auth.admin.deleteUser(id);
-    for (const id of venueIds) await admin.from("venues").delete().eq("id", id);
+    await loudCleanup(async (step) => {
+      for (const id of venueIds) await step(admin.from("orders").delete().eq("venue_id", id));
+      for (const id of venueIds) await step(admin.from("tables").delete().eq("venue_id", id));
+      for (const id of userIds) await step(admin.auth.admin.deleteUser(id));
+      for (const id of venueIds) await step(admin.from("venues").delete().eq("id", id));
+    });
   });
 
   let seq = 0;
@@ -33,8 +37,9 @@ describe.skipIf(!have)("AS-182 sto sa aktivnom porudžbinom se ne briše; istori
     const venue = v.data!.id as string;
     venueIds.push(venue);
     const email = `test-f100-${tag}-${suffix}@example.invalid`;
-    const password = `Pw-${tag}-Aa1!`;
+    const password = randomPassword();
     const u = await retryNet(() => admin.auth.admin.createUser({ email, password, email_confirm: true }));
+    if (u.error) throw u.error;
     userIds.push(u.data.user!.id);
     await admin.from("profiles").insert({ id: u.data.user!.id, role: "owner", username: `f100.${tag}`, venue_id: venue, display_name: "own" });
     const owner = createClient(url!, anonKey!, opts);

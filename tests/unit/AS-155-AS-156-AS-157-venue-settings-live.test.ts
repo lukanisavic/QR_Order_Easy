@@ -10,6 +10,11 @@ import { login } from "@/lib/auth/login";
 import { storedImagePath } from "@/lib/storage/stored-image";
 import { IMAGE_BUCKET } from "@/lib/menu/category-image";
 import { confirmVenueLogo, removeVenueLogo, updateVenueSettings, type LogoDeps } from "@/lib/venue/settings";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
+
+const PASSWORD = randomPassword();
+const STAFF_PASSWORD = randomPassword();
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -28,13 +33,13 @@ describe.skipIf(!have)("F065 podešavanja lokala (živa baza)", () => {
   const venueIds: string[] = [];
   const mk = async (tag: string) => {
     const email = `test-f65-${tag}-${sfx}@example.invalid`;
-    const r = await registerOwner(admin, { username: `test.f65${tag}.${sfx}`.slice(0, 30), email, password: "Lozinka-123", venueName: `test-f65 ${tag} ${sfx}` });
+    const r = await registerOwner(admin, { username: `test.f65${tag}.${sfx}`.slice(0, 30), email, password: PASSWORD, venueName: `test-f65 ${tag} ${sfx}` });
     if (!r.ok) throw new Error(`owner ${r.error}`);
     userIds.push(r.data.userId);
     venueIds.push(r.data.venueId);
     expect((await admin.from("venues").update({ status: "active" }).eq("id", r.data.venueId)).error).toBeNull();
     const c = createClient(url!, anonKey!, liveOpts) as Client;
-    expect((await c.auth.signInWithPassword({ email, password: "Lozinka-123" })).error).toBeNull();
+    expect((await c.auth.signInWithPassword({ email, password: PASSWORD })).error).toBeNull();
     return { venueId: r.data.venueId, c };
   };
   const settingsDeps = (c: Client, venueId: string) => ({
@@ -62,12 +67,14 @@ describe.skipIf(!have)("F065 podešavanja lokala (živa baza)", () => {
   const row = async (id: string) => (await admin.from("venues").select("name, logo_url, brand_color").eq("id", id).single()).data!;
 
   afterAll(async () => {
-    for (const v of venueIds) {
-      const l = await admin.storage.from(IMAGE_BUCKET).list(`${v}/logo`);
-      if (l.data?.length) await admin.storage.from(IMAGE_BUCKET).remove(l.data.map((o) => `${v}/logo/${o.name}`));
-    }
-    for (const id of userIds) await admin.auth.admin.deleteUser(id);
-    for (const id of venueIds) await admin.from("venues").delete().eq("id", id);
+    await loudCleanup(async (step) => {
+      for (const v of venueIds) {
+        const l = await step(admin.storage.from(IMAGE_BUCKET).list(`${v}/logo`));
+        if (l.data?.length) await step(admin.storage.from(IMAGE_BUCKET).remove(l.data.map((o) => `${v}/logo/${o.name}`)));
+      }
+      for (const id of userIds) await step(admin.auth.admin.deleteUser(id));
+      for (const id of venueIds) await step(admin.from("venues").delete().eq("id", id));
+    });
   }, 60_000);
 
   it("test_AS_155_AS_157_owner_changes_own_name_and_colour_other_venue_untouched_guest_sees_colour", async () => {
@@ -96,11 +103,11 @@ describe.skipIf(!have)("F065 podešavanja lokala (živa baza)", () => {
     expect(x.data ?? []).toEqual([]);
     expect((await row(b.venueId)).name).toBe(`test-f65 d ${sfx}`);
     const uname = `test.f65s.${sfx}`.slice(0, 30);
-    const s = await createStaff(admin, { venueId: a.venueId }, { username: uname, password: "Konobar-123" });
+    const s = await createStaff(admin, { venueId: a.venueId }, { username: uname, password: STAFF_PASSWORD });
     if (!s.ok) throw new Error(s.error);
     userIds.push(s.data.userId);
     const sc = createClient(url!, anonKey!, liveOpts) as Client;
-    const lr = await login(admin, (cr) => sc.auth.signInWithPassword(cr), { identifier: uname, password: "Konobar-123" });
+    const lr = await login(admin, (cr) => sc.auth.signInWithPassword(cr), { identifier: uname, password: STAFF_PASSWORD });
     expect(lr.ok).toBe(true);
     const y = await sc.from("venues").update({ name: "osoblje" }).eq("id", a.venueId).select("id");
     expect(y.data ?? []).toEqual([]);

@@ -7,6 +7,11 @@ import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { login } from "@/lib/auth/login";
 import { registerOwner } from "@/lib/auth/register-owner";
 import { createStaff, staffEmail } from "@/lib/auth/staff";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
+
+const PASSWORD = randomPassword();
+const STAFF_PASSWORD = randomPassword();
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -21,7 +26,7 @@ describe.skipIf(!have)("F063 zaposleni (živa baza)", () => {
   const userIds: string[] = [];
   const venueIds: string[] = [];
   const mkOwner = async (tag: string) => {
-    const r = await registerOwner(admin, { username: `test.f63${tag}.${sfx}`.slice(0, 30), email: `test-f63-${tag}-${sfx}@example.invalid`, password: "Lozinka-123", venueName: `test-f63 ${tag} ${sfx}` });
+    const r = await registerOwner(admin, { username: `test.f63${tag}.${sfx}`.slice(0, 30), email: `test-f63-${tag}-${sfx}@example.invalid`, password: PASSWORD, venueName: `test-f63 ${tag} ${sfx}` });
     if (!r.ok) throw new Error(`owner ${r.error}`);
     userIds.push(r.data.userId);
     venueIds.push(r.data.venueId);
@@ -30,14 +35,16 @@ describe.skipIf(!have)("F063 zaposleni (živa baza)", () => {
   const staffName = (tag: string) => `test.f63s${tag}.${sfx}`.slice(0, 30);
 
   afterAll(async () => {
-    for (const id of venueIds) await admin.from("venues").delete().eq("id", id);
-    for (const id of userIds) await admin.auth.admin.deleteUser(id);
+    await loudCleanup(async (step) => {
+      for (const id of venueIds) await step(admin.from("venues").delete().eq("id", id));
+      for (const id of userIds) await step(admin.auth.admin.deleteUser(id));
+    });
   });
 
   it("test_AS_143_AS_033_owner_adds_staff_with_username_and_password_only_and_staff_signs_in", async () => {
     const o = await mkOwner("a");
     const name = staffName("a");
-    const r = await createStaff(admin, { venueId: o.venueId }, { username: name, password: "Konobar-123" });
+    const r = await createStaff(admin, { venueId: o.venueId }, { username: name, password: STAFF_PASSWORD });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     userIds.push(r.data.userId);
@@ -50,7 +57,7 @@ describe.skipIf(!have)("F063 zaposleni (živa baza)", () => {
 
     // AS-033: prijava korisničkim imenom + lozinkom (isti tok kao ekran prijave, bez emaila)
     const client = anon();
-    const l = await login(admin, (c) => client.auth.signInWithPassword(c), { identifier: name, password: "Konobar-123" });
+    const l = await login(admin, (c) => client.auth.signInWithPassword(c), { identifier: name, password: STAFF_PASSWORD });
     expect(l.ok).toBe(true);
     const me = await client.from("profiles").select("role,venue_id").eq("id", r.data.userId).single();
     expect(me.data).toEqual({ role: "staff", venue_id: o.venueId });
@@ -62,7 +69,7 @@ describe.skipIf(!have)("F063 zaposleni (živa baza)", () => {
     const o1 = await mkOwner("b1");
     const o2 = await mkOwner("b2");
     const name = staffName("b");
-    const first = await createStaff(admin, { venueId: o1.venueId }, { username: name, password: "Konobar-123" });
+    const first = await createStaff(admin, { venueId: o1.venueId }, { username: name, password: STAFF_PASSWORD });
     expect(first.ok).toBe(true);
     if (first.ok) userIds.push(first.data.userId);
     const count = async () => (await admin.from("profiles").select("id", { count: "exact", head: true }).in("venue_id", [o1.venueId, o2.venueId])).count;
@@ -70,7 +77,7 @@ describe.skipIf(!have)("F063 zaposleni (živa baza)", () => {
 
     // isto ime u DRUGOM lokalu, drugo pisanje slova, ime vlasnika
     for (const taken of [name, name.toUpperCase(), `test.f63b1.${sfx}`.slice(0, 30)]) {
-      expect(await createStaff(admin, { venueId: o2.venueId }, { username: taken, password: "Konobar-123" })).toEqual({ ok: false, error: "usernameTaken", field: "username" });
+      expect(await createStaff(admin, { venueId: o2.venueId }, { username: taken, password: STAFF_PASSWORD })).toEqual({ ok: false, error: "usernameTaken", field: "username" });
     }
     expect(await count()).toBe(before);
   });
@@ -79,14 +86,14 @@ describe.skipIf(!have)("F063 zaposleni (živa baza)", () => {
     const o = await mkOwner("o1");
     const name = staffName("o");
     // nalog tek kreiran bez profila (npr. dodavanje je u toku): ne smije se obrisati, ime ostaje zauzeto
-    const fresh = await admin.auth.admin.createUser({ email: staffEmail(name), password: "Konobar-123", email_confirm: true });
+    const fresh = await admin.auth.admin.createUser({ email: staffEmail(name), password: STAFF_PASSWORD, email_confirm: true });
     expect(fresh.error).toBeNull();
     userIds.push(fresh.data.user!.id);
-    expect(await createStaff(admin, { venueId: o.venueId }, { username: name, password: "Konobar-123" })).toEqual({ ok: false, error: "usernameTaken", field: "username" });
+    expect(await createStaff(admin, { venueId: o.venueId }, { username: name, password: STAFF_PASSWORD })).toEqual({ ok: false, error: "usernameTaken", field: "username" });
     expect((await admin.auth.admin.getUserById(fresh.data.user!.id)).data.user).not.toBeNull();
     expect((await admin.rpc("orphan_auth_user_id", { p_email: staffEmail(name) })).data).toBeNull(); // mlađi od minute
     // nalog s profilom nije siroče, a primjena nije dozvoljena anon ulozi
-    const real = await createStaff(admin, { venueId: o.venueId }, { username: staffName("p"), password: "Konobar-123" });
+    const real = await createStaff(admin, { venueId: o.venueId }, { username: staffName("p"), password: STAFF_PASSWORD });
     expect(real.ok).toBe(true);
     if (real.ok) userIds.push(real.data.userId);
     expect((await admin.rpc("orphan_auth_user_id", { p_email: staffEmail(staffName("p")) })).data).toBeNull();
@@ -97,13 +104,13 @@ describe.skipIf(!have)("F063 zaposleni (živa baza)", () => {
     const o1 = await mkOwner("c1");
     const o2 = await mkOwner("c2");
     const before = (await admin.from("profiles").select("id").eq("venue_id", o2.venueId)).data?.length;
-    const r = await createStaff(admin, { venueId: o1.venueId }, { username: staffName("c"), password: "Konobar-123" });
+    const r = await createStaff(admin, { venueId: o1.venueId }, { username: staffName("c"), password: STAFF_PASSWORD });
     expect(r.ok).toBe(true);
     if (r.ok) userIds.push(r.data.userId);
     expect((await admin.from("profiles").select("id").eq("venue_id", o2.venueId)).data?.length).toBe(before);
 
     const c2 = anon();
-    await c2.auth.signInWithPassword({ email: `test-f63-c2-${sfx}@example.invalid`, password: "Lozinka-123" });
+    await c2.auth.signInWithPassword({ email: `test-f63-c2-${sfx}@example.invalid`, password: PASSWORD });
     const seen = await c2.from("profiles").select("username").eq("role", "staff");
     expect(seen.data).toEqual([]);
   });
@@ -111,12 +118,12 @@ describe.skipIf(!have)("F063 zaposleni (živa baza)", () => {
   it("test_AS_143_failure_branches_invalid_and_forbidden_write_nothing", async () => {
     const o = await mkOwner("d");
     const before = (await admin.from("profiles").select("id", { count: "exact", head: true }).eq("venue_id", o.venueId)).count;
-    expect(await createStaff(admin, { venueId: o.venueId }, { username: "x", password: "Konobar-123" })).toMatchObject({ ok: false, error: "usernameInvalid" });
+    expect(await createStaff(admin, { venueId: o.venueId }, { username: "x", password: STAFF_PASSWORD })).toMatchObject({ ok: false, error: "usernameInvalid" });
     expect(await createStaff(admin, { venueId: o.venueId }, { username: staffName("d"), password: "kratko" })).toMatchObject({ ok: false, error: "passwordShort" });
-    expect(await createStaff(admin, null, { username: staffName("d"), password: "Konobar-123" })).toEqual({ ok: false, error: "forbidden" });
+    expect(await createStaff(admin, null, { username: staffName("d"), password: STAFF_PASSWORD })).toEqual({ ok: false, error: "forbidden" });
     expect((await admin.from("profiles").select("id", { count: "exact", head: true }).eq("venue_id", o.venueId)).count).toBe(before);
     // nalog nije ostao: ime je i dalje slobodno
-    const ok = await createStaff(admin, { venueId: o.venueId }, { username: staffName("d"), password: "Konobar-123" });
+    const ok = await createStaff(admin, { venueId: o.venueId }, { username: staffName("d"), password: STAFF_PASSWORD });
     expect(ok.ok).toBe(true);
     if (ok.ok) userIds.push(ok.data.userId);
   });
@@ -127,12 +134,12 @@ describe.skipIf(!have)("F063 zaposleni (živa baza)", () => {
     const owners = async () => (await admin.from("venues").select("id", { count: "exact", head: true }).like("name", `test-f63 res ${sfx}%`)).count;
     const before = await owners();
     for (const email of [staffEmail(name), staffEmail(name).toUpperCase()]) {
-      const r = await registerOwner(admin, { username: `test.f63r.${sfx}`.slice(0, 30), email, password: "Lozinka-123", venueName: `test-f63 res ${sfx}` });
+      const r = await registerOwner(admin, { username: `test.f63r.${sfx}`.slice(0, 30), email, password: PASSWORD, venueName: `test-f63 res ${sfx}` });
       expect(r).toEqual({ ok: false, error: "emailReserved", field: "email" });
     }
     expect(await owners()).toBe(before);
     // nalog nije kreiran, pa ime zaposlenog ostaje slobodno
-    const ok = await createStaff(admin, { venueId: o.venueId }, { username: name, password: "Konobar-123" });
+    const ok = await createStaff(admin, { venueId: o.venueId }, { username: name, password: STAFF_PASSWORD });
     expect(ok.ok).toBe(true);
     if (ok.ok) userIds.push(ok.data.userId);
   });
@@ -143,11 +150,11 @@ describe.skipIf(!have)("F063 zaposleni (živa baza)", () => {
     const settings = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: anonKey! } }).then((r) => r.json() as Promise<{ disable_signup?: boolean }>);
     expect(settings.disable_signup, 'AS-144: javna registracija je ponovo uključena na Supabase projektu; isključi "Allow new users to sign up" (repo: supabase/config.toml enable_signup=false)').toBe(true);
     const name = staffName("f");
-    const r = await anon().auth.signUp({ email: staffEmail(name), password: "Konobar-123" });
+    const r = await anon().auth.signUp({ email: staffEmail(name), password: STAFF_PASSWORD });
     expect(r.error).not.toBeNull();
     expect(r.data.user).toBeNull();
     const o = await mkOwner("f");
-    const ok = await createStaff(admin, { venueId: o.venueId }, { username: name, password: "Konobar-123" });
+    const ok = await createStaff(admin, { venueId: o.venueId }, { username: name, password: STAFF_PASSWORD });
     expect(ok.ok).toBe(true); // ime je ostalo slobodno za admin API
     if (ok.ok) userIds.push(ok.data.userId);
   });

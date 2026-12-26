@@ -8,6 +8,8 @@ import { fetchProductStats, fetchVenueStats } from "@/lib/stats/fetch";
 import { topProducts } from "@/lib/stats/owner-stats";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { retryNet } from "../helpers/retry";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -31,7 +33,7 @@ describe.skipIf(!have)("F176 statistika preko 1000 redova (živa baza)", () => {
 
   async function mkUser(venue_id: string | null, tag: string) {
     const email = `test-f176-${tag}-${sfx}@example.invalid`;
-    const password = `Pw-${sfx}-${tag}-Aa1!`;
+    const password = randomPassword();
     const { data, error } = await retryNet(() => admin.auth.admin.createUser({ email, password, email_confirm: true }));
     if (error || !data.user) throw error;
     const ins = await admin.from("profiles").insert({ id: data.user.id, role: "owner", username: `f176${tag}.${sfx}`, venue_id, display_name: `F176 ${tag}` });
@@ -69,13 +71,15 @@ describe.skipIf(!have)("F176 statistika preko 1000 redova (živa baza)", () => {
   }, 120_000);
 
   afterAll(async () => {
-    if (venue) {
-      await admin.from("daily_product_stats").delete().eq("venue_id", venue);
-      await admin.from("daily_venue_stats").delete().eq("venue_id", venue);
-    }
-    for (const id of [userId, otherUser]) if (id) await admin.from("profiles").delete().eq("id", id);
-    for (const id of [userId, otherUser]) if (id) await admin.auth.admin.deleteUser(id);
-    for (const v of [venue, venue2]) if (v) await admin.from("venues").delete().eq("id", v);
+    await loudCleanup(async (step) => {
+      if (venue) {
+        await step(admin.from("daily_product_stats").delete().eq("venue_id", venue));
+        await step(admin.from("daily_venue_stats").delete().eq("venue_id", venue));
+      }
+      for (const id of [userId, otherUser]) if (id) await step(admin.from("profiles").delete().eq("id", id));
+      for (const id of [userId, otherUser]) if (id) await step(admin.auth.admin.deleteUser(id));
+      for (const v of [venue, venue2]) if (v) await step(admin.from("venues").delete().eq("id", v));
+    });
   }, 60_000);
 
   it("test_AS_150_top_10_includes_product_sold_only_on_last_day_with_over_1000_rows", async () => {

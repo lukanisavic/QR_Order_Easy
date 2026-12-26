@@ -5,6 +5,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { retryNet } from "../helpers/retry";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
 
 nextEnv.loadEnvConfig(process.cwd());
 
@@ -43,7 +45,7 @@ describe.skipIf(!have)("F012 izolacija podataka (živa baza, prefiks test-)", ()
   const mkUser = (...a: Parameters<typeof mkUserRaw>) => retryNet(() => mkUserRaw(...a));
   async function mkUserRaw(venue_id: string | null, role: "owner" | "staff" | "superadmin", tag: string) {
     const email = `test-f012-${tag}-${suffix}@example.invalid`;
-    const password = `Pw-${suffix}-${tag}-Aa1!`;
+    const password = randomPassword();
     const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
     if (error || !data.user) throw error;
     userIds.push(data.user.id);
@@ -58,15 +60,15 @@ describe.skipIf(!have)("F012 izolacija podataka (živa baza, prefiks test-)", ()
   }
   const seed = (...a: Parameters<typeof seedRaw>) => retryNet(() => seedRaw(...a));
   async function seedRaw(venue: string, tag: string) {
-    const cat = (await admin.from("categories").insert({ venue_id: venue, name: `Kat ${tag}` }).select().single()).data!;
+    const cat = (await admin.from("categories").insert({ venue_id: venue, name: `Kat ${tag}` }).select().single().throwOnError()).data!;
     const prod = (
-      await admin.from("products").insert({ venue_id: venue, category_id: cat.id, name: `Pr ${tag}`, price: 3 }).select().single()
+      await admin.from("products").insert({ venue_id: venue, category_id: cat.id, name: `Pr ${tag}`, price: 3 }).select().single().throwOnError()
     ).data!;
-    const tbl = (await admin.from("tables").insert({ venue_id: venue, name: `Sto ${tag}`, number: 1 }).select().single()).data!;
+    const tbl = (await admin.from("tables").insert({ venue_id: venue, name: `Sto ${tag}`, number: 1 }).select().single().throwOnError()).data!;
     const ord = (
-      await admin.from("orders").insert({ venue_id: venue, table_id: tbl.id, device_token: `device-${tag}` }).select().single()
+      await admin.from("orders").insert({ venue_id: venue, table_id: tbl.id, device_token: `device-${tag}` }).select().single().throwOnError()
     ).data!;
-    await admin.from("order_items").insert({ order_id: ord.id, name_snapshot: "Kafa", price_snapshot: 2, quantity: 1 });
+    await admin.from("order_items").insert({ order_id: ord.id, name_snapshot: "Kafa", price_snapshot: 2, quantity: 1 }).throwOnError();
     return { cat: cat.id as string, prod: prod.id as string, tbl: tbl.id as string, ord: ord.id as string };
   }
 
@@ -86,8 +88,10 @@ describe.skipIf(!have)("F012 izolacija podataka (živa baza, prefiks test-)", ()
   }, 90000);
 
   afterAll(async () => {
-    for (const id of userIds) await admin.auth.admin.deleteUser(id);
-    for (const id of venueIds) await admin.from("venues").delete().eq("id", id);
+    await loudCleanup(async (step) => {
+      for (const id of userIds) await step(admin.auth.admin.deleteUser(id));
+      for (const id of venueIds) await step(admin.from("venues").delete().eq("id", id));
+    });
   });
 
   it("test_AS_057_owner_A_cannot_read_or_change_orders_of_B", async () => {

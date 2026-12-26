@@ -2,6 +2,7 @@ import { mkdir } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { openCategory } from "../helpers/open-category";
+import { collectCleanup } from "../helpers/loud-cleanup";
 
 /** F048: gost vidi promjenu statusa bez osvježavanja (AS-111) i „Odbijeno“ + razlog (AS-112). */
 test("test_AS_111_AS_112_guest_order_status_live_flow", async ({ page }, info) => {
@@ -40,12 +41,14 @@ test("test_AS_111_AS_112_guest_order_status_live_flow", async ({ page }, info) =
     await mkdir("missions/20261212-224210/handoffs/evidence", { recursive: true });
     await page.screenshot({ path: `missions/20261212-224210/handoffs/evidence/F048-order-rejected-${info.project.name}.png` });
   } finally {
-    if (vid) {
-      await admin.from("orders").delete().eq("venue_id", vid);
-      await admin.from("products").delete().eq("venue_id", vid);
-      await admin.from("tables").delete().eq("venue_id", vid);
-      await admin.from("categories").delete().eq("venue_id", vid);
-      await admin.from("venues").delete().eq("id", vid);
-    }
+    expect.soft(await collectCleanup(async (step) => {
+      if (vid) {
+        await step(admin.from("orders").delete().eq("venue_id", vid));
+        await step(admin.from("products").delete().eq("venue_id", vid));
+        await step(admin.from("tables").delete().eq("venue_id", vid));
+        await step(admin.from("categories").delete().eq("venue_id", vid));
+        await step(admin.from("venues").delete().eq("id", vid));
+      }
+    }), "čišćenje test podataka").toEqual([]);
   }
 });

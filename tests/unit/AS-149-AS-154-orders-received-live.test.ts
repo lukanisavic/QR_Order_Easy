@@ -9,6 +9,8 @@ import { loadOwnerStats } from "@/lib/stats/owner-load";
 import { assertOk } from "../helpers/assert-ok";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { retryNet } from "../helpers/retry";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -31,7 +33,7 @@ describe.skipIf(!have)("F169 broj primljenih porudžbina (živa baza)", () => {
     if (v.error || !v.data) throw v.error;
     venueIds.push(v.data.id);
     const email = `test-f169-${tag}-${sfx}@example.invalid`;
-    const password = `Pw-${sfx}-${tag}-Aa1!`;
+    const password = randomPassword();
     const u = await retryNet(() => admin.auth.admin.createUser({ email, password, email_confirm: true }));
     if (u.error || !u.data.user) throw u.error;
     userIds.push(u.data.user.id);
@@ -51,10 +53,12 @@ describe.skipIf(!have)("F169 broj primljenih porudžbina (živa baza)", () => {
   }
 
   afterAll(async () => {
-    for (const v of venueIds) for (const t of ["orders", "service_requests", "products", "tables", "categories"]) await admin.from(t).delete().eq("venue_id", v);
-    for (const v of venueIds) await admin.from("profiles").delete().eq("venue_id", v);
-    for (const u of userIds) await admin.auth.admin.deleteUser(u);
-    for (const v of venueIds) await admin.from("venues").delete().eq("id", v);
+    await loudCleanup(async (step) => {
+      for (const v of venueIds) for (const t of ["orders", "service_requests", "products", "tables", "categories"]) await step(admin.from(t).delete().eq("venue_id", v));
+      for (const v of venueIds) await step(admin.from("profiles").delete().eq("venue_id", v));
+      for (const u of userIds) await step(admin.auth.admin.deleteUser(u));
+      for (const v of venueIds) await step(admin.from("venues").delete().eq("id", v));
+    });
   }, 60_000);
 
   let open: Awaited<ReturnType<typeof mkVenueWithOwner>>;

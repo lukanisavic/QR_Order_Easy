@@ -4,6 +4,7 @@ import nextEnv from "@next/env";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
+import { loudCleanup } from "../helpers/loud-cleanup";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -29,22 +30,24 @@ describe.skipIf(!have)("F049 create_service_request (živa baza, anon)", () => {
     admin = createClient(url!, secret!, opts);
     anon = createClient(url!, anonKey!, opts);
     const trial = new Date(Date.now() + 86_400_000 * 20).toISOString();
-    vid = (await admin.from("venues").insert({ name: `test-f049 ${sfx}`, status: "trial", trial_ends_at: trial }).select("id").single()).data!.id;
-    otherVid = (await admin.from("venues").insert({ name: `test-f049b ${sfx}`, status: "trial", trial_ends_at: trial }).select("id").single()).data!.id;
-    disabledVid = (await admin.from("venues").insert({ name: `test-f049c ${sfx}`, status: "disabled" }).select("id").single()).data!.id;
-    const t = (await admin.from("tables").insert({ venue_id: vid, number: 1, name: "Sto 1" }).select("id, token").single()).data!;
+    vid = (await admin.from("venues").insert({ name: `test-f049 ${sfx}`, status: "trial", trial_ends_at: trial }).select("id").single().throwOnError()).data!.id;
+    otherVid = (await admin.from("venues").insert({ name: `test-f049b ${sfx}`, status: "trial", trial_ends_at: trial }).select("id").single().throwOnError()).data!.id;
+    disabledVid = (await admin.from("venues").insert({ name: `test-f049c ${sfx}`, status: "disabled" }).select("id").single().throwOnError()).data!.id;
+    const t = (await admin.from("tables").insert({ venue_id: vid, number: 1, name: "Sto 1" }).select("id, token").single().throwOnError()).data!;
     tableId = t.id; tok = t.token;
-    tokInactive = (await admin.from("tables").insert({ venue_id: vid, number: 2, name: "Sto 2", is_active: false }).select("token").single()).data!.token;
-    tokOther = (await admin.from("tables").insert({ venue_id: otherVid, number: 1, name: "Sto D" }).select("token").single()).data!.token;
-    tokDisabled = (await admin.from("tables").insert({ venue_id: disabledVid, number: 1, name: "Sto X" }).select("token").single()).data!.token;
+    tokInactive = (await admin.from("tables").insert({ venue_id: vid, number: 2, name: "Sto 2", is_active: false }).select("token").single().throwOnError()).data!.token;
+    tokOther = (await admin.from("tables").insert({ venue_id: otherVid, number: 1, name: "Sto D" }).select("token").single().throwOnError()).data!.token;
+    tokDisabled = (await admin.from("tables").insert({ venue_id: disabledVid, number: 1, name: "Sto X" }).select("token").single().throwOnError()).data!.token;
   });
   afterAll(async () => {
-    for (const v of [vid, otherVid, disabledVid]) {
-      if (!v) continue;
-      await admin.from("service_requests").delete().eq("venue_id", v);
-      await admin.from("tables").delete().eq("venue_id", v);
-      await admin.from("venues").delete().eq("id", v);
-    }
+    await loudCleanup(async (step) => {
+      for (const v of [vid, otherVid, disabledVid]) {
+        if (!v) continue;
+        await step(admin.from("service_requests").delete().eq("venue_id", v));
+        await step(admin.from("tables").delete().eq("venue_id", v));
+        await step(admin.from("venues").delete().eq("id", v));
+      }
+    });
   });
 
   it("test_AS_114_waiter_request_is_stored_for_the_table", async () => {

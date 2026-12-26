@@ -5,6 +5,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { retryNet } from "../helpers/retry";
+import { loudCleanup } from "../helpers/loud-cleanup";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -45,11 +46,13 @@ describe.skipIf(!have)("F094 opšta napomena porudžbine (živa baza)", () => {
   });
   afterAll(async () => {
     if (!vid) return;
-    await admin.from("orders").delete().eq("venue_id", vid);
-    await admin.from("products").delete().eq("venue_id", vid);
-    await admin.from("tables").delete().eq("venue_id", vid);
-    await admin.from("categories").delete().eq("venue_id", vid);
-    await admin.from("venues").delete().eq("id", vid);
+    await loudCleanup(async (step) => {
+      await step(admin.from("orders").delete().eq("venue_id", vid));
+      await step(admin.from("products").delete().eq("venue_id", vid));
+      await step(admin.from("tables").delete().eq("venue_id", vid));
+      await step(admin.from("categories").delete().eq("venue_id", vid));
+      await step(admin.from("venues").delete().eq("id", vid));
+    });
   });
 
   it("test_AS_174_exactly_200_chars_accepted_and_stored", async () => {

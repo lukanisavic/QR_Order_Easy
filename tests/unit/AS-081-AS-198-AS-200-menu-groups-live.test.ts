@@ -7,6 +7,8 @@ import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { registerOwner } from "@/lib/auth/register-owner";
 import { createStaff } from "@/lib/auth/staff";
 import { login } from "@/lib/auth/login";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -21,7 +23,7 @@ describe.skipIf(!have)("F213 grupe menija (živa baza)", () => {
   const admin = createClient(url ?? "http://localhost:54321", secret ?? "missing", liveOpts) as Client;
   const anon = createClient(url ?? "http://localhost:54321", anonKey ?? "missing", liveOpts) as Client;
   const sfx = uniqueSuffix();
-  const password = `Test-${uniqueSuffix()}`;
+  const password = randomPassword();
   const userIds: string[] = [];
   const venueIds: string[] = [];
   let a: { venueId: string; c: Client };
@@ -68,13 +70,15 @@ describe.skipIf(!have)("F213 grupe menija (živa baza)", () => {
   }, 90_000);
 
   afterAll(async () => {
-    for (const id of venueIds) {
-      await admin.from("products").delete().eq("venue_id", id);
-      await admin.from("categories").delete().eq("venue_id", id);
-      await admin.from("tables").delete().eq("venue_id", id);
-    }
-    for (const id of userIds) await admin.auth.admin.deleteUser(id);
-    for (const id of venueIds) await admin.from("venues").delete().eq("id", id);
+    await loudCleanup(async (step) => {
+      for (const id of venueIds) {
+        await step(admin.from("products").delete().eq("venue_id", id));
+        await step(admin.from("categories").delete().eq("venue_id", id));
+        await step(admin.from("tables").delete().eq("venue_id", id));
+      }
+      for (const id of userIds) await step(admin.auth.admin.deleteUser(id));
+      for (const id of venueIds) await step(admin.from("venues").delete().eq("id", id));
+    });
   }, 60_000);
 
   it("test_AS_200_new_category_and_new_venue_start_in_drinks_and_guest_sees_that", async () => {

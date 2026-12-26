@@ -4,6 +4,7 @@ import nextEnv from "@next/env";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
+import { loudCleanup } from "../helpers/loud-cleanup";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -22,22 +23,24 @@ describe.skipIf(!have)("F148 submit_order product_id (živa baza)", () => {
     admin = createClient(url!, secret!, opts);
     anon = createClient(url!, anonKey!, opts);
     const sfx = uniqueSuffix();
-    vid = (await admin.from("venues").insert({ name: `test-f148 ${sfx}`, status: "trial", trial_ends_at: new Date(Date.now() + 86_400_000 * 20).toISOString() }).select("id").single()).data!.id;
-    const cat = (await admin.from("categories").insert({ venue_id: vid, name: "Pića" }).select("id").single()).data!.id;
+    vid = (await admin.from("venues").insert({ name: `test-f148 ${sfx}`, status: "trial", trial_ends_at: new Date(Date.now() + 86_400_000 * 20).toISOString() }).select("id").single().throwOnError()).data!.id;
+    const cat = (await admin.from("categories").insert({ venue_id: vid, name: "Pića" }).select("id").single().throwOnError()).data!.id;
     const mk = async (name: string, extra = {}) =>
-      (await admin.from("products").insert({ venue_id: vid, category_id: cat, name, price: 2, ...extra }).select("id").single()).data!.id as string;
+      (await admin.from("products").insert({ venue_id: vid, category_id: cat, name, price: 2, ...extra }).select("id").single().throwOnError()).data!.id as string;
     keep = await mk("Ostaje");
     gone = await mk("Nestaje");
     unavail = await mk("Nedostupno", { is_unavailable: true });
-    tok = (await admin.from("tables").insert({ venue_id: vid, number: 1, name: "Sto 1" }).select("token").single()).data!.token;
+    tok = (await admin.from("tables").insert({ venue_id: vid, number: 1, name: "Sto 1" }).select("token").single().throwOnError()).data!.token;
   });
   afterAll(async () => {
     if (!vid) return;
-    await admin.from("orders").delete().eq("venue_id", vid);
-    await admin.from("products").delete().eq("venue_id", vid);
-    await admin.from("tables").delete().eq("venue_id", vid);
-    await admin.from("categories").delete().eq("venue_id", vid);
-    await admin.from("venues").delete().eq("id", vid);
+    await loudCleanup(async (step) => {
+      await step(admin.from("orders").delete().eq("venue_id", vid));
+      await step(admin.from("products").delete().eq("venue_id", vid));
+      await step(admin.from("tables").delete().eq("venue_id", vid));
+      await step(admin.from("categories").delete().eq("venue_id", vid));
+      await step(admin.from("venues").delete().eq("id", vid));
+    });
   });
   const submit = (items: unknown) =>
     anon.rpc("submit_order", { p_table_token: tok, p_device_token: "dev-f148-12345678", p_items: items, p_note: null });

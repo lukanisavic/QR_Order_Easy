@@ -5,6 +5,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { retryNet } from "../helpers/retry";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -57,7 +59,7 @@ describe.skipIf(!have)("F068 brisanje starih porudžbina (živa baza)", () => {
     A = await mkVenue("A");
     B = await mkVenue("B");
     const email = `test-f068-oa-${sfx}@example.invalid`;
-    const password = `Pw-${sfx}-oa-Aa1!`;
+    const password = randomPassword();
     const { data, error } = await retryNet(() => admin.auth.admin.createUser({ email, password, email_confirm: true }));
     if (error || !data.user) throw error;
     userIds.push(data.user.id);
@@ -75,12 +77,14 @@ describe.skipIf(!have)("F068 brisanje starih porudžbina (živa baza)", () => {
   }, 60_000);
 
   afterAll(async () => {
-    for (const v of venueIds) {
-      for (const t of ["orders", "service_requests", "products", "tables", "categories"]) await admin.from(t).delete().eq("venue_id", v);
-    }
-    for (const v of venueIds) await admin.from("profiles").delete().eq("venue_id", v);
-    for (const u of userIds) await admin.auth.admin.deleteUser(u);
-    for (const v of venueIds) await admin.from("venues").delete().eq("id", v);
+    await loudCleanup(async (step) => {
+      for (const v of venueIds) {
+        for (const t of ["orders", "service_requests", "products", "tables", "categories"]) await step(admin.from(t).delete().eq("venue_id", v));
+      }
+      for (const v of venueIds) await step(admin.from("profiles").delete().eq("venue_id", v));
+      for (const u of userIds) await step(admin.auth.admin.deleteUser(u));
+      for (const v of venueIds) await step(admin.from("venues").delete().eq("id", v));
+    });
   }, 60_000);
 
   it("test_AS_141_orders_and_requests_older_than_7_days_are_deleted_new_and_stats_stay", async () => {

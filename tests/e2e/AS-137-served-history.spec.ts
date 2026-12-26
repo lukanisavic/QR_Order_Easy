@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { adminClient, Fixture, login, suffix } from "../helpers/guest-e2e";
+import { collectCleanup } from "../helpers/loud-cleanup";
 
 /** F060: istorija posluženih (AS-137) kroz pravi panel osoblja: 7 dana, stranice po 30, samo svoj lokal. */
 test("test_AS_137_history_lists_served_orders_of_last_seven_days_newest_first_with_load_more", async ({ browser }, info) => {
@@ -58,7 +59,9 @@ test("test_AS_137_history_lists_served_orders_of_last_seven_days_newest_first_wi
     await expect(cards.first().getByTestId("history-table")).toHaveText("Tek posluženo", { timeout: 15_000 });
   } finally {
     await ctx.close();
-    await admin.from("orders").delete().eq("device_token", token);
-    await fx.cleanup();
+    expect.soft(await collectCleanup(async (step) => {
+      await step(admin.from("orders").delete().eq("device_token", token));
+      await fx.cleanup();
+    }), "čišćenje test podataka").toEqual([]);
   }
 });

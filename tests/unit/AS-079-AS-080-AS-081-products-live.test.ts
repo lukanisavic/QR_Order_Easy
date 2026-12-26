@@ -6,6 +6,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { retryNet } from "../helpers/retry";
 import { fetchStaffMenu } from "@/lib/staff/products-query";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -33,7 +35,7 @@ describe.skipIf(!have)("F061 prava zaposlenog nad proizvodima (živa baza)", () 
   }
   async function mkUser(venue_id: string, tag: string, role: "staff" | "owner") {
     const email = `test-f061-${tag}-${sfx}@example.invalid`;
-    const password = `Pw-${sfx}-${tag}-Aa1!`;
+    const password = randomPassword();
     const { data, error } = await retryNet(() => admin.auth.admin.createUser({ email, password, email_confirm: true }));
     if (error || !data.user) throw error;
     userIds.push(data.user.id);
@@ -51,22 +53,24 @@ describe.skipIf(!have)("F061 prava zaposlenog nad proizvodima (živa baza)", () 
     staffA = await mkUser(A, "sa", "staff");
     staffB = await mkUser(B, "sb", "staff");
     owner = await mkUser(A, "oa", "owner");
-    catA = (await admin.from("categories").insert({ venue_id: A, name: "Pića" }).select("id").single()).data!.id;
-    catA2 = (await admin.from("categories").insert({ venue_id: A, name: "Hrana" }).select("id").single()).data!.id;
-    const catB = (await admin.from("categories").insert({ venue_id: B, name: "Tuđa" }).select("id").single()).data!.id;
-    pid = (await admin.from("products").insert({ venue_id: A, category_id: catA, name: "Sok", description: "opis", price: 2.5, position: 3 }).select("id").single()).data!.id;
-    await admin.from("products").insert({ venue_id: A, category_id: catA, name: "Skriven", price: 1, is_hidden: true });
-    pidB = (await admin.from("products").insert({ venue_id: B, category_id: catB, name: "Tuđi", price: 1 }).select("id").single()).data!.id;
+    catA = (await admin.from("categories").insert({ venue_id: A, name: "Pića" }).select("id").single().throwOnError()).data!.id;
+    catA2 = (await admin.from("categories").insert({ venue_id: A, name: "Hrana" }).select("id").single().throwOnError()).data!.id;
+    const catB = (await admin.from("categories").insert({ venue_id: B, name: "Tuđa" }).select("id").single().throwOnError()).data!.id;
+    pid = (await admin.from("products").insert({ venue_id: A, category_id: catA, name: "Sok", description: "opis", price: 2.5, position: 3 }).select("id").single().throwOnError()).data!.id;
+    await admin.from("products").insert({ venue_id: A, category_id: catA, name: "Skriven", price: 1, is_hidden: true }).throwOnError();
+    pidB = (await admin.from("products").insert({ venue_id: B, category_id: catB, name: "Tuđi", price: 1 }).select("id").single().throwOnError()).data!.id;
   }, 60_000);
 
   afterAll(async () => {
-    for (const v of venueIds) {
-      await admin.from("products").delete().eq("venue_id", v);
-      await admin.from("categories").delete().eq("venue_id", v);
-    }
-    for (const v of venueIds) await admin.from("profiles").delete().eq("venue_id", v);
-    for (const u of userIds) await admin.auth.admin.deleteUser(u);
-    for (const v of venueIds) await admin.from("venues").delete().eq("id", v);
+    await loudCleanup(async (step) => {
+      for (const v of venueIds) {
+        await step(admin.from("products").delete().eq("venue_id", v));
+        await step(admin.from("categories").delete().eq("venue_id", v));
+      }
+      for (const v of venueIds) await step(admin.from("profiles").delete().eq("venue_id", v));
+      for (const u of userIds) await step(admin.auth.admin.deleteUser(u));
+      for (const v of venueIds) await step(admin.from("venues").delete().eq("id", v));
+    });
   }, 60_000);
 
   it("test_AS_079_staff_marks_product_unavailable_and_AS_080_puts_it_back", async () => {

@@ -1,11 +1,13 @@
 import { loadEnvConfig } from "@next/env";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Page } from "@playwright/test";
+import { collectCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
 
 loadEnvConfig(process.cwd());
 
-const OLD = "StaraLozinka-123";
-const NEW = "NovaLozinka-456";
+const OLD = randomPassword();
+const NEW = randomPassword();
 
 test.describe("F118 promjena lozinke: dokaz na pravoj bazi", () => {
   test("test_AS_161_owner_changes_password_new_works_old_fails_other_session_revoked", async ({ browser }, info) => {
@@ -66,9 +68,11 @@ test.describe("F118 promjena lozinke: dokaz na pravoj bazi", () => {
       await expect(c1).toHaveURL(/\/panel/, { timeout: 30_000 });
     } finally {
       await Promise.allSettled([ctxA.close(), ctxB.close(), ctxC.close()]);
-      if (userId) await admin.from("profiles").delete().eq("id", userId);
-      if (userId) await admin.auth.admin.deleteUser(userId);
-      if (venueId) await admin.from("venues").delete().eq("id", venueId);
+      expect.soft(await collectCleanup(async (step) => {
+        if (userId) await step(admin.from("profiles").delete().eq("id", userId));
+        if (userId) await step(admin.auth.admin.deleteUser(userId));
+        if (venueId) await step(admin.from("venues").delete().eq("id", venueId));
+      }), "čišćenje test podataka").toEqual([]);
     }
   });
 });

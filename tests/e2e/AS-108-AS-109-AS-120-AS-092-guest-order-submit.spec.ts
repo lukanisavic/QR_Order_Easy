@@ -2,6 +2,7 @@ import { mkdir } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { openCategory } from "../helpers/open-category";
+import { collectCleanup } from "../helpers/loud-cleanup";
 
 /** F046: gost šalje porudžbinu (AS-109), nedostupan proizvod (AS-120), neaktivan sto (AS-092), bez plaćanja (AS-118). */
 test("test_AS_108_AS_109_AS_118_AS_120_AS_092_guest_order_submit_flow", async ({ page }, info) => {
@@ -70,12 +71,14 @@ test("test_AS_108_AS_109_AS_118_AS_120_AS_092_guest_order_submit_flow", async ({
     await expect(page.getByTestId("order-error")).toBeVisible({ timeout: 30_000 });
     expect((await admin.from("orders").select("id", { count: "exact", head: true }).eq("venue_id", vid)).count).toBe(1);
   } finally {
-    if (vid) {
-      await admin.from("orders").delete().eq("venue_id", vid);
-      await admin.from("products").delete().eq("venue_id", vid);
-      await admin.from("tables").delete().eq("venue_id", vid);
-      await admin.from("categories").delete().eq("venue_id", vid);
-      await admin.from("venues").delete().eq("id", vid);
-    }
+    expect.soft(await collectCleanup(async (step) => {
+      if (vid) {
+        await step(admin.from("orders").delete().eq("venue_id", vid));
+        await step(admin.from("products").delete().eq("venue_id", vid));
+        await step(admin.from("tables").delete().eq("venue_id", vid));
+        await step(admin.from("categories").delete().eq("venue_id", vid));
+        await step(admin.from("venues").delete().eq("id", vid));
+      }
+    }), "čišćenje test podataka").toEqual([]);
   }
 });

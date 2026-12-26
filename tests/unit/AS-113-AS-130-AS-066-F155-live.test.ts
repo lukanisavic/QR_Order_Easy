@@ -6,6 +6,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { retryNet } from "../helpers/retry";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -29,16 +31,17 @@ describe.skipIf(!have)("F155 sitne M5 popravke (živa baza)", () => {
 
   beforeAll(async () => {
     const trial = new Date(Date.now() + 86_400_000 * 20).toISOString();
-    vid = (await admin.from("venues").insert({ name: `test-f155 ${sfx}`, status: "trial", trial_ends_at: trial }).select("id").single()).data!.id;
-    cat = (await admin.from("categories").insert({ venue_id: vid, name: "Pića" }).select("id").single()).data!.id;
-    prod = (await admin.from("products").insert({ venue_id: vid, category_id: cat, name: "Espresso", price: 1.5 }).select("id").single()).data!.id;
-    const a = (await admin.from("tables").insert({ venue_id: vid, number: 1, name: "Sto 1" }).select("id, token").single()).data!;
+    vid = (await admin.from("venues").insert({ name: `test-f155 ${sfx}`, status: "trial", trial_ends_at: trial }).select("id").single().throwOnError()).data!.id;
+    cat = (await admin.from("categories").insert({ venue_id: vid, name: "Pića" }).select("id").single().throwOnError()).data!.id;
+    prod = (await admin.from("products").insert({ venue_id: vid, category_id: cat, name: "Espresso", price: 1.5 }).select("id").single().throwOnError()).data!.id;
+    const a = (await admin.from("tables").insert({ venue_id: vid, number: 1, name: "Sto 1" }).select("id, token").single().throwOnError()).data!;
     tblA = a.id; tokA = a.token;
-    const d = (await admin.from("tables").insert({ venue_id: vid, number: 2, name: "Sto za brisanje" }).select("id, token").single()).data!;
+    const d = (await admin.from("tables").insert({ venue_id: vid, number: 2, name: "Sto za brisanje" }).select("id, token").single().throwOnError()).data!;
     tblDel = d.id; tokDel = d.token;
     const email = `test-f155-${sfx}@example.invalid`;
-    const password = `Pw-${sfx}-Aa1!`;
+    const password = randomPassword();
     const u = await retryNet(() => admin.auth.admin.createUser({ email, password, email_confirm: true }));
+    if (u.error) throw u.error;
     userId = u.data.user!.id;
     const ins = await admin.from("profiles").insert({ id: userId, role: "staff", username: `f155.${sfx}`, venue_id: vid, display_name: "Test Konobar" });
     expect(ins.error).toBeNull();
@@ -47,15 +50,17 @@ describe.skipIf(!have)("F155 sitne M5 popravke (živa baza)", () => {
   }, 60_000);
 
   afterAll(async () => {
-    if (vid) {
-      await admin.from("orders").delete().eq("venue_id", vid);
-      await admin.from("products").delete().eq("venue_id", vid);
-      await admin.from("tables").delete().eq("venue_id", vid);
-      await admin.from("categories").delete().eq("venue_id", vid);
-      await admin.from("profiles").delete().eq("venue_id", vid);
-    }
-    if (userId) await admin.auth.admin.deleteUser(userId);
-    if (vid) await admin.from("venues").delete().eq("id", vid);
+    await loudCleanup(async (step) => {
+      if (vid) {
+        await step(admin.from("orders").delete().eq("venue_id", vid));
+        await step(admin.from("products").delete().eq("venue_id", vid));
+        await step(admin.from("tables").delete().eq("venue_id", vid));
+        await step(admin.from("categories").delete().eq("venue_id", vid));
+        await step(admin.from("profiles").delete().eq("venue_id", vid));
+      }
+      if (userId) await step(admin.auth.admin.deleteUser(userId));
+      if (vid) await step(admin.from("venues").delete().eq("id", vid));
+    });
   }, 60_000);
 
   it("test_AS_113_orders_of_a_deleted_table_stay_in_get_device_orders_with_the_saved_table_name", async () => {

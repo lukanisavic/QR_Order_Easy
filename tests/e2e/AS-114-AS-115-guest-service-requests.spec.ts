@@ -2,6 +2,7 @@ import { mkdir } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { openWaiter } from "../helpers/open-category";
+import { collectCleanup } from "../helpers/loud-cleanup";
 
 /** F049: gost zove konobara (AS-114) i traži plaćanje karticom/kešom (AS-115) — zahtjevi stižu u bazu. */
 test("test_AS_114_AS_115_guest_service_requests_flow", async ({ page }, info) => {
@@ -49,10 +50,12 @@ test("test_AS_114_AS_115_guest_service_requests_flow", async ({ page }, info) =>
     await mkdir("missions/20261212-224210/handoffs/evidence", { recursive: true });
     await page.screenshot({ path: `missions/20261212-224210/handoffs/evidence/F049-service-requests-${info.project.name}.png` });
   } finally {
-    if (vid) {
-      await admin.from("service_requests").delete().eq("venue_id", vid);
-      await admin.from("tables").delete().eq("venue_id", vid);
-      await admin.from("venues").delete().eq("id", vid);
-    }
+    expect.soft(await collectCleanup(async (step) => {
+      if (vid) {
+        await step(admin.from("service_requests").delete().eq("venue_id", vid));
+        await step(admin.from("tables").delete().eq("venue_id", vid));
+        await step(admin.from("venues").delete().eq("id", vid));
+      }
+    }), "čišćenje test podataka").toEqual([]);
   }
 });

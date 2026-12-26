@@ -7,6 +7,12 @@ import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { login } from "@/lib/auth/login";
 import { registerOwner } from "@/lib/auth/register-owner";
 import { createStaff, removeStaff, setStaffPassword } from "@/lib/auth/staff";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
+
+const PASSWORD = randomPassword();
+const STAFF_PASSWORD = randomPassword();
+const NEW_PASSWORD = randomPassword();
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -22,7 +28,7 @@ describe.skipIf(!have)("F064 upravljanje zaposlenima (živa baza)", () => {
   const userIds: string[] = [];
   const venueIds: string[] = [];
   const mkOwner = async (tag: string) => {
-    const r = await registerOwner(admin, { username: `test.f64${tag}.${sfx}`.slice(0, 30), email: `test-f64-${tag}-${sfx}@example.invalid`, password: "Lozinka-123", venueName: `test-f64 ${tag} ${sfx}` });
+    const r = await registerOwner(admin, { username: `test.f64${tag}.${sfx}`.slice(0, 30), email: `test-f64-${tag}-${sfx}@example.invalid`, password: PASSWORD, venueName: `test-f64 ${tag} ${sfx}` });
     if (!r.ok) throw new Error(`owner ${r.error}`);
     userIds.push(r.data.userId);
     venueIds.push(r.data.venueId);
@@ -33,7 +39,7 @@ describe.skipIf(!have)("F064 upravljanje zaposlenima (živa baza)", () => {
   };
   const mkStaff = async (venueId: string, tag: string) => {
     const username = `test.f64s${tag}.${sfx}`.slice(0, 30);
-    const r = await createStaff(admin, { venueId }, { username, password: "Konobar-123" });
+    const r = await createStaff(admin, { venueId }, { username, password: STAFF_PASSWORD });
     if (!r.ok) throw new Error(`staff ${r.error}`);
     userIds.push(r.data.userId);
     return { id: r.data.userId, username };
@@ -45,12 +51,14 @@ describe.skipIf(!have)("F064 upravljanje zaposlenima (živa baza)", () => {
   };
 
   afterAll(async () => {
-    for (const id of venueIds) {
-      await admin.from("orders").delete().eq("venue_id", id);
-      await admin.from("tables").delete().eq("venue_id", id);
-    }
-    for (const id of userIds) await admin.auth.admin.deleteUser(id);
-    for (const id of venueIds) await admin.from("venues").delete().eq("id", id);
+    await loudCleanup(async (step) => {
+      for (const id of venueIds) {
+        await step(admin.from("orders").delete().eq("venue_id", id));
+        await step(admin.from("tables").delete().eq("venue_id", id));
+      }
+      for (const id of userIds) await step(admin.auth.admin.deleteUser(id));
+      for (const id of venueIds) await step(admin.from("venues").delete().eq("id", id));
+    });
   }, 60_000);
 
   it("test_AS_145_AS_148_owner_sees_own_staff_list_and_never_staff_of_other_venues", async () => {
@@ -59,7 +67,7 @@ describe.skipIf(!have)("F064 upravljanje zaposlenima (živa baza)", () => {
     const s1 = await mkStaff(o1.venueId, "a1");
     const s2 = await mkStaff(o2.venueId, "a2");
     const c1 = anon();
-    expect((await c1.auth.signInWithPassword({ email: o1.email, password: "Lozinka-123" })).error).toBeNull();
+    expect((await c1.auth.signInWithPassword({ email: o1.email, password: PASSWORD })).error).toBeNull();
     // isti upit kao stranica: lokal vlasnika + role staff
     const own = await c1.from("profiles").select("id, username").eq("venue_id", o1.venueId).eq("role", "staff");
     expect(own.data).toEqual([{ id: s1.id, username: s1.username }]);
@@ -72,42 +80,42 @@ describe.skipIf(!have)("F064 upravljanje zaposlenima (živa baza)", () => {
     const o = await mkOwner("b");
     const s = await mkStaff(o.venueId, "b");
     const other = await mkStaff(o.venueId, "b2");
-    expect(await setStaffPassword(admin, { venueId: o.venueId }, s.id, "Nova-lozinka-9")).toEqual({ ok: true });
-    expect((await signIn(s.username, "Nova-lozinka-9")).r.ok).toBe(true);
-    expect((await signIn(s.username, "Konobar-123")).r).toEqual({ ok: false, error: "invalidCredentials" });
-    expect((await signIn(other.username, "Konobar-123")).r.ok).toBe(true);
+    expect(await setStaffPassword(admin, { venueId: o.venueId }, s.id, NEW_PASSWORD)).toEqual({ ok: true });
+    expect((await signIn(s.username, NEW_PASSWORD)).r.ok).toBe(true);
+    expect((await signIn(s.username, STAFF_PASSWORD)).r).toEqual({ ok: false, error: "invalidCredentials" });
+    expect((await signIn(other.username, STAFF_PASSWORD)).r.ok).toBe(true);
     // neispravna lozinka ništa ne mijenja
     expect(await setStaffPassword(admin, { venueId: o.venueId }, s.id, "kratko")).toMatchObject({ ok: false, error: "passwordShort" });
-    expect((await signIn(s.username, "Nova-lozinka-9")).r.ok).toBe(true);
+    expect((await signIn(s.username, NEW_PASSWORD)).r.ok).toBe(true);
   });
 
   it("test_AS_146_new_password_ends_the_old_session_but_not_other_staff_sessions", async () => {
     const o = await mkOwner("g");
     const s = await mkStaff(o.venueId, "g");
     const other = await mkStaff(o.venueId, "g2");
-    const old = await signIn(s.username, "Konobar-123");
-    const bystander = await signIn(other.username, "Konobar-123");
+    const old = await signIn(s.username, STAFF_PASSWORD);
+    const bystander = await signIn(other.username, STAFF_PASSWORD);
     expect(old.r.ok).toBe(true);
     expect((await old.c.auth.getUser()).error).toBeNull(); // sesija radi prije promjene
-    expect(await setStaffPassword(admin, { venueId: o.venueId }, s.id, "Nova-lozinka-9")).toEqual({ ok: true });
+    expect(await setStaffPassword(admin, { venueId: o.venueId }, s.id, NEW_PASSWORD)).toEqual({ ok: true });
     const after = await old.c.auth.getUser();
     expect(after.error).not.toBeNull();
     expect(after.data.user).toBeNull();
     expect((await old.c.auth.refreshSession()).error).not.toBeNull();
     expect((await bystander.c.auth.getUser()).error).toBeNull();
-    expect((await signIn(s.username, "Nova-lozinka-9")).r.ok).toBe(true);
+    expect((await signIn(s.username, NEW_PASSWORD)).r.ok).toBe(true);
   });
 
   it("test_AS_146_AS_147_owner_of_another_venue_is_rejected_and_nothing_changes", async () => {
     const o1 = await mkOwner("c1");
     const o2 = await mkOwner("c2");
     const s = await mkStaff(o1.venueId, "c");
-    expect(await setStaffPassword(admin, { venueId: o2.venueId }, s.id, "Nova-lozinka-9")).toEqual({ ok: false, error: "notFound" });
+    expect(await setStaffPassword(admin, { venueId: o2.venueId }, s.id, NEW_PASSWORD)).toEqual({ ok: false, error: "notFound" });
     expect(await removeStaff(admin, { venueId: o2.venueId }, s.id)).toEqual({ ok: false, error: "notFound" });
     // ni vlasnik (role owner) se ne može ukloniti ovim putem
     expect(await removeStaff(admin, { venueId: o1.venueId }, o1.userId)).toEqual({ ok: false, error: "notFound" });
-    expect((await signIn(s.username, "Konobar-123")).r.ok).toBe(true);
-    expect((await signIn(`test.f64${"c1"}.${sfx}`.slice(0, 30), "Lozinka-123")).r.ok).toBe(true);
+    expect((await signIn(s.username, STAFF_PASSWORD)).r.ok).toBe(true);
+    expect((await signIn(`test.f64${"c1"}.${sfx}`.slice(0, 30), PASSWORD)).r.ok).toBe(true);
     expect((await admin.from("profiles").select("id").eq("id", s.id)).data).toHaveLength(1);
   });
 
@@ -115,21 +123,21 @@ describe.skipIf(!have)("F064 upravljanje zaposlenima (živa baza)", () => {
     const o = await mkOwner("d");
     const s = await mkStaff(o.venueId, "d");
     const keep = await mkStaff(o.venueId, "d2");
-    const { c, r } = await signIn(s.username, "Konobar-123");
+    const { c, r } = await signIn(s.username, STAFF_PASSWORD);
     expect(r.ok).toBe(true);
     expect((await c.from("profiles").select("role").eq("id", s.id).single()).data).toEqual({ role: "staff" });
 
     expect(await removeStaff(admin, { venueId: o.venueId }, s.id)).toEqual({ ok: true });
 
-    expect((await signIn(s.username, "Konobar-123")).r).toEqual({ ok: false, error: "invalidCredentials" });
+    expect((await signIn(s.username, STAFF_PASSWORD)).r).toEqual({ ok: false, error: "invalidCredentials" });
     expect((await c.auth.getUser()).error).not.toBeNull(); // stara sesija više ne vrijedi
     expect((await c.from("profiles").select("role").eq("id", s.id)).data).toEqual([]);
     expect((await admin.from("profiles").select("id").eq("id", s.id)).data).toEqual([]);
     expect((await admin.auth.admin.getUserById(s.id)).data.user).toBeNull();
     // ostali zaposleni nisu pogođeni
-    expect((await signIn(keep.username, "Konobar-123")).r.ok).toBe(true);
+    expect((await signIn(keep.username, STAFF_PASSWORD)).r.ok).toBe(true);
     // ime je ponovo slobodno
-    const again = await createStaff(admin, { venueId: o.venueId }, { username: s.username, password: "Konobar-123" });
+    const again = await createStaff(admin, { venueId: o.venueId }, { username: s.username, password: STAFF_PASSWORD });
     expect(again.ok).toBe(true);
     if (again.ok) userIds.push(again.data.userId);
   });
@@ -141,7 +149,7 @@ describe.skipIf(!have)("F064 upravljanje zaposlenima (živa baza)", () => {
     expect(t.error).toBeNull();
     const ord = await admin.from("orders").insert({ venue_id: o.venueId, table_id: t.data!.id, device_token: "dev-f064-aaaaaaaa" }).select("id").single();
     expect(ord.error).toBeNull();
-    const { c } = await signIn(s.username, "Konobar-123");
+    const { c } = await signIn(s.username, STAFF_PASSWORD);
     expect((await c.rpc("set_order_status", { p_order_id: ord.data!.id, p_new_status: "accepted" })).error).toBeNull();
     const before = (await admin.from("orders").select("status, accepted_by, accepted_by_name").eq("id", ord.data!.id).single()).data!;
     expect(before.accepted_by).toBe(s.id);

@@ -7,6 +7,8 @@ import { loadOwnerStats } from "@/lib/stats/owner-load";
 import { assertOk } from "../helpers/assert-ok";
 import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { retryNet } from "../helpers/retry";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -35,7 +37,7 @@ describe.skipIf(!have)("F072 statistika lokala za superadmina (živa baza)", () 
   }
   async function mkUser(venue_id: string | null, tag: string, role: "owner" | "staff" | "superadmin") {
     const email = `test-f072-${tag}-${sfx}@example.invalid`;
-    const password = `Pw-${sfx}-${tag}-Aa1!`;
+    const password = randomPassword();
     const { data, error } = await retryNet(() => admin.auth.admin.createUser({ email, password, email_confirm: true }));
     if (error || !data.user) throw error;
     userIds.push(data.user.id);
@@ -59,17 +61,19 @@ describe.skipIf(!have)("F072 statistika lokala za superadmina (živa baza)", () 
     sa = await mkUser(null, "sa", "superadmin");
     ownerA = await mkUser(A, "oa", "owner");
     staffB = await mkUser(B, "sb", "staff");
-    tblB = (await admin.from("tables").insert({ venue_id: B, number: 1, name: "Sto B" }).select("id").single()).data!.id;
+    tblB = (await admin.from("tables").insert({ venue_id: B, number: 1, name: "Sto B" }).select("id").single().throwOnError()).data!.id;
     await served(B, tblB, "2026-10-20T10:00:00Z", [["Espreso F072", 4]]);
     await served(B, tblB, "2026-10-20T11:00:00Z", [["Kafa F072", 1]]);
   }, 90_000);
 
   afterAll(async () => {
-    for (const v of venueIds) for (const t of ["orders", "service_requests", "products", "tables", "categories"]) await admin.from(t).delete().eq("venue_id", v);
-    for (const v of venueIds) await admin.from("profiles").delete().eq("venue_id", v);
-    for (const u of userIds) await admin.from("profiles").delete().eq("id", u);
-    for (const u of userIds) await admin.auth.admin.deleteUser(u);
-    for (const v of venueIds) await admin.from("venues").delete().eq("id", v);
+    await loudCleanup(async (step) => {
+      for (const v of venueIds) for (const t of ["orders", "service_requests", "products", "tables", "categories"]) await step(admin.from(t).delete().eq("venue_id", v));
+      for (const v of venueIds) await step(admin.from("profiles").delete().eq("venue_id", v));
+      for (const u of userIds) await step(admin.from("profiles").delete().eq("id", u));
+      for (const u of userIds) await step(admin.auth.admin.deleteUser(u));
+      for (const v of venueIds) await step(admin.from("venues").delete().eq("id", v));
+    });
   }, 60_000);
 
   it("test_AS_051_superadmin_sees_counts_best_sellers_and_serve_time_of_any_venue", async () => {

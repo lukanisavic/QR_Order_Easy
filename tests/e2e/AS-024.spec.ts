@@ -1,6 +1,10 @@
 import { loadEnvConfig } from "@next/env";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
+import { collectCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
+
+const PASSWORD = randomPassword();
 
 loadEnvConfig(process.cwd());
 
@@ -35,18 +39,20 @@ test.describe("F013 registracija vlasnika", () => {
       await page.goto("/registracija");
       await page.getByLabel("Korisničko ime").fill(`test.e2e.${sfx}`);
       await page.getByLabel("Email").fill(email);
-      await page.getByLabel("Lozinka").fill("Lozinka-123");
+      await page.getByLabel("Lozinka").fill(PASSWORD);
       await page.getByLabel("Naziv lokala").fill(`test-e2e ${sfx}`);
       await page.getByRole("button", { name: "Registruj se" }).click();
       await expect(page).toHaveURL(/\/na-cekanju$/, { timeout: 30_000 });
       await expect(page.getByRole("heading")).toContainText("čeka odobrenje");
     } finally {
-      const { data: venue } = await admin.from("venues").select("id").eq("name", `test-e2e ${sfx}`).maybeSingle();
-      if (venue) {
-        const { data: owners } = await admin.from("profiles").select("id").eq("venue_id", venue.id);
-        await admin.from("venues").delete().eq("id", venue.id);
-        for (const o of owners ?? []) await admin.auth.admin.deleteUser(o.id);
-      }
+      expect.soft(await collectCleanup(async (step) => {
+        const { data: venue } = await step(admin.from("venues").select("id").eq("name", `test-e2e ${sfx}`).maybeSingle());
+        if (venue) {
+          const { data: owners } = await step(admin.from("profiles").select("id").eq("venue_id", venue.id));
+          await step(admin.from("venues").delete().eq("id", venue.id));
+          for (const o of owners ?? []) await step(admin.auth.admin.deleteUser(o.id));
+        }
+      }), "čišćenje test podataka").toEqual([]);
     }
   });
 });

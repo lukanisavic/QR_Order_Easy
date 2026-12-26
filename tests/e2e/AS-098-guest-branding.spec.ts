@@ -12,6 +12,7 @@
 import { loadEnvConfig } from "@next/env";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
+import { collectCleanup } from "../helpers/loud-cleanup";
 
 loadEnvConfig(process.cwd());
 
@@ -64,12 +65,14 @@ test.describe("F041 guest branding /m/[token]", () => {
       await expect(page.getByTestId("category-name")).toHaveCSS("background-color", "rgb(255, 102, 0)");
       await expect(page.getByTestId("cart-pill")).toHaveCSS("background-color", "rgb(255, 102, 0)");
     } finally {
-      for (const vid of venueIds) {
-        await admin.from("tables").delete().eq("venue_id", vid);
-        await admin.from("products").delete().eq("venue_id", vid);
-        await admin.from("categories").delete().eq("venue_id", vid);
-        await admin.from("venues").delete().eq("id", vid);
-      }
+      expect.soft(await collectCleanup(async (step) => {
+        for (const vid of venueIds) {
+          await step(admin.from("tables").delete().eq("venue_id", vid));
+          await step(admin.from("products").delete().eq("venue_id", vid));
+          await step(admin.from("categories").delete().eq("venue_id", vid));
+          await step(admin.from("venues").delete().eq("id", vid));
+        }
+      }), "čišćenje test podataka").toEqual([]);
     }
   });
 
@@ -126,13 +129,15 @@ test.describe("F041 guest branding /m/[token]", () => {
       await expect.poll(async () => new URL((await logo.getAttribute("src"))!, page.url()).searchParams.get("url")).toBe(testLogoUrl);
       await expect.poll(() => logo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
     } finally {
-      await admin.storage.from("venue-images").remove([testLogoPath]);
-      for (const vid of venueIds) {
-        await admin.from("tables").delete().eq("venue_id", vid);
-        await admin.from("products").delete().eq("venue_id", vid);
-        await admin.from("categories").delete().eq("venue_id", vid);
-        await admin.from("venues").delete().eq("id", vid);
-      }
+      expect.soft(await collectCleanup(async (step) => {
+        await step(admin.storage.from("venue-images").remove([testLogoPath]));
+        for (const vid of venueIds) {
+          await step(admin.from("tables").delete().eq("venue_id", vid));
+          await step(admin.from("products").delete().eq("venue_id", vid));
+          await step(admin.from("categories").delete().eq("venue_id", vid));
+          await step(admin.from("venues").delete().eq("id", vid));
+        }
+      }), "čišćenje test podataka").toEqual([]);
     }
   });
 
@@ -180,12 +185,14 @@ test.describe("F041 guest branding /m/[token]", () => {
       // But venue name and table name still show
       await expect(page.getByTestId("venue-name")).toContainText(`test-e2e-f041-nobranding ${sfx}`);
     } finally {
-      for (const vid of venueIds) {
-        await admin.from("tables").delete().eq("venue_id", vid);
-        await admin.from("products").delete().eq("venue_id", vid);
-        await admin.from("categories").delete().eq("venue_id", vid);
-        await admin.from("venues").delete().eq("id", vid);
-      }
+      expect.soft(await collectCleanup(async (step) => {
+        for (const vid of venueIds) {
+          await step(admin.from("tables").delete().eq("venue_id", vid));
+          await step(admin.from("products").delete().eq("venue_id", vid));
+          await step(admin.from("categories").delete().eq("venue_id", vid));
+          await step(admin.from("venues").delete().eq("id", vid));
+        }
+      }), "čišćenje test podataka").toEqual([]);
     }
   });
 
@@ -252,12 +259,14 @@ test.describe("F041 guest branding /m/[token]", () => {
       expect(cssVar).toBe("#aa0000");
       expect(cssVar).not.toBe("#0000bb");
     } finally {
-      for (const vid of venueIds) {
-        await admin.from("tables").delete().eq("venue_id", vid);
-        await admin.from("products").delete().eq("venue_id", vid);
-        await admin.from("categories").delete().eq("venue_id", vid);
-        await admin.from("venues").delete().eq("id", vid);
-      }
+      expect.soft(await collectCleanup(async (step) => {
+        for (const vid of venueIds) {
+          await step(admin.from("tables").delete().eq("venue_id", vid));
+          await step(admin.from("products").delete().eq("venue_id", vid));
+          await step(admin.from("categories").delete().eq("venue_id", vid));
+          await step(admin.from("venues").delete().eq("id", vid));
+        }
+      }), "čišćenje test podataka").toEqual([]);
     }
   });
 });

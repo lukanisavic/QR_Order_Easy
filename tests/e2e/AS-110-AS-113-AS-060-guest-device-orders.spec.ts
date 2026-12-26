@@ -2,6 +2,7 @@ import { mkdir } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { openCategory } from "../helpers/open-category";
+import { collectCleanup } from "../helpers/loud-cleanup";
 
 /** F047: dodatna porudžbina (AS-110), „Moje porudžbine“ samo sa ovog uređaja (AS-113), bez čitanja tuđih (AS-060). */
 test("test_AS_110_AS_113_AS_060_guest_device_orders_flow", async ({ page, browser }, info) => {
@@ -68,12 +69,14 @@ test("test_AS_110_AS_113_AS_060_guest_device_orders_flow", async ({ page, browse
     await page.screenshot({ path: `missions/20261212-224210/handoffs/evidence/F047-my-orders-${info.project.name}.png` });
     expect((await admin.from("orders").select("id", { count: "exact", head: true }).eq("venue_id", vid)).count).toBe(3);
   } finally {
-    if (vid) {
-      await admin.from("orders").delete().eq("venue_id", vid);
-      await admin.from("products").delete().eq("venue_id", vid);
-      await admin.from("tables").delete().eq("venue_id", vid);
-      await admin.from("categories").delete().eq("venue_id", vid);
-      await admin.from("venues").delete().eq("id", vid);
-    }
+    expect.soft(await collectCleanup(async (step) => {
+      if (vid) {
+        await step(admin.from("orders").delete().eq("venue_id", vid));
+        await step(admin.from("products").delete().eq("venue_id", vid));
+        await step(admin.from("tables").delete().eq("venue_id", vid));
+        await step(admin.from("categories").delete().eq("venue_id", vid));
+        await step(admin.from("venues").delete().eq("id", vid));
+      }
+    }), "čišćenje test podataka").toEqual([]);
   }
 });

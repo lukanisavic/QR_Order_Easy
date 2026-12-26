@@ -15,6 +15,8 @@ vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn(), captureMessage: vi
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => h.client }));
 
 import { resolveRequestAction, setProductUnavailableAction } from "@/app/osoblje/actions";
+import { loudCleanup } from "../helpers/loud-cleanup";
+import { randomPassword } from "../helpers/e2e-accounts";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -42,7 +44,7 @@ describe.skipIf(!have)("F167 vlasnik poziva akcije osoblja (živa baza)", () => 
   }
   async function mkUser(venue_id: string, tag: string, role: "owner" | "staff") {
     const email = `test-f167o-${tag}-${sfx}@example.invalid`;
-    const password = `Pw-${sfx}-${tag}-Aa1!`;
+    const password = randomPassword();
     const { data, error } = await retryNet(() => admin.auth.admin.createUser({ email, password, email_confirm: true }));
     if (error || !data.user) throw error;
     userIds.push(data.user.id);
@@ -71,23 +73,25 @@ describe.skipIf(!have)("F167 vlasnik poziva akcije osoblja (živa baza)", () => 
     ownerA = await mkUser(A, "oa", "owner");
     ownerB = await mkUser(B, "ob", "owner");
     staffA = await mkUser(A, "sa", "staff");
-    catA = (await admin.from("categories").insert({ venue_id: A, name: "Pića", position: 1 }).select("id").single()).data!.id;
-    const catB = (await admin.from("categories").insert({ venue_id: B, name: "Pića", position: 1 }).select("id").single()).data!.id;
+    catA = (await admin.from("categories").insert({ venue_id: A, name: "Pića", position: 1 }).select("id").single().throwOnError()).data!.id;
+    const catB = (await admin.from("categories").insert({ venue_id: B, name: "Pića", position: 1 }).select("id").single().throwOnError()).data!.id;
     prodA = await mkProduct(A, catA);
     prodB = await mkProduct(B, catB);
-    const tA = (await admin.from("tables").insert({ venue_id: A, number: 1, name: "Sto A" }).select("id").single()).data!.id;
-    const tB = (await admin.from("tables").insert({ venue_id: B, number: 1, name: "Sto B" }).select("id").single()).data!.id;
+    const tA = (await admin.from("tables").insert({ venue_id: A, number: 1, name: "Sto A" }).select("id").single().throwOnError()).data!.id;
+    const tB = (await admin.from("tables").insert({ venue_id: B, number: 1, name: "Sto B" }).select("id").single().throwOnError()).data!.id;
     reqA = await mkRequest(A, tA);
     reqB = await mkRequest(B, tB);
   }, 90_000);
 
   afterAll(async () => {
-    for (const v of venueIds) {
-      for (const t of ["orders", "service_requests", "products", "tables", "categories"]) await admin.from(t).delete().eq("venue_id", v);
-      await admin.from("profiles").delete().eq("venue_id", v);
-    }
-    for (const u of userIds) await admin.auth.admin.deleteUser(u);
-    for (const v of venueIds) await admin.from("venues").delete().eq("id", v);
+    await loudCleanup(async (step) => {
+      for (const v of venueIds) {
+        for (const t of ["orders", "service_requests", "products", "tables", "categories"]) await step(admin.from(t).delete().eq("venue_id", v));
+        await step(admin.from("profiles").delete().eq("venue_id", v));
+      }
+      for (const u of userIds) await step(admin.auth.admin.deleteUser(u));
+      for (const v of venueIds) await step(admin.from("venues").delete().eq("id", v));
+    });
   }, 60_000);
 
   it("test_AS_138_owner_marks_own_product_unavailable_and_available_again_through_the_staff_action", async () => {

@@ -15,6 +15,7 @@ import { expect, test } from "@playwright/test";
 import { openCategory } from "../helpers/open-category";
 import en from "../../messages/en.json";
 import sr from "../../messages/sr.json";
+import { collectCleanup } from "../helpers/loud-cleanup";
 
 loadEnvConfig(process.cwd());
 
@@ -73,12 +74,14 @@ test.describe("F040 guest route /m/[token]", () => {
       await expect(page.getByTestId("product-name")).toContainText("Sok narančada");
       await expect(page.getByTestId("product-price")).toContainText("2,50 €");
     } finally {
-      for (const vid of venueIds) {
-        await admin.from("tables").delete().eq("venue_id", vid);
-        await admin.from("products").delete().eq("venue_id", vid);
-        await admin.from("categories").delete().eq("venue_id", vid);
-        await admin.from("venues").delete().eq("id", vid);
-      }
+      expect.soft(await collectCleanup(async (step) => {
+        for (const vid of venueIds) {
+          await step(admin.from("tables").delete().eq("venue_id", vid));
+          await step(admin.from("products").delete().eq("venue_id", vid));
+          await step(admin.from("categories").delete().eq("venue_id", vid));
+          await step(admin.from("venues").delete().eq("id", vid));
+        }
+      }), "čišćenje test podataka").toEqual([]);
     }
   });
 
@@ -115,12 +118,14 @@ test.describe("F040 guest route /m/[token]", () => {
       await expect(page.getByRole("heading")).toContainText("QR kod nije aktivan");
       await expect(page.getByTestId("guest-menu")).not.toBeVisible();
     } finally {
-      for (const vid of venueIds) {
-        await admin.from("tables").delete().eq("venue_id", vid);
-        await admin.from("products").delete().eq("venue_id", vid);
-        await admin.from("categories").delete().eq("venue_id", vid);
-        await admin.from("venues").delete().eq("id", vid);
-      }
+      expect.soft(await collectCleanup(async (step) => {
+        for (const vid of venueIds) {
+          await step(admin.from("tables").delete().eq("venue_id", vid));
+          await step(admin.from("products").delete().eq("venue_id", vid));
+          await step(admin.from("categories").delete().eq("venue_id", vid));
+          await step(admin.from("venues").delete().eq("id", vid));
+        }
+      }), "čišćenje test podataka").toEqual([]);
     }
   });
 
@@ -156,10 +161,12 @@ test.describe("F040 guest route /m/[token]", () => {
       await expect(page.getByRole("heading")).toContainText("Poručivanje trenutno nije dostupno");
       await expect(page.getByTestId("guest-menu")).not.toBeVisible();
     } finally {
-      for (const vid of venueIds) {
-        await admin.from("tables").delete().eq("venue_id", vid);
-        await admin.from("venues").delete().eq("id", vid);
-      }
+      expect.soft(await collectCleanup(async (step) => {
+        for (const vid of venueIds) {
+          await step(admin.from("tables").delete().eq("venue_id", vid));
+          await step(admin.from("venues").delete().eq("id", vid));
+        }
+      }), "čišćenje test podataka").toEqual([]);
     }
   });
 
@@ -218,12 +225,14 @@ test.describe("F040 guest route /m/[token]", () => {
       const switcherButton = page.getByRole("button", { name: /srpski|english|jezik|language/i });
       await expect(switcherButton).not.toBeVisible();
     } finally {
-      for (const vid of venueIds) {
-        await admin.from("tables").delete().eq("venue_id", vid);
-        await admin.from("products").delete().eq("venue_id", vid);
-        await admin.from("categories").delete().eq("venue_id", vid);
-        await admin.from("venues").delete().eq("id", vid);
-      }
+      expect.soft(await collectCleanup(async (step) => {
+        for (const vid of venueIds) {
+          await step(admin.from("tables").delete().eq("venue_id", vid));
+          await step(admin.from("products").delete().eq("venue_id", vid));
+          await step(admin.from("categories").delete().eq("venue_id", vid));
+          await step(admin.from("venues").delete().eq("id", vid));
+        }
+      }), "čišćenje test podataka").toEqual([]);
     }
   });
 
@@ -272,12 +281,14 @@ test.describe("F040 guest route /m/[token]", () => {
       await expect(page.getByTestId("venue-name")).not.toContainText("sideB");
       await expect(page.getByText("Sok B")).not.toBeVisible();
     } finally {
-      for (const vid of venueIds) {
-        await admin.from("tables").delete().eq("venue_id", vid);
-        await admin.from("products").delete().eq("venue_id", vid);
-        await admin.from("categories").delete().eq("venue_id", vid);
-        await admin.from("venues").delete().eq("id", vid);
-      }
+      expect.soft(await collectCleanup(async (step) => {
+        for (const vid of venueIds) {
+          await step(admin.from("tables").delete().eq("venue_id", vid));
+          await step(admin.from("products").delete().eq("venue_id", vid));
+          await step(admin.from("categories").delete().eq("venue_id", vid));
+          await step(admin.from("venues").delete().eq("id", vid));
+        }
+      }), "čišćenje test podataka").toEqual([]);
     }
   });
 });
