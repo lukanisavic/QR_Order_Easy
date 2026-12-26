@@ -13,3 +13,6 @@
 
 ## Definition of done
 - Nema fiksne lozinke za naloge na živoj bazi; neuspjelo čišćenje obara test; tvrdnje se ne slabe; pun npm test, lint, typecheck i CI zeleni; živa baza čista.
+
+## Dodatak (F220)
+Obrisati nekorišćene `components/ui/sheet.tsx` i `components/ui/dropdown-menu.tsx` ako pretraga potvrdi da ih niko ne koristi.

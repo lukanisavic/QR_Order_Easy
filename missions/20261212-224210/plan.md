@@ -276,7 +276,7 @@ Redosljed: F204–F208, F210–F221, F222, F209, pa M9 scrutiny (3. prolaz) + UX
 | F217 | Meni gosta: spisak, korpa, Moje, Konobar, Plati [CLARIFIED-AUTO] [COMPLETE] | 45 | F216 | AS-100, AS-102, AS-103, AS-104, AS-105, AS-106, AS-107, AS-108, AS-109, AS-110, AS-111, AS-112, AS-113, AS-114, AS-115, AS-118, AS-120, AS-079, AS-202, AS-203 |
 | F218 | Panel osoblja: novi izgled [CLARIFIED-AUTO] [COMPLETE] | 45 | F210 | AS-207, AS-192, AS-122, AS-123, AS-124, AS-125, AS-126, AS-127, AS-128, AS-129, AS-190 |
 | F219 | Panel vlasnika: novi izgled [CLARIFIED-AUTO] [COMPLETE] | 45 | F218, F214 | AS-207, AS-192, AS-186 |
-| F220 | Superadmin, prijava i pomoćne stranice: novi izgled [CLARIFIED-AUTO] | 45 | F219 | AS-207, AS-192 |
+| F220 | Superadmin, prijava i pomoćne stranice: novi izgled [CLARIFIED-AUTO] [COMPLETE] | 45 | F219 | AS-207, AS-192 |
 | F221 | Demo lokal: hrana [CLARIFIED-AUTO] | 45 | F217, F214 | AS-208, AS-164, AS-199 |
 
 ## Pokrivenost
