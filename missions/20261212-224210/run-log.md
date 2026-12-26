@@ -344,3 +344,7 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-26T07:50:09Z — The user confirmed in chat; orchestrator deleted the two leftover test venues (0d5c1324..., b3d52780...) by id with their test categories/products/table. Caffe Bar Demo untouched by this.
 
 - 2026-12-26T08:00:14Z — F221 COMPLETE (code 4ebaa22: CI, perf, smoke green, served in production; d92f665 is handoff only, CI queued at this check). Demo venue 7->13 categories, 25->46 products, all pre-existing rows checksum-identical per handoff. F222 spawned.
+
+- 2026-12-26T08:01:22Z — PAUSED at the user's request. F222 worker stopped before it changed any file (tree clean, no processes left, live DB clean: Caffe Bar Demo with 13 categories / 46 products / 6 tables / 2 orders / 6 requests, 3 accounts, 0 files, 0 messages). Production = 4ebaa22 (F221).
+  RESUME ORDER, only when the user says to continue: F222 (start from scratch) -> F209 (warm up images after upload, closes F203) -> M9 scrutiny pass 3 + UX -> M10 scrutiny + UX -> "Mission complete." -> with the user: private repo (first check Vercel auto-deploy, Actions minutes, and that CI status is read through the public API).
+  Mission-state commits after d92f665 are local only; the next push includes them.
