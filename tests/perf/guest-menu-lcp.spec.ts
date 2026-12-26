@@ -74,7 +74,8 @@ async function warmAsOwnerUpload(browser: Browser, baseURL: string, uploaded: st
         const mod = {} as { warmGuestImage: (kind: string, src: string) => Promise<void> };
         new Function("exports", code)(mod);
         // jedno po jedno, kao što vlasnik otprema (ne sve odjednom)
-        for (const i of images) await mod.warmGuestImage(i.kind, i.src);
+        // aplikacija ne čeka; test čeka, ali ne beskonačno (zahtjev koji visi ne smije pojesti vrijeme mjerenja)
+        for (const i of images) await Promise.race([mod.warmGuestImage(i.kind, i.src), new Promise((r) => setTimeout(r, 30_000))]);
       },
       { code: transpile("src/lib/guest/image-variants.ts"), images },
     );
