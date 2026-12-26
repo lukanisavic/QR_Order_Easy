@@ -255,3 +255,9 @@ describe("AS-204 i AS-098 boja i logo lokala", () => {
     expect(screen.getByTestId("table-name")).toHaveTextContent("Sto: Bašta 2");
   });
 });
+
+describe("F216 AS-119: prvo iscrtavanje", () => {
+  it("test_AS_119_css_is_inlined_so_first_paint_does_not_wait_for_a_stylesheet_request", () => {
+    expect(readFileSync("next.config.ts", "utf8")).toMatch(/experimental:\s*\{[^}]*inlineCss:\s*true/);
+  });
+});

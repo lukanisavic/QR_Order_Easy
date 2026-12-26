@@ -22,6 +22,9 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // F216 (AS-119): CSS ide u sam HTML. Na sporoj mobilnoj vezi poseban CSS fajl dijeli propusnost sa skriptama i slikama,
+  // pa je prvo iscrtavanje menija kasnilo preko 2 s (izmjereno na produkciji). Dodato ~15 KB po stranici.
+  experimental: { inlineCss: true },
   // F206 (AS-167): browser Sentry mora znati da li je preview ili produkcija
   env: { NEXT_PUBLIC_VERCEL_ENV: process.env.VERCEL_ENV ?? "" },
   images: {
