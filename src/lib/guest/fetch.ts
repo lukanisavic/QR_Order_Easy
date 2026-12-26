@@ -5,6 +5,7 @@ import { getPublicSupabaseEnv } from "@/lib/supabase/env";
 import { cache } from "react";
 import { dropMissingFirstImages } from "./first-image";
 import { resolveRpcResult, type GuestMenuState } from "./resolve";
+import { startGuestTiming } from "./timing";
 
 /**
  * Fetches guest menu state from Supabase via SECURITY DEFINER RPC.
@@ -16,6 +17,7 @@ export const fetchGuestMenu = cache(async (token: string): Promise<GuestMenuStat
   const supabase = createClient(url, publishableKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+  const timing = startGuestTiming();
   const started = Date.now();
   const result = await supabase.rpc("get_guest_menu", { p_token: token });
   const state = resolveRpcResult(result, (error) =>
@@ -26,6 +28,6 @@ export const fetchGuestMenu = cache(async (token: string): Promise<GuestMenuStat
   // F203 (AS-119): obrisan fajl prve slike ne smije odgoditi prvi ekran
   const categories = await dropMissingFirstImages(state.data.categories, state.data.products, state.data.venue_first_menu_group);
   // F209 (AS-119): u Vercel logovima se vidi gdje je otišlo vrijeme sporog odgovora (bez tokena i naziva)
-  console.info(`guest-menu rpc=${rpcDone - started}ms imageCheck=${Date.now() - rpcDone}ms`);
+  console.info(`guest-menu rpc=${rpcDone - started}ms imageCheck=${Date.now() - rpcDone}ms ${timing()}`);
   return { kind: "menu", data: { ...state.data, categories } };
 });
