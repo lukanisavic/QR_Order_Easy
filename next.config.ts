@@ -28,8 +28,10 @@ const nextConfig: NextConfig = {
   // F206 (AS-167): browser Sentry mora znati da li je preview ili produkcija
   env: { NEXT_PUBLIC_VERCEL_ENV: process.env.VERCEL_ENV ?? "" },
   images: {
-    // F198 (AS-119): 60 za kartice kategorija gosta (manji prenos na sporoj vezi), 75 za sve ostalo
-    qualities: [60, 75],
+    // F198/F228 (AS-119): 50 za kartice kategorija gosta (manji prenos na sporoj vezi), 75 za sve ostalo
+    qualities: [50, 75],
+    // F228 (AS-119): podrazumijevane širine i još 224 px, za krugove kategorija na telefonima s oštrim ekranom
+    imageSizes: [32, 48, 64, 96, 128, 224, 256, 384],
     // F198 (AS-119): obrada slike prvi put košta i do sekunde. Otpremljene slike imaju jedinstvene putanje (UUID), pa se
     // obrađene čuvaju 31 dan umjesto podrazumijevanih 4 sata (mali lokal bi inače stalno imao "hladne" slike).
     minimumCacheTTL: 2678400,

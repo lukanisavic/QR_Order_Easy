@@ -10,10 +10,12 @@
  * F209: otpremanje ovdje ide mimo aplikacije (admin klijent), pa test potom, kao pregledač vlasnika, izvrši isti kod
  * zagrijavanja (src/lib/guest/image-variants.ts) za iste otpremljene fajlove, i ni za šta drugo (ne za galeriju ni obrisan fajl).
  * "Hladni" uzorak je tako prvi gost poslije vlasnikovog otpremanja.
+ * F228: i oštri ekrani (DPR 3) sa devet detaljnih otpremljenih slika, meni koji se otvara na Hrani, različiti dugi opisi
+ * proizvoda i jedan nezagrijan uzorak (prvi gost kad zagrijavanje nije stiglo).
  * LCP se čita iz PerformanceObserver-a (bez fiksnih pauza: čeka se na stvarni LCP unos poslije učitavanja).
  */
 import { readFileSync } from "node:fs";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { devices, expect, test, type Browser, type Page } from "@playwright/test";
 import ts from "typescript";
 import { guestImageUrls, type GuestImageKind } from "../../src/lib/guest/image-variants";
 import { CATEGORY_IMAGE_MIN_ASPECT, IMAGE_MAX_BYTES, IMAGE_TYPES } from "../../src/lib/menu/category-image";
@@ -29,16 +31,20 @@ const bytes = (i: Compressed) => Buffer.from(i.base64, "base64").length;
 const STORAGE_CARDS = 4;
 const GALLERY = ["burgeri", "caj", "deserti", "dorucak", "glavna-jela", "kafa", "kokteli", "pice", "pivo", "rostilj", "salate", "sendvici"];
 
-async function seedMenu(fx: Fixture, venueId: string): Promise<void> {
-  const cats = GALLERY.map((k, i) => ({ venue_id: venueId, name: `Kategorija ${i + 1} ${k}`, position: i + 1, image_url: `/galerija/${k}.webp` }));
+const WORDS = "svježe domaće tradicionalno sir paradajz piletina roštilj umak začini limun menta čokolada vanila orah med kajmak lepinja krompir salata masline bosiljak".split(" ");
+/** Različit opis za svaki proizvod (do 120 znakova), da se HTML ne može neprirodno dobro stisnuti. */
+const variedText = (i: number) => Array.from({ length: 14 }, (_, k) => WORDS[(i * 7 + k * k * 3 + i * k) % WORDS.length]).join(" ").slice(0, 120);
+
+async function seedMenu(fx: Fixture, venueId: string, { varied = false, perCategory = 8, group = "pice" } = {}): Promise<void> {
+  const cats = GALLERY.map((k, i) => ({ venue_id: venueId, name: `Kategorija ${i + 1} ${k}`, position: i + 1, image_url: `/galerija/${k}.webp`, menu_group: group }));
   const c = await fx.admin.from("categories").insert(cats).select("id");
   expect(c.error).toBeNull();
   const products = c.data!.flatMap((cat, ci) =>
-    Array.from({ length: 8 }, (_, p) => ({
+    Array.from({ length: perCategory }, (_, p) => ({
       venue_id: venueId,
       category_id: cat.id as string,
       name: `Proizvod ${ci + 1}-${p + 1}`,
-      description: "Opis proizvoda za provjeru brzine učitavanja menija.",
+      description: varied ? variedText(ci * 31 + p) : "Opis proizvoda za provjeru brzine učitavanja menija.",
       price: 1.5 + p,
       position: p,
     })),
@@ -181,6 +187,35 @@ async function seedLogo(fx: Fixture, page: Page, venueId: string, uploaded: stri
   console.log(`AS-119 logo ${size.join("x")}: ${bytes(logo)} B`);
 }
 
+/** Zrno kojim 256 px varijanta otpremljene fotografije teži oko 15 KB (kao najteža slika galerije). */
+const DETAIL_NOISE = 24;
+const DETAILED_CARDS = 9;
+
+/** F228: svih devet krugova prvog ekrana su detaljne fotografije koje je vlasnik otpremio. */
+async function seedDetailedPhotos(fx: Fixture, page: Page, venueId: string, uploaded: string[]): Promise<void> {
+  const cats = await fx.admin.from("categories").select("id").eq("venue_id", venueId).order("position").limit(DETAILED_CARDS);
+  expect(cats.error).toBeNull();
+  const [photo] = await compressAsUpload(page, [[1067, 1067]], undefined, DETAIL_NOISE);
+  for (const cat of cats.data!) {
+    const objectPath = `${venueId}/categories/${cat.id}-${crypto.randomUUID()}.webp`;
+    await upload(fx, objectPath, photo, uploaded);
+    const upd = await fx.admin.from("categories").update({ image_url: objectPath }).eq("id", cat.id);
+    expect(upd.error).toBeNull();
+  }
+  console.log(`AS-119 detaljne slike: ${cats.data!.length} po ${bytes(photo)} B`);
+}
+
+/** Meni koji se otvara na Hrani: kategorije iz seedMenu su Hrana, a Piće ima tri svoje i po redu je prije njih. */
+async function openOnHrana(fx: Fixture, venueId: string): Promise<void> {
+  const drinks = ["kafa", "pivo", "sokovi"].map((k, i) => ({ venue_id: venueId, name: `Piće ${k}`, position: 100 + i, image_url: `/galerija/${k}.webp`, menu_group: "pice" }));
+  const c = await fx.admin.from("categories").insert(drinks).select("id");
+  expect(c.error).toBeNull();
+  const p = await fx.admin.from("products").insert(c.data!.map((cat, i) => ({ venue_id: venueId, category_id: cat.id as string, name: `Napitak ${i + 1}`, price: 2, position: i })));
+  expect(p.error).toBeNull();
+  const v = await fx.admin.from("venues").update({ first_menu_group: "hrana" }).eq("id", venueId);
+  expect(v.error).toBeNull();
+}
+
 async function setImage(fx: Fixture, venueId: string, value: (categoryId: string) => string | null, first = 0, last = GALLERY.length - 1) {
   const cats = await fx.admin.from("categories").select("id").eq("venue_id", venueId).order("position").range(first, last);
   expect(cats.error).toBeNull();
@@ -243,6 +278,11 @@ test.describe("F089 guest menu performance", () => {
   /** Jedan meni: hladni i tri topla pristupa, najgori mora biti ispod budžeta. `lcp` mora biti dio adrese LCP elementa. */
   type Menu = {
     name: string;
+    /** F228: oštriji ekran od Pixel 7 (2,625). */
+    dpr?: number;
+    /** F228: bez zagrijavanja poslije otpremanja i samo jedan uzorak, prvi gost. */
+    unwarmed?: boolean;
+    products?: Parameters<typeof seedMenu>[2];
     seed: (ctx: { fx: Fixture; page: Page; venueId: string; uploaded: string[] }) => Promise<{ lcp?: (venueId: string) => string; table?: string; lcpIsText?: boolean } | void>;
   };
   const cardImages = (venueId: string) => `${BUCKET}/${venueId}/categories/`;
@@ -304,16 +344,53 @@ test.describe("F089 guest menu performance", () => {
         return { lcpIsText: true, table: "Bašta iza ugla pored fontane ".repeat(3).slice(0, 80).trim() };
       },
     },
+    {
+      name: "test_AS_119_menu_lcp_under_3s_on_dpr3_with_nine_detailed_uploaded_photos",
+      dpr: 3,
+      products: { varied: true, perCategory: 25 },
+      seed: async ({ fx, page, venueId, uploaded }) => {
+        await seedDetailedPhotos(fx, page, venueId, uploaded);
+        await seedLogo(fx, page, venueId, uploaded, [1600, 1200]);
+        return { lcp: cardImages };
+      },
+    },
+    {
+      name: "test_AS_119_menu_lcp_under_3s_on_dpr3_when_the_menu_opens_on_hrana",
+      dpr: 3,
+      products: { varied: true, perCategory: 25, group: "hrana" },
+      seed: async ({ fx, page, venueId, uploaded }) => {
+        await openOnHrana(fx, venueId);
+        await seedDetailedPhotos(fx, page, venueId, uploaded);
+        await seedLogo(fx, page, venueId, uploaded, [1600, 1200]);
+        return { lcp: cardImages };
+      },
+    },
+    {
+      name: "test_AS_119_unwarmed_first_guest_lcp_under_3s_on_dpr3_with_nine_detailed_photos",
+      dpr: 3,
+      unwarmed: true,
+      products: { varied: true, perCategory: 25 },
+      seed: async ({ fx, page, venueId, uploaded }) => {
+        await seedDetailedPhotos(fx, page, venueId, uploaded);
+        await seedLogo(fx, page, venueId, uploaded, [1600, 1200]);
+        return { lcp: cardImages };
+      },
+    },
   ];
 
   for (const menu of MENUS) {
-    test(menu.name, async ({ page, browser, baseURL }) => {
-      test.setTimeout(180_000);
+    test(menu.name, async ({ page: basePage, browser, baseURL, contextOptions }) => {
+      test.setTimeout(300_000);
+      // F228: gušći ekran traži novi kontekst istog (Pixel 7) profila
+      const sharp = menu.dpr
+        ? await browser.newContext({ ...contextOptions, ...devices["Pixel 7"], deviceScaleFactor: menu.dpr, baseURL, ignoreHTTPSErrors: !process.env.PLAYWRIGHT_BASE_URL })
+        : null;
+      const page = sharp ? await sharp.newPage() : basePage;
       const fx = new Fixture(adminClient(), uniqueSuffix());
       const uploaded: string[] = [];
       try {
         const venueId = await fx.venue("perf-f089");
-        await seedMenu(fx, venueId);
+        await seedMenu(fx, venueId, menu.products);
         // F216: naziv kao u stvarnom lokalu; uz dug testni naziv tekst zaglavlja bi bio veći od okrugle slike
         expect((await fx.admin.from("venues").update({ name: "test-lcp" }).eq("id", venueId)).error).toBeNull();
         const expected = await menu.seed({ fx, page, venueId, uploaded });
@@ -323,7 +400,7 @@ test.describe("F089 guest menu performance", () => {
           expect(upd.error).toBeNull();
         }
         await clearImageCache();
-        const warmed = await warmAsOwnerUpload(browser, baseURL!, uploaded);
+        const warmed = menu.unwarmed ? [] : await warmAsOwnerUpload(browser, baseURL!, uploaded);
         // F209: šta je meni stvarno tražio za otpremljene fajlove i da li je optimizator to već imao
         const served: { url: string; cache: string }[] = [];
         page.on("response", (r) => {
@@ -334,15 +411,15 @@ test.describe("F089 guest menu performance", () => {
         await throttle(page);
         // prvi (hladni) pristup i tri topla; ocjenjuje se najgori
         const samples: LcpSample[] = [];
-        for (let i = 0; i < 4; i++) {
+        for (let i = 0; i < (menu.unwarmed ? 1 : 4); i++) {
           await page.goto("about:blank");
           samples.push(await measureLcp(page, `/m/${token}`));
         }
         const times = samples.map((s) => Math.round(s.lcp));
         console.log(`AS-119 [${menu.name}] keš optimizatora za otpremljene slike: ${served.map((s) => `w=${new URL(s.url, "http://x").searchParams.get("w")} ${s.cache}`).join(", ") || "nema"}`);
         // meni ne smije tražiti varijantu otpremljene slike koju zagrijavanje ne pokriva
-        for (const s of served) expect(warmed.map((w) => decodeURIComponent(w))).toContain(decodeURIComponent(s.url.replace(/&dpl=[^&]+/, "")));
-        console.log(`AS-119 [${menu.name}] LCP uzorci (ms): ${times.join(", ")}`);
+        for (const s of menu.unwarmed ? [] : served) expect(warmed.map((w) => decodeURIComponent(w))).toContain(decodeURIComponent(s.url.replace(/&dpl=[^&]+/, "")));
+        console.log(`AS-119 [${menu.name}] DPR ${await page.evaluate(() => devicePixelRatio)}${menu.unwarmed ? ", NEZAGRIJAN uzorak" : ""} LCP uzorci (ms): ${times.join(", ")}`);
         console.log(`AS-119 LCP element (hladni): ${samples[0].element}; TTFB zahtjeva (ms): ${samples.map((s) => Math.round(s.ttfb)).join(", ")}`);
         console.log(`AS-119 LCP slika (hladni, ms): ${samples[0].image}`);
         samples.forEach((s, i) => console.log(`AS-119 zahtjevi uzorka ${i + 1}: ${s.requests}`));
@@ -366,6 +443,7 @@ test.describe("F089 guest menu performance", () => {
         expect(samples[0].ttfb).toBeGreaterThanOrEqual(SLOW_4G.latencyMs);
         expect(Math.max(...times), `LCP uzorci ${times.join(", ")} ms`).toBeLessThan(LCP_BUDGET_MS);
       } finally {
+        await sharp?.close();
         if (uploaded.length) expect((await fx.admin.storage.from(BUCKET).remove(uploaded)).error).toBeNull();
         await fx.cleanup();
       }

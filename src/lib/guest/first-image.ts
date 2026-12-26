@@ -4,7 +4,8 @@
  * (HEAD) i nepostojeću izostavi, da prioritet odmah dobije sljedeća. Galerija ("/galerija/...") se ne provjerava.
  * Sve osim jasnog "nema" (mreža, rok, 5xx) ostavlja sliku kakva jeste; taj slučaj i dalje hvata klijent (onError).
  */
-import { getVisibleCategories } from "./categories";
+import { DEFAULT_MENU_GROUP, toMenuGroup, type MenuGroup } from "@/lib/menu/groups";
+import { getVisibleCategories, openingGroup } from "./categories";
 import type { GuestCategory, GuestProduct } from "./resolve";
 
 const MAX_CHECKS = 3;
@@ -20,9 +21,16 @@ async function isGone(url: string): Promise<boolean> {
   }
 }
 
-export async function dropMissingFirstImages(categories: GuestCategory[], products: GuestProduct[]): Promise<GuestCategory[]> {
+export async function dropMissingFirstImages(
+  categories: GuestCategory[],
+  products: GuestProduct[],
+  firstGroup: MenuGroup = DEFAULT_MENU_GROUP,
+): Promise<GuestCategory[]> {
   const gone = new Set<string>();
-  const candidates = getVisibleCategories(categories, products).filter((c) => c.image_url);
+  // F228: samo kategorije grupe na kojoj se meni otvara su na prvom ekranu
+  const visible = getVisibleCategories(categories, products);
+  const group = openingGroup(visible, firstGroup);
+  const candidates = visible.filter((c) => toMenuGroup(c.menu_group) === group && c.image_url);
   for (const c of candidates.slice(0, MAX_CHECKS)) {
     if (!/^https?:/.test(c.image_url!) || !(await isGone(c.image_url!))) break;
     gone.add(c.id);

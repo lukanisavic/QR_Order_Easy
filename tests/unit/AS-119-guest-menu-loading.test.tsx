@@ -47,11 +47,11 @@ describe("AS-119 učitavanje menija gosta", () => {
 
   it("test_AS_119_card_images_are_not_requested_wider_than_needed", () => {
     render(<CategoryGrid categories={categories} products={products} />);
-    expect(screen.getAllByTestId("category-image")[0]).toHaveAttribute("sizes", "(min-width: 640px) 160px, 96px");
+    expect(screen.getAllByTestId("category-image")[0]).toHaveAttribute("sizes", "(min-width: 640px) 128px, 72px");
     // F209: kvalitet dolazi iz zajedničkog izvora sa zagrijavanjem
-    expect(CATEGORY_IMAGE_QUALITY).toBe(60);
+    expect(CATEGORY_IMAGE_QUALITY).toBe(50);
     expect(read("components/guest/category-card-image.tsx")).toContain("quality={CATEGORY_IMAGE_QUALITY}");
-    expect(readFileSync(src("../next.config.ts"), "utf8")).toContain("qualities: [60, 75]");
+    expect(readFileSync(src("../next.config.ts"), "utf8")).toContain("qualities: [50, 75]");
   });
 
   it("test_AS_119_menu_width_does_not_depend_on_image_sizes", () => {

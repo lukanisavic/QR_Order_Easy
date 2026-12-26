@@ -29,10 +29,12 @@ import { CategoryCardImage } from "@/components/guest/category-card-image";
 import { LogoImage } from "@/components/guest/logo-image";
 import { CategoriesPanel } from "@/components/panel/categories-panel";
 import { VenueSettingsForm } from "@/components/panel/venue-settings-form";
-import { guestImageUrls, warmGuestImage } from "@/lib/guest/image-variants";
+import { CATEGORY_IMAGE_SIZES, guestImageUrls, warmGuestImage } from "@/lib/guest/image-variants";
 import { storedImageUrl } from "@/lib/storage/stored-image";
 
 const SUPABASE = "https://abc.supabase.co";
+/** Isto kao u next.config.ts (test ispod to provjerava). */
+const OPTIMIZER = { imageSizes: [32, 48, 64, 96, 128, 224, 256, 384], qualities: [50, 75] };
 const V = "11111111-1111-4111-8111-111111111111";
 
 /** Slika koja se nikad ne učita (spora obrada): pamti samo tražene adrese. */
@@ -79,7 +81,7 @@ const uploadedPublicUrl = () => storedImageUrl(m.upload.mock.calls[0][0] as stri
 
 /** Menija gosta `srcset`, sa podešavanjima optimizatora kao u next.config.ts. */
 function menuSrcset(ui: React.ReactNode): { url: string; size: number; unit: string }[] {
-  const { container } = render(<ImageConfigContext.Provider value={{ ...imageConfigDefault, qualities: [60, 75] }}>{ui}</ImageConfigContext.Provider>);
+  const { container } = render(<ImageConfigContext.Provider value={{ ...imageConfigDefault, ...OPTIMIZER }}>{ui}</ImageConfigContext.Provider>);
   return container
     .querySelector("img")!
     .getAttribute("srcset")!
@@ -90,14 +92,24 @@ function menuSrcset(ui: React.ReactNode): { url: string; size: number; unit: str
     });
 }
 
+const pick = (set: { url: string; size: number }[], need: number) => set.filter((e) => e.size >= need).sort((a, b) => a.size - b.size)[0].url;
+
 describe("AS-119 F209: zagrijane adrese su one koje meni traži", () => {
   const src = `${SUPABASE}/storage/v1/object/public/venue-images/${V}/categories/a.webp`;
 
   it("test_AS_119_warmed_category_urls_are_exactly_what_phones_and_tablets_pick_from_the_menu", () => {
     const set = menuSrcset(<CategoryCardImage src={src} priority fallback={null} onBroken={() => {}} onLoaded={() => {}} />);
-    // krug je 96 px na telefonu i 160 px na tabletu (atribut sizes); preglednik uzima najmanju dovoljnu širinu
-    const picked = [96 * 2, 96 * 2.625, 96 * 3, 160 * 2].map((need) => set.filter((e) => e.size >= need).sort((a, b) => a.size - b.size)[0].url);
+    // atribut sizes: 72 px na telefonu i 128 px od 640 px širine; preglednik uzima najmanju dovoljnu širinu
+    const picked = [72 * 2, 72 * 2.625, 72 * 3, 72 * 3.5, 128 * 2, 128 * 3].map((need) => pick(set, need));
     expect([...new Set(picked)].sort()).toEqual(guestImageUrls("category", src).sort());
+  });
+
+  // F228: krug je oko 88 px; 224 px je 2,55 px po CSS pikselu (oštro), a 384 px na DPR 3 ne staje u 3 s
+  it.each([2, 2.625, 3])("test_AS_119_phone_with_dpr_%s_downloads_the_224px_category_image_not_the_384px_one", (dpr) => {
+    expect(CATEGORY_IMAGE_SIZES).toBe("(min-width: 640px) 128px, 72px");
+    const set = menuSrcset(<CategoryCardImage src={src} priority fallback={null} onBroken={() => {}} onLoaded={() => {}} />);
+    const url = new URL(pick(set, 72 * dpr), "http://x");
+    expect([url.searchParams.get("w"), url.searchParams.get("q")]).toEqual(["224", "50"]);
   });
 
   it("test_AS_119_warmed_logo_urls_are_exactly_the_menu_logo_srcset", () => {
@@ -106,17 +118,18 @@ describe("AS-119 F209: zagrijane adrese su one koje meni traži", () => {
     expect(set.map((e) => e.url).sort()).toEqual(guestImageUrls("logo", src).sort());
   });
 
-  it("test_AS_119_optimizer_config_keeps_default_widths_and_format_that_the_warm_up_assumes", () => {
+  it("test_AS_119_optimizer_config_has_the_widths_and_format_that_the_warm_up_assumes", () => {
     const config = readFileSync(path.resolve(import.meta.dirname, "../../next.config.ts"), "utf8");
-    expect(config).not.toMatch(/imageSizes|deviceSizes|formats|loaderFile/);
-    expect(config).toContain("qualities: [60, 75]");
+    expect(config).not.toMatch(/deviceSizes|formats|loaderFile/);
+    expect(config).toContain(`imageSizes: [${OPTIMIZER.imageSizes.join(", ")}],`);
+    expect(config).toContain("qualities: [50, 75]");
   });
 });
 
 describe("AS-119 F209: zagrijavanje poslije otpremanja", () => {
   it("test_AS_119_category_upload_warms_the_menu_variants_and_save_does_not_wait_for_them", async () => {
     await uploadCategoryImage();
-    await waitFor(() => expect(requested).toHaveLength(2));
+    await waitFor(() => expect(requested).toHaveLength(3));
     expect(requested.sort()).toEqual(guestImageUrls("category", uploadedPublicUrl()).sort());
     // slike se nikad ne učitaju, a snimanje je svejedno završeno (dijalog zatvoren)
     await waitFor(() => expect(screen.queryByLabelText("Datoteka slike")).toBeNull());
@@ -161,8 +174,9 @@ describe("AS-119 F209: zagrijavanje poslije otpremanja", () => {
     });
     made[0].onload!();
     made[1].onerror!();
+    made[2].onload!();
     await expect(done).resolves.toBeUndefined();
     await expect(warmGuestImage("logo", null)).resolves.toBeUndefined();
-    expect(requested).toHaveLength(2);
+    expect(requested).toHaveLength(3);
   });
 });

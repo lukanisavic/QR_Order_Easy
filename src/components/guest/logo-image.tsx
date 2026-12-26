@@ -17,7 +17,7 @@ export function LogoImage({ src, alt }: { src: string; alt: string }) {
   if (broken) return <GuestMark />;
   return (
     // F203 (AS-119): smanjen kroz optimizator (prikazuje se 58 px visok, a original ima i do 1600 px) i niskog prioriteta,
-    // da na sporoj vezi ne oduzima propusnost slici prve kartice. width={192}: srcset od 256 i 384 px.
+    // da na sporoj vezi ne oduzima propusnost slici prve kartice. width={192}: srcset od 224 i 384 px.
     <Image
       ref={checkOnMount}
       src={src}

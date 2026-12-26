@@ -33,7 +33,7 @@ import { CategoryCardImage } from "@/components/guest/category-card-image";
 import { CategoryIcon } from "@/components/guest/category-icon";
 import { GuestHeading } from "@/components/guest/heading";
 import { ProductList } from "@/components/guest/product-list";
-import { getVisibleCategories, getCategoryProducts } from "@/lib/guest/categories";
+import { getVisibleCategories, getCategoryProducts, openingGroup } from "@/lib/guest/categories";
 import { gt } from "@/lib/guest/t";
 import type { GuestCategory, GuestProduct } from "@/lib/guest/resolve";
 import { DEFAULT_MENU_GROUP, MENU_GROUPS, toMenuGroup, type MenuGroup } from "@/lib/menu/groups";
@@ -90,7 +90,7 @@ export function CategoryGrid({ categories, products, onAdd, quantities, onSetQua
   const groups = MENU_GROUPS.filter((g) => visibleCategories.some((c) => toMenuGroup(c.menu_group) === g));
   const [chosenGroup, setChosenGroup] = useState<MenuGroup | null>(null);
   const wanted = chosenGroup ?? firstGroup;
-  const group = groups.includes(wanted) ? wanted : (groups[0] ?? wanted);
+  const group = openingGroup(visibleCategories, wanted);
   const shown = visibleCategories.filter((c) => toMenuGroup(c.menu_group) === group);
   const pageLoaded = usePageLoaded();
   // F203 (AS-119): prioritet ima prva kartica sa slikom koja radi, a ne prva po redu (ona može biti bez slike ili pokvarena)

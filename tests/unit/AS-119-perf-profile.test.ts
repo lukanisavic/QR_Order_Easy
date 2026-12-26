@@ -51,4 +51,13 @@ describe("AS-119 profil LCP mjerenja", () => {
       await rm(root, { recursive: true, force: true });
     }
   });
+
+  // F228: promjena prevoda, slika iz Storage-a ili Sentry koda u pregledniku može usporiti meni, pa pokreće mjerenje
+  it.each(["messages/**", "src/lib/storage/**", "src/instrumentation-client.ts", "src/lib/sentry*.ts", "src/lib/report-failure*.ts"])(
+    "test_AS_119_perf_workflow_runs_when_%s_changes",
+    async (changed) => {
+      const workflow = await readFile(path.resolve(import.meta.dirname, "../../.github/workflows/perf.yml"), "utf8");
+      expect(workflow).toContain(`- "${changed}"`);
+    },
+  );
 });

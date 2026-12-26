@@ -6,6 +6,7 @@
  * AS-101: Kategorija bez vidljivih proizvoda se ne prikazuje gostu.
  * AS-066: Kategorije se prikazuju u redosljedu koji je vlasnik postavio (position).
  */
+import { toMenuGroup, type MenuGroup } from "@/lib/menu/groups";
 import type { GuestCategory, GuestProduct } from "./resolve";
 
 /**
@@ -33,4 +34,13 @@ export function getCategoryProducts(
   products: GuestProduct[],
 ): GuestProduct[] {
   return products.filter((p) => p.category_id === categoryId);
+}
+
+/**
+ * AS-200: grupa na kojoj se meni otvara — izabrana, a ako u njoj nema vidljivih kategorija, ona koja ih ima.
+ * Koriste je meni i serverska provjera prve slike (F228), da se ne raziđu.
+ */
+export function openingGroup(visibleCategories: GuestCategory[], wanted: MenuGroup): MenuGroup {
+  const has = (g: MenuGroup) => visibleCategories.some((c) => toMenuGroup(c.menu_group) === g);
+  return has(wanted) || !visibleCategories.length ? wanted : toMenuGroup(visibleCategories[0].menu_group);
 }

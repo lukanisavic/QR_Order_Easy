@@ -6,8 +6,8 @@ import Image from "next/image";
 import { useCallback, type ReactNode } from "react";
 import { CATEGORY_IMAGE_QUALITY, CATEGORY_IMAGE_SIZES } from "@/lib/guest/image-variants";
 
-// F216 (AS-119): na telefonu do DPR 2,6 preglednik uzima varijantu od 256 px (oko 10 KB po slici, devet ih stane na ekran),
-// a na 3x od 384 px; položene slike imaju dovoljno visine.
+// F228 (AS-119): na telefonu s DPR 2–3 preglednik uzima varijantu od 224 px (devet ih stane na ekran); položene slike
+// imaju dovoljno visine.
 export { CATEGORY_IMAGE_SIZES };
 
 type Props = {

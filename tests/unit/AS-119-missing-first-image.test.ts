@@ -17,13 +17,13 @@ const head = vi.fn(async (url: string, init: RequestInit) => {
   return new Response(null, { status: s });
 });
 
-async function guestImages(images: (string | null)[], withoutProducts: number[] = []) {
+async function guestImages(images: (string | null)[], withoutProducts: number[] = [], groups: { of?: string[]; first?: string } = {}) {
   rpc.mockResolvedValue({
     error: null,
     data: {
       table_id: "tb", table_name: "Sto", table_is_active: true, venue_id: "v", venue_name: "L", venue_status: "trial",
-      venue_logo_url: null, venue_brand_color: null,
-      categories: images.map((image_url, i) => ({ id: `c${i}`, name: `K${i}`, position: i, image_url })),
+      venue_logo_url: null, venue_brand_color: null, venue_first_menu_group: groups.first,
+      categories: images.map((image_url, i) => ({ id: `c${i}`, name: `K${i}`, position: i, image_url, menu_group: groups.of?.[i] })),
       products: images.flatMap((_, i) => (withoutProducts.includes(i) ? [] : [{ id: `p${i}`, category_id: `c${i}`, name: "P", description: null, price: 1, is_unavailable: false, position: 0 }])),
     },
   });
@@ -72,5 +72,20 @@ describe("AS-119 slika prve kartice koje nema u Storage-u", () => {
   it("test_AS_119_hidden_category_is_skipped_and_checks_stop_after_three", async () => {
     for (const f of ["a", "b", "c", "d", "e"]) status.set(full(`${f}.webp`), 404);
     expect(await guestImages(["a.webp", "b.webp", "c.webp", "d.webp", "e.webp"], [0])).toEqual([full("a.webp"), null, null, null, full("e.webp")]);
+  });
+
+  // F228: meni koji se otvara na Hrani ima na prvom ekranu slike Hrane, iako su Piće po redu prije
+  it("test_AS_119_missing_first_image_of_the_opening_hrana_group_is_left_out", async () => {
+    status.set(full("h1.webp"), 404);
+    const result = await guestImages(["p.webp", "h1.webp", "h2.webp"], [], { of: ["pice", "hrana", "hrana"], first: "hrana" });
+    expect(result).toEqual([full("p.webp"), null, full("h2.webp")]);
+    expect(head.mock.calls.map((c) => c[0])).toEqual([full("h1.webp"), full("h2.webp")]);
+  });
+
+  it("test_AS_119_check_uses_the_non_empty_group_when_the_chosen_one_has_nothing_to_show", async () => {
+    status.set(full("p.webp"), 404);
+    // jedina kategorija Hrane nema proizvoda, pa se meni otvara na Piću
+    const result = await guestImages(["h.webp", "p.webp", "p2.webp"], [0], { of: ["hrana", "pice", "pice"], first: "hrana" });
+    expect(result).toEqual([full("h.webp"), null, full("p2.webp")]);
   });
 });
