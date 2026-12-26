@@ -15,3 +15,6 @@ Prvi dio (3. prolaz) fajla `missions/20261212-224210/milestones/M9-scrutiny.md`:
 - Popravljena trka u AS-115 testu bez slabljenja tvrdnje; provjera „bez osvježavanja“ preko oznake na `window`; provjera `--coverage` u `test` skripti; ponovno otvaranje `/panel` i `/osoblje` poslije odjave u e2e; porudžbina koja stigne tokom ponovnog učitavanja spiska ostaje vidljiva; dužina emoji poruke u kontakt formi.
 - ESLint preskače generisane `.vitest` izvještaje.
 - Postojeće tvrdnje se ne slabe. Pun npm test, lint, typecheck, CI i Deploy smoke zeleni; živa baza ista kao prije.
+
+## Dodatak (F225)
+Živi testovi povremeno padaju na mrežnom isteku od 10 s pri pripremi ili čišćenju (`tests/helpers/live-fixtures.ts`; u F225 to su bili AS-131 i AS-052). Učiniti pripremu i čišćenje otpornijim (duži rok, a ponavljanje samo tamo gdje upis ne može nastati dvaput). Provjere ponašanja se ne ponavljaju i ne slabe.

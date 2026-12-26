@@ -14,7 +14,7 @@
 - Do not weaken existing assertions. Do not rerun a check just to get a pass; record every result.
 
 **Speed**
-- Keep commands quick without dropping any test or check. Run independent parts at the same time in one tool call: lint, typecheck, offline unit tests (`--fileParallelism --maxWorkers=3`) and live unit tests (serial, one process). Then merge the reports for coverage. Working commands: `handoffs/F222-handoff.md` and `handoffs/F209-handoff.md`, "Commands run".
+- Keep commands quick without dropping any test or check. Run independent parts at the same time in one tool call: lint, typecheck, offline unit tests (`--fileParallelism --maxWorkers=2`; 3 workers next to the live run caused network timeouts in F225) and live unit tests (serial, one process). Then merge the reports for coverage. Working commands: `handoffs/F222-handoff.md` and `handoffs/F209-handoff.md`, "Commands run".
 - A script you write to check or measure something should finish in about a minute unless a reliable answer needs longer.
 - Run timing measurements alone, never next to other heavy work. Do not overload the computer.
 

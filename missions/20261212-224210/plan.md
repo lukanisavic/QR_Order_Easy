@@ -259,7 +259,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F209 | Zagrijavanje slika i mjerenje odgovora (F203 FU; poslije redizajna) [CLARIFIED-AUTO] [COMPLETE] | 45 | F203, redizajn | AS-119 |
 | F222 | E2E nasumične lozinke i glasno čišćenje svuda (F208 FU) [CLARIFIED-AUTO] [COMPLETE] | 30 | F221 | AS-062, AS-161 |
 | F224 | Bez poznatih lozinki u skriptama i kodova stolova u Sentry-ju (M9 scr. 3, FU-3) [CLARIFIED-AUTO] [COMPLETE] | 45 | F209 | AS-062, AS-161, AS-167 |
-| F225 | Zaštita i testovi opasnih putanja baze (M9 scr. 3, FU-4) [CLARIFIED-AUTO] | 45 | F224 | AS-024, AS-057, AS-060, AS-141 |
+| F225 | Zaštita i testovi opasnih putanja baze (M9 scr. 3, FU-4) [CLARIFIED-AUTO] [COMPLETE] | 45 | F224 | AS-024, AS-057, AS-060, AS-141 |
 | F226 | Prijava svih obrađenih kvarova u Sentry (M9 scr. 3, FU-1) [CLARIFIED-AUTO] | 45 | F225 | AS-167 |
 | F227 | Testovi koji primijete gubitak ponašanja (M9 scr. 3, FU-2) [CLARIFIED-AUTO] | 45 | F226 | AS-067, AS-150, AS-153, AS-182, AS-185 |
 | F228 | Rezerva brzine za oštre ekrane i detaljne slike (M9 scr. 3, FU-5) [CLARIFIED-AUTO] | 45 | F227 | AS-119 |
