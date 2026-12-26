@@ -350,3 +350,5 @@ Orchestrator decisions during /mission-run (no user prompts).
   Mission-state commits after d92f665 are local only; the next push includes them.
 
 - 2026-12-26T08:14:00Z — RESUMED: the user ran /mission-run. Preflight OK (223/223 clarified; supabase and playwright connected; d92f665 CI and smoke green). F222 spawned.
+
+- 2026-12-26T08:47:23Z — F222 COMPLETE (code 9e030c2: CI and smoke green; 182369a is handoff only, CI running at this check). Live DB checked by orchestrator: Caffe Bar Demo 13/46/6/2/6, 3 accounts, 0 files, 0 messages. Open minor notes (unchecked `.data!` in e2e setup, Node 20 actions) left to M9 scrutiny pass 3. F209 spawned.

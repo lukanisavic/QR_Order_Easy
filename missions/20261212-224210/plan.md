@@ -257,7 +257,7 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F207 | Ne brisati sliku na koju baza možda pokazuje (M9 scr. 2, FU-F) [CLARIFIED-AUTO] [COMPLETE] | 45 | F206 | AS-067, AS-156 |
 | F208 | Sigurnost skripti i higijena testova (M9 scr. 2, FU-G) [CLARIFIED-AUTO] [COMPLETE] | 45 | F207 | AS-013, AS-041, AS-057, AS-062, AS-161, AS-185 |
 | F209 | Zagrijavanje slika i mjerenje odgovora (F203 FU; poslije redizajna) [CLARIFIED-AUTO] | 45 | F203, redizajn | AS-119 |
-| F222 | E2E nasumične lozinke i glasno čišćenje svuda (F208 FU) [CLARIFIED-AUTO] | 30 | F221 | AS-062, AS-161 |
+| F222 | E2E nasumične lozinke i glasno čišćenje svuda (F208 FU) [CLARIFIED-AUTO] [COMPLETE] | 30 | F221 | AS-062, AS-161 |
 
 ## M10 — Redizajn (korisnik odobrio ekrane 2026-12-25)
 
