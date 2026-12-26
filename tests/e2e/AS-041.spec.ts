@@ -15,7 +15,7 @@ test.describe("F021 kartice lokala", () => {
     const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
       auth: { persistSession: false },
     });
-    const names = { pend: `test-e2e-f21 Cekanje ${sfx}`, act: `test-e2e-f21 Aktivni ${sfx}` };
+    const names = { pend: `test-e2e-f21 Cekanje ${sfx}`, act: `test-e2e-f21 Aktivni ${sfx}`, other: `test-e2e-f21 Tudji ${sfx}` };
     const ids: string[] = [];
     const venueIds: string[] = [];
     const mkVenue = async (name: string, status: "pending" | "active" | "trial", trial: string | null = null) => {
@@ -25,6 +25,7 @@ test.describe("F021 kartice lokala", () => {
     };
     try {
       await mkVenue(names.pend, "pending");
+      await mkVenue(names.other, "active");
       const actId = await mkVenue(names.act, "trial", "2030-01-15T12:00:00Z");
       const mk = async (tag: string, role: "owner" | "staff" | "superadmin") => {
         const email = `test-e2e-f21-${tag}-${sfx}@example.invalid`;
@@ -54,6 +55,7 @@ test.describe("F021 kartice lokala", () => {
       for (const p of ["/admin", "/admin/lokali"]) {
         const html = await (await request.get(p)).text();
         expect(html).not.toContain(names.act);
+        expect(html).not.toContain(names.other);
         expect(html).not.toContain(names.pend);
       }
 
@@ -88,14 +90,16 @@ test.describe("F021 kartice lokala", () => {
         expect(resp?.status()).toBe(200);
         await expect(page).toHaveURL(home, { timeout: 15_000 });
         const html = await page.content();
+        // F219: vlasnik i zaposleni vide ime SVOG lokala (naslov i podnožje trake); tuđi lokali i spisak superadmina ne smiju
         expect(html).not.toContain(names.pend);
-        expect(html).not.toContain(names.act);
+        expect(html).not.toContain(names.other);
+        for (const marker of ['data-testid="venues-all"', 'data-testid="venues-pending"', 'data-testid="venue-card"']) expect(html).not.toContain(marker);
         await logout();
       }
 
       // nuspojava: nijedan lokal nije izmijenjen
       const after = await admin.from("venues").select("status").in("id", venueIds);
-      expect(after.data!.map((r) => r.status).sort()).toEqual(["pending", "trial"]);
+      expect(after.data!.map((r) => r.status).sort()).toEqual(["active", "pending", "trial"]);
     } finally {
       expect.soft(await cleanupAccounts(admin, { userIds: ids, venueIds: venueIds }), "čišćenje test naloga").toEqual([]);
     }
