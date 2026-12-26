@@ -12,6 +12,7 @@
  * "Hladni" uzorak je tako prvi gost poslije vlasnikovog otpremanja.
  * F228: i oštri ekrani (DPR 3) sa devet detaljnih otpremljenih slika, meni koji se otvara na Hrani, različiti dugi opisi
  * proizvoda i jedan nezagrijan uzorak (prvi gost kad zagrijavanje nije stiglo).
+ * F230: i jedan uzorak sa sporim prvim upitom u bazu (samo nad lokalnim steakom, kroz tests/perf/db-delay-proxy.mjs).
  * LCP se čita iz PerformanceObserver-a (bez fiksnih pauza: čeka se na stvarni LCP unos poslije učitavanja).
  */
 import { readFileSync } from "node:fs";
@@ -282,6 +283,8 @@ test.describe("F089 guest menu performance", () => {
     dpr?: number;
     /** F228: bez zagrijavanja poslije otpremanja i samo jedan uzorak, prvi gost. */
     unwarmed?: boolean;
+    /** F230: prvi upit u bazu kasni ovoliko; mjeri se samo taj prvi gost. */
+    dbDelayMs?: number;
     products?: Parameters<typeof seedMenu>[2];
     seed: (ctx: { fx: Fixture; page: Page; venueId: string; uploaded: string[] }) => Promise<{ lcp?: (venueId: string) => string; table?: string; lcpIsText?: boolean } | void>;
   };
@@ -376,11 +379,24 @@ test.describe("F089 guest menu performance", () => {
         return { lcp: cardImages };
       },
     },
+    {
+      // F230: na produkciji je prvi poziv poslije objave trajao 1144 i 1257 ms (F228)
+      name: "test_AS_119_menu_lcp_under_3s_when_the_first_database_call_is_slow",
+      dbDelayMs: 1100,
+      seed: async ({ fx, page, venueId, uploaded }) => {
+        await seedStorageImages(fx, page, venueId, uploaded);
+        await seedLogo(fx, page, venueId, uploaded, [1600, 1200]);
+        return { lcp: cardImages };
+      },
+    },
   ];
 
   for (const menu of MENUS) {
     test(menu.name, async ({ page: basePage, browser, baseURL, contextOptions }) => {
       test.setTimeout(300_000);
+      // nad već objavljenom adresom se baza ne može usporiti
+      test.skip(!!menu.dbDelayMs && !!process.env.PLAYWRIGHT_BASE_URL, "kašnjenje baze postoji samo lokalno");
+      const delayUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/__delay`;
       // F228: gušći ekran traži novi kontekst istog (Pixel 7) profila
       const sharp = menu.dpr
         ? await browser.newContext({ ...contextOptions, ...devices["Pixel 7"], deviceScaleFactor: menu.dpr, baseURL, ignoreHTTPSErrors: !process.env.PLAYWRIGHT_BASE_URL })
@@ -409,9 +425,15 @@ test.describe("F089 guest menu performance", () => {
             served.push({ url: u.pathname + u.search, cache: r.headers()["x-vercel-cache"] ?? r.headers()["x-nextjs-cache"] ?? "?" });
         });
         await throttle(page);
+        let delayedBefore = 0;
+        if (menu.dbDelayMs) {
+          const res = await fetch(`${delayUrl}?ms=${menu.dbDelayMs}`, { method: "POST" });
+          expect(res.ok, "posrednik za kašnjenje baze ne radi (perf traži lokalni Supabase)").toBe(true);
+          delayedBefore = ((await res.json()) as { delayed: number }).delayed;
+        }
         // prvi (hladni) pristup i tri topla; ocjenjuje se najgori
         const samples: LcpSample[] = [];
-        for (let i = 0; i < (menu.unwarmed ? 1 : 4); i++) {
+        for (let i = 0; i < (menu.unwarmed || menu.dbDelayMs ? 1 : 4); i++) {
           await page.goto("about:blank");
           samples.push(await measureLcp(page, `/m/${token}`));
         }
@@ -439,6 +461,10 @@ test.describe("F089 guest menu performance", () => {
         // meni zauzima cijelu širinu telefona (širina ne smije zavisiti od izabrane slike)
         const width = await page.getByTestId("category-grid").evaluate((el) => [el.getBoundingClientRect().width, window.innerWidth]);
         expect(width[0]).toBeGreaterThan(width[1] - 48);
+        if (menu.dbDelayMs) {
+          // dokaz da je upit menija stvarno čekao
+          expect(((await (await fetch(delayUrl)).json()) as { delayed: number }).delayed).toBe(delayedBefore + 1);
+        }
         // dokaz da je usporenje mreže stvarno primijenjeno
         expect(samples[0].ttfb).toBeGreaterThanOrEqual(SLOW_4G.latencyMs);
         expect(Math.max(...times), `LCP uzorci ${times.join(", ")} ms`).toBeLessThan(LCP_BUDGET_MS);

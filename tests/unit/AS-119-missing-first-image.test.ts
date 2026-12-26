@@ -10,8 +10,16 @@ vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 const BASE = "https://x.supabase.co";
 const full = (p: string) => `${BASE}/storage/v1/object/public/venue-images/${p}`;
 const status = new Map<string, number | "network">();
+/** Koliko Storage čeka prije odgovora; zahtjev prekida samo rok iz koda. */
+let delayMs = 0;
 const head = vi.fn(async (url: string, init: RequestInit) => {
   expect(init.method).toBe("HEAD");
+  if (delayMs)
+    await new Promise<void>((resolve, reject) => {
+      init.signal!.throwIfAborted();
+      init.signal!.addEventListener("abort", () => reject(init.signal!.reason));
+      setTimeout(resolve, delayMs);
+    });
   const s = status.get(url) ?? 200;
   if (s === "network") throw new TypeError("fetch failed");
   return new Response(null, { status: s });
@@ -39,6 +47,7 @@ beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
   vi.stubGlobal("fetch", head);
   status.clear();
+  delayMs = 0;
   head.mockClear();
 });
 afterEach(() => {
@@ -72,6 +81,23 @@ describe("AS-119 slika prve kartice koje nema u Storage-u", () => {
   it("test_AS_119_hidden_category_is_skipped_and_checks_stop_after_three", async () => {
     for (const f of ["a", "b", "c", "d", "e"]) status.set(full(`${f}.webp`), 404);
     expect(await guestImages(["a.webp", "b.webp", "c.webp", "d.webp", "e.webp"], [0])).toEqual([full("a.webp"), null, null, null, full("e.webp")]);
+  });
+
+  // F230: gost ne vidi meni dok server čeka provjeru, pa sve provjere zajedno smiju trajati oko 150 ms
+  it("test_AS_119_menu_is_sent_within_about_150ms_when_storage_does_not_answer", async () => {
+    delayMs = 60_000;
+    const started = performance.now();
+    expect(await guestImages(["a.webp", "b.webp", "c.webp"])).toEqual([full("a.webp"), full("b.webp"), full("c.webp")]);
+    expect(performance.now() - started).toBeLessThan(400);
+  });
+
+  it("test_AS_119_limit_is_shared_by_all_checks_not_one_per_image", async () => {
+    for (const f of ["a", "b", "c"]) status.set(full(`${f}.webp`), 404);
+    delayMs = 100;
+    const started = performance.now();
+    // prva stigne u roku, druga više ne: ostaje slika (klijent je hvata), a meni ne čeka treću
+    expect(await guestImages(["a.webp", "b.webp", "c.webp"])).toEqual([null, full("b.webp"), full("c.webp")]);
+    expect(performance.now() - started).toBeLessThan(400);
   });
 
   // F228: meni koji se otvara na Hrani ima na prvom ekranu slike Hrane, iako su Piće po redu prije

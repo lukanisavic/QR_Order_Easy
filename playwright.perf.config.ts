@@ -8,6 +8,15 @@ loadEnvConfig(process.cwd());
 
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "https://localhost:3100";
 
+// F230: uz lokalni Supabase aplikacija ide na bazu kroz posrednika koji može usporiti prvi upit (db-delay-proxy.mjs).
+// Radni procesi ponovo učitavaju config s već zamijenjenom adresom, pa se prava pamti posebno.
+const database = process.env.PERF_DB_UPSTREAM ?? process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+const delayedDatabase = !process.env.PLAYWRIGHT_BASE_URL && /^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(database);
+if (delayedDatabase) {
+  process.env.PERF_DB_UPSTREAM = database;
+  process.env.NEXT_PUBLIC_SUPABASE_URL = "http://127.0.0.1:3102";
+}
+
 export default defineConfig({
   testDir: "tests/perf",
   retries: 0,
@@ -27,5 +36,8 @@ export default defineConfig({
         },
         // HTTP/2 kao na produkciji (inače lijene slike čekaju u redu i mjerenje je preblago)
         { command: "node tests/perf/h2-proxy.mjs 3100 3101", url: baseURL, ignoreHTTPSErrors: true, timeout: 60_000, reuseExistingServer: false },
+        ...(delayedDatabase
+          ? [{ command: `node tests/perf/db-delay-proxy.mjs 3102 ${database}`, url: "http://127.0.0.1:3102/__delay", timeout: 60_000, reuseExistingServer: false }]
+          : []),
       ],
 });
