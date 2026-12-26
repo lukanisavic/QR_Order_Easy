@@ -1,3 +1,542 @@
+# M9 scrutiny, pass 3: Završno (demo, testovi, brzina, objava)
+
+- Date: 2026-12-26. HEAD reviewed: 6d6f8dd (code identical to 80c199c, which is origin/main and in production; the later commit changes only `missions/`).
+- Method: 40 read-only reviewers, one per M9 feature (31 from pass 2 plus F202-F209 and F222). Each got only assertion text and touched files, no handoffs. The validator ran the suites, re-read the code behind the major findings, and tested several of them (below).
+- Retired by the user and not checked: AS-019, AS-020, AS-180, AS-196. M10 code was read only where an M9 assertion depends on it.
+- Passes 1 and 2: pass 2 is kept below; pass 1 is in git history (this file at 99bd1e6).
+
+## Overall verdict: FAIL
+
+No blocker is left: both pass 2 blockers are fixed. Five assertions fail with severity **major**:
+
+- **AS-167:** many handled database, Storage and auth failures still never reach Sentry.
+- **AS-067, AS-150, AS-153, AS-185:** the behaviour reads correct today, but I broke each one on purpose in a copy and all 1918 offline tests stayed green. By reading, no live or e2e test covers them either.
+
+The other 45 assertions pass. AS-119 passes with little margin on some phones.
+
+## Changes since pass 2
+
+| Pass 2 item | Status now |
+|---|---|
+| FU-A passwords sent to Sentry (blocker) | Fixed (F202). Correct SDK 11 options plus scrubbing; a production-build test runs in CI. New smaller gap: a table code can leave in a stack frame file name (finding 3). |
+| FU-B LCP (blocker) | Fixed for ordinary menus (F203, F209, F216). See experiment 1 for the remaining margin. |
+| FU-C hung guest poll | Fixed (F204). The poll is a cancellable GET outside the action queue; e2e covers it. |
+| FU-D realtime resubscribe | Fixed (F205). Minor timing gaps remain. |
+| FU-E handled failures | Partly fixed (F206). Login, session, venue access and statistics report; many other paths do not (finding 1). |
+| FU-F image deletion | Fixed (F207). A sub-second race and an orphan-file gap remain, both minor. |
+| FU-G script and test safety | Mostly fixed (F208, F222). One script was missed (finding 4). |
+| Sentry delivery check in CI | Still **skipped**: the GitHub secrets/variable are not set. Needs the user. |
+
+## Validator experiments
+
+All on an isolated copy of HEAD in a temp folder, with fake keys and a mock Supabase on 127.0.0.1. Nothing touched production or the live database.
+
+1. **LCP** (production build, project throttling: 562.5 ms, about 1.5 Mbit/s, CPU 4x, HTTP/2; limit 3000 ms). Pixel 7 is the profile the project's test uses. DPR 3 is the same profile with a sharper screen, which many current phones have.
+
+   | Menu (12 categories) | Pixel 7 (DPR 2.6), ms | DPR 3, ms |
+   |---|---|---|
+   | Gallery images only | 2248-2300 (optimizer cache empty) | 2692-2736 |
+   | 4 uploaded photos | 2312-2412 | 2820-2900 |
+   | 9 uploaded photos + logo, typical detail (2-13 KB each at 256 px) | 2412-2440 | 2864-2944 |
+   | 9 uploaded photos + logo, high detail (about 15 KB each) | **3016-3120** | **3876-3912** |
+   | 300 products with 120-character texts | 2376-2480 | not measured |
+
+   - 4 or 5 samples per cell. Rows are warm unless noted.
+   - Skipping the warm-up made no visible difference here (2320-2384 cold against 2312-2412 warm). This does not reproduce Vercel's optimizer, where F216 recorded one cold sample of 3524 ms.
+   - Limits: localhost, not Vercel; mock database with 40 ms delay; the high-detail photo has synthetic grain and is about as heavy as the heaviest gallery photo, so nine of them is a hard case.
+2. **Deliberate faults.** Six faults were applied together and 238 offline test files (all except `AS-169.test.ts`) were run: **1918 of 1918 tests passed.** The faults were confirmed still in place afterwards.
+   - JPG removed from the allowed category image types
+   - the logo not passed to the PDF export
+   - the chosen period and chart not passed to the statistics page
+   - the app's SQLSTATE constant changed from `QR182`
+   - the Sentry flush removed from `reportFailure`
+   - `--coverage` removed from the `test` script (turns the 90% gate off)
+
+   A first attempt was invalid (a late file copy restored the originals); it served as a clean run, also 1918 of 1918. Live and e2e tests were not run against the faults.
+3. **Table code in Sentry.** `scrubEvent` was given an event with a frame file name `app:///<venue>/<code>` and a path `/m/<code>?a=1`. Both came out unchanged, while the request URL was scrubbed. That a real browser produces such a frame is suspected from the SDK code, not observed.
+
+## Assertions
+
+| AS | Verdict | Severity | Reason |
+|---|---|---|---|
+| AS-013 | PASS | minor | Real submit e2e. A very short emoji-only message passes the form check but fails in the database, with no useful message. |
+| AS-015 | PASS | minor | Default sender is now tested. One attempt, no retry; nothing asserts the venue name in the email. |
+| AS-024 | PASS | minor | Exact four fields. The account-recovery function behind registration is not tested directly (finding 5). |
+| AS-030 | PASS | - | Live login by username. |
+| AS-032 | PASS | minor | Same answer for unknown user and wrong password. No test feeds `user_banned` or `email_not_confirmed`. |
+| AS-035 | PASS | minor | Superadmin logout is proven end to end; for owner and staff the e2e checks only the address after logout. |
+| AS-036 | PASS | - | Proxy and page guards; the new menu address cannot skip a guard. |
+| AS-037 | PASS | minor | All admin pages are guarded; the HTML test omits messages, venue detail and venue menu. |
+| AS-038 | PASS | - | All 7 owner pages checked in e2e with controls. |
+| AS-040 | PASS | minor | e2e proves it. Dropping the owner-role filter would go unnoticed. |
+| AS-041 | PASS | minor | `?page=` is now tested; that the "next" link exists on page 1 is not. |
+| AS-043 | PASS | - | e2e through the UI. |
+| AS-044 | PASS | - | Exact end instants. |
+| AS-046 | PASS | minor | Disable writes only status; orders, staff and statistics are not asserted. |
+| AS-047 | PASS | - | UI and database both refuse. |
+| AS-048 | PASS | minor | Same QR reopens the menu; no test sends an order after re-enabling. |
+| AS-049 | PASS | - | Badge and date checked through the UI. |
+| AS-053 | PASS | - | Window edges tested. |
+| AS-056 | PASS | minor | Search is correct; no test proves it reaches venues on other pages. |
+| AS-057 | PASS | minor | Real JWT tests plus CI mutation. Nothing lists new database functions that could expose orders. |
+| AS-060 | PASS | minor | Error 42501 for anon. Same gap as AS-057. |
+| AS-062 | PASS | - | anon has no table rights; live tests. |
+| AS-067 | **FAIL** | major | JPG, PNG and WebP work in the code, but no test selects a JPG. Removing JPG kept every offline test green, and no e2e or live test uses a JPG. |
+| AS-068 | PASS | - | e2e checks click, DB value and image. |
+| AS-070 | PASS | - | e2e reads the stored row. |
+| AS-088 | PASS | minor | Real download is now decoded. Cyrillic table names still collapse to the same file name. |
+| AS-092 | PASS | - | UI and database both refuse. |
+| AS-098 | PASS | - | Logo and colour survive the redesign. |
+| AS-111 | PASS | minor | Hung poll fixed. No test fixes the 3 s interval. |
+| AS-113 | PASS | minor | Two-device e2e. If the guest's own table is deleted, the list goes empty. |
+| AS-116 | PASS | - | Now checks menu, cart, orders and error pages. |
+| AS-119 | PASS | major | Green in CI and in my ordinary cases. Fragile: DPR 3 is within 56-308 ms of the limit and is not measured by any test; nine detailed photos exceed it. |
+| AS-122 | PASS | minor | 2 s e2e and resubscribe. The "no refresh" check compares a value that is always 1, so it cannot fail. |
+| AS-127 | PASS | - | Survives reload in e2e. |
+| AS-128 | PASS | - | All states tested. |
+| AS-133 | PASS | - | Table, kind and sound per kind. |
+| AS-144 | PASS | - | Unique column, race handled, live test. |
+| AS-150 | **FAIL** | major | Data per period is right, but nothing tests that the owner's chosen period reaches the page. Dropping it kept every offline test green; the e2e never clicks a best-seller period. |
+| AS-153 | **FAIL** | major | Same gap for weekly/monthly. The e2e checks only the address and that the last bar is 1, which is also true in the weekly view. |
+| AS-156 | PASS | minor | Upload, replace, remove. Logo orphan listing has no test. |
+| AS-161 | PASS | minor | e2e proves it. An auth outage during a password change is not reported (counted under AS-167). |
+| AS-164 | PASS | minor | Live check passed. Re-seeding after an owner rename would add duplicates. |
+| AS-165 | PASS | minor | Lines 97.03%, branches 93.10%, functions 95.17%, statements 96.00%. The guard test looks at the wrong script. |
+| AS-166 | PASS | - | Full flow through the UI, required on two CI projects. |
+| AS-167 | **FAIL** | major | Uncaught errors are captured. Several handled failures are not (finding 1). |
+| AS-168 | PASS | - | Production serves 80c199c = origin/main; Deploy smoke green on it. |
+| AS-169 | PASS | - | Lint 0 errors, typecheck 0, build 0; CI green on 80c199c. |
+| AS-182 | PASS | minor | Delete is refused in all cases. If the app's error constant drifts, only the message in a rare race is wrong, and no test notices. |
+| AS-185 | **FAIL** | major | The code passes the logo to the PDF, but removing that kept every offline test green, and no e2e downloads the PDF. The WebP conversion used for normal logos is never run by a test. |
+| AS-190 | PASS | minor | Card shows table, method and time. The amount pattern misses plain numbers such as "12". |
+
+Two calls differ from single reviewers. AS-167: one of five kept PASS, four said FAIL; I take FAIL because an owner's whole section can be down with no record. AS-119: three were inconclusive because they could not measure; I measured.
+
+## Findings that need action
+
+1. **Major, AS-167: failures nobody hears about.** Confirmed in code:
+   - A failed query shows "could not load" and reports nothing: `categories-section.tsx:21`, `products-section.tsx:19`, `tables-section.tsx:19`, `staff-section.tsx:21`, `venue-settings-section.tsx:16`, `trial-banner.tsx:14` (in `src/components/panel/`), `src/components/admin/venue-menu-section.tsx:29,41`.
+   - Password change: an auth 5xx or network error becomes a generic message (`src/lib/auth/change-password.ts:77,84`).
+   - Browser upload to Storage fails: `src/lib/menu/category-image-client.ts:32`, `src/lib/venue/logo-client.ts:25`.
+   - QR PDF and PNG creation in the browser: `qr-pdf-export.tsx:62`, `table-qr.tsx`.
+   - Wrong message, reported by one reviewer and not re-read by me: a database error shown as "not found" in the product actions, and orphan-lookup errors shown as "name/email taken" (`staff.ts:82`, `register-owner.ts:41`).
+2. **Major, tests that cannot see a loss:** AS-067 (JPG), AS-150/AS-153 (`src/app/panel/statistika/page.tsx:21`), AS-185 (`qr-pdf-section.tsx:26`, `src/lib/qr/logo.ts` `webpToPng`).
+3. **Major, privacy:** `src/lib/sentry-scrub.ts` does not clean `filename`/`abs_path` in stack frames, so a table code can leave (experiment 3).
+4. **Major, safety:** `scripts/check-prerender-warnings.mjs:86` creates an owner, a staff member and a **superadmin** with the password "Lozinka-123", which is written in the repo, in whatever database `.env` points to. Delete errors are ignored and Ctrl+C skips the cleanup. CI uses a local database; a manual run here would use production. The live database has only the 3 known accounts now.
+5. **Major, safety of data:** `orphan_owner_auth_user_id` decides which login a registration may delete. Its SQL is correct today, but no test would notice losing the "has no profile" condition, which would let a registration delete a real owner's account.
+6. **Major, safety of data:** `tests/unit/AS-141-retention-live.test.ts` runs the real cleanup for **all** venues on the live database. It deletes orders older than 7 days, the same ones the nightly job deletes. The user's orders are about a day old, so nothing was lost in this run.
+7. **Major margin, AS-119:** see experiment 1. The perf test measures one phone type, one short product text and drinks-only menus. Its "cold" sample now runs after warming.
+8. **Minor, flaky test:** `test_AS_115_failed_request_shows_error_and_keeps_both_choices` failed once. It waits for the error text and then expects the buttons to be enabled at once, while the request is still finishing. The product code looks right.
+9. **Minor, staff list:** when list reloads overlap, a new order can disappear for up to about 30 s (`staff-orders-provider.tsx:195-232`). Read from code, narrow timing.
+10. **Minor, first-image check** ignores the Piće/Hrana group (`src/lib/guest/first-image.ts`), so a deleted first food image is not caught when the menu opens on Hrana.
+
+## Recommended follow-up features
+
+**FU-1 (major, AS-167): report every handled infrastructure failure.** Use `reportFailure` in all places in finding 1, including browser failures (Storage upload, QR PDF/PNG, realtime channel that stays down). Return a generic error, not "not found" or "taken", when the database fails. Never send user input. Add one test per path, plus a test that scans server sections for a checked `.error` without a report. Also assert that `reportFailure` flushes.
+
+**FU-2 (major, AS-067, AS-150, AS-153, AS-185, AS-182): tests that notice a loss.** Upload a real JPG through the category form in e2e. In the statistics e2e, seed an older sale, choose another period and the monthly chart, and assert that the content changes. Set a WebP logo and download the PDF in a real browser, then assert the card contains the logo. Feed the literal `QR182` through `deleteTable`. Check each new test by breaking the behaviour once.
+
+**FU-3 (major, security): no known passwords, no table codes in Sentry.** In `check-prerender-warnings.mjs` use random passwords, refuse a non-local database unless explicitly allowed, clean up on Ctrl+C, and fail loudly when a delete fails. Extend the password scan to `scripts/`, `tests/perf`, `tests/smoke` and `tests/helpers`. Clean `filename` and `abs_path` in Sentry frames while keeping script paths usable for source maps.
+
+**FU-4 (major, data safety): guard the dangerous database paths.** Add local-stack tests for `orphan_owner_auth_user_id` (old account with a profile, old account without one, anon refused). Make the AS-141 retention test refuse a remote database unless explicitly allowed. Add a catalog test with an allow-list of functions and views that anon and signed-in users can reach (AS-057, AS-060). Rename the `F136`/`F143` test venues so the cleanup tools recognise them.
+
+**FU-5 (major, AS-119): margin for sharp screens and detailed photos.** Cap the category image at the 256 px variant or lower its quality on DPR 3, and limit how many first-screen images load at once. Add perf cases for DPR 3, nine uploaded detailed photos, a menu that opens on Hrana, varied product texts, and one unwarmed sample. All must stay under 3 s. Make the first-image check use the opening group. Add `messages/**`, `src/lib/storage/**` and the Sentry client files to the `perf.yml` paths.
+
+**FU-6 (minor): test and UI leftovers.** Fix the AS-115 test race; replace the "no refresh" check with a marker on `window`; check `--coverage` in the `test` script; reopen `/panel` and `/osoblje` after logout in e2e; keep orders that arrive during a list reload; handle emoji length in the contact form.
+
+**Needs the user:** set `SENTRY_PROBE_TOKEN`, `SENTRY_READ_TOKEN` and `SENTRY_ORG` in GitHub so the automatic Sentry delivery check runs.
+
+## Test run
+
+- `npm run lint`: exit 0 (24 warnings, all in generated `.vitest` reports). `npm run typecheck`: exit 0. Build (isolated copy): exit 0.
+- Unit tests, split and merged: **304 of 306 files passed, 1 failed, 1 skipped; 2342 tests passed, 1 failed, 4 skipped.** The merged run exited 1. Coverage is above 90 on all four metrics.
+  - Offline (3 workers): 238 of 239 files, 1921 of 1922 tests. The one failure is finding 8. The file then passed 3 of 3 times alone (26/26), and in both runs of the isolated copy. The full suite was not repeated in the repo.
+  - Live (serial): 65 files passed, 1 skipped; 420 tests passed, 2 skipped.
+  - Demo venue live check (`demo lokal postoji`): passed; the two demo login tests were skipped as instructed.
+- CI on 80c199c: verify and e2e green, Deploy smoke green, `sentry-delivery` skipped. Perf (LCP) green on 62013a1.
+- E2E and the project's perf test were not run locally (they write to the live database).
+- Live database before and after: row counts and checksums identical in all 11 tables; 1 venue, 3 accounts, 13 categories, 46 products, 6 tables, 2 orders, 6 requests, 0 messages, 0 stored files. No test rows left.
+
+## Raw output
+
+### npm run lint
+```
+
+> qr-order-easy@0.1.0 lint
+> eslint .
+
+
+C:\Users\Korisnik\Desktop\QR_Order_Easy\exexutor\QR_Order_Easy\.vitest\cov-live\block-navigation.js
+  1:1  warning  Unused eslint-disable directive (no problems were reported)
+
+C:\Users\Korisnik\Desktop\QR_Order_Easy\exexutor\QR_Order_Easy\.vitest\cov-live\theme.js
+  1:1  warning  Unused eslint-disable directive (no problems were reported)
+
+C:\Users\Korisnik\Desktop\QR_Order_Easy\exexutor\QR_Order_Easy\.vitest\cov-off\block-navigation.js
+  1:1  warning  Unused eslint-disable directive (no problems were reported)
+
+C:\Users\Korisnik\Desktop\QR_Order_Easy\exexutor\QR_Order_Easy\.vitest\cov-off\theme.js
+  1:1  warning  Unused eslint-disable directive (no problems were reported)
+
+C:\Users\Korisnik\Desktop\QR_Order_Easy\exexutor\QR_Order_Easy\.vitest\f209\cov-demo\block-navigation.js
+  1:1  warning  Unused eslint-disable directive (no problems were reported)
+
+C:\Users\Korisnik\Desktop\QR_Order_Easy\exexutor\QR_Order_Easy\.vitest\f209\cov-demo\theme.js
+  1:1  warning  Unused eslint-disable directive (no problems were reported)
+
+C:\Users\Korisnik\Desktop\QR_Order_Easy\exexutor\QR_Order_Easy\.vitest\f209\cov-live\block-navigation.js
+  1:1  warning  Unused eslint-disable directive (no problems were reported)
+
+C:\Users\Korisnik\Desktop\QR_Order_Easy\exexutor\QR_Order_Easy\.vitest\f209\cov-live\theme.js
+  1:1  warning  Unused eslint-disable directive (no problems were reported)
+
+C:\Users\Korisnik\Desktop\QR_Order_Easy\exexutor\QR_Order_Easy\.vitest\f209\cov-off\block-navigation.js
+  1:1  warning  Unused eslint-disable directive (no problems were reported)
+
+C:\Users\Korisnik\Desktop\QR_Order_Easy\exexutor\QR_Order_Easy\.vitest\f209\cov-off\theme.js
+  1:1  warning  Unused eslint-disable directive (no problems were reported)
+
+C:\Users\Korisnik\Desktop\QR_Order_Easy\exexutor\QR_Order_Easy\.vitest\f220\cov-live\block-navigation.js
+  1:1  warning  Unused eslint-disable directive (no problems were reported)
+
+C:\Users\Korisnik\Desktop\QR_Order_Easy\exexutor\QR_Order_Easy\.vitest\f220\cov-live\theme.js
+  1:1  warning  Unused eslint-disable directive (no problems were reported)
+
+C:\Users\Korisnik\Desktop\QR_Order_Easy\exexutor\QR_Order_Easy\.vitest\f220\cov-merged\block-navigation.js
+  1:1  warning  Unused eslint-disable directive (no problems were reported)
+
+C:\Users\Korisnik\Desktop\QR_Order_Easy\exexutor\QR_Order_Easy\.vitest\f220\cov-merged\theme.js
+  1:1  warning  Unused eslint-disable directive (no problems were reported)
+
+C:\Users\Korisnik\Desktop\QR_Order_Easy\exexutor\QR_Order_Easy\.vitest\f220\cov-off\block-navigation.js
+  1:1  warning  Unused eslint-disable directive (no problems were reported)
+
+C:\Users\Korisnik\Desktop\QR_Order_Easy\exexutor\QR_Order_Easy\.vitest\f220\cov-off\theme.js
+  1:1  warning  Unused eslint-disable directive (no problems were reported)
+
+C:\Users\Korisnik\Desktop\QR_Order_Easy\exexutor\QR_Order_Easy\.vitest\f222\cov-demo\block-navigation.js
+  1:1  warning  Unused eslint-disable directive (no problems were reported)
+
+C:\Users\Korisnik\Desktop\QR_Order_Easy\exexutor\QR_Order_Easy\.vitest\f222\cov-demo\theme.js
+  1:1  warning  Unused eslint-disable directive (no problems were reported)
+
+C:\Users\Korisnik\Desktop\QR_Order_Easy\exexutor\QR_Order_Easy\.vitest\f222\cov-live\block-navigation.js
+  1:1  warning  Unused eslint-disable directive (no problems were reported)
+
+C:\Users\Korisnik\Desktop\QR_Order_Easy\exexutor\QR_Order_Easy\.vitest\f222\cov-live\theme.js
+  1:1  warning  Unused eslint-disable directive (no problems were reported)
+
+C:\Users\Korisnik\Desktop\QR_Order_Easy\exexutor\QR_Order_Easy\.vitest\f222\cov-merged\block-navigation.js
+  1:1  warning  Unused eslint-disable directive (no problems were reported)
+
+C:\Users\Korisnik\Desktop\QR_Order_Easy\exexutor\QR_Order_Easy\.vitest\f222\cov-merged\theme.js
+  1:1  warning  Unused eslint-disable directive (no problems were reported)
+
+C:\Users\Korisnik\Desktop\QR_Order_Easy\exexutor\QR_Order_Easy\.vitest\f222\cov-off\block-navigation.js
+  1:1  warning  Unused eslint-disable directive (no problems were reported)
+
+C:\Users\Korisnik\Desktop\QR_Order_Easy\exexutor\QR_Order_Easy\.vitest\f222\cov-off\theme.js
+  1:1  warning  Unused eslint-disable directive (no problems were reported)
+
+✖ 24 problems (0 errors, 24 warnings)
+  0 errors and 24 warnings potentially fixable with the `--fix` option.
+
+EXIT 0
+```
+
+### npm run typecheck
+```
+
+> qr-order-easy@0.1.0 typecheck
+> tsc --noEmit
+
+EXIT 0
+```
+
+### npm run build (isolated copy, end of output)
+```
+├ ƒ /admin/poruke
+├ ƒ /api/dev/sentry-probe
+├ ƒ /api/version
+├ ○ /apple-icon.png
+├ ƒ /dev/sentry-probe
+├ ƒ /dev/sentry-test
+├ ƒ /dev/tema
+├ ○ /icon.svg
+├ ƒ /iskljucen
+├   /m/[token]
+│ └ ◐ /m/[token]
+├ ƒ /m/[token]/orders
+├ ƒ /na-cekanju
+├ ƒ /nalog
+├ ƒ /odbijen
+├ ƒ /osoblje
+├ ƒ /osoblje/istorija
+├ ƒ /osoblje/proizvodi
+├ ƒ /osoblje/stolovi
+├ ƒ /panel
+├ ƒ /panel/kategorije
+├ ƒ /panel/podesavanja
+├ ƒ /panel/porudzbine
+├ ƒ /panel/porudzbine/istorija
+├ ƒ /panel/porudzbine/proizvodi
+├ ƒ /panel/porudzbine/stolovi
+├ ƒ /panel/proizvodi
+├ ƒ /panel/statistika
+├ ƒ /panel/stolovi
+├ ƒ /panel/zaposleni
+├ ƒ /prijava
+└ ƒ /registracija
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)             prerendered as static content
+◐  (Partial Prerender)  prerendered as static HTML with dynamic server-streamed content
+ƒ  (Dynamic)            server-rendered on demand
+
+
+real	2m41.913s
+user	0m0.260s
+sys	0m0.338s
+EXIT 0
+```
+
+### Unit tests (merged report of all parts, with coverage)
+```
+
+ RUN  v5.1.2 C:/Users/Korisnik/Desktop/QR_Order_Easy/exexutor/QR_Order_Easy
+
+ ❯ tests/unit/AS-079-AS-100-AS-120-F217-guest-screens.test.tsx (26 tests | 1 failed) 2842ms
+   ❯ F217 Konobar i Plati (4)
+     × test_AS_115_failed_request_shows_error_and_keeps_both_choices 79ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/AS-079-AS-100-AS-120-F217-guest-screens.test.tsx > F217 Konobar i Plati > test_AS_115_failed_request_shows_error_and_keeps_both_choices
+Error: expect(element).toBeEnabled()
+
+Received element is not enabled:
+  <button
+  class="flex min-h-[140px] cursor-pointer flex-col items-center justify-center gap-3 rounded-[18px] border-[1.5px] border-foreground px-2 py-3 font-bold leading-tight disabled:cursor-default bg-white text-[19px]"
+  data-testid="pay-card"
+  disabled=""
+  type="button"
+/>
+ ❯ tests/unit/AS-079-AS-100-AS-120-F217-guest-screens.test.tsx:262:44
+    260|     click("pay-card");
+    261|     await waitFor(() => expect(screen.getByTestId("service-error")).to…
+    262|     expect(screen.getByTestId("pay-card")).toBeEnabled();
+       |                                            ^
+    263|     expect(screen.getByTestId("pay-cash")).toBeEnabled();
+    264|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 304 passed | 1 skipped (306)
+      Tests  1 failed | 2342 passed | 4 skipped (2347)
+   Start at  11:06:59
+   Duration  1750.38s (environment 42%, tests 29%, import 14%, setup 13%, worker 1%)
+   Per blob  12.11s 820.16s 918.11s
+
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |      96 |     93.1 |   95.17 |   97.03 |                   
+ src/app           |   88.23 |      100 |   85.71 |   88.23 |                   
+  not-found.tsx    |      50 |      100 |      50 |      50 | 6-7               
+ ...th)/na-cekanju |   94.11 |      100 |   66.66 |    92.3 |                   
+  page.tsx         |   66.66 |      100 |      50 |   66.66 | 12                
+ ...(auth)/prijava |   95.12 |    89.28 |   77.77 |   97.14 |                   
+  actions.ts       |   96.29 |    83.33 |      80 |     100 | 25                
+  content.tsx      |     100 |     87.5 |     100 |     100 | 12                
+  page.tsx         |   66.66 |      100 |      50 |   66.66 | 12                
+ src/app/admin     |    87.5 |      100 |      75 |    87.5 |                   
+  layout.tsx       |       0 |      100 |       0 |       0 | 5                 
+ ...in/lokali/[id] |   82.35 |       80 |      75 |   81.81 |                   
+  actions.ts       |   93.33 |      100 |     100 |    93.1 | 54-55             
+  page.tsx         |       0 |        0 |       0 |       0 | 11-25             
+ ...i/[id]/lozinka |   79.71 |    71.42 |   78.57 |   81.96 |                   
+  actions.ts       |     100 |     87.5 |     100 |     100 | 20                
+  loading.tsx      |       0 |      100 |       0 |       0 | 5                 
+  page.tsx         |       0 |        0 |       0 |       0 | 10-31             
+  ...word-form.tsx |     100 |    94.73 |     100 |     100 | 50                
+ ...kali/[id]/meni |    62.9 |    46.15 |   71.73 |      65 |                   
+  actions.ts       |   61.85 |     40.9 |    72.5 |    64.1 | ...42-143,157-160 
+  image-actions.ts |      75 |       75 |     100 |   78.94 | 27-28,39-40       
+  page.tsx         |       0 |      100 |       0 |       0 | 8-21              
+ ...in/lokali/novi |   86.66 |    81.81 |   77.77 |   89.28 |                   
+  actions.ts       |     100 |       60 |     100 |     100 | 14-17             
+  ...enue-form.tsx |   91.66 |     91.3 |     100 |     100 | 29,60             
+  page.tsx         |       0 |      100 |       0 |       0 | 8-17              
+ ...p/admin/poruke |   81.81 |       80 |   71.42 |      80 |                   
+  page.tsx         |       0 |        0 |       0 |       0 | 12-18             
+ src/app/iskljucen |      70 |      100 |   33.33 |   66.66 |                   
+  page.tsx         |       0 |      100 |       0 |       0 | 6-12              
+ src/app/m/[token] |    86.2 |    93.75 |     100 |   85.18 |                   
+  actions.ts       |    86.2 |    93.75 |     100 |   85.18 | 36-37,41-42       
+ src/app/nalog     |   93.61 |    90.69 |   84.61 |   93.02 |                   
+  content.tsx      |     100 |    76.47 |     100 |     100 | 31-34,46          
+  page.tsx         |       0 |      100 |       0 |       0 | 6-12              
+ src/app/odbijen   |   66.66 |      100 |   33.33 |    62.5 |                   
+  page.tsx         |       0 |      100 |       0 |       0 | 6-12              
+ src/app/osoblje   |   98.43 |      100 |      95 |   98.27 |                   
+  layout.tsx       |       0 |      100 |       0 |       0 | 5                 
+ ...oblje/istorija |       0 |      100 |       0 |       0 |                   
+  page.tsx         |       0 |      100 |       0 |       0 | 7                 
+ ...blje/proizvodi |       0 |      100 |       0 |       0 |                   
+  page.tsx         |       0 |      100 |       0 |       0 | 6                 
+ ...soblje/stolovi |       0 |      100 |       0 |       0 |                   
+  page.tsx         |       0 |      100 |       0 |       0 | 6                 
+ src/app/panel     |   83.33 |      100 |   66.66 |   83.33 |                   
+  layout.tsx       |       0 |      100 |       0 |       0 | 5                 
+ ...nel/kategorije |   86.36 |    67.85 |   96.15 |   87.83 |                   
+  actions.ts       |   82.81 |    61.36 |   95.23 |   84.61 | 33-39,95-99       
+  image-action.ts  |   95.65 |    91.66 |     100 |   95.23 | 32                
+ ...el/podesavanja |   79.66 |    60.71 |   90.47 |   91.83 |                   
+  actions.ts       |   79.31 |    60.71 |      90 |   91.66 | 69-71,84          
+ ...nel/porudzbine |       0 |      100 |       0 |       0 |                   
+  layout.tsx       |       0 |      100 |       0 |       0 | 7-17              
+  page.tsx         |       0 |      100 |       0 |       0 | 6                 
+ ...zbine/istorija |       0 |      100 |       0 |       0 |                   
+  page.tsx         |       0 |      100 |       0 |       0 | 6                 
+ ...bine/proizvodi |       0 |      100 |       0 |       0 |                   
+  page.tsx         |       0 |      100 |       0 |       0 | 6                 
+ ...dzbine/stolovi |       0 |      100 |       0 |       0 |                   
+  page.tsx         |       0 |      100 |       0 |       0 | 6                 
+ ...anel/proizvodi |     100 |    92.85 |     100 |     100 |                   
+  actions.ts       |     100 |    92.85 |     100 |     100 | 21                
+ .../panel/stolovi |     100 |    93.75 |     100 |     100 |                   
+  actions.ts       |     100 |    93.75 |     100 |     100 | 30                
+ ...anel/zaposleni |     100 |     87.5 |     100 |     100 |                   
+  actions.ts       |     100 |     87.5 |     100 |     100 | 15-16             
+ src/components    |      95 |       90 |     100 |   94.73 |                   
+  ...-switcher.tsx |      95 |       90 |     100 |   94.73 | 22                
+ ...mponents/admin |   99.48 |    89.59 |     100 |   99.44 |                   
+  admin-nav.tsx    |     100 |       90 |     100 |     100 | 14                
+  ...s-section.tsx |     100 |    83.33 |     100 |     100 | 42-43,74-78       
+  venue-card.tsx   |     100 |    90.47 |     100 |     100 | 35,59             
+  ...u-section.tsx |   95.23 |       70 |     100 |   93.75 | 30                
+  ...s-section.tsx |     100 |    87.17 |     100 |     100 | 45,54,111-119     
+ ...mponents/guest |      98 |    91.29 |   99.15 |   98.51 |                   
+  ...gory-grid.tsx |   97.14 |    83.54 |     100 |   96.58 | 216-219           
+  ...gory-icon.tsx |     100 |    83.33 |     100 |     100 | 14                
+  decor.tsx        |     100 |    66.66 |     100 |     100 | 11                
+  my-orders.tsx    |   98.79 |    88.52 |     100 |     100 | ...12-115,127,201 
+  ...e-buttons.tsx |   99.15 |    97.24 |     100 |     100 | 45,54,160         
+  ui.tsx           |      75 |       20 |      50 |   85.71 | 15                
+ ...nts/guest/cart |   97.43 |    93.75 |     100 |   97.84 |                   
+  ...menu-cart.tsx |   97.43 |    93.75 |     100 |   97.84 | 166-167           
+ ...onents/landing |     100 |    96.77 |     100 |     100 |                   
+  ...animation.tsx |     100 |       95 |     100 |     100 | 21                
+  landing-nav.tsx  |     100 |     87.5 |     100 |     100 | 28                
+  venue-stage.tsx  |     100 |    93.75 |     100 |     100 | 22                
+ ...mponents/panel |   94.78 |    89.74 |   93.01 |    97.2 |                   
+  ...s-manager.tsx |    92.3 |     87.5 |   95.34 |   95.73 | ...89,229,310,357 
+  ...s-section.tsx |     100 |       90 |     100 |     100 | 32                
+  home-summary.tsx |   92.85 |      100 |      50 |    92.3 | 52                
+  home-title.tsx   |     100 |    83.33 |     100 |     100 | 11                
+  ...ry-fields.tsx |     100 |     87.5 |     100 |     100 | 20,81             
+  ...s-manager.tsx |   95.61 |    91.57 |   94.28 |      98 | 254,347           
+  ...df-export.tsx |   92.85 |     90.9 |   71.42 |     100 | 42                
+  ...f-section.tsx |     100 |       75 |     100 |     100 | 26                
+  sidebar.tsx      |    92.3 |    87.09 |   81.81 |   97.87 | 114               
+  staff-list.tsx   |   93.61 |    83.33 |   92.85 |   97.56 | 90                
+  ...f-section.tsx |     100 |       80 |     100 |     100 | 25-28             
+  ...s-manager.tsx |   96.42 |    89.83 |   96.15 |   98.61 | 172               
+  ...s-section.tsx |     100 |     87.5 |     100 |     100 | 27                
+  ...ory-upload.ts |      65 |    18.18 |   66.66 |   72.22 | 27-34             
+  ...ings-form.tsx |      92 |       90 |      85 |    94.2 | 87-89,95          
+ ...mponents/staff |   96.87 |    94.17 |   98.11 |   98.89 |                   
+  history-list.tsx |   97.91 |    97.43 |     100 |     100 | 40                
+  ...r-actions.tsx |   92.22 |    82.92 |   93.33 |   93.67 | 51,81-82,99,158   
+  ...ucts-list.tsx |    98.5 |    97.91 |     100 |     100 | 72                
+  ...uest-card.tsx |   97.14 |       95 |     100 |     100 | 26                
+  staff-nav.tsx    |   95.83 |    95.12 |     100 |     100 | 33,88             
+  ...-provider.tsx |   96.66 |    91.94 |   97.22 |   99.61 | 109               
+  staff-tables.tsx |    87.5 |      100 |     100 |   85.71 | 17                
+  tables-grid.tsx  |     100 |    93.18 |     100 |     100 | 29-38,112         
+  time-ago.tsx     |     100 |       90 |     100 |     100 | 20                
+ src/lib           |    97.8 |    94.18 |   95.23 |     100 |                   
+  ...rt-failure.ts |   93.33 |     92.3 |   66.66 |     100 | 14                
+  sentry-scrub.ts  |   97.67 |    88.88 |     100 |     100 | 51,62,73          
+  sentry.ts        |     100 |    97.05 |     100 |     100 | 63                
+ src/lib/admin     |     100 |    98.23 |     100 |     100 |                   
+  ...r-password.ts |     100 |    95.45 |     100 |     100 | 39                
+  ...l-expiring.ts |     100 |    95.45 |     100 |     100 | 55                
+  venues.ts        |     100 |    96.42 |     100 |     100 | 46                
+ src/lib/auth      |   98.75 |    96.74 |     100 |   99.09 |                   
+  ...e-password.ts |     100 |    93.93 |     100 |     100 | 49-50             
+  client-ip.ts     |      96 |       90 |     100 |     100 | 14,17             
+  login.ts         |    97.5 |    96.96 |     100 |     100 | 34                
+  logout.ts        |   81.81 |      100 |     100 |   81.81 | 14,22             
+  ...ster-owner.ts |   97.95 |    91.66 |     100 |   97.61 | 58                
+  staff.ts         |     100 |    98.78 |     100 |     100 | 84                
+ src/lib/demo      |    96.8 |    93.89 |   96.15 |     100 |                   
+  demo-venue.ts    |    96.8 |    93.89 |   96.15 |     100 | ...21,223,271-275 
+ src/lib/email     |     100 |    97.87 |     100 |     100 |                   
+  contact.ts       |     100 |    96.29 |     100 |     100 | 44                
+ src/lib/format    |     100 |    94.44 |     100 |     100 |                   
+  price.ts         |     100 |    94.44 |     100 |     100 | 6                 
+ src/lib/guest     |   98.38 |    95.83 |    98.9 |   98.78 |                   
+  cart.ts          |     100 |    95.91 |     100 |     100 | 45,55             
+  device.ts        |    92.3 |    78.78 |     100 |     100 | 42-46,53-56       
+  ...e-variants.ts |      95 |      100 |     100 |   94.11 | 48                
+  order-schema.ts  |   96.66 |       95 |     100 |   95.65 | 60                
+  t.ts             |      50 |      100 |      50 |      50 | 20                
+ src/lib/landing   |   98.91 |    97.22 |     100 |    98.7 |                   
+  contact.ts       |   97.72 |    95.65 |     100 |   97.36 | 52                
+ src/lib/menu      |   98.98 |    98.41 |     100 |   99.67 |                   
+  ...gory-image.ts |   97.18 |    98.57 |     100 |   98.24 | 106               
+  ...e-compress.ts |     100 |    95.83 |     100 |     100 | 69                
+  image-deps.ts    |   96.87 |    96.15 |     100 |     100 | 38                
+  products.ts      |   98.86 |    96.66 |     100 |     100 | 61,96             
+ src/lib/orders    |     100 |     90.9 |     100 |     100 |                   
+  status.ts        |     100 |     90.9 |     100 |     100 | 44                
+ src/lib/panel     |     100 |    94.73 |     100 |     100 |                   
+  active-count.ts  |     100 |       75 |     100 |     100 | 11                
+  nav.ts           |     100 |    83.33 |     100 |     100 | 24                
+ src/lib/qr        |    91.5 |    92.85 |    91.3 |   93.07 |                   
+  logo.ts          |   78.72 |    93.87 |   66.66 |   75.67 | 25-34             
+  pdf.ts           |   96.29 |    89.65 |     100 |     100 | 63,70             
+  token.ts         |     100 |    94.44 |     100 |     100 | 25                
+ src/lib/sound     |   98.44 |    93.97 |   95.83 |   99.09 |                   
+  engine.ts        |   98.91 |    93.22 |   94.44 |   98.75 | 140               
+  settings.ts      |      96 |    94.44 |     100 |     100 | 43                
+ src/lib/staff     |   98.97 |    94.04 |     100 |     100 |                   
+  history.ts       |     100 |    83.33 |     100 |     100 | 52                
+  identity.ts      |   85.71 |       75 |     100 |     100 | 13-14             
+  nav.ts           |     100 |    85.71 |     100 |     100 | 20                
+  orders.ts        |     100 |    93.47 |     100 |     100 | 73,99             
+  ...st-actions.ts |     100 |    91.66 |     100 |     100 | 38                
+  requests.ts      |   97.29 |    88.88 |     100 |     100 | 26,99             
+  tables.ts        |     100 |    88.88 |     100 |     100 | 49                
+ src/lib/storage   |     100 |    97.67 |     100 |     100 |                   
+  image-cleanup.ts |     100 |       95 |     100 |     100 | 53                
+ src/lib/supabase  |    98.7 |       95 |     100 |   98.43 |                   
+  ...base.types.ts |       0 |      100 |     100 |       0 | 773               
+  route-guard.ts   |     100 |     92.3 |     100 |     100 | 13                
+  session.ts       |     100 |    95.65 |     100 |     100 | 44                
+ src/lib/venue     |    98.4 |    98.16 |    91.3 |     100 |                   
+  logo-client.ts   |     100 |    96.55 |     100 |     100 | 26                
+  settings.ts      |      98 |    98.75 |   90.47 |     100 | 177               
+-------------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 96% ( 6131/6386 )
+Branches     : 93.1% ( 4305/4624 )
+Functions    : 95.17% ( 1478/1553 )
+Lines        : 97.03% ( 5205/5364 )
+================================================================================
+EXIT 1
+```
+
+---
+
+# Earlier passes (history)
+
 # M9 scrutiny, pass 2: Završno (demo, testovi, brzina, objava)
 
 - Date: 2026-12-25. HEAD reviewed: 99bd1e6 (code identical to 873ea14; the later commit changes only `missions/`).
