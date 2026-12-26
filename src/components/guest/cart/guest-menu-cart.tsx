@@ -6,10 +6,17 @@
  * AS-103: količina stavke se mijenja (+/−).
  * AS-104: stavka se uklanja dugmetom „Ukloni“.
  * AS-107: korpa se učitava iz localStorage nakon osvježavanja.
+ *
+ * F216: ovo je i okvir menija gosta — drži izabranu stavku donje trake (AS-203). Meni ostaje montiran ispod ostalih
+ * ekrana, pa se ništa ne gubi pri prelasku.
  */
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { MyOrders } from "@/components/guest/my-orders";
-import { CategoryGrid } from "@/components/guest/category-grid";
+import { CategoryGrid, type CategoryGridHandle } from "@/components/guest/category-grid";
+import { BottomNav, type GuestTab } from "@/components/guest/bottom-nav";
+import { GuestPanel } from "@/components/guest/panel";
+import { ServicePanel, useServiceRequests } from "@/components/guest/service-buttons";
+import type { MenuGroup } from "@/lib/menu/groups";
 import { formatPrice } from "@/lib/format/price";
 import { gt } from "@/lib/guest/t";
 import { submitOrderAction } from "@/app/m/[token]/actions";
@@ -42,13 +49,18 @@ type Props = {
   tableId: string;
   categories: GuestCategory[];
   products: GuestProduct[];
+  /** Zaglavlje prvog ekrana (server komponenta). */
+  header?: ReactNode;
+  firstGroup?: MenuGroup;
 };
 
-export function GuestMenuCart({ token, tableId, categories, products }: Props) {
+export function GuestMenuCart({ token, tableId, categories, products, header, firstGroup }: Props) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [loaded, setLoaded] = useState(false);
-  const [open, setOpen] = useState(false);
-  const [ordersOpen, setOrdersOpen] = useState(false);
+  const [tab, setTab] = useState<GuestTab>("menu");
+  const gridRef = useRef<CategoryGridHandle>(null);
+  const cartRef = useRef<HTMLDivElement>(null);
+  const service = useServiceRequests(token ?? "");
   const [orderNote, setOrderNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   // Mrežna greška nudi prečicu do „Moje porudžbine“ (ne znamo da li je porudžbina stigla).
@@ -106,10 +118,23 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
     return () => window.removeEventListener("storage", onStorage);
   }, [tableId]);
 
-  function closeCart() {
-    setConfirmed(null);
-    setOpen(false);
+  function goTo(next: GuestTab) {
+    if (next !== "cart") setConfirmed(null);
+    if (next === "menu") gridRef.current?.showCategories();
+    if (next === "pay") service.openPay();
+    setTab(next);
   }
+
+  /** Zatvaranje ekrana vraća na meni tamo gdje je gost bio (i u otvorenoj kategoriji). */
+  function closePanel() {
+    setConfirmed(null);
+    setTab("menu");
+  }
+
+  // tastatura i čitač ekrana: korpa dobija fokus kad se otvori
+  useEffect(() => {
+    if (tab === "cart") cartRef.current?.focus();
+  }, [tab]);
 
   const count = cartCount(view);
 
@@ -187,65 +212,40 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
 
   return (
     <>
-      <div className="mb-3 flex justify-end">
-        <button
-          type="button"
-          className="rounded-full border bg-background px-4 py-2 text-sm font-medium"
-          data-testid="my-orders-button"
-          onClick={() => setOrdersOpen(true)}
-        >
-          {gt("myOrders")}
-        </button>
+      <div inert={tab !== "menu"}>
+        <CategoryGrid
+          ref={gridRef}
+          header={header}
+          firstGroup={firstGroup}
+          categories={categories}
+          products={products}
+          onAdd={(p) => {
+            setConfirmed(null);
+            setItems((cur) => addToCart(cur, p));
+          }}
+        />
       </div>
 
-      <CategoryGrid
-        categories={categories}
-        products={products}
-        onAdd={(p) => {
-          setConfirmed(null);
-          setItems((cur) => addToCart(cur, p));
-        }}
-      />
+      {tab === "orders" && token && <MyOrders token={token} onClose={closePanel} onOrderMore={closePanel} />}
 
-      <button
-        type="button"
-        className="fixed inset-x-4 bottom-4 mx-auto max-w-2xl rounded-full bg-[var(--brand-color,var(--primary))] px-5 py-3 font-medium text-[var(--brand-contrast,var(--primary-foreground))] shadow-lg"
-        data-testid="cart-button"
-        onClick={() => setOpen(true)}
-      >
-        {gt("basket")} (<span data-testid="cart-count">{count}</span>)
-      </button>
+      {token && (tab === "waiter" || tab === "pay") && <ServicePanel service={service} view={tab} onClose={closePanel} />}
 
-      {ordersOpen && token && (
-        <MyOrders
-          token={token}
-          onClose={() => setOrdersOpen(false)}
-          onOrderMore={() => setOrdersOpen(false)}
-        />
-      )}
-
-      {open && (
-        <div
-          className="fixed inset-0 z-50 overflow-y-auto bg-background p-4"
-          role="dialog"
-          aria-label={gt("basket")}
-          data-testid="cart-panel"
-        >
-          <div className="mx-auto max-w-2xl">
+      {tab === "cart" && (
+        <GuestPanel ref={cartRef} label={gt("basket")} testId="cart-panel">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-xl font-bold">{gt("basket")}</h2>
+              <h2 className="text-2xl font-extrabold">{gt("basket")}</h2>
               <button
                 type="button"
-                className="rounded-md border px-3 py-1 text-sm"
+                className="rounded-xl border-[1.5px] border-foreground bg-card px-4 text-sm font-medium"
                 data-testid="cart-close"
-                onClick={closeCart}
+                onClick={closePanel}
               >
                 {gt("cartClose")}
               </button>
             </div>
 
             {confirmed !== null ? (
-              <div data-testid="order-confirmation">
+              <div className="rounded-2xl border-[1.5px] border-foreground bg-card px-6 py-8 text-center" data-testid="order-confirmation">
                 <p className="mb-1 text-lg font-semibold">{gt("orderSent")}</p>
                 <p className="mb-3" data-testid="order-number">
                   {gt("orderNumber")} #{confirmed}
@@ -254,26 +254,26 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
                   type="button"
                   className="rounded-md border px-3 py-2 text-sm"
                   data-testid="order-done"
-                  onClick={closeCart}
+                  onClick={closePanel}
                 >
                   {gt("cartBackToMenu")}
                 </button>
               </div>
             ) : view.length === 0 ? (
-              <div data-testid="cart-empty">
+              <div className="rounded-2xl border-[1.5px] border-foreground bg-card px-6 py-8 text-center" data-testid="cart-empty">
                 <p className="mb-3 text-muted-foreground">{gt("cartEmpty")}</p>
                 <button
                   type="button"
                   className="rounded-md border px-3 py-2 text-sm"
                   data-testid="cart-back-to-menu"
-                  onClick={closeCart}
+                  onClick={closePanel}
                 >
                   {gt("cartBackToMenu")}
                 </button>
               </div>
             ) : (
               <>
-                <ul className="space-y-3">
+                <ul className="space-y-4 rounded-2xl border-[1.5px] border-foreground bg-card p-4">
                   {view.map((item) => (
                     <li
                       key={item.productId}
@@ -334,7 +334,7 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
                           id={`note-${item.productId}`}
                           type="text"
                           placeholder={gt("cartNotePlaceholder")}
-                          className="mt-1 w-full rounded-md border px-2 py-1 text-sm focus-visible:outline focus-visible:outline-2"
+                          className="mt-1 w-full rounded-xl border-[1.5px] border-input bg-white px-3 text-base"
                           data-testid="cart-item-note-input"
                           value={item.note ?? ""}
                           onChange={(e) => setItems((cur) => setNote(cur, item.productId, e.target.value))}
@@ -361,7 +361,7 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
                   <input
                     id="order-note"
                     type="text"
-                    className="mt-1 w-full rounded-md border px-2 py-1 text-sm focus-visible:outline focus-visible:outline-2"
+                    className="mt-1 w-full rounded-xl border-[1.5px] border-input bg-white px-3 text-base"
                     data-testid="order-note-input"
                     value={orderNote}
                     // Broji tačke koda (kao baza), pa emoji i slova sa kvačicama važe po jedan znak.
@@ -382,8 +382,7 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
                     className="mt-2 rounded-md border px-3 py-2 text-sm"
                     data-testid="order-error-open-orders"
                     onClick={() => {
-                      setOpen(false);
-                      setOrdersOpen(true);
+                      setTab("orders");
                     }}
                   >
                     {gt("orderErrNetworkOpen")}
@@ -391,7 +390,7 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
                 )}
                 <button
                   type="button"
-                  className="mt-4 w-full rounded-full bg-[var(--brand-color,var(--primary))] px-5 py-3 font-medium text-[var(--brand-contrast,var(--primary-foreground))] disabled:opacity-60"
+                  className="guest-accent mt-4 min-h-14 w-full cursor-pointer rounded-[14px] px-5 text-lg font-bold disabled:opacity-60"
                   data-testid="order-submit"
                   disabled={pending}
                   onClick={submit}
@@ -400,9 +399,10 @@ export function GuestMenuCart({ token, tableId, categories, products }: Props) {
                 </button>
               </>
             )}
-          </div>
-        </div>
+        </GuestPanel>
       )}
+
+      <BottomNav tab={tab} count={count} onSelect={goTo} disabled={{ pay: service.pending }} />
     </>
   );
 }

@@ -12,3 +12,12 @@ export async function openCategory(page: Page, name?: string) {
     await expect(page.getByTestId("category-back")).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 30_000 });
 }
+
+/** F216: „Pozovi konobara“ je ekran stavke Konobar u donjoj traci; ponavlja klik dok React ne hidrira stranicu. */
+export async function openWaiter(page: Page) {
+  await expect(async () => {
+    if (await page.getByTestId("call-waiter").isVisible()) return;
+    await page.getByTestId("tab-waiter").click({ timeout: 2_000 });
+    await expect(page.getByTestId("call-waiter")).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+}

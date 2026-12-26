@@ -7,7 +7,7 @@
  */
 import { expect, test } from "@playwright/test";
 import { Fixture, adminClient, guestCategoryNames, login, openGuest, suffix, tableToken } from "../helpers/guest-e2e";
-import { openCategory } from "../helpers/open-category";
+import { openCategory, openWaiter } from "../helpers/open-category";
 
 const NEEDS_DB = "Nema SUPABASE_SECRET_KEY";
 const skipNoDb = () => !process.env.SUPABASE_SECRET_KEY && !process.env.CI;
@@ -325,9 +325,12 @@ test.describe("F154 gost poslije promjena vlasnika i superadmina", () => {
       // meni
       await openGuest(page, token);
       await expect(page.getByTestId("guest-menu")).toBeVisible({ timeout: 30_000 });
-      await expect(page.getByTestId("table-name")).toContainText("Sto:");
+      await expect(page.getByTestId("table-name")).toContainText("Sto 1");
       await expect(page.getByTestId("cart-button")).toContainText("Korpa");
+      await openWaiter(page);
       await expect(page.getByRole("button", { name: "Pozovi konobara" })).toBeVisible();
+      await serbianOnly();
+      await page.getByTestId("tab-menu").click();
       await serbianOnly();
       await noLanguageControl();
 

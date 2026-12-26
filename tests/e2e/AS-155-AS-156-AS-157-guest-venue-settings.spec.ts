@@ -50,7 +50,8 @@ test("test_AS_155_AS_156_AS_157_owner_sets_name_colour_logo_and_guest_menu_uses_
     const logoUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/venue-images/${row.logo_url}`;
     await expect.poll(async () => new URL((await guest.getByTestId("venue-logo").getAttribute("src"))!, guest.url()).searchParams.get("url")).toBe(logoUrl);
     await openCategory(guest);
-    const cart = guest.getByTestId("cart-button");
+    // F216: boja lokala je na istaknutoj ikonici Korpe u donjoj traci
+    const cart = guest.getByTestId("cart-pill");
     await expect(cart).toHaveCSS("background-color", "rgb(37, 99, 235)");
     await expect(cart).toHaveCSS("color", "rgb(255, 255, 255)");
   } finally {

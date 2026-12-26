@@ -6,17 +6,17 @@ import { CategoryGrid } from "@/components/guest/category-grid";
 afterEach(cleanup);
 
 describe("F155 rezervni prikaz slika", () => {
-  it("test_AS_098_broken_logo_is_removed_and_venue_name_and_brand_bar_stay", () => {
-    render(<GuestHeader venueName="Kafić" tableName="Sto 1" logoUrl="https://example.invalid/nema.png" brandColor="#ff6600" />);
+  it("test_AS_098_broken_logo_is_replaced_by_the_mark_and_venue_name_stays", () => {
+    render(<GuestHeader venueName="Kafić" tableName="Sto 1" logoUrl="https://example.invalid/nema.png" />);
     const logo = screen.getByTestId("venue-logo");
     fireEvent.error(logo);
     expect(screen.queryByTestId("venue-logo")).toBeNull();
     expect(screen.getByTestId("venue-name")).toHaveTextContent("Kafić");
-    expect(screen.getByTestId("brand-color-bar")).toBeInTheDocument();
+    expect(screen.getByTestId("venue-logo-fallback")).toBeInTheDocument();
   });
 
   it("test_AS_098_working_logo_is_shown_with_alt_text", () => {
-    render(<GuestHeader venueName="Kafić" tableName="Sto 1" logoUrl="https://example.invalid/logo.png" brandColor={null} />);
+    render(<GuestHeader venueName="Kafić" tableName="Sto 1" logoUrl="https://example.invalid/logo.png" />);
     expect(screen.getByTestId("venue-logo")).toHaveAttribute("alt", "Kafić");
   });
 

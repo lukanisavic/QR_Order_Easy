@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
+import { openWaiter } from "../helpers/open-category";
 
 /** F049: gost zove konobara (AS-114) i traži plaćanje karticom/kešom (AS-115) — zahtjevi stižu u bazu. */
 test("test_AS_114_AS_115_guest_service_requests_flow", async ({ page }, info) => {
@@ -18,6 +19,7 @@ test("test_AS_114_AS_115_guest_service_requests_flow", async ({ page }, info) =>
     await expect(page.getByTestId("guest-menu")).toBeVisible({ timeout: 30_000 });
 
     // AS-114
+    await openWaiter(page);
     await page.getByTestId("call-waiter").click();
     await expect(page.getByTestId("service-confirmation")).toHaveText("Konobar je pozvan ✓", { timeout: 30_000 });
     expect(await kinds()).toEqual(["waiter"]);

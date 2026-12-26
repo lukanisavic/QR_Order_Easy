@@ -1,21 +1,29 @@
-"use client";
 /**
- * F155 (AS-099): slika kartice kategorije. Kategorija bez slike (ili sa slikom koja se ne učita)
- * nema sivu traku — kartica pokazuje samo naziv.
+ * F155 (AS-099): okrugla slika kategorije. Kategorija bez slike (ili sa slikom koja se ne učita)
+ * nema praznu rupu: pozivalac tada prikazuje ikonicu (`fallback`).
  */
 import Image from "next/image";
-import { useCallback } from "react";
+import { useCallback, type ReactNode } from "react";
+
+/**
+ * F216 (AS-119): krug je 88 px na telefonu i do 118 px na širem ekranu. Na telefonu do DPR 2,6 preglednik tako uzima varijantu
+ * od 256 px (oko 10 KB po slici, devet ih stane na ekran), a na 3x od 384 px; položene slike imaju dovoljno visine.
+ */
+export const CATEGORY_IMAGE_SIZES = "(min-width: 640px) 160px, 96px";
 
 type Props = {
   /** null: kategorija bez slike ili sa slikom koja se nije učitala. */
   src: string | null;
   priority: boolean;
+  /** Krug je na prvom ekranu: učitava se odmah, ne lijeno. */
+  firstScreen?: boolean;
   deferred?: boolean;
+  fallback: ReactNode;
   onBroken: (src: string) => void;
   onLoaded: (src: string) => void;
 };
 
-export function CategoryCardImage({ src, priority, deferred = false, onBroken, onLoaded }: Props) {
+export function CategoryCardImage({ src, priority, firstScreen = false, deferred = false, fallback, onBroken, onLoaded }: Props) {
   // F203: slika koja pukne prije hydration-a prepoznaje se po complete bez širine (kao logo, F200)
   const checkOnMount = useCallback(
     (img: HTMLImageElement | null) => {
@@ -23,25 +31,24 @@ export function CategoryCardImage({ src, priority, deferred = false, onBroken, o
     },
     [src, onBroken],
   );
-  if (!src) return null;
-  // F198: prazno mjesto iste visine dok se ne učita stranica (bez pomjeranja rasporeda)
-  if (deferred) return <div className="h-36 w-full bg-muted" data-testid="category-image-pending" aria-hidden="true" />;
-  // F089: next/image (srcset + sizes, WebP). F198 (AS-119): samo prva kartica sa slikom (LCP) se učitava odmah i s visokim
-  // prioritetom; ostale su lijene i niskog prioriteta, da na sporoj vezi ne dijele propusnost s njom.
+  if (!src) return fallback;
+  // F198: prazan krug iste veličine dok se ne učita stranica (bez pomjeranja rasporeda)
+  if (deferred) return <span className="block size-full rounded-full bg-muted" data-testid="category-image-pending" aria-hidden="true" />;
+  // F089: next/image (srcset + sizes, WebP). F198 (AS-119): prva kategorija sa slikom ima visok prioritet (i preload);
+  // ostale sa prvog ekrana idu odmah bez njega, a one ispod su lijene i niskog prioriteta.
   return (
     <Image
       ref={checkOnMount}
       src={src}
       alt=""
-      width={640}
-      height={288}
-      // manje od stvarne širine kartice: na gustim ekranima (DPR 2,6-3) to je i dalje oko 1,7x, a prenos je mnogo manji
-      sizes="(min-width: 672px) 234px, 58vw"
+      width={128}
+      height={128}
+      sizes={CATEGORY_IMAGE_SIZES}
       quality={60}
       preload={priority}
-      loading={priority ? "eager" : "lazy"}
-      fetchPriority={priority ? "high" : "low"}
-      className="h-36 w-full object-cover"
+      loading={priority || firstScreen ? "eager" : "lazy"}
+      fetchPriority={priority ? "high" : firstScreen ? "auto" : "low"}
+      className="size-full rounded-full object-cover"
       data-testid="category-image"
       onLoad={() => onLoaded(src)}
       onError={() => onBroken(src)}

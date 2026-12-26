@@ -2,20 +2,28 @@ import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor, act } from "@testing-library/react";
 
 const create = vi.fn();
-vi.mock("@/app/m/[token]/actions", () => ({ createServiceRequestAction: (i: unknown) => create(i) }));
-import { ServiceButtons } from "@/components/guest/service-buttons";
+vi.mock("@/app/m/[token]/actions", () => ({ createServiceRequestAction: (i: unknown) => create(i), submitOrderAction: vi.fn() }));
+import { GuestMenuCart } from "@/components/guest/cart/guest-menu-cart";
 import { mapServiceRpcResult } from "@/lib/guest/service";
 import { serviceRequestSchema } from "@/lib/guest/service-schema";
 
 const TOKEN = "t".repeat(22);
+/** F216: konobar i plaćanje su stavke donje trake menija. */
+const Menu = ({ token = TOKEN }: { token?: string }) => <GuestMenuCart token={token} tableId="t1" categories={[]} products={[]} />;
+const openWaiter = () => fireEvent.click(screen.getByTestId("tab-waiter"));
+/** Konobar tab pa dugme za poziv. */
+const callWaiter = () => {
+  openWaiter();
+  fireEvent.click(screen.getByTestId("call-waiter"));
+};
 beforeEach(() => { window.localStorage.clear(); create.mockReset(); });
 afterEach(cleanup);
 
 describe("F049 zahtjevi gosta (UI)", () => {
   it("test_AS_114_call_waiter_sends_waiter_request_with_table_and_device_token_and_confirms", async () => {
     create.mockResolvedValue({ ok: true });
-    render(<ServiceButtons token={TOKEN} />);
-    fireEvent.click(screen.getByTestId("call-waiter"));
+    render(<Menu />);
+    callWaiter();
     await waitFor(() => expect(screen.getByTestId("service-confirmation")).toHaveTextContent("Konobar je pozvan"));
     expect(create).toHaveBeenCalledTimes(1);
     const sent = create.mock.calls[0][0];
@@ -25,7 +33,7 @@ describe("F049 zahtjevi gosta (UI)", () => {
   });
 
   it("test_AS_115_pay_offers_card_or_cash_and_sends_nothing_until_chosen", () => {
-    render(<ServiceButtons token={TOKEN} />);
+    render(<Menu />);
     expect(screen.queryByTestId("pay-choice")).toBeNull();
     fireEvent.click(screen.getByTestId("want-to-pay"));
     expect(screen.getByTestId("pay-card")).toHaveTextContent("Karticom");
@@ -35,7 +43,7 @@ describe("F049 zahtjevi gosta (UI)", () => {
 
   it.each([["pay-card", "pay_card"], ["pay-cash", "pay_cash"]])("test_AS_115_choosing_%s_sends_%s_request", async (testid, kind) => {
     create.mockResolvedValue({ ok: true });
-    render(<ServiceButtons token={TOKEN} />);
+    render(<Menu />);
     fireEvent.click(screen.getByTestId("want-to-pay"));
     fireEvent.click(screen.getByTestId(testid));
     await waitFor(() => expect(screen.getByTestId("service-confirmation")).toHaveTextContent("Zahtjev za plaćanje je poslat"));
@@ -44,7 +52,7 @@ describe("F049 zahtjevi gosta (UI)", () => {
   });
 
   it("test_AS_115_cancel_closes_choice_without_request", () => {
-    render(<ServiceButtons token={TOKEN} />);
+    render(<Menu />);
     fireEvent.click(screen.getByTestId("want-to-pay"));
     fireEvent.click(screen.getByTestId("pay-cancel"));
     expect(screen.queryByTestId("pay-choice")).toBeNull();
@@ -53,16 +61,16 @@ describe("F049 zahtjevi gosta (UI)", () => {
 
   it("test_AS_114_failure_network_throw_shows_error_no_confirmation", async () => {
     create.mockRejectedValue(new Error("net"));
-    render(<ServiceButtons token={TOKEN} />);
-    fireEvent.click(screen.getByTestId("call-waiter"));
+    render(<Menu />);
+    callWaiter();
     await waitFor(() => expect(screen.getByTestId("service-error")).toHaveTextContent("Nema veze"));
     expect(screen.queryByTestId("service-confirmation")).toBeNull();
   });
 
   it("test_AS_114_failure_inactive_table_and_generic_errors", async () => {
     create.mockResolvedValueOnce({ ok: false, error: "table_inactive" }).mockResolvedValueOnce({ ok: false, error: "unknown" });
-    render(<ServiceButtons token={TOKEN} />);
-    fireEvent.click(screen.getByTestId("call-waiter"));
+    render(<Menu />);
+    callWaiter();
     await waitFor(() => expect(screen.getByTestId("service-error")).toHaveTextContent("nije dostupno"));
     // F163: drugi klik tek kad je tranzicija prvog završena (inače je dugme još onemogućeno i klik se gubi)
     await waitFor(() => expect(screen.getByTestId("call-waiter")).toBeEnabled());
@@ -95,7 +103,8 @@ describe("F093 ograničenje ponavljanja (UI)", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2030-01-01T12:00:00Z"));
     create.mockResolvedValue({ ok: true });
-    render(<ServiceButtons token={TOKEN} />);
+    render(<Menu />);
+    openWaiter();
     await act(async () => {
       fireEvent.click(screen.getByTestId("call-waiter"));
       for (let i = 0; i < 10; i++) await Promise.resolve();
@@ -112,7 +121,7 @@ describe("F093 ograničenje ponavljanja (UI)", () => {
 
   it("test_AS_173_both_pay_buttons_disabled_with_countdown_after_any_payment_request", async () => {
     create.mockResolvedValue({ ok: true });
-    render(<ServiceButtons token={TOKEN} />);
+    render(<Menu />);
     fireEvent.click(screen.getByTestId("want-to-pay"));
     fireEvent.click(screen.getByTestId("pay-card"));
     await waitFor(() => expect(screen.getByTestId("service-confirmation")).toBeInTheDocument());
@@ -130,8 +139,8 @@ describe("F093 ograničenje ponavljanja (UI)", () => {
 
   it("test_AS_172_server_cooldown_response_disables_button_with_server_remaining_time_no_error", async () => {
     create.mockResolvedValue({ ok: false, error: "cooldown", retryAfter: 42 });
-    render(<ServiceButtons token={TOKEN} />);
-    fireEvent.click(screen.getByTestId("call-waiter"));
+    render(<Menu />);
+    callWaiter();
     await waitFor(() => expect(screen.getByTestId("call-waiter")).toBeDisabled());
     expect(screen.getByTestId("call-waiter")).toHaveTextContent("(0:42)");
     expect(screen.queryByTestId("service-error")).toBeNull();
@@ -139,14 +148,16 @@ describe("F093 ograničenje ponavljanja (UI)", () => {
 
   it("test_AS_172_cooldown_survives_remount_same_table", async () => {
     create.mockResolvedValue({ ok: true });
-    const first = render(<ServiceButtons token={TOKEN} />);
-    fireEvent.click(screen.getByTestId("call-waiter"));
+    const first = render(<Menu />);
+    callWaiter();
     await waitFor(() => expect(screen.getByTestId("call-waiter")).toBeDisabled());
     first.unmount();
-    render(<ServiceButtons token={TOKEN} />);
+    render(<Menu />);
+    openWaiter();
     await waitFor(() => expect(screen.getByTestId("call-waiter")).toBeDisabled());
     cleanup();
-    render(<ServiceButtons token={"u".repeat(22)} />);
+    render(<Menu token={"u".repeat(22)} />);
+    openWaiter();
     expect(screen.getByTestId("call-waiter")).toBeEnabled();
   });
 
@@ -166,7 +177,7 @@ describe("F093 ograničenje ponavljanja (UI)", () => {
 describe("F152 tačne poruke", () => {
   it("test_AS_173_pay_cash_cooldown_says_request_already_sent_and_does_not_mark_cash_as_sent", async () => {
     create.mockResolvedValue({ ok: false, error: "cooldown", retryAfter: 42 });
-    render(<ServiceButtons token={TOKEN} />);
+    render(<Menu />);
     fireEvent.click(screen.getByTestId("want-to-pay"));
     fireEvent.click(screen.getByTestId("pay-cash"));
     await waitFor(() => expect(screen.getByTestId("service-confirmation")).toBeInTheDocument());
@@ -184,7 +195,7 @@ describe("F152 tačne poruke", () => {
 
   it("test_AS_173_card_and_cash_at_once_only_card_counts_as_sent_cash_gets_cooldown_message", async () => {
     create.mockResolvedValueOnce({ ok: true }).mockResolvedValueOnce({ ok: false, error: "cooldown", retryAfter: 59 });
-    render(<ServiceButtons token={TOKEN} />);
+    render(<Menu />);
     fireEvent.click(screen.getByTestId("want-to-pay"));
     fireEvent.click(screen.getByTestId("pay-card"));
     fireEvent.click(screen.getByTestId("pay-cash"));
@@ -200,10 +211,11 @@ describe("F152 tačne poruke", () => {
   it("test_AS_115_old_confirmation_is_cleared_on_each_send", async () => {
     let release!: (v: unknown) => void;
     create.mockResolvedValueOnce({ ok: true }).mockReturnValueOnce(new Promise((r) => { release = r; }));
-    render(<ServiceButtons token={TOKEN} />);
+    render(<Menu />);
     fireEvent.click(screen.getByTestId("want-to-pay"));
     fireEvent.click(screen.getByTestId("pay-card"));
     await waitFor(() => expect(screen.getByTestId("service-confirmation")).toHaveTextContent("poslat ✓"));
+    openWaiter();
     await waitFor(() => expect(screen.getByTestId("call-waiter")).toBeEnabled());
     fireEvent.click(screen.getByTestId("call-waiter"));
     await waitFor(() => expect(screen.queryByTestId("service-confirmation")).toBeNull());
@@ -234,7 +246,7 @@ describe("F160 tačna oznaka i kraj odbrojavanja", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2030-01-01T12:00:00Z"));
     create.mockResolvedValueOnce({ ok: true }).mockResolvedValueOnce({ ok: false, error: "cooldown", retryAfter: 50 });
-    render(<ServiceButtons token={TOKEN} />);
+    render(<Menu />);
     await act(async () => { fireEvent.click(screen.getByTestId("want-to-pay")); });
     await act(async () => { fireEvent.click(screen.getByTestId("pay-card")); await flush(); });
     await act(async () => { vi.advanceTimersByTime(61_000); });
@@ -253,7 +265,7 @@ describe("F160 tačna oznaka i kraj odbrojavanja", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2030-01-01T12:00:00Z"));
     create.mockResolvedValue({ ok: true });
-    render(<ServiceButtons token={TOKEN} />);
+    render(<Menu />);
     await act(async () => { fireEvent.click(screen.getByTestId("want-to-pay")); });
     await act(async () => { fireEvent.click(screen.getByTestId("pay-cash")); await flush(); });
     expect(screen.getByTestId("service-confirmation")).toBeInTheDocument();
@@ -268,7 +280,8 @@ describe("F160 tačna oznaka i kraj odbrojavanja", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2030-01-01T12:00:00Z"));
     create.mockResolvedValue({ ok: true });
-    render(<ServiceButtons token={TOKEN} />);
+    render(<Menu />);
+    openWaiter();
     await act(async () => { fireEvent.click(screen.getByTestId("call-waiter")); await flush(); });
     expect(screen.getByTestId("service-confirmation")).toBeInTheDocument();
     await act(async () => { vi.advanceTimersByTime(61_000); });
@@ -280,7 +293,8 @@ describe("F160 tačna oznaka i kraj odbrojavanja", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2030-01-01T12:00:00Z"));
     create.mockResolvedValue({ ok: true });
-    render(<ServiceButtons token={TOKEN} />);
+    render(<Menu />);
+    openWaiter();
     await act(async () => { fireEvent.click(screen.getByTestId("call-waiter")); await flush(); });
     await act(async () => { vi.setSystemTime(new Date("2030-01-01T10:00:00Z")); vi.advanceTimersByTime(1_000); });
     expect(screen.getByTestId("call-waiter")).toHaveTextContent(/\(1:00\)|\(0:59\)/);
@@ -290,7 +304,8 @@ describe("F160 tačna oznaka i kraj odbrojavanja", () => {
 
   it("test_AS_173_stored_end_far_in_the_future_is_capped_to_a_minute_on_load", async () => {
     window.localStorage.setItem(`qr-svc-cd:${TOKEN}:pay_card`, String(Date.now() + 3_600_000));
-    render(<ServiceButtons token={TOKEN} />);
+    render(<Menu />);
+    openWaiter();
     await waitFor(() => expect(screen.getByTestId("call-waiter")).toBeEnabled());
     fireEvent.click(screen.getByTestId("want-to-pay"));
     await waitFor(() => expect(screen.getByTestId("pay-card")).toHaveTextContent(/\(1:00\)/));

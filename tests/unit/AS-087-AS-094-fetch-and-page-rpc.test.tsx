@@ -17,7 +17,7 @@ vi.mock("@sentry/nextjs", () => ({ captureException: (...a: unknown[]) => captur
 vi.mock("next/server", () => ({ connection: async () => undefined }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/components/guest/service-buttons", () => ({ ServiceButtons: () => null }));
-vi.mock("@/components/guest/cart/guest-menu-cart", () => ({ GuestMenuCart: () => <div data-testid="cart-stub" /> }));
+vi.mock("@/components/guest/cart/guest-menu-cart", () => ({ GuestMenuCart: ({ header }: { header?: React.ReactNode }) => <div data-testid="cart-stub">{header}</div> }));
 
 const TOKEN = "t".repeat(22);
 const menuData = {

@@ -72,7 +72,7 @@ describe("AS-119 isijecanje slike kategorije pri otpremanju", () => {
     const read = (p: string) => readFileSync(path.resolve(import.meta.dirname, "../../src", p), "utf8");
     // jedini prikazi otpremljene slike: kvadratna sličica (vlasnik i superadmin) i kartica gosta visine 144 px
     expect(read("components/panel/categories-manager.tsx")).toContain('className="size-12 shrink-0 rounded-full object-cover"');
-    expect(read("components/guest/category-card-image.tsx")).toContain('className="h-36 w-full object-cover"');
+    expect(read("components/guest/category-card-image.tsx")).toContain('className="size-full rounded-full object-cover"');
     // širine kartice: ekran 280..1920 px, px-4, max-w-2xl, od 640 px dvije kolone s razmakom 16 px
     const card = (vw: number) => (vw >= 640 ? (Math.min(vw, 672) - 32 - 16) / 2 : vw - 32) - 2;
     const boxes = [1, ...Array.from({ length: 1641 }, (_, i) => card(280 + i) / 144)];

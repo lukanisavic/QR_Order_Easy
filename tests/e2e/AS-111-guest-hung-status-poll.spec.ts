@@ -1,6 +1,6 @@
 import { test, expect, type Request, type Route } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
-import { openCategory } from "../helpers/open-category";
+import { openCategory, openWaiter } from "../helpers/open-category";
 
 /** Upit statusa porudžbina: GET /m/<token>/orders, a i stari oblik (Server Action sa samo dva tokena). */
 function isStatusPoll(r: Request): boolean {
@@ -59,6 +59,7 @@ test("test_AS_111_guest_unanswered_status_poll_blocks_neither_polling_nor_calls_
 
     // Dok upit visi: poziv konobaru mora odmah otići (prije isteka roka upita).
     await page.getByTestId("my-orders-close").click();
+    await openWaiter(page);
     await page.getByTestId("call-waiter").click();
     await expect.poll(() => rows("service_requests"), { timeout: 8_000 }).toBe(1);
 

@@ -7,6 +7,7 @@
  * AS-047: Prikazuje „Poručivanje trenutno nije dostupno" za isključen lokal.
  * AS-092: Prikazuje „QR kod nije aktivan" za deaktiviran token.
  * AS-098: Prikazuje logo i glavnu boju lokala (GuestHeader + --brand-color).
+ * AS-199/AS-200/AS-203: grupe Piće/Hrana i donja traka (GuestMenuCart).
  * AS-116: Sav tekst je na srpskom (gt() uvijek učitava sr.json).
  * AS-117: Nema prekidača jezika.
  * AS-114/AS-115: Dugmad „Pozovi konobara“ i „Želim da platim“.
@@ -17,9 +18,9 @@ import { connection } from "next/server";
 import { fetchGuestMenu } from "@/lib/guest/fetch";
 import { gt } from "@/lib/guest/t";
 import { GuestHeader } from "@/components/guest/header";
-import { ServiceButtons } from "@/components/guest/service-buttons";
 import { GuestMenuCart } from "@/components/guest/cart/guest-menu-cart";
 import { GuestLoadError } from "@/components/guest/load-error";
+import { GuestNotice } from "@/components/guest/notice";
 import { buildBrandStyle } from "@/lib/guest/branding";
 
 type Props = { params: Promise<{ token: string }> };
@@ -59,34 +60,25 @@ async function GuestMenuContent({ params }: Props) {
 
   if (state.kind === "not_found") {
     return (
-      <main className="flex min-h-screen items-center justify-center p-6" data-testid="guest-not-found">
-        <section className="max-w-sm text-center">
-          <h1 className="mb-3 text-2xl font-bold">{gt("notFoundTitle")}</h1>
-          <p className="text-muted-foreground">{gt("notFoundBody")}</p>
-        </section>
-      </main>
+      <GuestNotice testId="guest-not-found" title={gt("notFoundTitle")}>
+        <p>{gt("notFoundBody")}</p>
+      </GuestNotice>
     );
   }
 
   if (state.kind === "inactive") {
     return (
-      <main className="flex min-h-screen items-center justify-center p-6" data-testid="guest-inactive">
-        <section className="max-w-sm text-center">
-          <h1 className="mb-3 text-2xl font-bold">{gt("inactiveTitle")}</h1>
-          <p className="text-muted-foreground">{gt("inactiveBody")}</p>
-        </section>
-      </main>
+      <GuestNotice testId="guest-inactive" title={gt("inactiveTitle")}>
+        <p>{gt("inactiveBody")}</p>
+      </GuestNotice>
     );
   }
 
   if (state.kind === "disabled") {
     return (
-      <main className="flex min-h-screen items-center justify-center p-6" data-testid="guest-disabled">
-        <section className="max-w-sm text-center">
-          <h1 className="mb-3 text-2xl font-bold">{gt("disabledTitle")}</h1>
-          <p className="text-muted-foreground">{gt("disabledBody")}</p>
-        </section>
-      </main>
+      <GuestNotice testId="guest-disabled" title={gt("disabledTitle")}>
+        <p>{gt("disabledBody")}</p>
+      </GuestNotice>
     );
   }
 
@@ -97,24 +89,20 @@ async function GuestMenuContent({ params }: Props) {
 
   return (
     <main
-      // w-full (F198, AS-119): u flex koloni mx-auto daje širinu po sadržaju, pa se meni širi kako slike stižu i kasnija kartica postaje novi LCP
-      className="mx-auto w-full max-w-2xl px-4 pb-24 pt-6"
+      // w-full (F198, AS-119): u flex koloni mx-auto daje širinu po sadržaju, pa se meni širi kako slike stižu i kasnija slika postaje novi LCP
+      className="mx-auto w-full max-w-xl px-5 pb-[calc(var(--guest-nav)+24px)] pt-[22px]"
       data-testid="guest-menu"
       style={buildBrandStyle(data.venue_brand_color)}
     >
-      {/* Header — logo, venue name, table name, brand accent bar (AS-098) */}
-      <GuestHeader
-        venueName={data.venue_name}
-        tableName={data.table_name}
-        logoUrl={data.venue_logo_url}
-        brandColor={data.venue_brand_color}
+      {/* Meni, korpa, moje porudžbine, konobar, plaćanje i donja traka — AS-099, AS-101, AS-114, AS-115, AS-203 */}
+      <GuestMenuCart
+        token={token}
+        tableId={data.table_id}
+        categories={categories}
+        products={products}
+        firstGroup={data.venue_first_menu_group}
+        header={<GuestHeader venueName={data.venue_name} tableName={data.table_name} logoUrl={data.venue_logo_url} />}
       />
-
-      {/* Pozovi konobara / Želim da platim — AS-114, AS-115 */}
-      <ServiceButtons token={token} />
-
-      {/* Categories + Products — AS-099, AS-101 */}
-      <GuestMenuCart token={token} tableId={data.table_id} categories={categories} products={products} />
     </main>
   );
 }

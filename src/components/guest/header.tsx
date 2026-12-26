@@ -1,51 +1,33 @@
 /**
- * Header component for the guest menu page.
+ * Zaglavlje prvog ekrana menija: logo lokala (ili zamjenski znak), „MENI“, naziv lokala i sto.
  *
- * Displays the venue logo, venue name, and table name.
- * Renders a coloured accent bar when the venue has a brand colour set,
- * consuming the --brand-color CSS variable defined by the parent page.
- *
- * AS-098: Meni gosta prikazuje logo i glavnu boju lokala.
+ * AS-098: logo lokala; glavna boja lokala je na natpisima i dugmadima (--brand-color na <main>).
  */
 import { LogoImage } from "@/components/guest/logo-image";
+import { GuestMark } from "@/components/guest/mark";
 import { gt } from "@/lib/guest/t";
 
 type GuestHeaderProps = {
-  /** Display name of the venue. */
   venueName: string;
-  /** Display name of the table (e.g. "Sto 3"). */
   tableName: string;
-  /** Public URL of the venue logo, or null if the venue has no logo. */
   logoUrl: string | null;
-  /**
-   * Hex brand colour of the venue (e.g. "#ff6600"), or null.
-   * When provided, an accent bar in this colour is shown and the
-   * --brand-color CSS variable is applied to this element.
-   */
-  brandColor: string | null;
 };
 
-export function GuestHeader({ venueName, tableName, logoUrl, brandColor }: GuestHeaderProps) {
+/** „Sto 3“ stoji sam; naziv bez riječi „sto“ („Bašta 2“) dobija oznaku „Sto:“. */
+function tableText(name: string): string {
+  return /^\s*sto(\s|\d|$)/i.test(name) ? name : gt("tableLabel").replace("{name}", name);
+}
+
+export function GuestHeader({ venueName, tableName, logoUrl }: GuestHeaderProps) {
   return (
-    <header className="mb-6" data-testid="guest-header">
-      {/* Coloured accent bar — visible only when the venue has a brand colour */}
-      {brandColor && (
-        <div
-          className="mb-4 h-1 w-full rounded"
-          style={{ backgroundColor: "var(--brand-color)" }}
-          data-testid="brand-color-bar"
-          aria-hidden="true"
-        />
-      )}
-
-      {/* Venue logo — rendered only when a URL is available */}
-      {logoUrl && <LogoImage src={logoUrl} alt={venueName} />}
-
-      <h1 className="text-2xl font-bold" data-testid="venue-name">
+    <header className="flex flex-col items-center text-center" data-testid="guest-header">
+      {logoUrl ? <LogoImage src={logoUrl} alt={venueName} /> : <GuestMark />}
+      <h1 className="mt-2 text-[46px] font-extrabold uppercase leading-none tracking-[0.02em]">{gt("pageTitle")}</h1>
+      <p className="mt-1.5 max-w-full text-base font-semibold uppercase tracking-[0.1em] [overflow-wrap:anywhere]" data-testid="venue-name">
         {venueName}
-      </h1>
-      <p className="text-sm text-muted-foreground" data-testid="table-name">
-        {gt("tableLabel").replace("{name}", tableName)}
+      </p>
+      <p className="mt-1 max-w-full text-[15px] text-muted-foreground [overflow-wrap:anywhere]" data-testid="table-name">
+        {tableText(tableName)}
       </p>
     </header>
   );

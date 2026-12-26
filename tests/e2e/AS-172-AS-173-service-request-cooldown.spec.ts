@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
+import { openWaiter } from "../helpers/open-category";
 
 /** F093: ponovni poziv konobara / zahtjev za plaćanje tek nakon 1 minute (AS-172, AS-173). */
 test("test_AS_172_AS_173_service_request_cooldown_flow", async ({ page }, info) => {
@@ -26,6 +27,7 @@ test("test_AS_172_AS_173_service_request_cooldown_flow", async ({ page }, info) 
     await expect(page.getByTestId("guest-menu")).toBeVisible({ timeout: 30_000 });
 
     // AS-172: poziv konobara -> dugme pokazuje „pozvan“ s odbrojavanjem i onemogućeno je
+    await openWaiter(page);
     await clickAndWait("call-waiter");
     await expect(page.getByTestId("call-waiter")).toBeDisabled({ timeout: 30_000 });
     await expect(page.getByTestId("call-waiter")).toContainText("Konobar je pozvan ✓");
@@ -35,11 +37,13 @@ test("test_AS_172_AS_173_service_request_cooldown_flow", async ({ page }, info) 
     // osvježavanje ne otključava dugme
     await page.reload();
     await expect(page.getByTestId("guest-menu")).toBeVisible({ timeout: 30_000 });
+    await openWaiter(page);
     await expect(page.getByTestId("call-waiter")).toBeDisabled();
 
     // zaobilaženje klijenta (brisanje lokalnog stanja): server svejedno odbija
     await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("qr-svc-cd:")).forEach((k) => localStorage.removeItem(k)));
     await page.reload();
+    await openWaiter(page);
     await expect(page.getByTestId("call-waiter")).toBeEnabled({ timeout: 30_000 });
     await clickAndWait("call-waiter");
     await expect(page.getByTestId("call-waiter")).toBeDisabled({ timeout: 30_000 });
@@ -83,6 +87,7 @@ test("test_AS_172_AS_173_service_request_cooldown_flow", async ({ page }, info) 
     }
     await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("qr-svc-cd:")).forEach((k) => localStorage.removeItem(k)));
     await page.reload();
+    await openWaiter(page);
     await expect(page.getByTestId("call-waiter")).toBeEnabled({ timeout: 30_000 });
     await clickAndWait("call-waiter");
     await expect(page.getByTestId("call-waiter")).toBeDisabled({ timeout: 30_000 });

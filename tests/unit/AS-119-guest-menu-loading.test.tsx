@@ -16,7 +16,8 @@ afterEach(cleanup);
 const src = (p: string) => path.resolve(import.meta.dirname, "../../src", p);
 const read = (p: string) => readFileSync(src(p), "utf8");
 
-const categories: GuestCategory[] = Array.from({ length: 6 }, (_, i) => ({ id: `c${i}`, name: `K${i}`, position: i, image_url: "/galerija/kafa.webp" }));
+// F216: 12 kategorija; devet okruglih slika stane na prvi ekran, ostale su ispod
+const categories: GuestCategory[] = Array.from({ length: 12 }, (_, i) => ({ id: `c${i}`, name: `K${i}`, position: i, image_url: "/galerija/kafa.webp" }));
 const products: GuestProduct[] = categories.map((c, i) => ({ id: `p${i}`, category_id: c.id, name: "P", description: null, price: 1, is_unavailable: false, position: 0 }));
 
 /** Svi izvorni fajlovi koje uvozi neki fajl (bez uvoza samo tipova i bez "use server" akcija). */
@@ -36,16 +37,16 @@ function clientImports(entry: string, seen = new Map<string, string[]>()): Map<s
 }
 
 describe("AS-119 učitavanje menija gosta", () => {
-  it("test_AS_119_only_the_first_card_image_loads_eagerly_with_high_priority", () => {
+  it("test_AS_119_one_high_priority_image_then_the_first_screen_then_lazy_ones_below", () => {
     render(<CategoryGrid categories={categories} products={products} />);
     const imgs = screen.getAllByTestId("category-image");
-    expect(imgs.map((i) => i.getAttribute("loading"))).toEqual(["eager", "lazy", "lazy", "lazy", "lazy", "lazy"]);
-    expect(imgs.map((i) => i.getAttribute("fetchpriority"))).toEqual(["high", "low", "low", "low", "low", "low"]);
+    expect(imgs.map((i) => i.getAttribute("loading"))).toEqual([...Array(9).fill("eager"), "lazy", "lazy", "lazy"]);
+    expect(imgs.map((i) => i.getAttribute("fetchpriority"))).toEqual(["high", ...Array(8).fill("auto"), "low", "low", "low"]);
   });
 
   it("test_AS_119_card_images_are_not_requested_wider_than_needed", () => {
     render(<CategoryGrid categories={categories} products={products} />);
-    expect(screen.getAllByTestId("category-image")[0]).toHaveAttribute("sizes", "(min-width: 672px) 234px, 58vw");
+    expect(screen.getAllByTestId("category-image")[0]).toHaveAttribute("sizes", "(min-width: 640px) 160px, 96px");
     expect(read("components/guest/category-card-image.tsx")).toContain("quality={60}");
     expect(readFileSync(src("../next.config.ts"), "utf8")).toContain("qualities: [60, 75]");
   });
@@ -66,20 +67,20 @@ describe("AS-119 učitavanje menija gosta", () => {
     expect(readFileSync(src("../next.config.ts"), "utf8")).toContain("minimumCacheTTL: 2678400");
   });
 
-  it("test_AS_119_server_html_requests_only_the_first_card_image", () => {
+  it("test_AS_119_server_html_requests_only_the_first_screen_images", () => {
     const html = renderToStaticMarkup(<CategoryGrid categories={categories} products={products} />);
-    expect(html.match(/<img /g)).toHaveLength(1);
-    expect(html.match(/data-testid="category-image-pending"/g)).toHaveLength(5);
+    expect(html.match(/<img /g)).toHaveLength(9);
+    expect(html.match(/data-testid="category-image-pending"/g)).toHaveLength(3);
   });
 
-  it("test_AS_119_other_card_images_wait_for_the_page_load_event", () => {
+  it("test_AS_119_images_below_the_first_screen_wait_for_the_page_load_event", () => {
     const state = vi.spyOn(document, "readyState", "get").mockReturnValue("interactive");
     try {
       render(<CategoryGrid categories={categories} products={products} />);
-      expect(screen.getAllByTestId("category-image")).toHaveLength(1);
+      expect(screen.getAllByTestId("category-image")).toHaveLength(9);
       state.mockReturnValue("complete");
       act(() => void window.dispatchEvent(new Event("load")));
-      expect(screen.getAllByTestId("category-image")).toHaveLength(6);
+      expect(screen.getAllByTestId("category-image")).toHaveLength(12);
       expect(screen.queryByTestId("category-image-pending")).toBeNull();
     } finally {
       state.mockRestore();

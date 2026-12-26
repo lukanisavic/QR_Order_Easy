@@ -740,6 +740,15 @@
     }
   },
   "GuestMenu": {
+    "waiterTitle": "Pozovite konobara",
+    "groupPice": "Piće",
+    "groupHrana": "Hrana",
+    "navMenu": "Meni",
+    "navOrders": "Moje",
+    "navWaiter": "Konobar",
+    "navPay": "Plati",
+    "navLabel": "Glavna navigacija menija",
+    "groupLabel": "Grupa menija",
     "pageTitle": "Meni",
     "tableLabel": "Sto: {name}",
     "basket": "Korpa",

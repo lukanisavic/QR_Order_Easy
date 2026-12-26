@@ -740,6 +740,15 @@
     }
   },
   "GuestMenu": {
+    "waiterTitle": "Call a waiter",
+    "groupPice": "Drinks",
+    "groupHrana": "Food",
+    "navMenu": "Menu",
+    "navOrders": "Orders",
+    "navWaiter": "Waiter",
+    "navPay": "Pay",
+    "navLabel": "Menu navigation",
+    "groupLabel": "Menu group",
     "pageTitle": "Menu",
     "tableLabel": "Table: {name}",
     "basket": "Basket",

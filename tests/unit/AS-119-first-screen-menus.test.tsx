@@ -29,23 +29,27 @@ const expectPriority = (i: number) => {
 };
 
 describe("AS-119 prvi ekran za svaki uobičajen meni", () => {
+  /** F216: devet okruglih slika stane na prvi ekran; čekaju samo one ispod. */
+  const BELOW = 9;
+  const many = (first: (string | null)[]) => menu([...first, ...Array(BELOW + 2 - first.length).fill(IMG(3))]);
+
   it("test_AS_119_first_category_without_image_gives_priority_to_the_next_one_in_server_html", () => {
     const html = renderToStaticMarkup(<CategoryGrid {...menu([null, null, IMG(0), IMG(1)])} />);
     const imgs = html.match(/<img [^>]*>/g) ?? [];
-    expect(imgs).toHaveLength(1); // ostale i dalje čekaju
+    expect(imgs).toHaveLength(2);
     expect(imgs[0]).toContain("kafa.webp");
     expect(imgs[0]).toMatch(/fetchpriority="high"/i);
     expect(imgs[0]).toContain('loading="eager"');
+    expect(imgs[1]).not.toMatch(/fetchpriority="high"/i);
   });
 
   it("test_AS_119_broken_first_image_hands_priority_to_the_next_without_waiting_for_page_load", () => {
     vi.spyOn(document, "readyState", "get").mockReturnValue("interactive");
-    render(<CategoryGrid {...menu([IMG(0), IMG(1), IMG(2)])} />);
-    expect(imageIn(1)).toBeNull();
+    render(<CategoryGrid {...many([IMG(0), IMG(1), IMG(2)])} />);
     fireEvent.error(imageIn(0)!);
     expect(imageIn(0)).toBeNull();
     expectPriority(1);
-    expect(imageIn(2)).toBeNull();
+    expect(imageIn(BELOW)).toBeNull();
   });
 
   it("test_AS_119_image_that_failed_before_hydration_is_skipped_without_an_error_event", () => {
@@ -59,28 +63,28 @@ describe("AS-119 prvi ekran za svaki uobičajen meni", () => {
     expectPriority(1);
   });
 
-  it("test_AS_119_after_a_broken_image_the_others_wait_for_the_replacement_to_load", async () => {
-    // greška stigne tek kad je stranica već "učitana": ostale slike ne smiju dijeliti vezu s novom prvom slikom
+  it("test_AS_119_after_a_broken_image_the_ones_below_wait_for_the_replacement_to_load", async () => {
+    // greška stigne tek kad je stranica već "učitana": slike ispod ekrana ne smiju dijeliti vezu s novom prvom slikom
     vi.spyOn(document, "readyState", "get").mockReturnValue("interactive");
-    const view = render(<CategoryGrid {...menu([IMG(0), IMG(1), IMG(2), IMG(3)])} />);
+    const view = render(<CategoryGrid {...many([IMG(0), IMG(1)])} />);
     fireEvent.error(imageIn(0)!);
     vi.spyOn(document, "readyState", "get").mockReturnValue("complete");
     act(() => void window.dispatchEvent(new Event("load")));
     expectPriority(1);
-    expect(view.queryAllByTestId("category-image")).toHaveLength(1);
+    expect(view.queryAllByTestId("category-image")).toHaveLength(BELOW - 1);
     fireEvent.load(imageIn(1)!);
     // next/image javlja onLoad tek poslije decode(), dakle asinhrono
-    await waitFor(() => expect(view.queryAllByTestId("category-image")).toHaveLength(3));
+    await waitFor(() => expect(view.queryAllByTestId("category-image")).toHaveLength(BELOW + 1));
   });
 
   it("test_AS_119_a_late_broken_image_never_hides_images_already_shown", async () => {
-    render(<CategoryGrid {...menu([IMG(0), IMG(1), IMG(2)])} />); // stranica učitana: sve tri su prikazane
+    render(<CategoryGrid {...many([IMG(0), IMG(1), IMG(2)])} />); // stranica učitana: sve su prikazane
     fireEvent.load(imageIn(1)!);
-    fireEvent.load(imageIn(2)!);
+    fireEvent.load(imageIn(BELOW)!);
     await act(async () => {});
     fireEvent.error(imageIn(0)!);
     expect(imageIn(1)).not.toBeNull();
-    expect(imageIn(2)).not.toBeNull();
+    expect(imageIn(BELOW)).not.toBeNull();
     expectPriority(1);
   });
 

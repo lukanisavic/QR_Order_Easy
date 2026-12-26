@@ -60,8 +60,9 @@ test.describe("F041 guest branding /m/[token]", () => {
       });
       expect(cssVar).toBe("#ff6600");
 
-      // The coloured accent bar must be visible in the header
-      await expect(page.getByTestId("brand-color-bar")).toBeVisible();
+      // F216: boja lokala je na natpisu kategorije i na korpi u donjoj traci
+      await expect(page.getByTestId("category-name")).toHaveCSS("background-color", "rgb(255, 102, 0)");
+      await expect(page.getByTestId("cart-pill")).toHaveCSS("background-color", "rgb(255, 102, 0)");
     } finally {
       for (const vid of venueIds) {
         await admin.from("tables").delete().eq("venue_id", vid);
@@ -171,9 +172,10 @@ test.describe("F041 guest branding /m/[token]", () => {
       await page.goto(`/m/${token}`);
       await expect(page.getByTestId("guest-menu")).toBeVisible({ timeout: 15_000 });
 
-      // No logo element and no accent bar when venue has no branding
+      // Bez brendiranja: zamjenski znak umjesto logoa i podrazumijevana narandžasta
       await expect(page.getByTestId("venue-logo")).not.toBeVisible();
-      await expect(page.getByTestId("brand-color-bar")).not.toBeVisible();
+      await expect(page.getByTestId("venue-logo-fallback")).toBeVisible();
+      await expect(page.getByTestId("category-name")).toHaveCSS("background-color", "rgb(242, 165, 52)");
 
       // But venue name and table name still show
       await expect(page.getByTestId("venue-name")).toContainText(`test-e2e-f041-nobranding ${sfx}`);

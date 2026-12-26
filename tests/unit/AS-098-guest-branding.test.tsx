@@ -11,6 +11,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { buildBrandStyle } from "@/lib/guest/branding";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { BottomNav } from "@/components/guest/bottom-nav";
+import { CategoryGrid } from "@/components/guest/category-grid";
 import { GuestHeader } from "@/components/guest/header";
 import { resolveState, type GuestMenuData } from "@/lib/guest/resolve";
 
@@ -48,7 +52,6 @@ describe("test_AS_098_guest_header_logo_display", () => {
         venueName="Caffe Bar Test"
         tableName="Sto 3"
         logoUrl="https://example.com/logo.png"
-        brandColor={null}
       />,
     );
     const img = screen.getByTestId("venue-logo");
@@ -63,53 +66,34 @@ describe("test_AS_098_guest_header_logo_display", () => {
         venueName="Caffe Bar Test"
         tableName="Sto 3"
         logoUrl={null}
-        brandColor={null}
       />,
     );
     expect(screen.queryByTestId("venue-logo")).not.toBeInTheDocument();
+    // F216: bez logoa stoji zamjenski znak
+    expect(screen.getByTestId("venue-logo-fallback")).toBeInTheDocument();
   });
 });
 
-// ── GuestHeader: brand colour display ────────────────────────────────────
+// ── Brand colour display (F216: boja lokala je na natpisima i dugmadima, više nema trake u zaglavlju) ──
 
-describe("test_AS_098_guest_header_brand_colour_display", () => {
-  it("renders accent bar when brandColor is provided", () => {
-    render(
-      <GuestHeader
-        venueName="Caffe Bar Test"
-        tableName="Sto 3"
-        logoUrl={null}
-        brandColor="#ff6600"
-      />,
-    );
-    expect(screen.getByTestId("brand-color-bar")).toBeInTheDocument();
+describe("test_AS_098_brand_colour_display", () => {
+  const categories = [{ id: "c1", name: "Pića", position: 1, image_url: null }];
+  const products = [{ id: "p1", category_id: "c1", name: "Sok", description: null, price: 2, is_unavailable: false, position: 1 }];
+  const css = () => readFileSync(path.resolve(import.meta.dirname, "../../src/app/globals.css"), "utf8");
+
+  it("category plaques and the cart button are painted with the venue colour", () => {
+    render(<CategoryGrid categories={categories} products={products} />);
+    expect(screen.getByTestId("category-name")).toHaveClass("guest-plaque");
+    expect(css()).toMatch(/\.guest-plaque \{\s*background: var\(--brand-color\);\s*color: var\(--brand-contrast\);/);
+    cleanup();
+    render(<BottomNav tab="menu" count={1} onSelect={() => {}} />);
+    expect(screen.getByTestId("cart-pill")).toHaveClass("guest-accent");
+    expect(css()).toMatch(/\.guest-accent \{\s*background: var\(--brand-color\);\s*color: var\(--brand-contrast\);/);
   });
 
-  it("does NOT render accent bar when brandColor is null", () => {
-    render(
-      <GuestHeader
-        venueName="Caffe Bar Test"
-        tableName="Sto 3"
-        logoUrl={null}
-        brandColor={null}
-      />,
-    );
-    expect(screen.queryByTestId("brand-color-bar")).not.toBeInTheDocument();
-  });
-
-  it("accent bar uses var(--brand-color) so it tracks the CSS variable", () => {
-    render(
-      <GuestHeader
-        venueName="Caffe Bar Test"
-        tableName="Sto 3"
-        logoUrl={null}
-        brandColor="#aabbcc"
-      />,
-    );
-    const bar = screen.getByTestId("brand-color-bar") as HTMLElement;
-    // The bar references var(--brand-color) via inline style.
-    // toHaveStyle() tries to resolve the variable so we read the raw attribute.
-    expect(bar.getAttribute("style")).toContain("var(--brand-color)");
+  it("without a chosen colour the theme uses orange", () => {
+    expect(buildBrandStyle(null)).toBeUndefined();
+    expect(css()).toMatch(/\.theme-guest \{[^}]*--brand-color: #f2a534;/);
   });
 });
 
@@ -122,7 +106,6 @@ describe("test_AS_098_guest_header_names", () => {
         venueName="Moj Lokal"
         tableName="Sto 7"
         logoUrl={null}
-        brandColor={null}
       />,
     );
     expect(screen.getByTestId("venue-name")).toHaveTextContent("Moj Lokal");
@@ -134,24 +117,21 @@ describe("test_AS_098_guest_header_names", () => {
         venueName="Moj Lokal"
         tableName="Sto 7"
         logoUrl={null}
-        brandColor={null}
       />,
     );
     // sr.json tableLabel = "Sto: {name}"
     expect(screen.getByTestId("table-name")).toHaveTextContent("Sto 7");
   });
 
-  it("renders both logo and brand accent when both are provided", () => {
+  it("renders both logo and venue name when a logo is provided", () => {
     render(
       <GuestHeader
         venueName="Caffe Bar Test"
         tableName="Sto 1"
         logoUrl="https://example.com/logo.svg"
-        brandColor="#123456"
       />,
     );
     expect(screen.getByTestId("venue-logo")).toBeInTheDocument();
-    expect(screen.getByTestId("brand-color-bar")).toBeInTheDocument();
     expect(screen.getByTestId("venue-name")).toHaveTextContent("Caffe Bar Test");
   });
 });

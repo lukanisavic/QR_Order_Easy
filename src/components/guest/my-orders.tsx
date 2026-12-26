@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatPrice } from "@/lib/format/price";
 import { gt } from "@/lib/guest/t";
+import { GuestPanel } from "@/components/guest/panel";
 import { getDeviceToken, type DeviceOrder, type DeviceOrderStatus } from "@/lib/guest/device";
 import { fetchDeviceOrders } from "@/lib/guest/device-orders-client";
 
@@ -105,16 +106,10 @@ export function MyOrders({ token, onClose, onOrderMore }: { token: string; onClo
   }, [load]);
 
   return (
-    <div
-      className="fixed inset-0 z-50 overflow-y-auto bg-background p-4"
-      role="dialog"
-      aria-label={gt("myOrders")}
-      data-testid="my-orders-panel"
-    >
-      <div className="mx-auto max-w-2xl">
+    <GuestPanel label={gt("myOrders")} testId="my-orders-panel">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-xl font-bold">{gt("myOrders")}</h2>
-          <button type="button" className="rounded-md border px-3 py-1 text-sm" data-testid="my-orders-close" onClick={onClose}>
+          <h2 className="text-2xl font-extrabold">{gt("myOrders")}</h2>
+          <button type="button" className="rounded-xl border-[1.5px] border-foreground bg-card px-4 text-sm font-medium" data-testid="my-orders-close" onClick={onClose}>
             {gt("cartClose")}
           </button>
         </div>
@@ -145,7 +140,7 @@ export function MyOrders({ token, onClose, onOrderMore }: { token: string; onClo
         {state.kind === "ready" && state.orders.length === 0 && (
           <div data-testid="my-orders-empty">
             <p className="mb-3 text-muted-foreground">{gt("myOrdersEmpty")}</p>
-            <button type="button" className="rounded-md bg-[var(--brand-color,var(--primary))] px-4 py-2 text-sm text-[var(--brand-contrast,var(--primary-foreground))]" data-testid="my-orders-order" onClick={onOrderMore}>
+            <button type="button" className="rounded-md guest-accent px-4 py-2 text-base font-bold" data-testid="my-orders-order" onClick={onOrderMore}>
               {gt("orderAnother")}
             </button>
           </div>
@@ -155,7 +150,7 @@ export function MyOrders({ token, onClose, onOrderMore }: { token: string; onClo
           <>
             <ul className="space-y-4">
               {state.orders.map((o) => (
-                <li key={o.id} className="rounded-md border p-3" data-testid="my-order" data-order-id={o.id}>
+                <li key={o.id} className="rounded-2xl border-[1.5px] border-foreground bg-card p-4" data-testid="my-order" data-order-id={o.id}>
                   <div className="flex items-center justify-between">
                     <p className="font-semibold" data-testid="my-order-number">#{o.dailyNumber}</p>
                     <p className="text-sm" data-testid="my-order-status">{gt(STATUS_KEY[o.status])}</p>
@@ -179,12 +174,11 @@ export function MyOrders({ token, onClose, onOrderMore }: { token: string; onClo
                 </li>
               ))}
             </ul>
-            <button type="button" className="mt-4 w-full rounded-full bg-[var(--brand-color,var(--primary))] px-5 py-3 font-medium text-[var(--brand-contrast,var(--primary-foreground))]" data-testid="my-orders-order" onClick={onOrderMore}>
+            <button type="button" className="mt-4 w-full rounded-full guest-accent px-5 py-3 font-bold" data-testid="my-orders-order" onClick={onOrderMore}>
               {gt("orderAnother")}
             </button>
           </>
         )}
-      </div>
-    </div>
+    </GuestPanel>
   );
 }

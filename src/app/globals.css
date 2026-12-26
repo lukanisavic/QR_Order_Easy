@@ -158,6 +158,43 @@
   color-scheme: light;
   background: var(--background);
   color: var(--foreground);
+  /* F216 (AS-204): bez izabrane boje lokala narandžasta; buildBrandStyle ih nadjačava na <main>. */
+  --brand-color: #f2a534;
+  --brand-contrast: #3b2015;
+}
+
+/* F216: tijelo stranice je inače tamno (theme-dark); na meniju gosta i oko stranice je bež. */
+body:has(.theme-guest) {
+  background: #f3f1ea;
+  color-scheme: light;
+}
+
+/* Dodirne mete najmanje 44 px i vidljiv fokus na svim ekranima gosta. */
+.theme-guest :is(button, input) {
+  min-height: 44px;
+}
+
+.theme-guest button {
+  min-width: 44px;
+}
+
+.theme-guest :focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Element u boji lokala; tanka tamna ivica da se vidi i vrlo svijetla boja na bež pozadini. */
+.guest-accent {
+  background: var(--brand-color);
+  color: var(--brand-contrast);
+  box-shadow: inset 0 0 0 1px rgb(59 32 21 / 30%);
+}
+
+/* Natpis ispod okrugle slike kategorije (boja lokala, tamna ivica i sjenka). */
+.guest-plaque {
+  background: var(--brand-color);
+  color: var(--brand-contrast);
+  box-shadow: 2px 2px 0 var(--foreground);
 }
 
 /* F211: početna. Pozadina i iza stranice svijetla; sidra i fokus ne ostaju ispod ljepljivog zaglavlja. */

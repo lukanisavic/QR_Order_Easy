@@ -3,7 +3,7 @@ import jsQR from "jsqr";
 import { PNG } from "pngjs";
 import { expect, test, type Page } from "@playwright/test";
 import { adminClient, Fixture, login, suffix } from "../helpers/guest-e2e";
-import { openCategory } from "../helpers/open-category";
+import { openCategory, openWaiter } from "../helpers/open-category";
 
 /**
  * F215 (AS-205): vlasnikov QR vodi na /<naziv-lokala>/<kod>, a štampani /m/<kod> otvara isti sto sa istom korpom,
@@ -77,6 +77,7 @@ test("test_AS_205_AS_085_AS_087_AS_089_AS_092_AS_093_AS_094_guest_venue_address"
     await page.getByTestId("order-submit").click();
     await expect(page.getByTestId("order-confirmation")).toBeVisible({ timeout: 30_000 });
     await page.getByTestId("order-done").click();
+    await openWaiter(page);
     await page.getByTestId("call-waiter").click();
     // „pozvan“ se pojavi tek kad server odgovori (dugme je onemogućeno i dok se šalje)
     await expect(page.getByTestId("call-waiter")).toContainText("Konobar je pozvan", { timeout: 30_000 });
@@ -85,6 +86,7 @@ test("test_AS_205_AS_085_AS_087_AS_089_AS_092_AS_093_AS_094_guest_venue_address"
 
     // ista porudžbina i ista pauza na štampanoj adresi
     await menu(page, printed);
+    await openWaiter(page);
     await expect(page.getByTestId("call-waiter")).toBeDisabled();
     await page.getByTestId("my-orders-button").click();
     await expect(page.getByTestId("my-order-number")).toHaveText("#1", { timeout: 30_000 });

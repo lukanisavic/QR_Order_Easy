@@ -94,7 +94,7 @@ describe("F065 forma — boja", () => {
     expect(prev.style.backgroundColor).toBe("rgb(0, 0, 0)");
     expect(prev.style.color).toBe("rgb(255, 255, 255)");
     fireEvent.change(screen.getByLabelText(/Ili upišite/), { target: { value: "#ffff00" } });
-    expect(prev.style.color).toBe("rgb(17, 17, 17)");
+    expect(prev.style.color).toBe("rgb(59, 32, 21)");
     fireEvent.click(screen.getByRole("button", { name: "Podrazumijevana" }));
     expect((screen.getByLabelText(/Ili upišite/) as HTMLInputElement).value).toBe("");
   });

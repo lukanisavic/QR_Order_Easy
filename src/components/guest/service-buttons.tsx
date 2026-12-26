@@ -1,12 +1,14 @@
 "use client";
 /**
- * ServiceButtons — „Pozovi konobara“ (AS-114) i „Želim da platim“ → kartica / keš (AS-115).
+ * „Pozovi konobara“ (AS-114) i „Želim da platim“ → kartica / keš (AS-115): stanje (`useServiceRequests`, živi dok je meni
+ * otvoren) i ekrani stavki Konobar i Plati (`ServicePanel`).
  * Šalje zahtjev osoblju preko server akcije (RPC); gostu potvrđuje da je zahtjev poslat.
  * F093/F146: isti zahtjev ne može ponovo prije 60 s (server je izvor istine; ovdje dugme pokazuje odbrojavanje,
  * kartica i keš dijele limit; pamti se u localStorage da preživi osvježavanje stranice).
  */
 import { useEffect, useRef, useState, useTransition } from "react";
 import { createServiceRequestAction } from "@/app/m/[token]/actions";
+import { GuestPanel } from "@/components/guest/panel";
 import { gt } from "@/lib/guest/t";
 import { getDeviceToken } from "@/lib/guest/order";
 import {
@@ -44,18 +46,22 @@ function loadPayKind(token: string): ServiceKind | null {
   }
 }
 
+const viewOf = (kind: ServiceKind): ServiceView => (kind === "waiter" ? "waiter" : "pay");
+
 function errorText(e: ServiceRequestError): string {
   if (e === "network") return gt("serviceErrNetwork");
   if (e === "table_inactive" || e === "venue_disabled" || e === "table_not_found") return gt("serviceErrInactive");
   return gt("serviceErrGeneric");
 }
 
-export function ServiceButtons({ token }: { token: string }) {
+export type ServiceView = "waiter" | "pay";
+
+export function useServiceRequests(token: string) {
   const [choosing, setChoosing] = useState(false);
   const [sent, setSent] = useState<"waiter" | "pay" | "payAlready" | null>(null);
   // koja je metoda plaćanja zaista poslata (druga je samo zaključana zajedničkim limitom)
   const [payKind, setPayKind] = useState<ServiceKind | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ view: ServiceView; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
   const [ends, setEnds] = useState<Ends>({});
   const [now, setNow] = useState(() => Date.now());
@@ -132,7 +138,7 @@ export function ServiceButtons({ token }: { token: string }) {
       try {
         res = await createServiceRequestAction({ token, deviceToken: getDeviceToken(), kind });
       } catch {
-        setError(gt("serviceErrNetwork"));
+        setError({ view: viewOf(kind), text: gt("serviceErrNetwork") });
         return;
       }
       if (res.ok) {
@@ -163,86 +169,88 @@ export function ServiceButtons({ token }: { token: string }) {
         }
         setSent(kind === "waiter" ? "waiter" : "payAlready");
       } else {
-        setError(errorText(res.error));
+        setError({ view: viewOf(kind), text: errorText(res.error) });
       }
     });
   }
 
-  return (
-    <section className="mb-3" data-testid="service-buttons">
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className="rounded-full border bg-background px-4 py-2 text-sm font-medium disabled:opacity-60"
-          data-testid="call-waiter"
-          disabled={pending || left("waiter") > 0}
-          data-cooldown={left("waiter") > 0 ? left("waiter") : undefined}
-          onClick={() => send("waiter")}
-        >
-          {left("waiter") > 0 ? `${gt("serviceWaiterSent")} (${formatCountdown(left("waiter"))})` : gt("serviceWaiter")}
-        </button>
-        <button
-          type="button"
-          className="rounded-full border bg-background px-4 py-2 text-sm font-medium disabled:opacity-60"
-          data-testid="want-to-pay"
-          disabled={pending}
-          onClick={() => {
-            setError(null);
-            setChoosing(true);
-          }}
-        >
-          {gt("servicePay")}
-        </button>
-      </div>
+  function openPay() {
+    setError(null);
+    setChoosing(true);
+  }
 
-      {choosing && (
-        <div className="mt-2 rounded-md border p-3" role="group" aria-label={gt("servicePayChoose")} data-testid="pay-choice">
-          <p className="mb-2 text-sm">{gt("servicePayChoose")}</p>
-          <div className="flex flex-wrap gap-2">
+  return { choosing, setChoosing, sent, error, pending, left, payKind, payLabel, send, openPay };
+}
+
+export function ServicePanel({ service, view, onClose }: { service: ReturnType<typeof useServiceRequests>; view: ServiceView; onClose: () => void }) {
+  const { choosing, setChoosing, sent, error, pending, left, payLabel, send } = service;
+  const title = gt(view === "waiter" ? "waiterTitle" : "servicePay");
+  const confirmed = sent !== null && (view === "waiter") === (sent === "waiter");
+
+  return (
+    <GuestPanel label={title} testId={`${view}-panel`}>
+      <section className="mt-10 rounded-[20px] border-[1.5px] border-foreground bg-card px-5 py-8 text-center" data-testid="service-buttons">
+        <h2 className="text-[28px] font-extrabold leading-tight">{title}</h2>
+
+        {view === "waiter" && (
+          <button
+            type="button"
+            className="guest-accent mt-6 min-h-[54px] w-full cursor-pointer rounded-[14px] px-3 text-lg font-bold disabled:cursor-default disabled:opacity-70"
+            data-testid="call-waiter"
+            disabled={pending || left("waiter") > 0}
+            data-cooldown={left("waiter") > 0 ? left("waiter") : undefined}
+            onClick={() => send("waiter")}
+          >
+            {left("waiter") > 0 ? `${gt("serviceWaiterSent")} (${formatCountdown(left("waiter"))})` : gt("serviceWaiter")}
+          </button>
+        )}
+
+        {view === "pay" && choosing && (
+          <div className="mt-4" role="group" aria-label={gt("servicePayChoose")} data-testid="pay-choice">
+            <p className="mb-4 text-[17px] text-muted-foreground">{gt("servicePayChoose")}</p>
+            <div className="grid grid-cols-2 gap-3.5">
+              {(["pay_card", "pay_cash"] as const).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  className="min-h-[120px] cursor-pointer rounded-[18px] border-[1.5px] border-foreground bg-card px-2 text-[19px] font-bold disabled:cursor-default disabled:bg-muted disabled:text-base"
+                  data-testid={k === "pay_card" ? "pay-card" : "pay-cash"}
+                  disabled={pending || left(k) > 0}
+                  onClick={() => send(k)}
+                >
+                  {payLabel(k, gt(k === "pay_card" ? "servicePayCard" : "servicePayCash"))}
+                </button>
+              ))}
+            </div>
             <button
               type="button"
-              className="rounded-md border px-3 py-2 text-sm disabled:opacity-60"
-              data-testid="pay-card"
-              disabled={pending || left("pay_card") > 0}
-              onClick={() => send("pay_card")}
-            >
-              {payLabel("pay_card", gt("servicePayCard"))}
-            </button>
-            <button
-              type="button"
-              className="rounded-md border px-3 py-2 text-sm disabled:opacity-60"
-              data-testid="pay-cash"
-              disabled={pending || left("pay_cash") > 0}
-              onClick={() => send("pay_cash")}
-            >
-              {payLabel("pay_cash", gt("servicePayCash"))}
-            </button>
-            <button
-              type="button"
-              className="rounded-md px-3 py-2 text-sm text-muted-foreground"
+              className="mt-3 cursor-pointer rounded-xl px-4 text-base text-muted-foreground underline"
               data-testid="pay-cancel"
-              onClick={() => setChoosing(false)}
+              onClick={() => {
+                setChoosing(false);
+                onClose();
+              }}
             >
               {gt("servicePayCancel")}
             </button>
           </div>
-        </div>
-      )}
+        )}
 
-      {sent && (
-        <p role="status" className="mt-2 text-sm font-medium" data-testid="service-confirmation">
-          {sent === "waiter"
-            ? gt("serviceWaiterSent")
-            : sent === "pay"
-              ? gt("servicePaySent")
-              : gt("servicePayAlready").replace("{time}", formatCountdown(Math.max(left("pay_card"), left("pay_cash"))))}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="mt-2 text-sm text-destructive" data-testid="service-error">
-          {error}
-        </p>
-      )}
-    </section>
+        {confirmed && (
+          <p role="status" className="mt-4 text-[17px] font-semibold" data-testid="service-confirmation">
+            {sent === "waiter"
+              ? gt("serviceWaiterSent")
+              : sent === "pay"
+                ? gt("servicePaySent")
+                : gt("servicePayAlready").replace("{time}", formatCountdown(Math.max(left("pay_card"), left("pay_cash"))))}
+          </p>
+        )}
+        {error?.view === view && (
+          <p role="alert" className="mt-4 text-base text-destructive" data-testid="service-error">
+            {error.text}
+          </p>
+        )}
+      </section>
+    </GuestPanel>
   );
 }

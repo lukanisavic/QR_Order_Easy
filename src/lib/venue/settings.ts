@@ -27,16 +27,37 @@ export type VenueSettingsErrorKey = "nameRequired" | "nameTooLong" | "colorInval
 export type VenueSettingsField = "name" | "brandColor";
 export type VenueSettingsResult = { ok: true } | { ok: false; error: VenueSettingsErrorKey; field?: VenueSettingsField };
 
-/** Čitljiva boja teksta na pozadini zadate boje (WCAG relativna luminansa); null/neispravno = null. */
-export function readableTextColor(hex: string | null | undefined): "#ffffff" | "#111111" | null {
-  if (!hex || !HEX_COLOR.test(hex)) return null;
+/** Tamnobraon tekst menija gosta (design/Main.dc.html). */
+export const BRAND_TEXT_DARK = "#3b2015";
+
+export type ReadableTextColor = "#ffffff" | typeof BRAND_TEXT_DARK | "#000000";
+
+/** WCAG relativna luminansa; hex mora biti oblika #rrggbb. */
+function luminance(hex: string): number {
   const lin = (i: number) => {
     const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   };
-  const lum = 0.2126 * lin(1) + 0.7152 * lin(3) + 0.0722 * lin(5);
-  // kontrast sa bijelim (1.05/(L+0.05)) naspram tamnim (L+0.05)/0.0575 (#111111)
-  return 1.05 / (lum + 0.05) >= (lum + 0.05) / 0.0575 ? "#ffffff" : "#111111";
+  return 0.2126 * lin(1) + 0.7152 * lin(3) + 0.0722 * lin(5);
+}
+
+/** WCAG kontrast dvije boje (#rrggbb), od 1 do 21. */
+export function contrastRatio(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/**
+ * F216 (AS-204): boja teksta na pozadini zadate boje, sa kontrastom najmanje 4,5:1 za svaku boju; null/neispravno = null.
+ * Bijela ili tamnobraon (koja je čitljivija). Za srednje tonove kod kojih nijedna ne stiže do 4,5 koristi se crna: tamo gdje
+ * bijela pada ispod 4,5, crna uvijek ima više od 4,6, pa se boja lokala nikad ne mora mijenjati.
+ */
+export function readableTextColor(hex: string | null | undefined): ReadableTextColor | null {
+  if (!hex || !HEX_COLOR.test(hex)) return null;
+  const white = contrastRatio(hex, "#ffffff");
+  const brown = contrastRatio(hex, BRAND_TEXT_DARK);
+  if (Math.max(white, brown) < 4.5) return "#000000";
+  return white >= brown ? "#ffffff" : BRAND_TEXT_DARK;
 }
 
 export type VenueSettingsDeps = {

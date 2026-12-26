@@ -62,8 +62,11 @@ describe("F046 slanje porudžbine (UI)", () => {
     setup();
     addEsp();
     fireEvent.click(screen.getByTestId("cart-button"));
-    const text = document.body.textContent ?? "";
-    expect(text).not.toMatch(/plać|plaćanj|kartic|gotovin|card|payment/i);
-    expect(document.querySelector('input[type="tel"], [data-testid*="pay"]')).toBeNull();
+    // F216: „Plati“ u donjoj traci je zahtjev konobaru (AS-115), ne plaćanje; korpa ne nudi ništa za plaćanje
+    const cart = screen.getByTestId("cart-panel");
+    expect(cart.textContent ?? "").not.toMatch(/plać|plaćanj|plati|kartic|gotovin|card|payment/i);
+    expect(cart.querySelector('[data-testid*="pay"]')).toBeNull();
+    expect(document.body.textContent ?? "").not.toMatch(/plać|plaćanj|kartic|gotovin|card|payment/i);
+    expect(document.querySelector('input[type="tel"], input[autocomplete^="cc-"]')).toBeNull();
   });
 });

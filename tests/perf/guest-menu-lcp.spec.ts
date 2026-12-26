@@ -152,7 +152,7 @@ async function throttle(page: Page) {
   return cdp;
 }
 
-type LcpSample = { lcp: number; element: string; ttfb: number; image: string; requests: string };
+type LcpSample = { lcp: number; firstImageEnd: number | null; element: string; ttfb: number; image: string; requests: string };
 
 async function measureLcp(page: Page, url: string): Promise<LcpSample> {
   await page.addInitScript(() => {
@@ -186,7 +186,10 @@ async function measureLcp(page: Page, url: string): Promise<LcpSample> {
       return `${file} ${Math.round(e.startTime)}/${Math.round(e.responseStart)}/${Math.round(e.responseEnd)} ${e.transferSize}B`;
     };
     const requests = [nav, ...(performance.getEntriesByType("resource") as PerformanceResourceTiming[])].map(line).join("; ");
-    return { lcp: w.__lcp, element: w.__lcpElement, ttfb: nav.responseStart - nav.requestStart, image, requests };
+    // F216: do kad je stigla slika prve kategorije (krugovi su mali, pa LCP može biti i tekst zaglavlja)
+    const first = document.querySelector<HTMLImageElement>("[data-testid='category-image']");
+    const firstImageEnd = first ? (performance.getEntriesByName(first.currentSrc)[0] as PerformanceResourceTiming | undefined)?.responseEnd ?? null : null;
+    return { lcp: w.__lcp, firstImageEnd, element: w.__lcpElement, ttfb: nav.responseStart - nav.requestStart, image, requests };
   });
 }
 
@@ -194,7 +197,7 @@ test.describe("F089 guest menu performance", () => {
   /** Jedan meni: hladni i tri topla pristupa, najgori mora biti ispod budžeta. `lcp` mora biti dio adrese LCP elementa. */
   type Menu = {
     name: string;
-    seed: (ctx: { fx: Fixture; page: Page; venueId: string; uploaded: string[] }) => Promise<{ lcp?: (venueId: string) => string; table?: string } | void>;
+    seed: (ctx: { fx: Fixture; page: Page; venueId: string; uploaded: string[] }) => Promise<{ lcp?: (venueId: string) => string; table?: string; lcpIsText?: boolean } | void>;
   };
   const cardImages = (venueId: string) => `${BUCKET}/${venueId}/categories/`;
   const MENUS: Menu[] = [
@@ -231,10 +234,8 @@ test.describe("F089 guest menu performance", () => {
       name: "test_AS_119_menu_lcp_under_3s_without_category_images_with_a_wide_logo",
       seed: async ({ fx, page, venueId, uploaded }) => {
         await setImage(fx, venueId, () => null);
+        // kratak naziv (test-lcp): tada je široki logo najveći element prvog ekrana (najteži slučaj za logo niskog prioriteta)
         await seedLogo(fx, page, venueId, uploaded, [1600, 300]);
-        // kratak naziv: tada je široki logo najveći element prvog ekrana (najteži slučaj za logo niskog prioriteta)
-        const upd = await fx.admin.from("venues").update({ name: "test-f203" }).eq("id", venueId);
-        expect(upd.error).toBeNull();
         return { lcp: (id) => `${BUCKET}/${id}/logo/` };
       },
     },
@@ -253,7 +254,8 @@ test.describe("F089 guest menu performance", () => {
         await seedStorageImages(fx, page, venueId, uploaded);
         const upd = await fx.admin.from("venues").update({ name: `test-e2e-f203 ${fx.sfx} ${"Ugostiteljska radnja ".repeat(8)}`.slice(0, 120).trim() }).eq("id", venueId);
         expect(upd.error).toBeNull();
-        return { table: "Bašta iza ugla pored fontane ".repeat(3).slice(0, 80).trim() };
+        // F216: slike su mali krugovi, pa je kod ovako dugog naziva najveći element prvog ekrana tekst zaglavlja
+        return { lcpIsText: true, table: "Bašta iza ugla pored fontane ".repeat(3).slice(0, 80).trim() };
       },
     },
   ];
@@ -266,6 +268,8 @@ test.describe("F089 guest menu performance", () => {
       try {
         const venueId = await fx.venue("perf-f089");
         await seedMenu(fx, venueId);
+        // F216: naziv kao u stvarnom lokalu; uz dug testni naziv tekst zaglavlja bi bio veći od okrugle slike
+        expect((await fx.admin.from("venues").update({ name: "test-lcp" }).eq("id", venueId)).error).toBeNull();
         const expected = await menu.seed({ fx, page, venueId, uploaded });
         const token = await tableToken(fx.admin, venueId);
         if (expected?.table) {
@@ -286,15 +290,21 @@ test.describe("F089 guest menu performance", () => {
         console.log(`AS-119 LCP slika (hladni, ms): ${samples[0].image}`);
         samples.forEach((s, i) => console.log(`AS-119 zahtjevi uzorka ${i + 1}: ${s.requests}`));
         // slike iz Storage-a stvarno stižu kroz optimizator (nisu slomljene), a LCP element je očekivana
-        if (expected?.lcp) for (const s of samples) expect(decodeURIComponent(s.element)).toContain(expected.lcp(venueId));
-        if (expected?.lcp === cardImages) {
+        // F216: krugovi prvog ekrana su iste veličine (razlikuju se za koji piksel), pa LCP može biti bilo koja od tih slika
+        const lcpPart = expected?.lcp === cardImages ? /_next\/image\?url=.*(\/galerija\/|\/categories\/)/ : expected?.lcp?.(venueId);
+        if (lcpPart) for (const s of samples) expect(decodeURIComponent(s.element)).toMatch(lcpPart);
+        // F216: i kad je LCP tekst, slika prve kategorije mora stići unutar istog budžeta
+        const imageEnds = samples.flatMap((s) => (s.firstImageEnd === null ? [] : [Math.round(s.firstImageEnd)]));
+        console.log(`AS-119 [${menu.name}] prva slika kategorije stigla (ms): ${imageEnds.join(", ") || "nema slike"}`);
+        if (imageEnds.length) expect(Math.max(...imageEnds), `prva slika ${imageEnds.join(", ")} ms`).toBeLessThan(LCP_BUDGET_MS);
+        if (expected?.lcp === cardImages || expected?.lcpIsText) {
           const first = page.getByTestId("category-image").first();
           expect(decodeURIComponent((await first.getAttribute("src")) ?? "")).toContain(uploaded[0]);
           await expect.poll(() => first.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
         }
         // meni zauzima cijelu širinu telefona (širina ne smije zavisiti od izabrane slike)
-        const width = await page.getByTestId("guest-category").first().evaluate((el) => [el.getBoundingClientRect().width, window.innerWidth]);
-        expect(width[0]).toBeGreaterThan(width[1] - 40);
+        const width = await page.getByTestId("category-grid").evaluate((el) => [el.getBoundingClientRect().width, window.innerWidth]);
+        expect(width[0]).toBeGreaterThan(width[1] - 48);
         // dokaz da je usporenje mreže stvarno primijenjeno
         expect(samples[0].ttfb).toBeGreaterThanOrEqual(SLOW_4G.latencyMs);
         expect(Math.max(...times), `LCP uzorci ${times.join(", ")} ms`).toBeLessThan(LCP_BUDGET_MS);

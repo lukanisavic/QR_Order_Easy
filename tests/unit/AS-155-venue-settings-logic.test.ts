@@ -51,8 +51,8 @@ describe("AS-157 boja", () => {
     expect(venueSettingsSchema.parse({ name: "A", brandColor: " " }).brandColor).toBeNull();
   });
   it("test_AS_157_text_colour_is_readable_on_light_and_dark_backgrounds", () => {
-    expect(readableTextColor("#ffffff")).toBe("#111111");
-    expect(readableTextColor("#facc15")).toBe("#111111");
+    expect(readableTextColor("#ffffff")).toBe("#3b2015");
+    expect(readableTextColor("#facc15")).toBe("#3b2015");
     expect(readableTextColor("#000000")).toBe("#ffffff");
     expect(readableTextColor("#1e3a8a")).toBe("#ffffff");
     expect(readableTextColor(null)).toBeNull();
@@ -60,7 +60,7 @@ describe("AS-157 boja", () => {
   });
   it("test_AS_157_guest_style_carries_brand_and_contrast_or_nothing", () => {
     expect(buildBrandStyle("#000000")).toEqual({ "--brand-color": "#000000", "--brand-contrast": "#ffffff" });
-    expect(buildBrandStyle("#ffffff")).toEqual({ "--brand-color": "#ffffff", "--brand-contrast": "#111111" });
+    expect(buildBrandStyle("#ffffff")).toEqual({ "--brand-color": "#ffffff", "--brand-contrast": "#3b2015" });
     expect(buildBrandStyle(null)).toBeUndefined();
     expect(buildBrandStyle("pokvareno")).toEqual({ "--brand-color": "pokvareno" });
   });

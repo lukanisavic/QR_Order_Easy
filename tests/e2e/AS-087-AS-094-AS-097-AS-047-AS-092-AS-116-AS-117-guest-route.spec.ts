@@ -198,8 +198,8 @@ test.describe("F040 guest route /m/[token]", () => {
       await page.goto(`/m/${token}`);
       await expect(page.getByTestId("guest-menu")).toBeVisible({ timeout: 15_000 });
 
-      // AS-116: table label is in Serbian ("Sto:"), not English ("Table:")
-      await expect(page.getByTestId("table-name")).toContainText("Sto:");
+      // AS-116: table label is in Serbian ("Sto"), not English ("Table")
+      await expect(page.getByTestId("table-name")).toContainText("Sto");
 
       // F155: html lang je srpski i sa engleskim kolačićem
       await expect(page.locator("html")).toHaveAttribute("lang", /^sr/);
