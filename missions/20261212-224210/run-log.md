@@ -340,3 +340,7 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-26T06:24:49Z — F219 COMPLETE (code e15aee5: CI and smoke green, served in production; e6a00e7 CI failed only on AS-041 e2e, fixed in e15aee5; perf green on e6a00e7; dbf07b3 is handoff only, CI running at this check). AS-041 test change reviewed by orchestrator: still proves foreign venues and admin lists never reach owner/staff. Live DB unchanged. F220 spawned.
 
 - 2026-12-26T07:22:38Z — F220 COMPLETE (code 1bbc4f9: CI, perf, smoke green, served in production; dbf07b3 CI green; ffcc386 is handoff only, CI running at this check). Screenshots viewed by orchestrator. Live DB before F221: Caffe Bar Demo 7 categories, 25 products, 2 orders, 6 requests; two known leftover test venues. F221 spawned (additions only in the demo venue, agreed with the user).
+
+- 2026-12-26T07:50:09Z — The user confirmed in chat; orchestrator deleted the two leftover test venues (0d5c1324..., b3d52780...) by id with their test categories/products/table. Caffe Bar Demo untouched by this.
+
+- 2026-12-26T08:00:14Z — F221 COMPLETE (code 4ebaa22: CI, perf, smoke green, served in production; d92f665 is handoff only, CI queued at this check). Demo venue 7->13 categories, 25->46 products, all pre-existing rows checksum-identical per handoff. F222 spawned.
