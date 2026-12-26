@@ -8,7 +8,7 @@ export const VENUE_NAME_MAX = 120;
 export const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 
 /** Ponuđena paleta; vlasnik može upisati i bilo koju drugu boju (#rrggbb). */
-export const BRAND_PALETTE = ["#f97316", "#dc2626", "#db2777", "#7c3aed", "#2563eb", "#0891b2", "#16a34a", "#ca8a04", "#78350f", "#111827"] as const;
+export const BRAND_PALETTE = ["#f2a534", "#dc2626", "#db2777", "#7c3aed", "#2563eb", "#0891b2", "#16a34a", "#ca8a04", "#78350f", "#111827"] as const;
 
 export const venueSettingsSchema = z.object({
   name: z.string().transform((s) => s.trim()).pipe(z.string().min(1, "nameRequired").max(VENUE_NAME_MAX, "nameTooLong")),

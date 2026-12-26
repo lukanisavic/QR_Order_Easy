@@ -16,14 +16,13 @@ function block(selector: RegExp) {
   return m![1];
 }
 
-// AS-020 (tamna početna) je povučen odlukom korisnika; zamjenjuje ga AS-191 (AS-191-AS-193-landing.test.tsx).
-// Ove provjere ostaju dok paneli i meni gosta ne pređu na svijetle teme (F216–F220).
-describe("AS-020 dark theme of panels and light guest theme (until they are switched)", () => {
-  it("test_AS_020_static_check_dark_theme_has_dark_background_and_orange_primary", () => {
-    const dark = block(/:root,\s*\.theme-dark\s*\{([^}]*)\}/);
-    expect(dark).toMatch(/--background:\s*#0b0b0f/i);
-    expect(dark).toMatch(/--primary:\s*#f97316/i);
-    expect(dark).toMatch(/--primary-foreground:\s*#1a0f05/i); // dark text on orange
+// AS-020 (tamna tema) je povučen odlukom korisnika: početnu pokriva AS-191, panele i pomoćne stranice AS-207 (F220).
+// Ovdje ostaju svijetla tema menija gosta i osnovne komponente.
+describe("AS-020 withdrawn: light themes everywhere", () => {
+  it("test_AS_207_static_check_there_is_no_dark_theme_left", () => {
+    expect(css).not.toContain("theme-dark");
+    expect(css).not.toMatch(/--background:\s*#0b0b0f/i);
+    expect(css).toMatch(/:root\s*\{[^}]*color-scheme:\s*light/);
   });
 
   it("test_AS_020_static_check_guest_theme_is_light", () => {
@@ -50,23 +49,22 @@ describe("AS-020 dark theme of panels and light guest theme (until they are swit
     expect(screen.getByPlaceholderText("ime")).toBeTruthy();
   });
 
-  it("test_AS_020_static_check_app_body_keeps_dark_theme_class_for_panels", () => {
+  it("test_AS_207_app_body_has_the_light_theme_from_the_first_paint", () => {
     const layout = readFileSync(path.resolve(__dirname, "../../src/app/layout.tsx"), "utf8");
-    expect(layout).toContain("theme-dark");
+    expect(layout).toMatch(/<body className="theme-brand /);
+    expect(layout).not.toContain("theme-dark");
   });
 });
 
-describe("AS-020 theme CSS guards (STATIC checks of CSS source text; behaviour is covered by the component tests)", () => {
-  it("test_AS_020_static_check_dark_variant_excludes_guest_areas", () => {
+describe("AS-207 theme CSS guards (STATIC checks of CSS source text; behaviour is covered by the component tests)", () => {
+  it("test_AS_207_static_check_dark_variant_follows_only_a_class_never_the_system_setting", () => {
     const m = css.match(/@custom-variant dark \((.*)\);/);
-    expect(m).not.toBeNull();
-    expect(m![1]).toContain(".theme-guest");
-    expect(m![1]).toContain(":not(");
+    expect(m![1]).toBe("&:where(.dark, .dark *)");
   });
 
-  it("test_AS_020_toaster_is_forced_dark", async () => {
+  it("test_AS_207_toaster_is_light", async () => {
     const { Toaster } = await import("@/components/ui/sonner");
     const el = Toaster({}) as { props: { theme: string } };
-    expect(el.props.theme).toBe("dark");
+    expect(el.props.theme).toBe("light");
   });
 });

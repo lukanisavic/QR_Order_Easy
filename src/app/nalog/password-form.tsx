@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useRef } from "react";
 import { toast } from "sonner";
+import { BTN_MAIN, FIELD } from "@/components/panel/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,24 +34,24 @@ export function PasswordForm() {
     <form ref={formRef} action={action} className="flex flex-col gap-4" noValidate>
       {FIELDS.map((f) => (
         <div key={f.name} className="flex flex-col gap-1.5">
-          <Label htmlFor={f.name}>{t(f.label)}</Label>
+          <Label className="text-base font-semibold" htmlFor={f.name}>{t(f.label)}</Label>
           <Input
+            className={FIELD}
             id={f.name}
             name={f.name}
             type="password"
-            className="h-11 text-base md:text-base"
             autoComplete={f.autoComplete}
             required
             aria-invalid={err?.field === f.name || undefined}
           />
           {err?.field === f.name && (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" className="text-base text-destructive">
               {t(`errors.${err.error}`)}
             </p>
           )}
         </div>
       ))}
-      <Button type="submit" className="h-11 text-base font-bold" disabled={pending}>
+      <Button type="submit" className={BTN_MAIN} disabled={pending}>
         {t("submit")}
       </Button>
     </form>

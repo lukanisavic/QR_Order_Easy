@@ -82,9 +82,8 @@ afterEach(() => {
 describe("F219 okvir panela vlasnika", () => {
   it("test_AS_207_light_theme_navy_sidebar_nine_items_and_orange_active_item", async () => {
     m.path = "/panel/stolovi";
-    const view = await mount();
+    await mount();
     expect(screen.getByTestId("owner-frame").className).toContain("theme-brand");
-    expect(document.body.classList.contains("theme-brand")).toBe(true); // dijalozi i obavijesti
     expect(screen.getByTestId("panel-sidebar").className).toContain("bg-sidebar");
     const nav = screen.getByRole("navigation", { name: "Navigacija panela", hidden: true });
     const links = within(nav).getAllByRole("link", { hidden: true });
@@ -93,8 +92,6 @@ describe("F219 okvir panela vlasnika", () => {
     expect(active.map((l) => l.textContent)).toEqual(["Stolovi i QR"]);
     expect(active[0].className).toContain("bg-sidebar-primary");
     for (const l of links) expect(l.className).toContain("min-h-12");
-    view.unmount();
-    expect(document.body.classList.contains("theme-brand")).toBe(false);
   });
 
   it("test_AS_192_owner_frame_shows_exactly_one_svg_logo_on_navy_with_identity", async () => {

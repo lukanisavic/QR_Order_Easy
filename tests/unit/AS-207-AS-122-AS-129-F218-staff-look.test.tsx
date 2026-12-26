@@ -93,12 +93,9 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("F218 okvir panela osoblja", () => {
-  it("test_AS_207_light_theme_covers_page_and_portals_only_while_staff_screen_is_shown", () => {
-    const view = mount();
-    expect(screen.getByTestId("staff-frame").className).toContain("theme-brand");
-    expect(document.body.classList.contains("theme-brand")).toBe(true); // dijalozi i Toaster idu u body
-    view.unmount();
-    expect(document.body.classList.contains("theme-brand")).toBe(false);
+  it("test_AS_207_staff_screen_uses_the_light_theme", () => {
+    mount();
+    expect(screen.getByTestId("staff-frame").className).toContain("theme-brand"); // body (portali) je dobija iz korijenskog layouta, F220
   });
 
   it("test_AS_207_one_navigation_is_a_bottom_bar_on_phones_and_a_navy_sidebar_from_md", () => {

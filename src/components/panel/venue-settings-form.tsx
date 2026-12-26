@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { confirmVenueLogoAction, removeVenueLogoAction, updateVenueSettingsAction } from "@/app/panel/podesavanja/actions";
+import { FilePicker } from "@/components/panel/file-picker";
 import { GroupPicker } from "@/components/panel/group-picker";
-import { BTN_LINE, BTN_MAIN, CARD, FIELD, FILE_INPUT, SECTION_TITLE } from "@/components/panel/ui";
+import { BTN_LINE, BTN_MAIN, CARD, FIELD, SECTION_TITLE } from "@/components/panel/ui";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -155,7 +156,7 @@ export function VenueSettingsForm({ venueId, name: initialName, logoUrl, brandCo
               id="venue-color"
               name="brandColor"
               value={color}
-              placeholder="#f97316"
+              placeholder="#f2a534"
               onChange={(e) => setColor(e.target.value)}
               aria-invalid={colorErr ? true : undefined}
               aria-describedby={colorErr ? "venue-color-error" : undefined}
@@ -202,8 +203,7 @@ export function VenueSettingsForm({ venueId, name: initialName, logoUrl, brandCo
             {t("logoEmpty")}
           </p>
         )}
-        <Label className="text-base font-semibold" htmlFor="venue-logo">{logoUrl ? t("logoReplace") : t("logoAdd")}</Label>
-        <Input id="venue-logo" className={`${FILE_INPUT} h-auto border-0 bg-transparent px-0 py-0`} type="file" accept="image/jpeg,image/png,image/webp" onChange={onLogo} disabled={pending} />
+        <FilePicker id="venue-logo" buttonLabel={logoUrl ? t("logoReplace") : t("logoAdd")} onChange={onLogo} disabled={pending} />
         {logoError && (
           <p role="alert" className="text-sm text-destructive" data-testid="logo-error">
             {logoError}

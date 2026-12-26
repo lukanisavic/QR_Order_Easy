@@ -4,14 +4,16 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
+import { GroupIcon } from "@/components/panel/group-picker";
 import { BTN, BTN_LINE, BTN_MAIN, CARD, EMPTY, FIELD, PAGE_TITLE, SELECT } from "@/components/panel/ui";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { formatPrice } from "@/lib/format/price";
+import { DEFAULT_MENU_GROUP, MENU_GROUPS, type MenuGroup } from "@/lib/menu/groups";
 import { fieldErrors, productFieldsSchema, type ProductErrorKey, type ProductResult } from "@/lib/menu/products";
 
-export type ProductCategory = { id: string; name: string };
+export type ProductCategory = { id: string; name: string; menuGroup?: MenuGroup };
 export type ProductItem = { id: string; categoryId: string; name: string; description: string | null; price: number; isHidden?: boolean };
 export type ProductActions = {
   create: (input: { name: string; description: string; price: string; categoryId: string }) => Promise<ProductResult>;
@@ -27,6 +29,8 @@ type Errors = Partial<Record<keyof Form, ProductErrorKey>>;
 
 export function ProductsManager({ categories, products, actions, categoriesHref = "/panel/kategorije" }: { categories: ProductCategory[]; products: ProductItem[]; actions: ProductActions; categoriesHref?: string }) {
   const t = useTranslations("PanelProducts");
+  const tGroup = useTranslations("MenuGroups");
+  const groupOf = (c: ProductCategory) => c.menuGroup ?? DEFAULT_MENU_GROUP;
   const [pending, start] = useTransition();
   const [editing, setEditing] = useState<Editing | null>(null);
   const [form, setForm] = useState<Form>({ name: "", description: "", price: "", categoryId: "" });
@@ -159,7 +163,13 @@ export function ProductsManager({ categories, products, actions, categoriesHref 
           const items = products.filter((p) => p.categoryId === c.id);
           return (
             <section key={c.id} className={`${CARD} px-4 py-3 sm:px-5`} data-testid="products-category">
-              <h2 className="py-1 text-xl font-bold [overflow-wrap:anywhere]">{c.name}</h2>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <h2 className="py-1 text-xl font-bold [overflow-wrap:anywhere]">{c.name}</h2>
+                <span className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-0.5 text-sm font-semibold" data-testid="products-category-group">
+                  <GroupIcon group={groupOf(c)} className="size-4" />
+                  {tGroup(groupOf(c))}
+                </span>
+              </div>
               {items.length === 0 ? (
                 <p className="py-2 text-base text-muted-foreground">{t("categoryEmpty")}</p>
               ) : (
@@ -307,10 +317,16 @@ export function ProductsManager({ categories, products, actions, categoriesHref 
                 className={SELECT}
               >
                 <option value="">{t("categoryPlaceholder")}</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
+                {MENU_GROUPS.filter((g) => categories.some((c) => groupOf(c) === g)).map((g) => (
+                  <optgroup key={g} label={tGroup(g)}>
+                    {categories
+                      .filter((c) => groupOf(c) === g)
+                      .map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                  </optgroup>
                 ))}
               </select>
               {err("categoryId") ? (

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PublicShell, PUBLIC_CARD, PUBLIC_TITLE } from "@/components/brand/public-shell";
+import { TEXT_LINK } from "@/components/panel/ui";
 import { RegisterForm } from "./register-form";
 
 export async function generateMetadata() {
@@ -11,22 +12,20 @@ export async function generateMetadata() {
 export default async function RegistracijaPage() {
   const t = await getTranslations("Register");
   return (
-    <main className="flex flex-1 items-center justify-center p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle className="text-2xl">{t("title")}</CardTitle>
-          <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
-        </CardHeader>
-        <CardContent>
-          <RegisterForm />
-          <p className="mt-4 text-center text-sm text-muted-foreground">
-            {t("haveAccount")}{" "}
-            <Link href="/prijava" className="underline underline-offset-4">
-              {t("loginLink")}
-            </Link>
-          </p>
-        </CardContent>
-      </Card>
-    </main>
+    <PublicShell homeLink>
+      <section className={PUBLIC_CARD}>
+        <div>
+          <h1 className={PUBLIC_TITLE}>{t("title")}</h1>
+          <p className="mt-1 text-base text-muted-foreground">{t("subtitle")}</p>
+        </div>
+        <RegisterForm />
+        <p className="flex flex-wrap items-center justify-center gap-x-2 text-base text-muted-foreground">
+          {t("haveAccount")}
+          <Link href="/prijava" className={TEXT_LINK}>
+            {t("loginLink")}
+          </Link>
+        </p>
+      </section>
+    </PublicShell>
   );
 }

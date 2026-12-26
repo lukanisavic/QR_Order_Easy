@@ -22,6 +22,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 vi.mock("next/navigation", () => ({
+  usePathname: () => "/admin",
   redirect: (to: string) => {
     throw new Error(`REDIRECT:${to}`);
   },

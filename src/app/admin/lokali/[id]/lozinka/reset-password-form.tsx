@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
+import { BTN_LINE, BTN_MAIN, CARD, FIELD } from "@/components/panel/ui";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -52,8 +53,9 @@ export function ResetPasswordForm({ venueId, venueName, reset }: { venueId: stri
 
   const field = (name: "newPassword" | "confirmPassword", value: string, set: (v: string) => void) => (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor={name}>{t(`fields.${name}`)}</Label>
+      <Label className="text-base font-semibold" htmlFor={name}>{t(`fields.${name}`)}</Label>
       <Input
+        className={FIELD}
         id={name}
         name={name}
         type="password"
@@ -65,7 +67,7 @@ export function ResetPasswordForm({ venueId, venueName, reset }: { venueId: stri
         aria-describedby={err?.field === name ? `${name}-error` : undefined}
       />
       {err?.field === name && (
-        <p id={`${name}-error`} role="alert" className="text-sm text-destructive">
+        <p id={`${name}-error`} role="alert" className="text-base text-destructive">
           {t(`errors.${err.error}`)}
         </p>
       )}
@@ -73,20 +75,20 @@ export function ResetPasswordForm({ venueId, venueName, reset }: { venueId: stri
   );
 
   return (
-    <form onSubmit={submit} className="flex w-full max-w-md flex-col gap-4" noValidate data-testid="reset-password-form">
+    <form onSubmit={submit} className={`${CARD} flex w-full max-w-md flex-col gap-4 p-5`} noValidate data-testid="reset-password-form">
       {done && (
-        <p role="status" data-testid="reset-password-success">
+        <p role="status" className="rounded-xl bg-accent px-4 py-3 text-accent-foreground" data-testid="reset-password-success">
           {t("success")}
         </p>
       )}
       {field("newPassword", newPassword, setNewPassword)}
       {field("confirmPassword", confirmPassword, setConfirmPassword)}
       {err && !err.field && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-base text-destructive">
           {t(`errors.${err.error}`)}
         </p>
       )}
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" className={BTN_MAIN} disabled={pending}>
         {t("submit")}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
@@ -96,8 +98,8 @@ export function ResetPasswordForm({ venueId, venueName, reset }: { venueId: stri
             <DialogDescription>{t("confirmBody", { name: venueName })}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" type="button" />}>{t("cancel")}</DialogClose>
-            <Button type="button" disabled={pending} onClick={confirm}>
+            <DialogClose render={<Button variant="outline" type="button" className={BTN_LINE} />}>{t("cancel")}</DialogClose>
+            <Button type="button" className={BTN_MAIN} disabled={pending} onClick={confirm}>
               {t("confirm")}
             </Button>
           </DialogFooter>

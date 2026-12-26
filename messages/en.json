@@ -1,4 +1,7 @@
 {
+  "Dialog": {
+    "close": "Close"
+  },
   "Toaster": {
     "notifications": "Notifications"
   },
@@ -563,6 +566,8 @@
     "activeCount": "{count, plural, one {# active order} other {# active orders}}"
   },
   "PanelCategories": {
+    "fileChoose": "Choose file",
+    "fileNone": "No file chosen",
     "title": "Categories",
     "add": "Add category",
     "addFirst": "Add your first category",

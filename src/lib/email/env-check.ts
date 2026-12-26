@@ -29,7 +29,7 @@ export function missingSocialEnv(env: Record<string, string | undefined> = proce
   return missing;
 }
 
-/** Pri startu u produkciji upozori da dugmad Instagram/WhatsApp/Viber neće biti prikazana. */
+/** Pri startu u produkciji upozori da dugmad Instagram/WhatsApp neće biti prikazana. */
 export function warnIfSocialMisconfigured(env: Record<string, string | undefined> = process.env): string[] {
   const missing = missingSocialEnv(env);
   if (missing.length > 0 && env.NODE_ENV === "production") {

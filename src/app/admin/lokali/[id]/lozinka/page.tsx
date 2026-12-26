@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { PageGuard } from "@/components/auth/page-guard";
+import { EMPTY, PAGE, PAGE_TITLE, TEXT_LINK } from "@/components/panel/ui";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { resetOwnerPasswordAction } from "./actions";
 import { ResetPasswordForm } from "./reset-password-form";
@@ -28,19 +29,19 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
   if (venue.error) throw venue.error;
   if (!venue.data) notFound();
   return (
-    <main className="flex flex-1 flex-col items-center gap-4 p-4" data-area="admin-reset-password">
-      <h1 className="text-2xl font-semibold">{t("title", { name: venue.data.name })}</h1>
+    <main className={`${PAGE} flex flex-1 flex-col gap-4`} data-area="admin-reset-password">
+      <h1 className={`${PAGE_TITLE} [overflow-wrap:anywhere]`}>{t("title", { name: venue.data.name })}</h1>
       {owner.data ? (
         <>
-          <p className="text-sm text-muted-foreground" data-testid="owner-username">
+          <p className="text-base text-muted-foreground" data-testid="owner-username">
             {t("owner", { username: owner.data.username })}
           </p>
           <ResetPasswordForm venueId={venue.data.id} venueName={venue.data.name} reset={resetOwnerPasswordAction} />
         </>
       ) : (
-        <p data-testid="no-owner">{t("noOwnerEmpty")}</p>
+        <p className={EMPTY} data-testid="no-owner">{t("noOwnerEmpty")}</p>
       )}
-      <Link className="underline" href="/admin/lokali">
+      <Link className={`${TEXT_LINK} self-start`} href="/admin/lokali">
         {t("back")}
       </Link>
     </main>

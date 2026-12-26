@@ -1,6 +1,8 @@
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { PublicShell, PUBLIC_CARD, PUBLIC_TITLE } from "@/components/brand/public-shell";
+import { BTN_LINE } from "@/components/panel/ui";
 import { Button } from "@/components/ui/button";
 import { logout } from "@/lib/auth/logout";
 import { homeFor } from "@/lib/auth/roles";
@@ -13,16 +15,16 @@ export async function OdbijenContent() {
   const access = await getVenueAccess();
   if (access.kind !== "rejected" || access.role !== "owner") redirect(homeFor(access));
   return (
-    <main className="flex flex-1 items-center justify-center p-4">
-      <section className="flex w-full max-w-md flex-col gap-4 text-center" data-state="rejected">
-        <h1 className="text-2xl font-semibold">{t("title")}</h1>
-        <p className="text-muted-foreground">{t("body")}</p>
+    <PublicShell>
+      <section className={`${PUBLIC_CARD} text-center`} data-state="rejected">
+        <h1 className={PUBLIC_TITLE}>{t("title")}</h1>
+        <p className="text-lg text-muted-foreground">{t("body")}</p>
         <form action={logout}>
-          <Button type="submit" variant="outline">
+          <Button type="submit" variant="outline" className={`${BTN_LINE} w-full`}>
             {t("logout")}
           </Button>
         </form>
       </section>
-    </main>
+    </PublicShell>
   );
 }

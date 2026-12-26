@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
+import { BTN, BTN_LINE } from "@/components/panel/ui";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { ContactMessageResult } from "@/lib/admin/contact-messages";
@@ -29,10 +30,10 @@ export function ContactMessageActions({ id, isRead, change }: { id: string; isRe
 
   return (
     <div className="flex flex-wrap gap-2" data-testid="message-actions">
-      <Button type="button" variant="outline" disabled={pending} onClick={() => run(isRead ? "markUnread" : "markRead")}>
+      <Button type="button" variant="outline" className={BTN_LINE} disabled={pending} onClick={() => run(isRead ? "markUnread" : "markRead")}>
         {isRead ? t("markUnread") : t("markRead")}
       </Button>
-      <Button type="button" variant="destructive" disabled={pending} onClick={() => setConfirmOpen(true)}>
+      <Button type="button" variant="destructive" className={BTN} disabled={pending} onClick={() => setConfirmOpen(true)}>
         {t("delete")}
       </Button>
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
@@ -42,8 +43,8 @@ export function ContactMessageActions({ id, isRead, change }: { id: string; isRe
             <DialogDescription>{t("deleteBody")}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button type="button" variant="outline" />}>{t("cancel")}</DialogClose>
-            <Button type="button" variant="destructive" disabled={pending} onClick={() => run("delete")}>
+            <DialogClose render={<Button type="button" variant="outline" className={BTN_LINE} />}>{t("cancel")}</DialogClose>
+            <Button type="button" variant="destructive" className={BTN} disabled={pending} onClick={() => run("delete")}>
               {t("deleteConfirm")}
             </Button>
           </DialogFooter>

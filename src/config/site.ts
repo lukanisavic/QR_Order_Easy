@@ -6,7 +6,6 @@ export type SiteConfig = {
   instagramUrl: string;
   subscriptionPriceEur: string;
   whatsappUrl: string;
-  viberUrl: string;
 };
 
 /**
@@ -50,11 +49,6 @@ export function whatsappLink(phone: string): string {
   return d ? `https://wa.me/${d}` : "";
 }
 
-export function viberLink(phone: string): string {
-  const d = phoneDigits(phone);
-  return d ? `viber://chat?number=%2B${d}` : "";
-}
-
 /**
  * Mjesečna cijena u eurima iz okruženja: pozitivan broj sa najviše 2 decimale (zarez ili tačka); sve drugo
  * (prazno, tekst, 0, negativno, "15 eura") => "" i prikazuje se "cijena na upit". Vraća kanonski zapis ("15", "12.5").
@@ -79,6 +73,5 @@ export function getSiteConfig(): SiteConfig {
     instagramUrl,
     subscriptionPriceEur,
     whatsappUrl: whatsappLink(contactPhone),
-    viberUrl: viberLink(contactPhone),
   };
 }

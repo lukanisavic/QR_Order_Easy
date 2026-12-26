@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import sr from "../../messages/sr.json";
-import { getSiteConfig, viberLink, whatsappLink } from "@/config/site";
+import { getSiteConfig, whatsappLink } from "@/config/site";
 import { guardRedirect, homeFor } from "@/lib/auth/roles";
 import { resolveVenueAccess } from "@/lib/auth/venue-access";
 
@@ -37,7 +37,7 @@ describe("F017 blokada isključenog lokala", () => {
     expect(screen.getByRole("heading")).toHaveTextContent("Lokal je isključen — kontaktirajte nas");
     expect(screen.getByRole("link", { name: "info@example.test" })).toHaveAttribute("href", "mailto:info@example.test");
     expect(screen.getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", "https://wa.me/381641234567");
-    expect(screen.getByRole("link", { name: "Viber" })).toHaveAttribute("href", "viber://chat?number=%2B381641234567");
+    expect(screen.queryByRole("link", { name: /viber/i })).toBeNull(); // F220: Viber se više ne nudi
     expect(screen.getByRole("link", { name: "Instagram" })).toHaveAttribute("href", "https://instagram.com/example");
     expect(screen.getByRole("button", { name: "Odjavi se" })).toBeInTheDocument();
   });
@@ -50,12 +50,11 @@ describe("F017 blokada isključenog lokala", () => {
     expect(screen.queryAllByRole("link")).toHaveLength(0);
     expect(container.innerHTML).not.toContain("mailto:");
     const c = getSiteConfig();
-    expect([c.contactEmail, c.contactPhone, c.instagramUrl, c.whatsappUrl, c.viberUrl]).toEqual(["", "", "", "", ""]);
+    expect([c.contactEmail, c.contactPhone, c.instagramUrl, c.whatsappUrl]).toEqual(["", "", "", ""]);
     expect(screen.getByRole("button", { name: "Odjavi se" })).toBeInTheDocument();
   });
-  it("test_AS_039_whatsapp_and_viber_links_derive_from_digits_only", () => {
+  it("test_AS_039_whatsapp_link_derives_from_digits_only", () => {
     expect(whatsappLink("+381 (64) 123-4567")).toBe("https://wa.me/381641234567");
-    expect(viberLink("+38164123456")).toBe("viber://chat?number=%2B38164123456");
     expect(whatsappLink("+38164")).toBe(""); // manje od 8 cifara se ne objavljuje
     expect(whatsappLink("")).toBe("");
   });

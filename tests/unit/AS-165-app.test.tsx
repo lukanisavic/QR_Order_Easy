@@ -36,14 +36,15 @@ describe("AS-165 app shell is covered by tests", () => {
     expect(screen.getAllByRole("link", { name: "Registruj svoj lokal" })[0]).toHaveAttribute("href", "/registracija");
   });
 
-  it("test_AS_165_layout_sets_serbian_latin_lang_dark_theme_and_children", async () => {
+  it("test_AS_165_layout_sets_serbian_latin_lang_light_theme_and_children", async () => {
     const html = renderToStaticMarkup(
       await RootLayout({
         children: <p>dijete</p>,
       }),
     );
     expect(html).toContain('lang="sr-Latn"');
-    expect(html).toContain("theme-dark");
+    expect(html).toContain("theme-brand");
+    expect(html).not.toContain("theme-dark");
     expect(html).toContain("outfit-var");
     expect(html).toContain("<p>dijete</p>");
     const metadata = await generateMetadata();

@@ -47,12 +47,13 @@ describe.skipIf(!site && !strict)("AS-168 objava na Vercelu", () => {
     expect(res.headers.get("cache-control")).toBe("no-store");
   });
 
-  it("test_AS_168_not_found_page_is_dark_and_translated", async () => {
+  it("test_AS_168_not_found_page_is_light_and_translated", async () => {
     const res = await fetch(`${site}/ova-stranica-ne-postoji-xyz`, { signal: t() });
     expect(res.status).toBe(404);
     const html = await res.text();
     expect(html).toContain("Stranica nije pronađena");
-    expect(html).toContain("theme-dark");
+    expect(html).toContain("theme-brand");
+    expect(html).not.toContain("theme-dark");
   });
 });
 

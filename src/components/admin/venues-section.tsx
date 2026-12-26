@@ -4,6 +4,7 @@ import { changeVenuePlanAction, decideVenueAction } from "@/app/admin/lokali/[id
 import { VenueActions } from "@/components/admin/venue-actions";
 import { VenuePlanActions } from "@/components/admin/venue-plan-actions";
 import { VenueCard } from "@/components/admin/venue-card";
+import { BTN_MAIN, EMPTY, ERROR_BOX, FIELD, LINK_BTN } from "@/components/panel/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,7 +15,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export function VenuesSkeleton() {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="venues-skeleton">
+    <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))]" data-testid="venues-skeleton">
       {[0, 1, 2].map((i) => (
         <Skeleton key={i} className="h-28 w-full" />
       ))}
@@ -30,7 +31,7 @@ export async function VenuesSection({ query, page = 1 }: { query: string; page?:
   if (error) {
     Sentry.captureException(error);
     return (
-      <p role="alert" data-testid="venues-error">
+      <p role="alert" className={`${ERROR_BOX} text-destructive`} data-testid="venues-error">
         {t("error")}
       </p>
     );
@@ -53,13 +54,13 @@ export async function VenuesSection({ query, page = 1 }: { query: string; page?:
           ) : v.status === "trial" || v.status === "active" || v.status === "disabled" ? (
             <VenuePlanActions venueId={v.id} venueName={v.name} status={v.status} paidUntil={v.paid_until} change={changeVenuePlanAction} />
           ) : null}
-          <a className="underline" href={`/admin/lokali/${v.id}/lozinka`} data-testid="venue-reset-password-link">
+          <a className={LINK_BTN} href={`/admin/lokali/${v.id}/lozinka`} data-testid="venue-reset-password-link">
             {t("resetPassword")}
           </a>
-          <a className="underline" href={`/admin/lokali/${v.id}`} data-testid="venue-stats-link">
+          <a className={LINK_BTN} href={`/admin/lokali/${v.id}`} data-testid="venue-stats-link">
             {t("viewStats")}
           </a>
-          <a className="underline" href={`/admin/lokali/${v.id}/meni`} data-testid="venue-menu-link">
+          <a className={LINK_BTN} href={`/admin/lokali/${v.id}/meni`} data-testid="venue-menu-link">
             {t("editMenu")}
           </a>
         </>
@@ -78,37 +79,37 @@ export async function VenuesSection({ query, page = 1 }: { query: string; page?:
   );
   return (
     <div className="flex w-full flex-col gap-6">
-      <form method="get" role="search" className="flex gap-2" data-testid="venues-search">
+      <form method="get" role="search" className="flex w-full max-w-xl gap-2" data-testid="venues-search">
         <label htmlFor="venue-search" className="sr-only">
           {t("searchLabel")}
         </label>
-        <Input id="venue-search" name="q" defaultValue={query} placeholder={t("searchPlaceholder")} maxLength={100} />
-        <Button type="submit">{t("searchButton")}</Button>
+        <Input className={FIELD} id="venue-search" name="q" defaultValue={query} placeholder={t("searchPlaceholder")} maxLength={100} />
+        <Button type="submit" className={BTN_MAIN}>{t("searchButton")}</Button>
       </form>
       {all.length === 0 ? (
-        <p data-testid="venues-empty">{t("empty")}</p>
+        <p className={EMPTY} data-testid="venues-empty">{t("empty")}</p>
       ) : pending.length + allOthers.length === 0 ? (
-        <p data-testid="venues-no-results">{t("noResults")}</p>
+        <p className={EMPTY} data-testid="venues-no-results">{t("noResults")}</p>
       ) : (
         <>
           {pending.length > 0 ? (
             <section aria-labelledby="pending-heading" data-testid="venues-pending">
-              <h2 id="pending-heading" className="mb-2 text-lg font-semibold">
+              <h2 id="pending-heading" className="mb-3 text-xl font-bold">
                 {t("pendingHeading")} ({pending.length})
               </h2>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{pending.map(card)}</div>
+              <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))]">{pending.map(card)}</div>
             </section>
           ) : null}
           {others.length > 0 ? (
             <section aria-labelledby="all-heading" data-testid="venues-all">
-              <h2 id="all-heading" className="mb-2 text-lg font-semibold">
+              <h2 id="all-heading" className="mb-3 text-xl font-bold">
                 {t("allHeading")}
               </h2>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{others.map(card)}</div>
+              <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))]">{others.map(card)}</div>
               {paged.pages > 1 ? (
                 <nav className="mt-3 flex items-center gap-4" aria-label={t("pagination")} data-testid="venues-pager">
                   {paged.page > 1 ? (
-                    <a className="underline" href={pageHref(paged.page - 1)} data-testid="venues-prev">
+                    <a className={LINK_BTN} href={pageHref(paged.page - 1)} data-testid="venues-prev">
                       {t("prev")}
                     </a>
                   ) : null}
@@ -116,7 +117,7 @@ export async function VenuesSection({ query, page = 1 }: { query: string; page?:
                     {paged.page} / {paged.pages}
                   </span>
                   {paged.page < paged.pages ? (
-                    <a className="underline" href={pageHref(paged.page + 1)} data-testid="venues-next">
+                    <a className={LINK_BTN} href={pageHref(paged.page + 1)} data-testid="venues-next">
                       {t("next")}
                     </a>
                   ) : null}

@@ -11,6 +11,7 @@ import {
 } from "@/app/admin/lokali/[id]/meni/actions";
 import { AdminCategoriesPanel } from "@/components/admin/admin-categories-panel";
 import type { CategoryRow } from "@/components/panel/categories-manager";
+import { ERROR_BOX, PAGE_TITLE, TEXT_LINK } from "@/components/panel/ui";
 import { ProductsManager, type ProductCategory, type ProductItem } from "@/components/panel/products-manager";
 import { requireRole } from "@/lib/auth/venue-access.server";
 import { toMenuGroup } from "@/lib/menu/groups";
@@ -27,7 +28,7 @@ export async function VenueMenuSection({ venueId }: { venueId: string }) {
   const venue = await supabase.from("venues").select("id, name, first_menu_group").eq("id", venueId).maybeSingle();
   if (venue.error) {
     return (
-      <p role="alert" className="text-destructive" data-testid="admin-menu-error">
+      <p role="alert" className={`${ERROR_BOX} text-destructive`} data-testid="admin-menu-error">
         {t("loadError")}
       </p>
     );
@@ -39,7 +40,7 @@ export async function VenueMenuSection({ venueId }: { venueId: string }) {
   ]);
   if (cats.error || prods.error) {
     return (
-      <p role="alert" className="text-destructive" data-testid="admin-menu-error">
+      <p role="alert" className={`${ERROR_BOX} text-destructive`} data-testid="admin-menu-error">
         {t("loadError")}
       </p>
     );
@@ -51,18 +52,18 @@ export async function VenueMenuSection({ venueId }: { venueId: string }) {
     productCount: Array.isArray(c.products) ? (c.products[0]?.count ?? 0) : 0,
     menuGroup: toMenuGroup(c.menu_group),
   }));
-  const categories: ProductCategory[] = (cats.data ?? []).map((c) => ({ id: c.id, name: c.name }));
+  const categories: ProductCategory[] = (cats.data ?? []).map((c) => ({ id: c.id, name: c.name, menuGroup: toMenuGroup(c.menu_group) }));
   const products: ProductItem[] = (prods.data ?? []).map((p) => ({ id: p.id, categoryId: p.category_id, name: p.name, description: p.description, price: Number(p.price), isHidden: p.is_hidden === true }));
   return (
-    <div className="flex w-full flex-col gap-8" data-testid="admin-menu" data-venue-id={venueId}>
-      <h1 className="text-2xl font-semibold">{t("title", { name: venue.data.name })}</h1>
-      <section aria-labelledby="admin-menu-categories" data-testid="admin-menu-categories">
+    <div className="flex w-full max-w-4xl flex-col gap-8" data-testid="admin-menu" data-venue-id={venueId}>
+      <h1 className={`${PAGE_TITLE} [overflow-wrap:anywhere]`}>{t("title", { name: venue.data.name })}</h1>
+      <section aria-labelledby="admin-menu-categories" className="[&_h1]:text-2xl" data-testid="admin-menu-categories">
         <h2 id="admin-menu-categories" className="sr-only">
           {t("categories")}
         </h2>
         <AdminCategoriesPanel categories={rows} venueId={venueId} firstGroup={toMenuGroup(venue.data.first_menu_group)} />
       </section>
-      <section aria-labelledby="admin-menu-products" data-testid="admin-menu-products">
+      <section aria-labelledby="admin-menu-products" className="[&_h1]:text-2xl" data-testid="admin-menu-products">
         <h2 id="admin-menu-products" className="sr-only">
           {t("products")}
         </h2>
@@ -79,7 +80,7 @@ export async function VenueMenuSection({ venueId }: { venueId: string }) {
           }}
         />
       </section>
-      <Link className="underline" href="/admin/lokali">
+      <Link className={`${TEXT_LINK} self-start`} href="/admin/lokali">
         {t("back")}
       </Link>
     </div>

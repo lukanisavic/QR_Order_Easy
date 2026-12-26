@@ -1,6 +1,8 @@
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { PublicShell, PUBLIC_CARD, PUBLIC_TITLE } from "@/components/brand/public-shell";
+import { BTN_LINE } from "@/components/panel/ui";
 import { Button } from "@/components/ui/button";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
 import { logout } from "@/lib/auth/logout";
@@ -18,16 +20,16 @@ export async function NaCekanjuContent() {
   const state = access.kind; // pending | rejected
   const isStaff = access.role === "staff";
   return (
-    <main className="flex flex-1 items-center justify-center p-4">
-      <section className="flex w-full max-w-md flex-col gap-4 text-center" data-state={state} data-audience={isStaff ? "staff" : "owner"}>
-        <h1 className="text-2xl font-semibold">{t(isStaff ? "staffTitle" : `${state}Title`)}</h1>
-        <p className="text-muted-foreground">{t(isStaff ? "staffBody" : `${state}Body`)}</p>
+    <PublicShell>
+      <section className={`${PUBLIC_CARD} text-center`} data-state={state} data-audience={isStaff ? "staff" : "owner"}>
+        <h1 className={PUBLIC_TITLE}>{t(isStaff ? "staffTitle" : `${state}Title`)}</h1>
+        <p className="text-lg text-muted-foreground">{t(isStaff ? "staffBody" : `${state}Body`)}</p>
         <form action={logout}>
-          <Button type="submit" variant="outline">
+          <Button type="submit" variant="outline" className={`${BTN_LINE} w-full`}>
             {t("logout")}
           </Button>
         </form>
       </section>
-    </main>
+    </PublicShell>
   );
 }

@@ -4,6 +4,7 @@ import { PageGuard } from "@/components/auth/page-guard";
 import { GlobalStats, GlobalStatsSkeleton } from "@/components/admin/global-stats";
 import { TrialExpiring, TrialExpiringSkeleton } from "@/components/admin/trial-expiring";
 import { VenuesSection, VenuesSkeleton } from "@/components/admin/venues-section";
+import { BTN_LINE, LINK_BTN, PAGE, PAGE_TITLE } from "@/components/panel/ui";
 import { Button } from "@/components/ui/button";
 import { parsePageParam, parseSearchParam } from "@/lib/admin/venues";
 import { logout } from "@/lib/auth/logout";
@@ -20,8 +21,8 @@ export default async function Page({ searchParams }: { searchParams?: SearchPara
   const t = await getTranslations("Areas");
   return (
     <PageGuard area="admin">
-      <main className="flex flex-1 flex-col items-center gap-4 p-4" data-area="admin">
-        <h1 className="text-2xl font-semibold">{t("admin")}</h1>
+      <main className={`${PAGE} flex flex-1 flex-col gap-6`} data-area="admin">
+        <h1 className={PAGE_TITLE}>{t("admin")}</h1>
         <Suspense fallback={<GlobalStatsSkeleton />}>
           <GlobalStats />
         </Suspense>
@@ -31,14 +32,16 @@ export default async function Page({ searchParams }: { searchParams?: SearchPara
         <Suspense fallback={<VenuesSkeleton />}>
           <VenuesFromQuery searchParams={searchParams} />
         </Suspense>
-        <a className="underline" href="/nalog">
-          {t("changePassword")}
-        </a>
-        <form action={logout}>
-          <Button type="submit" variant="outline">
-            {t("logout")}
-          </Button>
-        </form>
+        <div className="flex flex-wrap items-center gap-3 border-t pt-4">
+          <a className={LINK_BTN} href="/nalog">
+            {t("changePassword")}
+          </a>
+          <form action={logout}>
+            <Button type="submit" variant="outline" className={BTN_LINE}>
+              {t("logout")}
+            </Button>
+          </form>
+        </div>
       </main>
     </PageGuard>
   );

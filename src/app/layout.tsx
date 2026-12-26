@@ -40,7 +40,7 @@ export default async function RootLayout({ children }: {
       lang={locale}
       className={`${outfit.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="theme-dark min-h-full flex flex-col"><NextIntlClientProvider>{children}<Toaster containerAriaLabel={tToast("notifications")} /></NextIntlClientProvider></body>
+      <body className="theme-brand min-h-full flex flex-col"><NextIntlClientProvider>{children}<Toaster containerAriaLabel={tToast("notifications")} /></NextIntlClientProvider></body>
     </html>
   );
 }

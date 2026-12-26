@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useActionState, useEffect } from "react";
 import { toast } from "sonner";
+import { BTN_MAIN, CARD, FIELD } from "@/components/panel/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -29,16 +30,17 @@ export function CreateVenueForm({ create }: { create: CreateVenueFn }) {
   }, [state, t]);
 
   return (
-    <form action={action} className="flex w-full max-w-md flex-col gap-4" noValidate data-testid="create-venue-form">
+    <form action={action} className={`${CARD} flex w-full max-w-md flex-col gap-4 p-5`} noValidate data-testid="create-venue-form">
       {state?.ok && (
-        <p role="status" data-testid="create-venue-success">
+        <p role="status" className="rounded-xl bg-accent px-4 py-3 text-accent-foreground" data-testid="create-venue-success">
           {t("success")}
         </p>
       )}
       {fields.map((f) => (
         <div key={f.name} className="flex flex-col gap-1.5">
-          <Label htmlFor={f.name}>{t(`fields.${f.name}`)}</Label>
+          <Label className="text-base font-semibold" htmlFor={f.name}>{t(`fields.${f.name}`)}</Label>
           <Input
+            className={FIELD}
             id={f.name}
             name={f.name}
             type={f.type}
@@ -49,18 +51,18 @@ export function CreateVenueForm({ create }: { create: CreateVenueFn }) {
             aria-describedby={err?.field === f.name ? `${f.name}-error` : undefined}
           />
           {err?.field === f.name && (
-            <p id={`${f.name}-error`} role="alert" className="text-sm text-destructive">
+            <p id={`${f.name}-error`} role="alert" className="text-base text-destructive">
               {t(`errors.${err.error}`)}
             </p>
           )}
         </div>
       ))}
       {err && !err.field && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-base text-destructive">
           {t(`errors.${err.error}`)}
         </p>
       )}
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" className={BTN_MAIN} disabled={pending}>
         {t("submit")}
       </Button>
     </form>

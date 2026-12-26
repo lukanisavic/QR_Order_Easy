@@ -1,4 +1,7 @@
 {
+  "Dialog": {
+    "close": "Zatvori"
+  },
   "Toaster": {
     "notifications": "Obavještenja"
   },
@@ -563,6 +566,8 @@
     "activeCount": "{count, plural, one {# aktivna porudžbina} few {# aktivne porudžbine} other {# aktivnih porudžbina}}"
   },
   "PanelCategories": {
+    "fileChoose": "Izaberi datoteku",
+    "fileNone": "Nijedna datoteka nije izabrana",
     "title": "Kategorije",
     "add": "Dodaj kategoriju",
     "addFirst": "Dodaj prvu kategoriju",

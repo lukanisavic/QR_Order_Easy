@@ -3,10 +3,11 @@
 import { useTranslations } from "next-intl";
 import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
+import { FilePicker } from "@/components/panel/file-picker";
 import { GalleryGrid } from "@/components/panel/gallery-grid";
 import { GroupIcon, GroupPicker } from "@/components/panel/group-picker";
 import { CategorySuggestions, NewCategoryImage } from "@/components/panel/new-category-fields";
-import { BTN, BTN_LINE, BTN_MAIN, EMPTY, FIELD, FILE_INPUT, PAGE_TITLE } from "@/components/panel/ui";
+import { BTN, BTN_LINE, BTN_MAIN, EMPTY, FIELD, PAGE_TITLE } from "@/components/panel/ui";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -370,12 +371,11 @@ export function CategoriesManager({ categories, actions, firstGroup = DEFAULT_ME
               <label htmlFor="category-image-file" className="text-sm font-medium">
                 {t("imageFile")}
               </label>
-              <input
+              <FilePicker
                 id="category-image-file"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className={FILE_INPUT}
-                data-testid="category-image-input"
+                testId="category-image-input"
+                buttonLabel={t("fileChoose")}
+                status={imageFile?.name ?? t("fileNone")}
                 onChange={(e) => pickImage(e.target.files?.[0] ?? null)}
               />
               {imageError ? (

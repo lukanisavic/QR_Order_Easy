@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PublicShell, PUBLIC_CARD, PUBLIC_TITLE } from "@/components/brand/public-shell";
+import { TEXT_LINK } from "@/components/panel/ui";
 import { safeNext } from "@/lib/auth/login";
 import { LoginForm } from "./login-form";
 
@@ -11,26 +12,22 @@ export async function PrijavaContent({ searchParams }: { searchParams: Promise<{
   const registered = (Array.isArray(sp.registered) ? sp.registered[0] : sp.registered) === "1";
   const next = raw ? safeNext(raw) : undefined;
   return (
-    <main className="flex flex-1 items-center justify-center p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle className="text-2xl">{t("title")}</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {registered && (
-            <p role="status" className="text-sm text-muted-foreground">
-              {t("registeredNotice")}
-            </p>
-          )}
-          <LoginForm next={next} />
-          <p className="text-center text-sm text-muted-foreground">
-            {t("noAccount")}{" "}
-            <Link href="/registracija" className="underline underline-offset-4">
-              {t("registerLink")}
-            </Link>
+    <PublicShell homeLink>
+      <section className={PUBLIC_CARD}>
+        <h1 className={PUBLIC_TITLE}>{t("title")}</h1>
+        {registered && (
+          <p role="status" className="rounded-xl bg-accent px-4 py-3 text-base text-accent-foreground">
+            {t("registeredNotice")}
           </p>
-        </CardContent>
-      </Card>
-    </main>
+        )}
+        <LoginForm next={next} />
+        <p className="flex flex-wrap items-center justify-center gap-x-2 text-base text-muted-foreground">
+          {t("noAccount")}
+          <Link href="/registracija" className={TEXT_LINK}>
+            {t("registerLink")}
+          </Link>
+        </p>
+      </section>
+    </PublicShell>
   );
 }

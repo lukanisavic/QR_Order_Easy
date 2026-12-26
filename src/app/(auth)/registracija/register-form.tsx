@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
+import { BTN_MAIN, FIELD } from "@/components/panel/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,8 +25,9 @@ export function RegisterForm() {
     <form action={action} className="flex flex-col gap-4" noValidate>
       {fields.map((f) => (
         <div key={f.name} className="flex flex-col gap-1.5">
-          <Label htmlFor={f.name}>{t(`fields.${f.name}`)}</Label>
+          <Label className="text-base font-semibold" htmlFor={f.name}>{t(`fields.${f.name}`)}</Label>
           <Input
+            className={FIELD}
             id={f.name}
             name={f.name}
             type={f.type}
@@ -35,18 +37,18 @@ export function RegisterForm() {
             aria-describedby={err?.field === f.name ? `${f.name}-error` : undefined}
           />
           {err?.field === f.name && (
-            <p id={`${f.name}-error`} role="alert" className="text-sm text-destructive">
+            <p id={`${f.name}-error`} role="alert" className="text-base text-destructive">
               {t(`errors.${err.error}`)}
             </p>
           )}
         </div>
       ))}
       {err && !err.field && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-base text-destructive">
           {t(`errors.${err.error}`)}
         </p>
       )}
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" className={BTN_MAIN} disabled={pending}>
         {t("submit")}
       </Button>
     </form>

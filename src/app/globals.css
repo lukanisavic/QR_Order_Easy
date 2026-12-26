@@ -2,7 +2,8 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:where(.dark, .dark *, .theme-dark, .theme-dark *):not(:where(.theme-guest, .theme-guest *, .theme-brand, .theme-brand *)));
+/* Tamne teme nema; ova varijanta postoji da `dark:` klase nikad ne slijede postavku operativnog sistema. */
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
   /* F210: stalne boje brenda (iste u svakoj temi): bg-brand-navy, text-brand-orange, border-brand-line ... */
@@ -57,46 +58,14 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-:root,
-.theme-dark {
-  --background: #0b0b0f;
-  --foreground: #f5f5f4;
-  --card: #15151b;
-  --card-foreground: #f5f5f4;
-  --popover: #15151b;
-  --popover-foreground: #f5f5f4;
-  --primary: #f97316;
-  --primary-foreground: #1a0f05;
-  --secondary: #1f1f27;
-  --secondary-foreground: #f5f5f4;
-  --muted: #1f1f27;
-  --muted-foreground: #a1a1aa;
-  --accent: #2a1a0d;
-  --accent-foreground: #fdba74;
-  --destructive: #ef4444;
-  --border: rgb(255 255 255 / 10%);
-  --input: rgb(255 255 255 / 15%);
-  --ring: #f97316;
-  --chart-1: #f97316;
-  --chart-2: #fb923c;
-  --chart-3: #fdba74;
-  --chart-4: #ea580c;
-  --chart-5: #c2410c;
+:root {
   --radius: 0.75rem;
-  --sidebar: #101015;
-  --sidebar-foreground: #f5f5f4;
-  --sidebar-primary: #f97316;
-  --sidebar-primary-foreground: #1a0f05;
-  --sidebar-accent: #2a1a0d;
-  --sidebar-accent-foreground: #fdba74;
-  --sidebar-border: rgb(255 255 255 / 10%);
-  --sidebar-ring: #f97316;
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 /*
- * F210: svijetla tema brenda (odobreni ekrani, design/). Stranice se na nju prebacuju redom:
- * F211 početna, F218 osoblje, F219 vlasnik, F220 admin/prijava/ostalo. Do tada ostaju na .theme-dark.
+ * F210/F220: svijetla tema brenda (odobreni ekrani, design/). Klasa je na body-ju od prvog prikaza (app/layout.tsx),
+ * pa je dobijaju sve stranice i portali (dijalozi, obavijesti). Meni gosta ima svoju bež temu (.theme-guest).
  */
 .theme-brand {
   --background: #eff1f5;
@@ -145,10 +114,7 @@
   color: var(--foreground);
 }
 
-/*
- * F218: panel prijavljenog korisnika (klasa na body-ju, components/staff/body-theme.tsx): vidljiv fokus,
- * dijalozi sa zatamnjenom pozadinom i dugmetom X od 44 px, obavijesti iznad trake na dnu telefona.
- */
+/* F218/F220: vidljiv fokus, dijalozi sa zatamnjenom pozadinom i dugmetom X od 44 px, obavijesti iznad trake na dnu telefona. */
 body.theme-brand :focus-visible {
   outline: 3px solid var(--ring);
   outline-offset: 2px;
@@ -158,7 +124,7 @@ body.theme-brand [data-slot="dialog-overlay"] {
   background: rgb(14 23 38 / 50%);
 }
 
-/* F219: čitljivi naslov i tekst dijaloga na svijetlim panelima (superadmin ostaje kakav jeste do F220). */
+/* F219: čitljivi naslov i tekst dijaloga. */
 body.theme-brand [data-slot="dialog-title"] {
   padding-right: 40px;
   font-size: 1.25rem;
@@ -171,15 +137,14 @@ body.theme-brand [data-slot="dialog-content"] {
   font-size: 1rem;
 }
 
-/* dijalog odbijanja: X je dodirna meta od 44 px */
-[data-testid="reject-dialog"] > [data-slot="dialog-close"],
+/* X je dodirna meta od 44 px */
 body.theme-brand [data-slot="dialog-content"] > [data-slot="dialog-close"] {
   width: 44px;
   height: 44px;
 }
 
 @media (max-width: 767px) {
-  body.theme-brand [data-sonner-toaster][data-y-position="bottom"] {
+  body.theme-brand:has([data-testid="staff-frame"], [data-testid="owner-frame"]) [data-sonner-toaster][data-y-position="bottom"] {
     bottom: calc(92px + env(safe-area-inset-bottom));
   }
 }
@@ -212,7 +177,7 @@ body.theme-brand [data-slot="dialog-content"] > [data-slot="dialog-close"] {
   --brand-contrast: #3b2015;
 }
 
-/* F216: tijelo stranice je inače tamno (theme-dark); na meniju gosta i oko stranice je bež. */
+/* F216: tijelo stranice je svijetlosivo; na meniju gosta i oko stranice je bež (od prvog prikaza). */
 body:has(.theme-guest) {
   background: #f3f1ea;
   color-scheme: light;

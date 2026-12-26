@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { PageGuard } from "@/components/auth/page-guard";
+import { PAGE, PAGE_TITLE, TEXT_LINK } from "@/components/panel/ui";
 import { createVenueAction } from "./actions";
 import { CreateVenueForm } from "./create-venue-form";
 
@@ -14,11 +15,11 @@ export default function Page() {
 async function Content() {
   const t = await getTranslations("AdminCreateVenue");
   return (
-    <main className="flex flex-1 flex-col items-center gap-4 p-4" data-area="admin-create-venue">
-      <h1 className="text-2xl font-semibold">{t("title")}</h1>
-      <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
+    <main className={`${PAGE} flex flex-1 flex-col gap-4`} data-area="admin-create-venue">
+      <h1 className={PAGE_TITLE}>{t("title")}</h1>
+      <p className="text-base text-muted-foreground">{t("subtitle")}</p>
       <CreateVenueForm create={createVenueAction} />
-      <a className="underline" href="/admin">
+      <a className={`${TEXT_LINK} self-start`} href="/admin">
         {t("back")}
       </a>
     </main>

@@ -94,7 +94,7 @@ describe("social buttons", () => {
   });
 });
 
-import { normalizeInstagram, phoneDigits, whatsappLink, viberLink } from "@/config/site";
+import { normalizeInstagram, phoneDigits, whatsappLink } from "@/config/site";
 import { missingSocialEnv, warnIfSocialMisconfigured } from "@/lib/email/env-check";
 
 describe("F182 hardening", () => {
@@ -111,12 +111,10 @@ describe("F182 hardening", () => {
   it("test_AS_018_AS_019_phone_00_prefix_is_international", () => {
     expect(phoneDigits("00387 61 123 456")).toBe("38761123456");
     expect(whatsappLink("00387 61 123 456")).toBe("https://wa.me/38761123456");
-    expect(viberLink("00387 61 123 456")).toBe("viber://chat?number=%2B38761123456");
   });
   it("test_AS_018_AS_019_local_number_is_rejected_not_published", () => {
     expect(phoneDigits("061 123 456")).toBe("");
     expect(whatsappLink("061123456")).toBe("");
-    expect(viberLink("061123456")).toBe("");
   });
   it("test_AS_017_instagram_rejects_reserved_paths_and_dotted_edges", () => {
     for (const v of ["p", "reel", "reels", "explore", "accounts", "stories", "tv", "Explore", "https://instagram.com/p", "instagram.com/reel/", "@stories", ".abc", "abc.", "@.abc", "https://instagram.com/abc."]) {
