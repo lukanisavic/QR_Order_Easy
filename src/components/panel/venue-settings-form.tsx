@@ -20,6 +20,7 @@ import { storedImagePath, storedImageUrl } from "@/lib/storage/stored-image";
 import { createClient } from "@/lib/supabase/client";
 import { uploadLogoDirect } from "@/lib/venue/logo-client";
 import { BRAND_PALETTE, HEX_COLOR, VENUE_NAME_MAX, readableTextColor, type VenueSettingsErrorKey, type VenueSettingsField, type VenueSettingsResult } from "@/lib/venue/settings";
+import { reportFailure } from "@/lib/report-failure-client";
 
 type Props = { venueId: string; name: string; logoUrl: string | null; brandColor: string | null; firstGroup?: MenuGroup };
 
@@ -44,7 +45,8 @@ export function VenueSettingsForm({ venueId, name: initialName, logoUrl, brandCo
       let r: VenueSettingsResult;
       try {
         r = await updateVenueSettingsAction({ name, brandColor: color, ...(group !== savedGroup && { firstMenuGroup: group }) });
-      } catch {
+      } catch (e) {
+        reportFailure("venue settings: action call failed", e);
         r = { ok: false, error: "generic" };
       }
       if (r.ok) {
@@ -80,7 +82,8 @@ export function VenueSettingsForm({ venueId, name: initialName, logoUrl, brandCo
             return { error: u.error as { message?: string; statusCode?: string | number } | null };
           },
           storageRemove: async (path) => {
-            await supabase.storage.from(IMAGE_BUCKET).remove([path]);
+            const u = await supabase.storage.from(IMAGE_BUCKET).remove([path]);
+            if (u.error) throw u.error;
           },
           confirm: confirmVenueLogoAction,
           readStoredLogo: async () => {
@@ -92,7 +95,10 @@ export function VenueSettingsForm({ venueId, name: initialName, logoUrl, brandCo
         },
         venueId,
         file,
-      ).catch(() => ({ ok: false as const, error: "generic" as const }));
+      ).catch((e) => {
+        reportFailure("venue logo upload threw", e);
+        return { ok: false as const, error: "generic" as const };
+      });
       if (r.ok) {
         toast.success(t("logoSaved"));
         router.refresh(); // i nakon oporavka (server je sačuvao, odgovor je izgubljen) pregled mora pokazati novi logo
@@ -104,7 +110,10 @@ export function VenueSettingsForm({ venueId, name: initialName, logoUrl, brandCo
 
   const removeLogo = () => {
     start(async () => {
-      const r = await removeVenueLogoAction().catch(() => ({ ok: false as const, error: "generic" as const }));
+      const r = await removeVenueLogoAction().catch((e) => {
+        reportFailure("venue settings: action call failed", e);
+        return { ok: false as const, error: "generic" as const };
+      });
       setConfirmRemove(false);
       if (r.ok) toast.success(t("logoRemoved"));
       else toast.error(t(`errors.${r.error}`));

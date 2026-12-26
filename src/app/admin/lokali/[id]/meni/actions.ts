@@ -10,6 +10,7 @@ import { IMAGE_BUCKET } from "@/lib/menu/category-image";
 import { storedImagePath } from "@/lib/storage/stored-image";
 import { createProduct, deleteProduct, setProductHidden, updateProduct, updateProductPrice, type ProductDeps, type ProductPatchDeps, type ProductResult } from "@/lib/menu/products";
 import { createClient } from "@/lib/supabase/server";
+import { reportFailure } from "@/lib/report-failure";
 
 /** Sve akcije: prvi argument je id lokala (vezan na serveru), uloga superadmin se provjerava na serveru, RLS je druga linija odbrane. */
 async function actorFor(venueId: unknown) {
@@ -25,6 +26,7 @@ async function runCategory(venueId: string, fn: (deps: CategoryDeps) => Promise<
       actor: async () => actor,
       nextPosition: async (vid) => {
         const r = await supabase.from("categories").select("position").eq("venue_id", vid).order("position", { ascending: false }).limit(1);
+        if (r.error) reportFailure("admin category: position query failed", r.error);
         return (r.data?.[0]?.position ?? 0) + 1;
       },
       insert: async (row) => ({ error: (await supabase.from("categories").insert(row)).error }),
@@ -100,9 +102,10 @@ export async function adminCategoryProductCountAction(venueId: string, id: unkno
     const { supabase, actor } = await actorFor(venueId);
     if (!actor) return null;
     const r = await supabase.from("products").select("id", { count: "exact", head: true }).eq("category_id", id).eq("venue_id", actor.venueId);
+    if (r.error) reportFailure("admin category: product count failed", r.error);
     return r.error ? null : (r.count ?? 0);
   } catch (e) {
-    Sentry.captureException(e);
+    reportFailure("admin category: product count threw", e);
     return null;
   }
 }
@@ -114,10 +117,12 @@ async function runProduct(venueId: string, fn: (deps: ProductDeps & ProductPatch
       actor: async () => actor,
       categoryExists: async (vid, categoryId) => {
         const r = await supabase.from("categories").select("id").eq("id", categoryId).eq("venue_id", vid);
-        return !r.error && (r.data?.length ?? 0) > 0;
+        if (r.error) reportFailure("admin product: category check failed", r.error);
+        return r.error ? null : (r.data?.length ?? 0) > 0;
       },
       nextPosition: async (vid, categoryId) => {
         const r = await supabase.from("products").select("position").eq("venue_id", vid).eq("category_id", categoryId).order("position", { ascending: false }).limit(1);
+        if (r.error) reportFailure("admin product: position query failed", r.error);
         return (r.data?.[0]?.position ?? 0) + 1;
       },
       insert: async (row) => ({ error: (await supabase.from("products").insert(row)).error }),

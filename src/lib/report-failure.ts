@@ -1,23 +1,12 @@
 import * as Sentry from "@sentry/nextjs";
 import { after } from "next/server";
+import { reportFailure as capture } from "@/lib/report-failure-client";
 
-type Cause = { name?: unknown; code?: unknown; status?: unknown };
+type Cause = { status?: unknown };
 
-/** Samo kratke oznake (npr. PGRST301, 57014, AuthRetryableFetchError); slobodan tekst može nositi lične podatke. */
-const LABEL = /^[A-Za-z0-9_]{1,60}$/;
-
-/**
- * F206 (AS-167): prijavljuje obrađen infrastrukturni kvar (baza, auth, mreža) koji korisnik vidi samo kao opštu poruku.
- * Šalje se fiksan naslov i naziv/kod/status greške, nikad njena poruka ni detalji (mogu sadržati email ili unos).
- */
+/** Serverska prijava obrađenog kvara (F206): događaj kao u `report-failure-client`, zatim flush. */
 export function reportFailure(message: string, cause?: unknown) {
-  const c = (cause ?? {}) as Cause;
-  const tags: Record<string, string> = { area: "infrastructure" };
-  for (const [tag, value] of [["error_name", c.name], ["error_code", c.code], ["http_status", c.status]] as const) {
-    const text = typeof value === "number" ? String(value) : value;
-    if (typeof text === "string" && LABEL.test(text)) tags[tag] = text;
-  }
-  Sentry.captureException(new Error(message), { tags, fingerprint: [message] });
+  if (!capture(message, cause)) return;
   try {
     after(() => Sentry.flush(2000)); // serverless: funkcija ne smije stati prije slanja
   } catch {
@@ -25,9 +14,15 @@ export function reportFailure(message: string, cause?: unknown) {
   }
 }
 
+/** Storage: nepostojeći ili nedostupan fajl je običan odgovor; 5xx i mreža (StorageUnknownError) su kvar. */
+export function isStorageOutage(error: unknown): boolean {
+  const e = (error ?? {}) as { name?: unknown; status?: unknown };
+  return e.name === "StorageUnknownError" || (typeof e.status === "number" && (e.status === 0 || e.status >= 500));
+}
+
 /**
- * Da li je greška auth klijenta kvar servisa, a ne običan odgovor (neprijavljen posjetilac, istekla ili opozvana
- * sesija, pogrešna lozinka su 4xx). Bez statusa (mreža, neočekivan odgovor) i 5xx jesu kvar.
+ * Da li je greška auth klijenta kvar servisa, a ne običan odgovor (neprijavljen posjetilac, istekla ili
+ * opozvana sesija, pogrešna lozinka su 4xx). Bez statusa (mreža, neočekivan odgovor) i 5xx jesu kvar.
  */
 export function isAuthOutage(error: unknown): boolean {
   if (!error) return false;

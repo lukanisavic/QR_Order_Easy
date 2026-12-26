@@ -15,6 +15,7 @@ import { fetchActiveOrders, fetchOrderById } from "@/lib/staff/orders-query";
 import { mergeFetched, noteGone, noteMissing, noteOrder, normalizeOrders, removeOrder, upsertOrder, type SeenRanks, type SoftGone, type StaffOrder } from "@/lib/staff/orders";
 import { fetchOpenRequests, fetchRequestById } from "@/lib/staff/requests-query";
 import { compareRequests, mergeFetchedRequests, noteRequest, noteResolved, normalizeRequests, removeRequest, upsertRequest, type StaffRequest } from "@/lib/staff/requests";
+import { reportFailure } from "@/lib/report-failure-client";
 
 /** Rezervno tiho učitavanje liste dok je tab vidljiv (ako Realtime tiho prestane da radi). */
 export const FALLBACK_POLL_MS = 30_000;
@@ -22,6 +23,8 @@ export const FALLBACK_POLL_MS = 30_000;
 export const SILENT_FAILURES_BEFORE_WARNING = 2;
 /** F168: „spaja se“ koje traje duže od ovoga prikazuje se kao prekid veze (upozorenje), ne kao vječno čekanje. */
 export const CONNECTING_TIMEOUT_MS = 20_000;
+export const REALTIME_DOWN_REPORT_MS = 60_000;
+const REALTIME_DOWN_TICK_MS = 10_000;
 /** F200/F205: razmak do novog pokušaja pretplate ako priprema pukne ili se kanal zatvori (udvostručava se do gornje granice). */
 export const SUBSCRIBE_RETRY_BASE_MS = 1_000;
 export const SUBSCRIBE_RETRY_MAX_MS = 30_000;
@@ -272,6 +275,24 @@ export function StaffOrdersProvider({
     };
   }, [realtime]);
 
+  // F226 (AS-167): kanal koji ostane prekinut prijavljuje se jednom po prekidu. Računa se samo vrijeme u kom je tab
+  // vidljiv, uređaj na mreži i korisnik prijavljen: telefon koji spava ili je nakratko bez mreže nije kvar.
+  const signedOut = useRef(false);
+  const downReported = useRef(false);
+  useEffect(() => {
+    if (effRealtime === "connected") downReported.current = false;
+    if (effRealtime !== "disconnected") return;
+    let down = 0;
+    const id = setInterval(() => {
+      if (downReported.current) return;
+      down = navigator.onLine === false || document.hidden || signedOut.current ? 0 : down + REALTIME_DOWN_TICK_MS;
+      if (down < REALTIME_DOWN_REPORT_MS) return;
+      downReported.current = true;
+      reportFailure("realtime: orders channel stays down");
+    }, REALTIME_DOWN_TICK_MS);
+    return () => clearInterval(id);
+  }, [effRealtime]);
+
   useEffect(() => {
     const client = getClient();
     let alive = true;
@@ -298,6 +319,7 @@ export function StaffOrdersProvider({
           // F205: poslije odjave stari kanal ne vrijedi: nova pretplata i nova lista. Odloženo, jer supabase poziv
           // unutar onAuthStateChange može da se zaglavi.
           sessionLost = false;
+          signedOut.current = false;
           failures = 0;
           drop();
           retryTimer = setTimeout(() => {
@@ -310,6 +332,7 @@ export function StaffOrdersProvider({
       if (event === "SIGNED_OUT" || (event === "TOKEN_REFRESHED" && !session?.access_token)) {
         hasSession = false;
         sessionLost = true;
+        signedOut.current = true;
         setRealtime("disconnected");
       }
     });
@@ -324,6 +347,7 @@ export function StaffOrdersProvider({
       if (!current()) return;
       // Bez sesije pretplata nema token pa ne stižu događaji: to se mora vidjeti, ne tiho „connected“.
       sessionLost = !hasSession;
+      signedOut.current = !hasSession;
       if (!hasSession) setRealtime("disconnected");
       sub = subscribeToVenueOrders(client, venueId, {
         onChange: (id) => {

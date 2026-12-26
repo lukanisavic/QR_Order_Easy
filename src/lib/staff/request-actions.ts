@@ -14,6 +14,7 @@ export type RequestActionDeps = {
   resolve: (venueId: string, requestId: string) => Promise<{ count: number; error: unknown }>;
   /** Ponovno čitanje zahtjeva (u lokalu aktera). */
   fetchRequest: (venueId: string, requestId: string) => Promise<StaffRequest | null>;
+  reportError?: (e: unknown) => void;
 };
 
 export async function resolveRequest(deps: RequestActionDeps, raw: unknown): Promise<RequestActionResult> {
@@ -26,13 +27,14 @@ export async function resolveRequest(deps: RequestActionDeps, raw: unknown): Pro
   let current: StaffRequest | null = null;
   try {
     current = await deps.fetchRequest(actor.venueId, p.data.requestId);
-  } catch {
-    current = null;
+  } catch (e) {
+    deps.reportError?.(e);
+    // F226: nepročitan zahtjev nije „nije pronađen“
+    if (res.count === 0) return { ok: false, error: "generic" };
   }
   if (res.count > 0) return { ok: true, request: current };
   // Nijedan red izmijenjen: ili ga je neko već riješio, ili ne postoji (u ovom lokalu).
   if (!current) {
-    // Čitanje nije uspjelo ili ne postoji: provjera je presudna samo ako smo je uspjeli pročitati.
     return { ok: false, error: "not_found" };
   }
   return { ok: false, error: current.resolved_at ? "already_resolved" : "generic" };

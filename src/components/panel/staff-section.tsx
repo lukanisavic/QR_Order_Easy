@@ -5,6 +5,7 @@ import { StaffForm } from "@/components/panel/staff-form";
 import { EMPTY, ERROR_BOX, PAGE_TITLE } from "@/components/panel/ui";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
 import { createClient } from "@/lib/supabase/server";
+import { reportFailure } from "@/lib/report-failure";
 
 /** Server komponenta: zaposleni samo trenutnog lokala (RLS je druga linija odbrane). */
 export async function StaffSection() {
@@ -13,6 +14,7 @@ export async function StaffSection() {
   if (access.kind !== "allowed") return null;
   const supabase = await createClient();
   const r = await supabase.from("profiles").select("id, username").eq("venue_id", access.venueId).eq("role", "staff").order("username", { ascending: true });
+  if (r.error) reportFailure("panel: staff load failed", r.error);
   return (
     <div className="flex flex-col gap-5" data-testid="staff-section">
       <h1 className={PAGE_TITLE}>{t("title")}</h1>

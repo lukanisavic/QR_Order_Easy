@@ -8,6 +8,7 @@ import { selectGalleryImage } from "@/lib/menu/category-gallery";
 import { confirmCategoryImage, type ImageResult } from "@/lib/menu/category-image";
 import { buildImageDeps } from "@/lib/menu/image-deps";
 import { createClient } from "@/lib/supabase/server";
+import { reportFailure } from "@/lib/report-failure";
 
 /** Prvi argument je id lokala (vezan na serveru); uloga superadmin se provjerava na serveru, Storage/RLS politike su druga linija odbrane. */
 async function depsFor(venueId: unknown) {
@@ -24,7 +25,7 @@ export async function adminConfirmCategoryImageAction(venueId: string, input: { 
     else if (r.error === "generic") Sentry.captureMessage("admin category image confirm failed");
     return r;
   } catch (e) {
-    Sentry.captureException(e);
+    reportFailure("category image action threw", e);
     return { ok: false, error: "generic" };
   }
 }
@@ -36,7 +37,7 @@ export async function adminSelectGalleryImageAction(venueId: string, input: { ca
     else if (r.error === "generic") Sentry.captureMessage("admin category gallery select failed");
     return r;
   } catch (e) {
-    Sentry.captureException(e);
+    reportFailure("category image action threw", e);
     return { ok: false, error: "generic" };
   }
 }

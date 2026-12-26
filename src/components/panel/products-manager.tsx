@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { formatPrice } from "@/lib/format/price";
 import { DEFAULT_MENU_GROUP, MENU_GROUPS, type MenuGroup } from "@/lib/menu/groups";
 import { fieldErrors, productFieldsSchema, type ProductErrorKey, type ProductResult } from "@/lib/menu/products";
+import { reportFailure } from "@/lib/report-failure-client";
 
 export type ProductCategory = { id: string; name: string; menuGroup?: MenuGroup };
 export type ProductItem = { id: string; categoryId: string; name: string; description: string | null; price: number; isHidden?: boolean };
@@ -62,7 +63,8 @@ export function ProductsManager({ categories, products, actions, categoriesHref 
       let r: ProductResult;
       try {
         r = editing.mode === "create" ? await actions.create(form) : await actions.update({ id: editing.item.id, ...form });
-      } catch {
+      } catch (e) {
+        reportFailure("panel: action call failed", e);
         r = { ok: false, error: "generic" };
       }
       if (r.ok) {
@@ -83,7 +85,8 @@ export function ProductsManager({ categories, products, actions, categoriesHref 
       let r: ProductResult;
       try {
         r = await actions.remove({ id: item.id });
-      } catch {
+      } catch (e) {
+        reportFailure("panel: action call failed", e);
         r = { ok: false, error: "generic" };
       }
       if (r.ok) toast.success(t("deleted"));
@@ -107,7 +110,8 @@ export function ProductsManager({ categories, products, actions, categoriesHref 
       let r: ProductResult;
       try {
         r = await actions.setPrice({ id: item.id, price: quickPrice });
-      } catch {
+      } catch (e) {
+        reportFailure("panel: action call failed", e);
         r = { ok: false, error: "generic" };
       }
       if (r.ok) {
@@ -124,7 +128,8 @@ export function ProductsManager({ categories, products, actions, categoriesHref 
       let r: ProductResult;
       try {
         r = await actions.setHidden({ id: item.id, hidden });
-      } catch {
+      } catch (e) {
+        reportFailure("panel: action call failed", e);
         r = { ok: false, error: "generic" };
       }
       if (r.ok) toast.success(t(hidden ? "hiddenDone" : "shownDone"));

@@ -531,6 +531,7 @@
     "back": "Nazad na lokale",
     "success": "Nova lozinka je postavljena. Vlasnik se može prijaviti sa njom.",
     "noOwnerEmpty": "Ovaj lokal nema vlasnika čiju lozinku možete promijeniti.",
+    "loadError": "Podaci o lokalu se nisu mogli učitati. Pokušajte ponovo.",
     "confirmTitle": "Postaviti novu lozinku?",
     "confirmBody": "Stara lozinka vlasnika lokala „{name}“ prestaje da važi.",
     "confirm": "Da, postavi",

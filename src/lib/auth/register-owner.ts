@@ -2,6 +2,7 @@ import * as Sentry from "@sentry/nextjs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { rollbackAuthUser } from "./staff";
 import { validateRegister, type RegisterResult } from "./register-schema";
+import { reportFailure } from "@/lib/report-failure";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AdminClient = SupabaseClient<any, "public", any>;
@@ -38,7 +39,13 @@ export async function registerOwner(
     // F190: email je zauzet samo ako postoji profil; nalog bez profila (stariji od minuta) je "siroče" od prekinute registracije.
     const orphan = await admin.rpc("orphan_owner_auth_user_id", { p_email: email });
     const orphanId = typeof orphan.data === "string" ? orphan.data : null;
-    if (orphan.error || !orphanId || !(await rollbackAuthUser(admin, orphanId))) return { ok: false, error: "emailTaken", field: "email" };
+    // F226: kvar provjere ili brisanja nije „email je zauzet“
+    if (orphan.error) {
+      reportFailure("registration: orphan lookup failed", orphan.error);
+      return { ok: false, error: "generic" };
+    }
+    if (!orphanId) return { ok: false, error: "emailTaken", field: "email" };
+    if (!(await rollbackAuthUser(admin, orphanId))) return { ok: false, error: "generic" }; // prijavljeno u rollbackAuthUser
     created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
     if (isDup(created.error)) return { ok: false, error: "emailTaken", field: "email" };
   }

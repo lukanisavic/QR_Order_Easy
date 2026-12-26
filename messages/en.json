@@ -531,6 +531,7 @@
     "back": "Back to venues",
     "success": "New password set. The owner can sign in with it.",
     "noOwnerEmpty": "This venue has no owner whose password can be changed.",
+    "loadError": "Venue details could not be loaded. Try again.",
     "confirmTitle": "Set a new password?",
     "confirmBody": "The old password of the owner of \"{name}\" will stop working.",
     "confirm": "Yes, set it",

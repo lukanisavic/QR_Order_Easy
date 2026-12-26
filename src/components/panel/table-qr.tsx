@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { qrPngDataUrl, qrPngFileName, qrSvg } from "@/lib/qr/qr";
 import { menuUrl } from "@/lib/qr/token";
+import { reportFailure } from "@/lib/report-failure-client";
 
 export function TableQr({ token, name, venueName = "" }: { token: string; name: string; venueName?: string }) {
   const t = useTranslations("PanelTables");
@@ -29,7 +30,8 @@ export function TableQr({ token, name, venueName = "" }: { token: string; name: 
       document.body.appendChild(a);
       a.click();
       a.remove();
-    } catch {
+    } catch (e) {
+      reportFailure("QR PNG: creation failed", e);
       setDlFailed(true);
     }
   }
@@ -41,7 +43,10 @@ export function TableQr({ token, name, venueName = "" }: { token: string; name: 
     let live = true;
     qrSvg(url).then(
       (s) => live && setSvg(s),
-      () => live && setFailed(true),
+      (e) => {
+        reportFailure("QR: drawing failed", e);
+        if (live) setFailed(true);
+      },
     );
     return () => {
       live = false;

@@ -9,6 +9,7 @@ import { resolveRequest, type RequestActionDeps, type RequestActionResult } from
 import { setAvailability, type AvailabilityDeps, type AvailabilityResult } from "@/lib/staff/products";
 import { fetchRequestById } from "@/lib/staff/requests-query";
 import { createClient } from "@/lib/supabase/server";
+import { reportFailure } from "@/lib/report-failure";
 
 async function withDeps(fn: (deps: OrderActionDeps) => Promise<OrderActionResult>): Promise<OrderActionResult> {
   try {
@@ -22,6 +23,7 @@ async function withDeps(fn: (deps: OrderActionDeps) => Promise<OrderActionResult
         return { data: r.data, error: r.error };
       },
       fetchOrder: (venueId, orderId) => fetchOrderById(supabase, venueId, orderId),
+      reportError: (e) => reportFailure("order reload after status change failed", e),
     };
     const result = await fn(deps);
     if (result.ok) {
@@ -67,6 +69,7 @@ export async function resolveRequestAction(requestId: string): Promise<RequestAc
         return { count: r.data?.length ?? 0, error: r.error };
       },
       fetchRequest: (venueId, id) => fetchRequestById(supabase, venueId, id),
+      reportError: (e) => reportFailure("service request reload failed", e),
     };
     const result = await resolveRequest(deps, { requestId });
     if (result.ok) {

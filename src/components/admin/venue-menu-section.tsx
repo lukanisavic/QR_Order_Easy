@@ -16,6 +16,7 @@ import { ProductsManager, type ProductCategory, type ProductItem } from "@/compo
 import { requireRole } from "@/lib/auth/venue-access.server";
 import { toMenuGroup } from "@/lib/menu/groups";
 import { createClient } from "@/lib/supabase/server";
+import { reportFailure } from "@/lib/report-failure";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -27,6 +28,7 @@ export async function VenueMenuSection({ venueId }: { venueId: string }) {
   const supabase = await createClient();
   const venue = await supabase.from("venues").select("id, name, first_menu_group").eq("id", venueId).maybeSingle();
   if (venue.error) {
+    reportFailure("admin menu: venue lookup failed", venue.error);
     return (
       <p role="alert" className={`${ERROR_BOX} text-destructive`} data-testid="admin-menu-error">
         {t("loadError")}
@@ -39,6 +41,7 @@ export async function VenueMenuSection({ venueId }: { venueId: string }) {
     supabase.from("products").select("id, category_id, name, description, price, is_hidden").eq("venue_id", venueId).order("position", { ascending: true }).order("created_at", { ascending: true }).order("id", { ascending: true }),
   ]);
   if (cats.error || prods.error) {
+    reportFailure("admin menu: load failed", cats.error ?? prods.error);
     return (
       <p role="alert" className={`${ERROR_BOX} text-destructive`} data-testid="admin-menu-error">
         {t("loadError")}

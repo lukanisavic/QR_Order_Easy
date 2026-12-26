@@ -1,10 +1,10 @@
-import * as Sentry from "@sentry/nextjs";
 import { getTranslations } from "next-intl/server";
 import { CARD, EMPTY, ERROR_BOX } from "@/components/panel/ui";
 import { Skeleton } from "@/components/ui/skeleton";
 import { parsePlatformStats, VENUE_STATUSES } from "@/lib/admin/platform-stats";
 import { requireRole } from "@/lib/auth/venue-access.server";
 import { createClient } from "@/lib/supabase/server";
+import { reportFailure } from "@/lib/report-failure";
 
 export function GlobalStatsSkeleton() {
   return (
@@ -20,8 +20,8 @@ export async function GlobalStats() {
   const [t, supabase] = await Promise.all([getTranslations("AdminGlobalStats"), createClient()]);
   const { data, error } = await supabase.rpc("admin_platform_stats");
   const stats = error ? null : parsePlatformStats(data);
-  if (!stats) {
-    if (error) Sentry.captureException(error);
+  if (error || !stats) {
+    reportFailure("admin: global stats failed", error);
     return (
       <p role="alert" className={`${ERROR_BOX} text-destructive`} data-testid="global-stats-error">
         {t("loadError")}

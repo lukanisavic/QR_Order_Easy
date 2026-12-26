@@ -7,6 +7,7 @@ import { BTN, BTN_LINE } from "@/components/panel/ui";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { ContactMessageResult } from "@/lib/admin/contact-messages";
+import { reportFailure } from "@/lib/report-failure-client";
 
 export type ChangeMessageFn = (input: { id: string; action: "markRead" | "markUnread" | "delete" }) => Promise<ContactMessageResult>;
 
@@ -20,7 +21,8 @@ export function ContactMessageActions({ id, isRead, change }: { id: string; isRe
       let r: ContactMessageResult;
       try {
         r = await change({ id, action });
-      } catch {
+      } catch (e) {
+        reportFailure("admin: action call failed", e);
         r = { ok: false, error: "generic" };
       }
       if (r.ok) toast.success(t(action === "delete" ? "deleted" : "updated"));

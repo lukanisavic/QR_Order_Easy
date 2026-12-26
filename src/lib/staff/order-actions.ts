@@ -60,6 +60,7 @@ export type OrderActionDeps = {
   setStatus: (orderId: string, status: "accepted" | "rejected" | AdvanceStatus, reason: string | null) => Promise<{ data: unknown; error: unknown }>;
   /** Ponovno čitanje porudžbine (u lokalu aktera) da kartica odmah bude tačna. */
   fetchOrder: (venueId: string, orderId: string) => Promise<StaffOrder | null>;
+  reportError?: (e: unknown) => void;
 };
 
 async function run(deps: OrderActionDeps, orderId: string, status: "accepted" | "rejected" | AdvanceStatus, reason: string | null): Promise<OrderActionResult> {
@@ -73,7 +74,8 @@ async function run(deps: OrderActionDeps, orderId: string, status: "accepted" | 
   let order: StaffOrder | null = null;
   try {
     order = await deps.fetchOrder(actor.venueId, orderId);
-  } catch {
+  } catch (e) {
+    deps.reportError?.(e);
     order = null; // promjena je uspjela; kartica će se osvježiti Realtime-om
   }
   return { ok: true, order };

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { maxPaidUntil, podgoricaToday, type VenuePlanResult } from "@/lib/admin/venue-plan";
+import { reportFailure } from "@/lib/report-failure-client";
 
 export type PlanFn = (
   input: { venueId: string; change: "disable" } | { venueId: string; change: "enable" } | { venueId: string; change: "markPaid"; paidUntil: string },
@@ -42,7 +43,8 @@ export function VenuePlanActions({
       let r: VenuePlanResult;
       try {
         r = await change(input);
-      } catch {
+      } catch (e) {
+        reportFailure("admin: action call failed", e);
         r = { ok: false, error: "generic" };
       }
       if (r.ok) {

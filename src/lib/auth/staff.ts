@@ -2,6 +2,7 @@ import * as Sentry from "@sentry/nextjs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { registerSchema, STAFF_EMAIL_DOMAIN } from "./register-schema";
+import { reportFailure } from "@/lib/report-failure";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AdminClient = SupabaseClient<any, "public", any>;
@@ -79,7 +80,13 @@ export async function createStaff(admin: AdminClient, actor: { venueId: string }
     // Ime je zauzeto samo ako postoji profil; nalog bez profila (stariji od minuta) je "siroče" od prekinutog dodavanja.
     const orphan = await admin.rpc("orphan_auth_user_id", { p_email: email });
     const orphanId = typeof orphan.data === "string" ? orphan.data : null;
-    if (orphan.error || !orphanId || !(await rollbackAuthUser(admin, orphanId))) return { ok: false, error: "usernameTaken", field: "username" };
+    // F226: kvar provjere ili brisanja nije „ime je zauzeto“
+    if (orphan.error) {
+      reportFailure("staff: orphan lookup failed", orphan.error);
+      return { ok: false, error: "generic" };
+    }
+    if (!orphanId) return { ok: false, error: "usernameTaken", field: "username" };
+    if (!(await rollbackAuthUser(admin, orphanId))) return { ok: false, error: "generic" }; // prijavljeno u rollbackAuthUser
     created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
     if (created.error && (created.error.code === "email_exists" || created.error.code === "user_already_exists")) {
       return { ok: false, error: "usernameTaken", field: "username" };

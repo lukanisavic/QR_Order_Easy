@@ -9,6 +9,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { ResetOwnerPasswordResult } from "@/lib/admin/reset-owner-password";
+import { reportFailure } from "@/lib/report-failure-client";
 
 export type ResetFn = (input: { venueId: string; newPassword: string; confirmPassword: string }) => Promise<ResetOwnerPasswordResult>;
 
@@ -35,7 +36,8 @@ export function ResetPasswordForm({ venueId, venueName, reset }: { venueId: stri
       let r: ResetOwnerPasswordResult;
       try {
         r = await reset({ venueId, newPassword, confirmPassword });
-      } catch {
+      } catch (e) {
+        reportFailure("admin: action call failed", e);
         r = { ok: false, error: "generic" };
       }
       setOpen(false);

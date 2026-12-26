@@ -116,11 +116,14 @@ describe("AS-024 / AS-028 registerOwner (mock admin, bez baze)", () => {
     expect(await registerOwner(admin, input)).toEqual({ ok: false, error: "emailTaken", field: "email" });
     expect(calls.deleteUser).not.toHaveBeenCalled();
   });
-  it("test_AS_024_orphan_lookup_error_or_failed_cleanup_returns_emailTaken", async () => {
-    const a = mkAdmin({ createError: { code: "email_exists", message: "x" }, orphanRpcError: true });
-    expect(await registerOwner(a.admin, input)).toEqual({ ok: false, error: "emailTaken", field: "email" });
-    const b = mkAdmin({ createError: { code: "email_exists", message: "x" }, orphanId: "o2", deleteUserError: true });
-    expect(await registerOwner(b.admin, input)).toEqual({ ok: false, error: "emailTaken", field: "email" });
+  // F226 (AS-167): kvar provjere ili brisanja nije „email je zauzet“
+  it("test_AS_024_orphan_lookup_error_or_failed_cleanup_returns_generic_and_is_reported", async () => {
+    for (const o of [{ orphanRpcError: true }, { orphanId: "o2", deleteUserError: true }]) {
+      capture.mockClear();
+      const a = mkAdmin({ createError: { code: "email_exists", message: "x" }, ...o });
+      expect(await registerOwner(a.admin, input)).toEqual({ ok: false, error: "generic" });
+      expect(capture).toHaveBeenCalledTimes(1);
+    }
   });
   it("test_AS_024_still_taken_after_orphan_cleanup_returns_emailTaken", async () => {
     const { admin } = mkAdmin({ createError: { code: "email_exists", message: "x" }, orphanId: "o3" });

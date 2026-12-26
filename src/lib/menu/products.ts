@@ -67,8 +67,8 @@ export type ProductRow = { venue_id: string; category_id: string; name: string; 
 export type ProductActor = { venueId: string } | null;
 export type ProductDeps = {
   actor: () => Promise<ProductActor>;
-  /** Da li kategorija pripada lokalu. */
-  categoryExists: (venueId: string, categoryId: string) => Promise<boolean>;
+  /** Da li kategorija pripada lokalu; null = baza nije odgovorila (F226: opšta greška, ne „nije pronađeno“). */
+  categoryExists: (venueId: string, categoryId: string) => Promise<boolean | null>;
   nextPosition: (venueId: string, categoryId: string) => Promise<number>;
   insert: (row: ProductRow) => Promise<{ error: unknown }>;
   update: (venueId: string, id: string, patch: { category_id: string; name: string; description: string | null; price: number }) => Promise<{ data: { id: string }[] | null; error: unknown }>;
@@ -80,7 +80,9 @@ export async function createProduct(deps: ProductDeps, raw: unknown): Promise<Pr
   if (!p.success) return { ok: false, error: productErrorKey(p.error.issues) };
   const actor = await deps.actor();
   if (!actor) return { ok: false, error: "forbidden" };
-  if (!(await deps.categoryExists(actor.venueId, p.data.categoryId))) return { ok: false, error: "notFound" };
+  const exists = await deps.categoryExists(actor.venueId, p.data.categoryId);
+  if (exists === null) return { ok: false, error: "generic" };
+  if (!exists) return { ok: false, error: "notFound" };
   const position = await deps.nextPosition(actor.venueId, p.data.categoryId);
   const r = await deps.insert({ venue_id: actor.venueId, category_id: p.data.categoryId, name: p.data.name, description: p.data.description, price: p.data.price, position });
   return r.error ? { ok: false, error: "generic" } : { ok: true };
@@ -91,7 +93,9 @@ export async function updateProduct(deps: ProductDeps, raw: unknown): Promise<Pr
   if (!p.success) return { ok: false, error: productErrorKey(p.error.issues) };
   const actor = await deps.actor();
   if (!actor) return { ok: false, error: "forbidden" };
-  if (!(await deps.categoryExists(actor.venueId, p.data.categoryId))) return { ok: false, error: "notFound" };
+  const exists = await deps.categoryExists(actor.venueId, p.data.categoryId);
+  if (exists === null) return { ok: false, error: "generic" };
+  if (!exists) return { ok: false, error: "notFound" };
   const r = await deps.update(actor.venueId, p.data.id, { category_id: p.data.categoryId, name: p.data.name, description: p.data.description, price: p.data.price });
   if (r.error) return { ok: false, error: "generic" };
   if (!r.data || r.data.length === 0) return { ok: false, error: "notFound" };

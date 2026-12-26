@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
 import { createProduct, deleteProduct, setProductHidden, updateProduct, updateProductPrice, type ProductDeps, type ProductPatchDeps, type ProductResult } from "@/lib/menu/products";
 import { createClient } from "@/lib/supabase/server";
+import { reportFailure } from "@/lib/report-failure";
 
 async function run(fn: (deps: ProductDeps & ProductPatchDeps) => Promise<ProductResult>): Promise<ProductResult> {
   try {
@@ -14,10 +15,12 @@ async function run(fn: (deps: ProductDeps & ProductPatchDeps) => Promise<Product
       actor: async () => (access.kind === "allowed" && access.role === "owner" ? { venueId: access.venueId } : null),
       categoryExists: async (venueId, categoryId) => {
         const r = await supabase.from("categories").select("id").eq("id", categoryId).eq("venue_id", venueId);
-        return !r.error && (r.data?.length ?? 0) > 0;
+        if (r.error) reportFailure("product: category check failed", r.error);
+        return r.error ? null : (r.data?.length ?? 0) > 0;
       },
       nextPosition: async (venueId, categoryId) => {
         const r = await supabase.from("products").select("position").eq("venue_id", venueId).eq("category_id", categoryId).order("position", { ascending: false }).limit(1);
+        if (r.error) reportFailure("product: position query failed", r.error);
         return (r.data?.[0]?.position ?? 0) + 1;
       },
       insert: async (row) => ({ error: (await supabase.from("products").insert(row)).error }),

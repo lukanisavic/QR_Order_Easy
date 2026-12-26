@@ -7,6 +7,7 @@ import { BTN, BTN_LINE, BTN_MAIN } from "@/components/panel/ui";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { VenueDecisionResult } from "@/lib/admin/venue-decision";
+import { reportFailure } from "@/lib/report-failure-client";
 
 export type DecideFn = (venueId: string, decision: "approve" | "reject") => Promise<VenueDecisionResult>;
 
@@ -20,7 +21,8 @@ export function VenueActions({ venueId, venueName, decide }: { venueId: string; 
       let r: VenueDecisionResult;
       try {
         r = await decide(venueId, decision);
-      } catch {
+      } catch (e) {
+        reportFailure("admin: action call failed", e);
         r = { ok: false, error: "generic" };
       }
       if (r.ok) toast.success(t(decision === "approve" ? "approved" : "rejected", { name: venueName }));

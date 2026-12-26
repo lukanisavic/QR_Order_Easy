@@ -2,10 +2,11 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { PageGuard } from "@/components/auth/page-guard";
-import { EMPTY, PAGE, PAGE_TITLE, TEXT_LINK } from "@/components/panel/ui";
+import { EMPTY, ERROR_BOX, PAGE, PAGE_TITLE, TEXT_LINK } from "@/components/panel/ui";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { resetOwnerPasswordAction } from "./actions";
 import { ResetPasswordForm } from "./reset-password-form";
+import { reportFailure } from "@/lib/report-failure";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -26,7 +27,15 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
     db.from("venues").select("id, name").eq("id", id).maybeSingle(),
     db.from("profiles").select("username").eq("venue_id", id).eq("role", "owner").limit(1).maybeSingle(),
   ]);
-  if (venue.error) throw venue.error;
+  // F226: kvar baze nije „nema lokala“ ni „nema vlasnika“
+  if (venue.error || owner.error) {
+    reportFailure("admin password reset: load failed", venue.error ?? owner.error);
+    return (
+      <main className={`${PAGE} flex flex-1 flex-col gap-4`} data-area="admin-reset-password">
+        <p role="alert" className={`${ERROR_BOX} text-destructive`} data-testid="admin-reset-password-error">{t("loadError")}</p>
+      </main>
+    );
+  }
   if (!venue.data) notFound();
   return (
     <main className={`${PAGE} flex flex-1 flex-col gap-4`} data-area="admin-reset-password">

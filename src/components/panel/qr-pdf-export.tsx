@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { loadVenueLogo } from "@/lib/qr/logo";
 import { buildQrPdf, DEFAULT_CARD_TEXT, parseCardText, qrPdfFileName, type CardTextError, type PdfTable } from "@/lib/qr/pdf";
 import { menuUrl } from "@/lib/qr/token";
+import { reportFailure } from "@/lib/report-failure-client";
 
 export type PdfTableItem = { name: string; token: string };
 
@@ -59,7 +60,8 @@ export function QrPdfExport({ tables, logoUrl, venueName = "" }: { tables: PdfTa
       a.remove();
       // Odloženo: neki preglednici još čitaju blob nakon click(); trenutni revoke može prekinuti preuzimanje.
       setTimeout(() => URL.revokeObjectURL(href), 60_000);
-    } catch {
+    } catch (e) {
+      reportFailure("QR PDF: creation failed", e);
       setError("generic");
     } finally {
       setBusy(false);

@@ -89,10 +89,15 @@ describe("F063 createStaff", () => {
     expect(g.calls.insert).toEqual([{ id: "u2", role: "staff", username: "konobar.1", venue_id: "v1", display_name: "konobar.1" }]);
   });
 
-  it("test_AS_144_email_exists_with_a_real_profile_or_unhealable_orphan_stays_username_taken", async () => {
-    for (const o of [{ orphanId: null }, { orphanErr: true }, { orphanId: "u9", deleteError: true }]) {
+  it("test_AS_144_email_exists_with_a_real_profile_stays_username_taken_and_failures_are_generic", async () => {
+    // F226 (AS-167): kvar provjere ili brisanja siročeta je opšta greška, ne „ime je zauzeto“
+    for (const [o, expected] of [
+      [{ orphanId: null }, { ok: false, error: "usernameTaken", field: "username" }],
+      [{ orphanErr: true }, { ok: false, error: "generic" }],
+      [{ orphanId: "u9", deleteError: true }, { ok: false, error: "generic" }],
+    ] as const) {
       const f = fake({ create: { user: null, error: { code: "user_already_exists" } }, ...o });
-      expect(await createStaff(f.admin, { venueId: "v1" }, input)).toEqual({ ok: false, error: "usernameTaken", field: "username" });
+      expect(await createStaff(f.admin, { venueId: "v1" }, input)).toEqual(expected);
       expect(f.calls.insert).toHaveLength(0);
     }
     // nalog je uklonjen, ali se ime u međuvremenu opet zauzelo

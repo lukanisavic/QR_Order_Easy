@@ -9,6 +9,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { TableQr } from "@/components/panel/table-qr";
 import { Input } from "@/components/ui/input";
 import { addTablesSchema, tableErrorKey, tableNameSchema, type TableErrorKey, type TableResult } from "@/lib/tables/tables";
+import { reportFailure } from "@/lib/report-failure-client";
 
 export type TableItem = { id: string; name: string; number: number; token: string; isActive: boolean };
 export type TableActions = {
@@ -31,7 +32,8 @@ export function TablesManager({ tables, actions, venueName }: { tables: TableIte
   const call = async (fn: () => Promise<TableResult>): Promise<TableResult> => {
     try {
       return await fn();
-    } catch {
+    } catch (e) {
+      reportFailure("panel: action call failed", e);
       return { ok: false, error: "generic" };
     }
   };

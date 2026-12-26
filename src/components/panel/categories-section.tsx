@@ -6,6 +6,7 @@ import { ERROR_BOX } from "@/components/panel/ui";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
 import { toMenuGroup } from "@/lib/menu/groups";
 import { createClient } from "@/lib/supabase/server";
+import { reportFailure } from "@/lib/report-failure";
 
 /** Server komponenta: čita kategorije samo trenutnog lokala (RLS je druga linija odbrane). */
 export async function CategoriesSection() {
@@ -19,6 +20,7 @@ export async function CategoriesSection() {
     .eq("venue_id", access.venueId)
     .order("position", { ascending: true }).order("created_at", { ascending: true }).order("id", { ascending: true });
   if (error) {
+    reportFailure("panel: categories load failed", error);
     return (
       <p role="alert" className={`${ERROR_BOX} text-destructive`} data-testid="categories-error">
         {t("loadError")}

@@ -62,6 +62,8 @@ export type PasswordAuth = {
   revokeOthers: () => Promise<{ error: AuthError }>;
   /** Prijava kvara poništavanja sesija (bez ličnih podataka). */
   onRevokeFailed?: (cause: unknown) => void;
+  /** F226: provjera ili upis lozinke završili su opštom greškom. */
+  onFailure?: (cause: unknown) => void;
 };
 
 /** Provjerava sesiju na serveru, potvrđuje trenutnu lozinku ponovnom prijavom pa postavlja novu. */
@@ -74,13 +76,17 @@ export async function changePassword(auth: PasswordAuth, raw: unknown): Promise<
   if (re.error) {
     // Samo stvarno pogrešne vjerodajnice su "wrongCurrent"; 429, 5xx i mrežne greške (status 0/nepoznat) su "generic".
     const wrong = re.error.code === "invalid_credentials" || re.error.status === 400 || re.error.status === 401;
-    if (!wrong) return { ok: false, error: "generic" };
+    if (!wrong) {
+      auth.onFailure?.(re.error);
+      return { ok: false, error: "generic" };
+    }
     return { ok: false, error: "wrongCurrent", field: "currentPassword" };
   }
   const upd = await auth.update(v.data.newPassword);
   if (upd.error) {
     if (upd.error.code === "same_password") return { ok: false, error: "sameAsCurrent", field: "newPassword" };
     if (upd.error.code === "weak_password") return { ok: false, error: "passwordShort", field: "newPassword" };
+    auth.onFailure?.(upd.error);
     return { ok: false, error: "generic" };
   }
   // Lozinka je već promijenjena: neuspjelo poništavanje ostalih sesija (i bačena greška) se javlja posebno,

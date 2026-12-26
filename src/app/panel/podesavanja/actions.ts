@@ -4,7 +4,7 @@ import * as Sentry from "@sentry/nextjs";
 import { revalidatePath } from "next/cache";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
 import { IMAGE_BUCKET } from "@/lib/menu/category-image";
-import { reportFailure } from "@/lib/report-failure";
+import { isStorageOutage, reportFailure } from "@/lib/report-failure";
 import { confirmVenueLogo, removeVenueLogo, updateVenueSettings, type LogoDeps, type LogoResult, type VenueSettingsResult } from "@/lib/venue/settings";
 import { storedImagePath } from "@/lib/storage/stored-image";
 import { createClient } from "@/lib/supabase/server";
@@ -46,6 +46,7 @@ async function logoDeps(): Promise<LogoDeps> {
     actor: () => ownerVenue(supabase),
     download: async (path) => {
       const r = await bucket.download(path);
+      if (isStorageOutage(r.error)) throw r.error; // F226: kvar Storage-a nije „slika nije poslata“
       return r.error || !r.data ? null : new Uint8Array(await r.data.arrayBuffer());
     },
     publicUrl: (path) => bucket.getPublicUrl(path).data.publicUrl,
@@ -86,7 +87,7 @@ async function logoRun(fn: (d: LogoDeps) => Promise<LogoResult>): Promise<LogoRe
     } else if (result.error === "generic") Sentry.captureMessage("venue logo change failed");
     return result;
   } catch (e) {
-    Sentry.captureException(e);
+    reportFailure("venue logo change threw", e);
     return { ok: false, error: "generic" };
   }
 }

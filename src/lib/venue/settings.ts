@@ -124,7 +124,10 @@ export async function confirmVenueLogo(deps: LogoDeps, path: unknown): Promise<L
     await removeUnlessInUse(deps, storedPath, path);
     return { ok: false, error: bad };
   }
-  const old = await deps.currentUrl(actor.venueId).catch(() => null);
+  const old = await deps.currentUrl(actor.venueId).catch((e) => {
+    deps.reportError?.(e);
+    return null;
+  });
   const url = deps.publicUrl(path);
   const upd = await deps.setLogoUrl(actor.venueId, path);
   // Greška upisa: odgovor je možda izgubljen, a upis prošao ili još traje. Objekat ostaje serverskom čišćenju.
@@ -137,8 +140,8 @@ export async function confirmVenueLogo(deps: LogoDeps, path: unknown): Promise<L
   try {
     const oldPath = old ? deps.pathFromUrl(old) : null;
     if (oldPath && oldPath !== path) await removeUnlessInUse(deps, storedPath, oldPath);
-  } catch {
-    // zaostali stari objekat je bezopasan
+  } catch (e) {
+    deps.reportError?.(e); // zaostali stari objekat je bezopasan
   }
   await sweepUnreferencedLogos(deps, actor.venueId, path);
   return { ok: true, url };
@@ -169,15 +172,18 @@ async function sweepUnreferencedLogos(deps: LogoDeps, venueId: string, keepPath:
 export async function removeVenueLogo(deps: LogoDeps): Promise<LogoResult> {
   const actor = await deps.actor();
   if (!actor) return { ok: false, error: "forbidden" };
-  const old = await deps.currentUrl(actor.venueId).catch(() => null);
+  const old = await deps.currentUrl(actor.venueId).catch((e) => {
+    deps.reportError?.(e);
+    return null;
+  });
   const upd = await deps.setLogoUrl(actor.venueId, null);
   if (upd.error) return { ok: false, error: "generic" };
   if (!upd.data || upd.data.length === 0) return { ok: false, error: "notFound" };
   try {
     const oldPath = old ? deps.pathFromUrl(old) : null;
     if (oldPath) await removeUnlessInUse(deps, () => storedLogoPath(deps, actor.venueId), oldPath);
-  } catch {
-    // zaostali objekat je bezopasan
+  } catch (e) {
+    deps.reportError?.(e); // zaostali objekat je bezopasan
   }
   return { ok: true, url: null };
 }

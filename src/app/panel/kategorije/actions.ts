@@ -8,6 +8,7 @@ import { createCategory, deleteCategory, renameCategory, reorderCategories, type
 import { IMAGE_BUCKET } from "@/lib/menu/category-image";
 import { storedImagePath } from "@/lib/storage/stored-image";
 import { createClient } from "@/lib/supabase/server";
+import { reportFailure } from "@/lib/report-failure";
 
 async function run(fn: (deps: CategoryDeps) => Promise<CategoryResult>): Promise<CategoryResult> {
   try {
@@ -17,6 +18,7 @@ async function run(fn: (deps: CategoryDeps) => Promise<CategoryResult>): Promise
       actor: async () => (access.kind === "allowed" && access.role === "owner" ? { venueId: access.venueId } : null),
       nextPosition: async (venueId) => {
         const r = await supabase.from("categories").select("position").eq("venue_id", venueId).order("position", { ascending: false }).limit(1);
+        if (r.error) reportFailure("category: position query failed", r.error);
         return (r.data?.[0]?.position ?? 0) + 1;
       },
       insert: async (row) => ({ error: (await supabase.from("categories").insert(row)).error }),
@@ -93,9 +95,10 @@ export async function categoryProductCountAction(id: unknown): Promise<number | 
     const access = await getVenueAccess(supabase);
     if (access.kind !== "allowed" || access.role !== "owner") return null;
     const r = await supabase.from("products").select("id", { count: "exact", head: true }).eq("category_id", id).eq("venue_id", access.venueId);
+    if (r.error) reportFailure("category: product count failed", r.error);
     return r.error ? null : (r.count ?? 0);
   } catch (e) {
-    Sentry.captureException(e);
+    reportFailure("category: product count threw", e);
     return null;
   }
 }

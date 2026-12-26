@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { categoryNameSchema, moveId, type CategoryResult } from "@/lib/menu/categories";
 import { DEFAULT_MENU_GROUP, MENU_GROUPS, type MenuGroup } from "@/lib/menu/groups";
 import { validateImageMeta, type ImageResult } from "@/lib/menu/category-image";
+import { reportFailure } from "@/lib/report-failure-client";
 
 export type CategoryRow = { id: string; name: string; productCount: number; imageUrl?: string | null; menuGroup?: MenuGroup };
 export type CategoryActions = {
@@ -93,7 +94,8 @@ export function CategoriesManager({ categories, actions, firstGroup = DEFAULT_ME
       let r: ImageResult;
       try {
         r = await upload(fd);
-      } catch {
+      } catch (e) {
+        reportFailure("panel: action call failed", e);
         r = { ok: false, error: "generic" };
       }
       if (r.ok) {
@@ -115,7 +117,8 @@ export function CategoriesManager({ categories, actions, firstGroup = DEFAULT_ME
       let r: ImageResult;
       try {
         r = await select({ categoryId, key });
-      } catch {
+      } catch (e) {
+        reportFailure("panel: action call failed", e);
         r = { ok: false, error: "generic" };
       }
       if (r.ok) {
@@ -157,7 +160,8 @@ export function CategoriesManager({ categories, actions, firstGroup = DEFAULT_ME
           editing.mode === "create"
             ? await actions.create({ name: parsed.data, ...(group !== DEFAULT_MENU_GROUP && { menuGroup: group }), ...(galleryKey && { galleryKey }) })
             : await actions.rename({ id: editing.row.id, name: parsed.data, ...(group !== groupOf(editing.row) && { menuGroup: group }) });
-      } catch {
+      } catch (e) {
+        reportFailure("panel: action call failed", e);
         r = { ok: false, error: "generic" };
       }
       if (r.ok) {
@@ -185,7 +189,8 @@ export function CategoriesManager({ categories, actions, firstGroup = DEFAULT_ME
       let r: CategoryResult;
       try {
         r = await actions.reorder({ ids: next });
-      } catch {
+      } catch (e) {
+        reportFailure("panel: action call failed", e);
         r = { ok: false, error: "generic" };
       }
       if (r.ok) toast.success(t("reordered"));
@@ -225,7 +230,8 @@ export function CategoriesManager({ categories, actions, firstGroup = DEFAULT_ME
       let r: CategoryResult;
       try {
         r = await actions.remove({ id: row.id });
-      } catch {
+      } catch (e) {
+        reportFailure("panel: action call failed", e);
         r = { ok: false, error: "generic" };
       }
       if (r.ok) toast.success(t("deleted"));

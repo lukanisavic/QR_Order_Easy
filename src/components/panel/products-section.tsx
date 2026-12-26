@@ -5,6 +5,7 @@ import { ERROR_BOX } from "@/components/panel/ui";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
 import { toMenuGroup } from "@/lib/menu/groups";
 import { createClient } from "@/lib/supabase/server";
+import { reportFailure } from "@/lib/report-failure";
 
 /** Server komponenta: čita kategorije i proizvode samo trenutnog lokala (RLS je druga linija odbrane). */
 export async function ProductsSection() {
@@ -17,6 +18,7 @@ export async function ProductsSection() {
     supabase.from("products").select("id, category_id, name, description, price, is_hidden").eq("venue_id", access.venueId).order("position", { ascending: true }).order("created_at", { ascending: true }).order("id", { ascending: true }),
   ]);
   if (cats.error || prods.error) {
+    reportFailure("panel: products load failed", cats.error ?? prods.error);
     return (
       <p role="alert" className={`${ERROR_BOX} text-destructive`} data-testid="products-error">
         {t("loadError")}

@@ -11,6 +11,7 @@ import {
 import { selectGalleryImage } from "@/lib/menu/category-gallery";
 import { buildImageDeps } from "@/lib/menu/image-deps";
 import { createClient } from "@/lib/supabase/server";
+import { reportFailure } from "@/lib/report-failure";
 
 async function buildDeps(): Promise<ImageDeps> {
   const supabase = await createClient();
@@ -32,7 +33,7 @@ export async function confirmCategoryImageAction(input: {
       Sentry.captureMessage("category image confirm failed");
     return result;
   } catch (e) {
-    Sentry.captureException(e);
+    reportFailure("category image action threw", e);
     return { ok: false, error: "generic" };
   }
 }
@@ -52,7 +53,7 @@ export async function selectGalleryImageAction(input: {
       Sentry.captureMessage("category gallery select failed");
     return result;
   } catch (e) {
-    Sentry.captureException(e);
+    reportFailure("category image action threw", e);
     return { ok: false, error: "generic" };
   }
 }

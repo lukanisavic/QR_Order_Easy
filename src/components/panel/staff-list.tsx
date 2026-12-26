@@ -9,6 +9,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { StaffManageResult } from "@/lib/auth/staff";
+import { reportFailure } from "@/lib/report-failure-client";
 
 export type StaffRow = { id: string; username: string };
 type Props = {
@@ -28,7 +29,8 @@ export function StaffList({ staff, setPassword, remove }: Props) {
   const run = async (fn: () => Promise<StaffManageResult>): Promise<StaffManageResult> => {
     try {
       return await fn();
-    } catch {
+    } catch (e) {
+      reportFailure("panel: action call failed", e);
       return { ok: false, error: "generic" };
     }
   };

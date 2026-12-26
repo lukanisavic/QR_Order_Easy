@@ -1,6 +1,6 @@
 import * as Sentry from "@sentry/nextjs";
 import { IMAGE_BUCKET, type ImageDeps } from "@/lib/menu/category-image";
-import { reportFailure } from "@/lib/report-failure";
+import { isStorageOutage, reportFailure } from "@/lib/report-failure";
 import { storedImagePath } from "@/lib/storage/stored-image";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -20,6 +20,8 @@ export function buildImageDeps(supabase: SupabaseClient, actor: ImageDeps["actor
     },
     download: async (path) => {
       const r = await bucket.download(path);
+      // F226: kvar Storage-a baca (akcija prijavi i vrati opštu grešku); nepostojeći fajl je null
+      if (isStorageOutage(r.error)) throw r.error;
       if (r.error) Sentry.captureException(r.error);
       return r.error || !r.data ? null : new Uint8Array(await r.data.arrayBuffer());
     },

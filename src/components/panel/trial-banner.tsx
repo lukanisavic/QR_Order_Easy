@@ -2,6 +2,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { getVenueAccess } from "@/lib/auth/venue-access.server";
 import { trialState } from "@/lib/panel/trial-days";
 import { createClient } from "@/lib/supabase/server";
+import { reportFailure } from "@/lib/report-failure";
 
 const BANNER = "mx-4 mt-4 rounded-2xl px-4 py-3 text-base md:mx-7";
 
@@ -11,6 +12,7 @@ export async function TrialBanner() {
   if (access.kind !== "allowed") return null;
   const supabase = await createClient();
   const r = await supabase.from("venues").select("status, trial_ends_at").eq("id", access.venueId).maybeSingle();
+  if (r.error) reportFailure("panel: trial state load failed", r.error);
   if (r.error || !r.data) return null;
   const s = trialState(r.data.status, r.data.trial_ends_at);
   if (s.kind === "none") return null;

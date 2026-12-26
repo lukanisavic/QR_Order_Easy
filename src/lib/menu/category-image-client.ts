@@ -1,7 +1,7 @@
-import * as Sentry from "@sentry/nextjs";
 import { CATEGORY_IMAGE_MIN_ASPECT, IMAGE_BUCKET, IMAGE_EXT, type ImageResult } from "@/lib/menu/category-image";
 import { compressImage } from "@/lib/menu/image-compress";
 import { isDefiniteRefusal } from "@/lib/storage/image-cleanup";
+import { reportFailure } from "@/lib/report-failure-client";
 
 export type DirectUploadDeps = {
   compress: typeof compressImage;
@@ -31,6 +31,7 @@ export async function uploadCategoryImageDirect(deps: DirectUploadDeps, venueId:
   const up = await deps.storageUpload(path, c.blob);
   if (up.error) {
     const denied = String(up.error.statusCode) === "403" || /row-level security|unauthorized|not authorized/i.test(up.error.message ?? "");
+    if (!denied) reportFailure("category image upload failed", up.error);
     return { ok: false, error: denied ? "forbidden" : "generic" };
   }
   const cleanup = async () => {
@@ -38,17 +39,18 @@ export async function uploadCategoryImageDirect(deps: DirectUploadDeps, venueId:
       await deps.storageRemove?.(path);
     } catch (e) {
       // Najbolji pokušaj; neuspjeh se prijavljuje (siroče u Storage-u), ne guta se.
-      Sentry.captureException(e);
+      reportFailure("category image cleanup failed", e);
     }
   };
   let res: ImageResult;
   try {
     res = await deps.confirm({ categoryId, path });
-  } catch {
+  } catch (e) {
     // Odgovor je izgubljen: server je možda već upisao putanju. Objekat se ne briše; nepovezane čisti server.
     // Ako baza već pokazuje na ovu putanju, slika je sačuvana i ne prikazuje se greška.
     const stored = await deps.readStoredImage?.(categoryId).catch(() => null);
     if (stored === path) return { ok: true, url: path };
+    reportFailure("category image confirm failed", e);
     return { ok: false, error: "generic" };
   }
   if (!res.ok && isDefiniteRefusal(res.error)) await cleanup();

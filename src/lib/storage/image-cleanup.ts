@@ -54,8 +54,8 @@ export async function sweepOrphans(
       if (!Number.isFinite(created) || now - created < SWEEP_MIN_AGE_MS) continue;
       try {
         await deps.removeObject(o.path);
-      } catch {
-        // sljedeće potvrđivanje pokušava ponovo
+      } catch (e) {
+        deps.reportError?.(e); // sljedeće potvrđivanje pokušava ponovo
       }
     }
   } catch (e) {
