@@ -50,16 +50,32 @@ function scrubValue(value: unknown, seen: WeakSet<object>): unknown {
     const lower = key.toLowerCase();
     if (UNTOUCHED.has(key)) continue;
     if (DROP_KEYS.has(lower) || DROP_PREFIXES.some((p) => lower.startsWith(p))) delete record[key];
-    else if (key === "stacktrace") dropFrameVariables(record[key]);
+    else if (key === "stacktrace") scrubFrames(record[key]);
     else record[key] = scrubValue(record[key], seen);
   }
   return record;
 }
 
-/** Lokalne varijable u okvirima steka mogu sadržati lozinku; ostatak steka ostaje. */
-function dropFrameVariables(stacktrace: unknown) {
-  const frames = (stacktrace as { frames?: { vars?: unknown }[] } | undefined)?.frames;
-  for (const frame of frames ?? []) delete frame.vars;
+const SCRIPT_FILE = /\.[cm]?[jt]sx?$/i;
+
+/** Putanja skripte ostaje znak po znak ista (source mape); adresa stranice (inline skripta) se čisti kao svaka druga. */
+function scrubFramePath(path: string): string {
+  return SCRIPT_FILE.test(path.replace(/[?#].*$/, "")) ? path : scrubString(path);
+}
+
+type Frame = { vars?: unknown; filename?: unknown; abs_path?: unknown };
+
+/**
+ * Lokalne varijable u okvirima steka mogu sadržati lozinku, a `filename`/`abs_path` adresu menija s kodom stola (F224).
+ * Ostatak steka (funkcija, red, kolona, izvorni kod) ostaje.
+ */
+function scrubFrames(stacktrace: unknown) {
+  const frames = (stacktrace as { frames?: Frame[] } | undefined)?.frames;
+  for (const frame of frames ?? []) {
+    delete frame.vars;
+    if (typeof frame.filename === "string") frame.filename = scrubFramePath(frame.filename);
+    if (typeof frame.abs_path === "string") frame.abs_path = scrubFramePath(frame.abs_path);
+  }
 }
 
 /** Za događaje (beforeSend). Mijenja i vraća isti objekat. */

@@ -14,6 +14,13 @@ const e2e = read("tests/e2e", (f) => f.endsWith(".spec.ts"));
 // živi testovi: klijent sa pravim ključevima baze (liveOpts); AS-165 pomoćnik koristi samo lažni fetch
 const live = read("tests/unit", (f, src) => /\bliveOpts\b/.test(src) && /nextEnv\.loadEnvConfig/.test(src) && !f.includes("F222"));
 const all = [...e2e, ...live];
+// F224: i skripte i pomoćni kod koji testovi koriste (perf, smoke, helpers), sa svim podfolderima.
+const INFRA_DIRS = ["scripts", "tests/perf", "tests/smoke", "tests/helpers"];
+const infra = INFRA_DIRS.flatMap((dir) =>
+  readdirSync(dir, { recursive: true, encoding: "utf8" })
+    .filter((f) => /\.[cm]?[jt]sx?$/.test(f))
+    .map((f) => ({ f: join(dir, f), src: readFileSync(join(dir, f), "utf8") })),
+);
 
 const ACCOUNT_CALL = /(createUser|registerOwner|createStaff|signInWithPassword|signUp|setStaffPassword|^login)$/;
 const PASSWORD_FIELD = /password|^pw$/i;
@@ -21,7 +28,7 @@ const PASSWORD_FIELD = /password|^pw$/i;
 const WRONG = new Set(["x", "kratko", "kratko1", "kratka", "Pogresna-123", "pogresna-lozinka", "Drugo-12345"]);
 
 /** Tekstovi koji u izvoru služe kao lozinka naloga: polje password, konstanta lozinke ili .fill() u polje lozinke. */
-function writtenPasswords(file: string, src: string): string[] {
+function writtenPasswords(file: string, src: string, strict = false): string[] {
   const sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true);
   const found: string[] = [];
   const literal = (e: ts.Node | undefined) => (e && (ts.isStringLiteralLike(e) || ts.isTemplateExpression(e)) ? e.getText(sf).slice(1, -1) : null);
@@ -34,7 +41,9 @@ function writtenPasswords(file: string, src: string): string[] {
     return false;
   };
   const walk = (n: ts.Node) => {
-    if (ts.isPropertyAssignment(n) && PASSWORD_FIELD.test(n.name.getText(sf)) && inAccountCall(n)) check(n.initializer);
+    // strict (skripte i pomoćni kod): svako polje ili konstanta lozinke, ne samo u poznatim pozivima
+    if (ts.isPropertyAssignment(n) && PASSWORD_FIELD.test(n.name.getText(sf)) && (strict || inAccountCall(n))) check(n.initializer);
+    if (strict && ts.isVariableDeclaration(n) && /password|lozink/i.test(n.name.getText(sf))) check(n.initializer);
     if (ts.isVariableDeclaration(n) && /^(PASSWORD|STAFF_PASSWORD|NEW_PASSWORD|OLD|NEW|password|pw)$/.test(n.name.getText(sf))) check(n.initializer);
     if (ts.isCallExpression(n) && /Lozink|lozink/.test(n.expression.getText(sf)) && n.expression.getText(sf).endsWith(".fill")) check(n.arguments[0]);
     ts.forEachChild(n, walk);
@@ -74,6 +83,13 @@ describe("F222 test nalozi na živoj bazi", () => {
     expect(live.length).toBeGreaterThan(50);
     const offenders = all.flatMap(({ f, src }) => writtenPasswords(f, src).map((p) => `${f}: ${p}`));
     expect(offenders).toEqual([]);
+  });
+
+  it("test_AS_062_no_script_perf_smoke_or_helper_file_has_a_password_written_in_the_repo", () => {
+    for (const dir of INFRA_DIRS) expect(infra.filter((s) => s.f.startsWith(join(dir))).length, dir).toBeGreaterThan(0);
+    expect(infra.map((s) => s.f)).toContain(join("scripts", "check-prerender-warnings.mjs"));
+    expect(infra.flatMap(({ f, src }) => writtenPasswords(f, src, true).map((p) => `${f}: ${p}`))).toEqual([]);
+    expect(writtenPasswords("x.mjs", 'const adminPassword = "Tajna-1234"; mk({ password: "Tajna-5678" });', true)).toHaveLength(2);
   });
 
   it("test_AS_062_the_password_scan_catches_literals_and_templates", () => {

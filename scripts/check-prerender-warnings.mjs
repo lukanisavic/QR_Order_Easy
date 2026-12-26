@@ -2,11 +2,21 @@
 // 1) skenira izlaz `next build`; 2) pokreće dev server i otvara rute anonimno I prijavljen (vlasnik, osoblje, superadmin).
 // Pada na: zauzet port (IPv4 i IPv6), tijelo odgovora sa Next error-boundary oznakama (i uz 200), `⨯`/Error: redove u dev izlazu, izlazak dev servera prije spremnosti, bilo koji 5xx, upozorenja u build/dev izlazu.
 // Na kraju čeka da se cijelo stablo procesa ugasi (nema zaostalog `next dev`).
+// F224: radi samo nad lokalnom bazom (NEXT_PUBLIC_SUPABASE_URL na 127.0.0.1/localhost), osim uz CHECK_ALLOW_REMOTE_DB=1;
+// test nalozi imaju nasumične lozinke, brišu se i na Ctrl+C, a neuspjelo brisanje obara skriptu.
 import { spawn } from "node:child_process";
 import nextEnv from "@next/env";
 import { portInUse, scanBody, scanOutput } from "./prerender-checks.mjs";
+import { cleanupFailureMessage, createStopper, createTestData, randomPassword, remoteDbRefusal } from "./prerender-data.mjs";
 
+// Dozvola se čita prije .env fajlova: mora biti data izričito za ovo pokretanje.
+const allowRemoteDb = process.env.CHECK_ALLOW_REMOTE_DB === "1";
 nextEnv.loadEnvConfig(process.cwd());
+const refusal = remoteDbRefusal(process.env.NEXT_PUBLIC_SUPABASE_URL, allowRemoteDb);
+if (refusal) {
+  console.error(refusal);
+  process.exit(1);
+}
 
 const PORT = Number(process.env.CHECK_PORT ?? "3187");
 const BASE = `http://localhost:${PORT}`;
@@ -74,20 +84,16 @@ async function loggedInChecks() {
   const { chromium } = await import("@playwright/test");
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, key, { auth: { persistSession: false } });
   const sfx = Date.now().toString(36);
-  const users = [];
-  let venueId;
-  const browser = await chromium.launch();
+  const password = randomPassword();
+  if (stopper.running()) return;
+  testData = createTestData(admin);
   try {
-    const v = await admin.from("venues").insert({ name: `test-prerender-${sfx}`, status: "active" }).select("id").single();
-    if (v.error) throw v.error;
-    venueId = v.data.id;
+    // Playwright sam gasi proces na Ctrl+C, čime bi preskočio brisanje test podataka.
+    browser = await chromium.launch({ handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false });
+    const venueId = await testData.createVenue({ name: `test-prerender-${sfx}`, status: "active" });
     const mk = async (tag, role, vid) => {
       const email = `test-prerender-${tag}-${sfx}@example.invalid`;
-      const c = await admin.auth.admin.createUser({ email, password: "Lozinka-123", email_confirm: true });
-      if (c.error) throw c.error;
-      users.push(c.data.user.id);
-      const p = await admin.from("profiles").insert({ id: c.data.user.id, role, username: `test.pre${tag}.${sfx}`.slice(0, 30), venue_id: vid, display_name: tag });
-      if (p.error) throw p.error;
+      await testData.createAccount({ email, password, profile: { role, username: `test.pre${tag}.${sfx}`.slice(0, 30), venue_id: vid, display_name: tag } });
       return email;
     };
     const sets = [
@@ -100,7 +106,7 @@ async function loggedInChecks() {
       const page = await ctx.newPage();
       await page.goto(`${BASE}/prijava`);
       await page.getByLabel(/Korisničko ime ili email/).fill(email);
-      await page.getByLabel("Lozinka").fill("Lozinka-123");
+      await page.getByLabel("Lozinka").fill(password);
       await page.getByRole("button", { name: "Prijavi se" }).click();
       await page.waitForURL(home, { timeout: 60_000 });
       for (const r of routes) await hit(r, ctx, `prijavljen(${email.split("-")[2]})`);
@@ -109,22 +115,27 @@ async function loggedInChecks() {
   } catch (e) {
     problems.push(`prijavljene rute: ${e instanceof Error ? e.message : String(e)}`);
   } finally {
-    await browser.close();
-    for (const id of users) await admin.from("profiles").delete().eq("id", id);
-    for (const id of users) await admin.auth.admin.deleteUser(id);
-    if (venueId) await admin.from("venues").delete().eq("id", venueId);
+    // Brisanje prvo: ni greška pri gašenju preglednika ne smije ostaviti naloge u bazi.
+    const failures = await testData.remove();
+    if (failures.length) problems.push(cleanupFailureMessage(failures));
+    await browser?.close();
   }
 }
 
 let dev;
 let build;
-const cleanup = async (sig) => {
-  if (dev) await killTree(dev);
-  if (build) await killTree(build);
-  process.exit(sig === "SIGINT" ? 130 : 143);
-};
-process.on("SIGINT", () => void cleanup("SIGINT"));
-process.on("SIGTERM", () => void cleanup("SIGTERM"));
+let browser;
+let testData;
+const stopper = createStopper({
+  current: () => ({
+    data: testData,
+    closers: [() => browser?.close(), () => dev && killTree(dev), () => build && killTree(build)],
+  }),
+});
+process.on("SIGINT", () => void stopper.stop("SIGINT"));
+process.on("SIGTERM", () => void stopper.stop("SIGTERM"));
+process.on("SIGHUP", () => void stopper.stop("SIGHUP"));
+process.on("SIGBREAK", () => void stopper.stop("SIGBREAK"));
 try {
   if (await portInUse(PORT)) throw new Error(`Port ${PORT} je već zauzet; zaustavi taj proces ili postavi CHECK_PORT.`);
 
@@ -135,6 +146,7 @@ try {
     warn(build.out, "next build");
   }
 
+  if (stopper.running()) await stopper.running();
   dev = start(["dev", "-p", String(PORT)]);
   let ready = false;
   for (let i = 0; i < 180 && !ready; i++) {
@@ -158,6 +170,9 @@ try {
 } finally {
   if (dev) await killTree(dev);
 }
+
+// Prekid u toku: izlaz i kod određuje on, tek kad obriše test podatke.
+if (stopper.running()) await stopper.running();
 
 if (problems.length) {
   console.error("Provjera nije prošla:\n" + problems.join("\n\n"));
