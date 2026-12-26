@@ -44,3 +44,52 @@ test("test_AS_149_AS_150_owner_sees_counts_and_best_sellers", async ({ browser }
     await fx.cleanup();
   }
 });
+
+/** F227: izabrani period i vrsta grafika moraju promijeniti ono što stranica prikazuje, ne samo adresu. */
+test("test_AS_150_AS_153_chosen_period_and_monthly_chart_change_what_the_page_shows", async ({ page }, info) => {
+  test.setTimeout(180_000);
+  test.skip(!process.env.SUPABASE_SECRET_KEY && !process.env.CI, "Nema SUPABASE_SECRET_KEY");
+  const admin = adminClient();
+  const fx = new Fixture(admin, suffix(info));
+  try {
+    const vid = await fx.venue("A");
+    const email = await fx.user("old", "owner", vid);
+    // Stare porudžbine se brišu poslije 7 dana, pa stara prodaja postoji samo u dnevnim zbirovima: upisuje se u njih.
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Podgorica" }).format(new Date());
+    const [y, m] = today.split("-").map(Number);
+    const monthsAgo = (n: number, day: string) => `${new Date(Date.UTC(y, m - 1 - n, 1)).toISOString().slice(0, 8)}${day}`;
+    expect((await admin.from("daily_product_stats").insert([
+      { venue_id: vid, day: today, product_name: "Danas E2E", quantity: 3 },
+      { venue_id: vid, day: monthsAgo(1, "15"), product_name: "Prosli mjesec E2E", quantity: 7 },
+    ])).error).toBeNull();
+    // 6 mjeseci unazad: van 12 sedmica sedmičnog grafika, unutar 12 mjeseci mjesečnog.
+    expect((await admin.from("daily_venue_stats").insert([
+      { venue_id: vid, day: today, orders_count: 2 },
+      { venue_id: vid, day: monthsAgo(6, "15"), orders_count: 5 },
+    ])).error).toBeNull();
+
+    await login(page, email);
+    await expect(page).toHaveURL(/\/panel$/, { timeout: 30_000 });
+    await page.goto("/panel/statistika");
+    const list = page.getByTestId("stats-best-list");
+    const bars = page.getByTestId("stats-bar");
+    const oldBar = page.locator(`[data-testid="stats-bar"][data-start="${monthsAgo(6, "01")}"]`);
+    await expect(list).toContainText("Danas E2E", { timeout: 30_000 });
+    await expect(list).not.toContainText("Prosli mjesec E2E");
+    await expect(bars).toHaveCount(12);
+    await expect(oldBar).toHaveCount(0);
+    await expect(page.locator('[data-testid="stats-bar"][data-orders="5"]')).toHaveCount(0);
+
+    await page.getByTestId("stats-period-prev_month").click();
+    await expect(list).toContainText("Prosli mjesec E2E", { timeout: 30_000 });
+    await expect(list).not.toContainText("Danas E2E");
+
+    await page.getByTestId("stats-chart-month").click();
+    await expect(oldBar).toHaveAttribute("data-orders", "5", { timeout: 30_000 });
+    await expect(bars).toHaveCount(12);
+    await expect(list).toContainText("Prosli mjesec E2E"); // izbor perioda ostaje uz drugi grafik
+    await expect(list).not.toContainText("Danas E2E");
+  } finally {
+    await fx.cleanup();
+  }
+});

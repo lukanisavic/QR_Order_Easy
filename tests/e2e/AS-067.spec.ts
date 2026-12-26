@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 import { PNG as PngLib } from "pngjs";
 import { collectCleanup } from "../helpers/loud-cleanup";
 import { randomPassword } from "../helpers/e2e-accounts";
+import { adminClient, Fixture, login, suffix } from "../helpers/guest-e2e";
 
 const PASSWORD = randomPassword();
 
@@ -126,4 +127,58 @@ test.describe("F030 upload slike kategorije", () => {
       }), "čišćenje test podataka").toEqual([]);
     }
   });
+});
+
+/** F227: pravi JPG (kodira ga sam preglednik) mora proći kroz formu kategorije i završiti kao slika kategorije. */
+test("test_AS_067_owner_uploads_a_real_jpg_through_the_category_form", async ({ page }, info) => {
+  test.setTimeout(240_000);
+  test.skip(!process.env.SUPABASE_SECRET_KEY && !process.env.CI, "Nema SUPABASE_SECRET_KEY");
+  const admin = adminClient();
+  const fx = new Fixture(admin, suffix(info));
+  try {
+    const vid = await fx.venue("A");
+    const cat = (await admin.from("categories").insert({ venue_id: vid, name: "Pića", position: 1 }).select("id").single()).data!.id as string;
+    await login(page, await fx.user("jpg", "owner", vid));
+    await expect(page).toHaveURL(/\/panel$/, { timeout: 30_000 });
+    await page.goto("/panel/kategorije");
+
+    const jpg = Buffer.from(
+      (await page.evaluate(() => {
+        const c = document.createElement("canvas");
+        c.width = 64;
+        c.height = 48;
+        const x = c.getContext("2d")!;
+        x.fillStyle = "#c81ea0";
+        x.fillRect(0, 0, c.width, c.height);
+        return c.toDataURL("image/jpeg");
+      })).split(",")[1],
+      "base64",
+    );
+    expect([...jpg.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
+
+    await page.getByRole("button", { name: "Slika kategorije Pića" }).click();
+    await page.getByTestId("category-image-input").setInputFiles({ name: "foto.jpg", mimeType: "image/jpeg", buffer: jpg });
+    await expect(page.getByTestId("category-image-preview")).toBeVisible();
+    await expect(page.getByTestId("category-image-error")).toHaveCount(0);
+    await page.getByRole("button", { name: "Sačuvaj sliku" }).click();
+    await expect(page.getByTestId("category-image")).toBeVisible({ timeout: 30_000 });
+
+    const path = (await admin.from("categories").select("image_url").eq("id", cat).single()).data!.image_url as string;
+    expect(path).toMatch(new RegExp(`^${vid}/categories/${cat}-[0-9a-f-]{36}\\.(webp|jpg)$`));
+    const url = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/venue-images/${path}`;
+    // sačuvana je baš ta slika: dekodira se i ima njene dimenzije
+    const size = await page.evaluate(async (u) => {
+      const b = await createImageBitmap(await (await fetch(u)).blob());
+      return [b.width, b.height];
+    }, url);
+    expect(size).toEqual([64, 48]);
+  } finally {
+    expect.soft(await collectCleanup(async (step) => {
+      for (const v of fx.venueIds) {
+        const l = await step(admin.storage.from("venue-images").list(`${v}/categories`));
+        if (l.data?.length) await step(admin.storage.from("venue-images").remove(l.data.map((o) => `${v}/categories/${o.name}`)));
+      }
+    }), "čišćenje slika").toEqual([]);
+    await fx.cleanup();
+  }
 });

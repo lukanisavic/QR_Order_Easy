@@ -54,3 +54,24 @@ export async function inspectPdf(bytes: Uint8Array, pageIndex = 0): Promise<{ te
   }
   return { texts, squares };
 }
+
+/** F227: slike nacrtane na stranici (svako `/Ime Do`), sa dimenzijama i bojom srednjeg piksela (RGB, 8 bita). */
+export async function pdfImages(bytes: Uint8Array, pageIndex = 0): Promise<{ width: number; height: number; center: number[] }[]> {
+  const doc = await PDFDocument.load(bytes);
+  const page = doc.getPage(pageIndex);
+  const stream = (ref: unknown) => doc.context.lookup(ref as never) as unknown as { dict: { get(n: PDFName): unknown } };
+  const decode = (ref: unknown) => decodePDFRawStream(stream(ref) as never).decode();
+  const contents = doc.context.lookup(page.node.get(PDFName.of("Contents")));
+  const content = (contents instanceof PDFArray ? contents.asArray() : [page.node.get(PDFName.of("Contents"))])
+    .map((ref) => Buffer.from(decode(ref)).toString("latin1"))
+    .join("\n");
+  const xobjects = doc.context.lookup(page.node.Resources()!.get(PDFName.of("XObject"))) as unknown as { get(n: PDFName): unknown } | undefined;
+  return [...content.matchAll(/\/(\S+) Do/g)].map(([, name]) => {
+    const ref = xobjects!.get(PDFName.of(name));
+    const size = (key: string) => Number(String(stream(ref).dict.get(PDFName.of(key))));
+    const width = size("Width");
+    const height = size("Height");
+    const at = (Math.floor(height / 2) * width + Math.floor(width / 2)) * 3;
+    return { width, height, center: [...decode(ref).slice(at, at + 3)] };
+  });
+}

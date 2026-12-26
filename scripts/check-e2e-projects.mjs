@@ -40,6 +40,10 @@ export const REQUIRED_SPECS = {
   "AS-166-guest-order-flow.spec.ts": 1,
   "AS-043-AS-047-AS-092-admin-guest-flow.spec.ts": 2,
   "AS-155-AS-156-AS-157-guest-venue-settings.spec.ts": 1,
+  // F227: jedini dokazi u pregledniku da JPG, izbor perioda/grafika i logo u PDF-u rade.
+  "AS-067.spec.ts": { min: 2, projects: DESKTOP_ONLY },
+  "AS-149-AS-150-AS-153-owner-stats.spec.ts": { min: 2, projects: DESKTOP_ONLY },
+  "AS-185-qr-pdf-logo.spec.ts": { min: 1, projects: DESKTOP_ONLY },
   "AS-158-AS-159-AS-160-guest-panel-trial-banner.spec.ts": 1,
 };
 

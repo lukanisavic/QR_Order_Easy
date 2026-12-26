@@ -48,6 +48,10 @@ const LANDING: Record<string, number> = {
   "AS-020.spec.ts": 3,
   "AS-022-AS-020-landing-responsive.spec.ts": 11,
   "AS-013-AS-014-contact-submit.spec.ts": 2,
+  // F227: također samo desktop-chromium.
+  "AS-067.spec.ts": 2,
+  "AS-149-AS-150-AS-153-owner-stats.spec.ts": 2,
+  "AS-185-qr-pdf-logo.spec.ts": 1,
 };
 type Spec = { file: string; tests: { projectName: string; status?: string; results: { status: string }[] }[] };
 const mkTest = (projectName: string, status = "passed") => ({ projectName, results: [{ status }] });
@@ -144,6 +148,15 @@ describe("scripts/check-e2e-projects.mjs", () => {
       expect(gone.err).toContain(file);
       const skipped = run(report({ override: (f, p) => (f === file && p === "desktop-chromium" ? ["skipped"] : undefined) }));
       expect(skipped.code, file).toBe(1);
+    }
+  });
+
+  it("test_AS_067_AS_150_AS_153_AS_185_new_browser_proofs_cannot_vanish_be_skipped_or_shrink", () => {
+    for (const [file, min] of [["AS-067.spec.ts", 2], ["AS-149-AS-150-AS-153-owner-stats.spec.ts", 2], ["AS-185-qr-pdf-logo.spec.ts", 1]] as const) {
+      expect(run(report({ drop: { file } })).code, file).toBe(1);
+      const short = run(report({ override: (f, p) => (f === file && p === "desktop-chromium" ? Array(min - 1).fill("passed") : undefined) }));
+      expect(short.code, file).toBe(1);
+      expect(short.err).toContain(file);
     }
   });
 
