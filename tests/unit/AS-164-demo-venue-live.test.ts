@@ -27,7 +27,7 @@ describe.skipIf(!url || !secret)("AS-164 demo lokal (živa baza)", () => {
     expect(v.data).toMatchObject({ name: DEMO_VENUE_NAME, status: "active" });
     expect(String(v.data?.paid_until) >= new Date().toISOString().slice(0, 10)).toBe(true);
     const cats = await admin.from("categories").select("image_url").eq("venue_id", venueId);
-    expect((cats.data ?? []).filter((c) => String(c.image_url).startsWith("/galerija/")).length).toBeGreaterThanOrEqual(DEMO_CATEGORIES.length);
+    expect((cats.data ?? []).filter((c) => String(c.image_url).startsWith("/galerija/")).length).toBeGreaterThanOrEqual(DEMO_CATEGORIES.filter((c) => c.image !== null).length);
     const prods = await admin.from("products").select("id", { count: "exact", head: true }).eq("venue_id", venueId);
     expect(prods.count).toBeGreaterThanOrEqual(DEMO_PRODUCT_COUNT);
     const tbls = await admin.from("tables").select("id", { count: "exact", head: true }).eq("venue_id", venueId);

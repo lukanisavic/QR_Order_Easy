@@ -63,15 +63,17 @@ const snapshot = (t: ReturnType<typeof fakeDb>["t"]) => JSON.stringify(t);
 describe("AS-164 demo lokal: sadržaj", () => {
   it("AS-164 sadrži kategorije sa slikama iz galerije, ~25 proizvoda i 6 stolova", () => {
     expect(DEMO_CATEGORIES.length).toBeGreaterThanOrEqual(5);
-    for (const c of DEMO_CATEGORIES) expect(c.image).toMatch(/^\/galerija\/[a-z-]+\.webp$/);
-    expect(DEMO_PRODUCT_COUNT).toBe(25);
+    // F221: galerija nema fotografiju za Predjela (ikonica, kao na odobrenom ekranu); sve ostale imaju sliku iz galerije.
+    expect(DEMO_CATEGORIES.filter((c) => c.image === null).map((c) => c.name)).toEqual(["Predjela"]);
+    for (const c of DEMO_CATEGORIES) if (c.image !== null) expect(c.image).toMatch(/^\/galerija\/[a-z-]+\.webp$/);
+    expect(DEMO_PRODUCT_COUNT).toBe(46);
     expect(DEMO_TABLE_COUNT).toBe(6);
     expect(DEMO_VENUE_NAME).toBe("Caffe Bar Demo");
     expect(demoContentSchema.safeParse(DEMO_CATEGORIES).success).toBe(true);
   });
   it("AS-164 slike iz galerije stvarno postoje u public/galerija", async () => {
     const { existsSync } = await import("node:fs");
-    for (const c of DEMO_CATEGORIES) expect(existsSync(`public${c.image}`)).toBe(true);
+    for (const c of DEMO_CATEGORIES) if (c.image !== null) expect(existsSync(`public${c.image}`)).toBe(true);
   });
   it("AS-164 neispravan sadržaj (dupli naziv, cijena 0, tuđa slika) se odbija", () => {
     const base = DEMO_CATEGORIES[0];
@@ -98,8 +100,8 @@ describe("AS-164 demo lokal: punjenje", () => {
     expect(t.venues[0]).toMatchObject({ name: "Caffe Bar Demo", status: "active" });
     expect(t.profiles.map((p) => `${p.role}:${p.username}`).sort()).toEqual(["owner:demo.vlasnik", "staff:demo.konobar"]);
     expect(t.profiles.every((p) => p.venue_id === t.venues[0].id)).toBe(true);
-    expect(t.categories.every((c) => typeof c.image_url === "string" && String(c.image_url).startsWith("/galerija/"))).toBe(true);
-    expect(t.products).toHaveLength(25);
+    expect(t.categories.every((c) => c.name === "Predjela" ? c.image_url === null : String(c.image_url).startsWith("/galerija/"))).toBe(true);
+    expect(t.products).toHaveLength(46);
     expect(t.tables.map((x) => x.number).sort()).toEqual([1, 2, 3, 4, 5, 6]);
     expect(t.products.every((p) => t.categories.some((c) => c.id === p.category_id))).toBe(true);
   });
@@ -119,7 +121,7 @@ describe("AS-164 demo lokal: punjenje", () => {
     const r = await seedDemoVenue(admin, {});
     expect(r.ok && r.summary).toMatchObject({ tablesAdded: 1, productsAdded: 1, categoriesAdded: 0 });
     expect(t.tables).toHaveLength(6);
-    expect(t.products).toHaveLength(25);
+    expect(t.products).toHaveLength(46);
   });
   it("AS-164 generisane lozinke se vraćaju samo kad nisu zadate i samo za nove naloge", async () => {
     const { admin } = fakeDb();
@@ -189,7 +191,7 @@ describe("AS-164 demo lokal: ponovno punjenje (F197)", () => {
     dropVenue(t.venues[0].id);
     expect(t.users).toHaveLength(2);
     const r = await seedDemoVenue(admin, {});
-    expect(r.ok && r.summary).toMatchObject({ venue: "created", owner: "created", staff: "created", productsAdded: 25, tablesAdded: 6 });
+    expect(r.ok && r.summary).toMatchObject({ venue: "created", owner: "created", staff: "created", productsAdded: 46, tablesAdded: 6 });
     expect(t.users.map((u) => u.email).sort()).toEqual([DEMO_STAFF_EMAIL, DEMO_OWNER_EMAIL].sort());
     expect(t.users.some((u) => oldUsers.includes(u.id))).toBe(false);
   });
@@ -224,7 +226,7 @@ describe("AS-164 demo lokal: ponovno punjenje (F197)", () => {
     t.products.splice(0, t.products.length, ...t.products.filter((p) => p.category_id !== first.id));
     const r = await seedDemoVenue(admin, {});
     expect(r.ok && r.summary).toMatchObject({ categoriesAdded: 1, productsAdded: 5 });
-    expect(t.categories.find((c) => c.name === first.name)?.position).toBe(7);
+    expect(t.categories.find((c) => c.name === first.name)?.position).toBe(DEMO_CATEGORIES.length);
     expect(new Set(t.categories.map((c) => c.position)).size).toBe(t.categories.length);
   });
 

@@ -13,7 +13,8 @@ export const DEMO_STAFF_EMAIL_DOMAIN = "staff.qr-order-easy.invalid";
 export const DEMO_STAFF_EMAIL = `${DEMO_STAFF_USERNAME}@${DEMO_STAFF_EMAIL_DOMAIN}`;
 export const DEMO_TABLE_COUNT = 6;
 
-export type DemoCategory = { name: string; image: string; group: "pice" | "hrana"; products: { name: string; description: string; price: number }[] };
+// image: null = galerija nema odgovarajuću fotografiju (meni gosta tada prikazuje ikonicu).
+export type DemoCategory = { name: string; image: string | null; group: "pice" | "hrana"; products: { name: string; description: string; price: number }[] };
 
 const p = (name: string, description: string, price: number) => ({ name, description, price });
 
@@ -60,12 +61,49 @@ export const DEMO_CATEGORIES: readonly DemoCategory[] = [
     group: "pice",
     products: [p("Zeleni čaj", "Šolja zelenog čaja.", 1.8), p("Planinski čaj", "Šolja planinskog čaja sa medom.", 1.8), p("Voćni čaj", "Šolja voćnog čaja.", 2)],
   },
+  // F221 (AS-208): hrana. Nove kategorije idu na kraj, da postojeće u živom demo lokalu ne mijenjaju redoslijed.
+  {
+    name: "Predjela",
+    image: null,
+    group: "hrana",
+    products: [p("Njeguški pršut i sir", "Njeguški pršut, domaći sir i masline.", 7.5), p("Priganice sa sirom", "Domaće priganice sa mladim sirom i medom.", 4), p("Bruskete", "Paradajz, bosiljak i maslinovo ulje, tri komada.", 4.5)],
+  },
+  {
+    name: "Salate",
+    image: "/galerija/salate.webp",
+    group: "hrana",
+    products: [p("Šopska salata", "Paradajz, krastavac, paprika i bijeli sir.", 4.5), p("Grčka salata", "Feta, masline, paradajz i krastavac.", 5.5), p("Cezar salata", "Piletina, parmezan i krutoni.", 6.5)],
+  },
+  {
+    name: "Pizze",
+    image: "/galerija/pice.webp",
+    group: "hrana",
+    products: [p("Margarita", "Paradajz sos, mocarela i bosiljak.", 7), p("Capricciosa", "Šunka, pečurke i mocarela.", 8.5), p("Quattro formaggi", "Četiri vrste sira.", 9.5), p("Vegetariana", "Povrće sa roštilja i mocarela.", 8)],
+  },
+  {
+    name: "Tjestenina",
+    image: "/galerija/tjestenina.webp",
+    group: "hrana",
+    products: [p("Arrabbiata", "Ljuti sos od paradajza i bijelog luka.", 7), p("Karbonara", "Jaje, panceta i parmezan.", 8.5), p("Bolonjeze", "Sos od mljevene junetine i paradajza.", 8)],
+  },
+  {
+    name: "Roštilj",
+    image: "/galerija/rostilj.webp",
+    group: "hrana",
+    products: [p("Ćevapi", "Deset komada, lepinja, luk i ajvar.", 7), p("Pljeskavica", "Sa lepinjom, lukom i pomfritom.", 7.5), p("Pileći ražnjići", "Sa pomfritom i sosom.", 8), p("Miješano meso", "Plata za dvije osobe.", 18)],
+  },
+  {
+    name: "Glavna jela",
+    image: "/galerija/glavna-jela.webp",
+    group: "hrana",
+    products: [p("Biftek", "Sa pomfritom i ruzmarinom.", 16), p("Bečka šnicla", "Sa pomfritom i limunom.", 9.5), p("Orada na žaru", "Sa blitvom i krompirom.", 14), p("Kačamak", "Sa kajmakom i kiselim mlijekom.", 6.5)],
+  },
 ];
 
 export const DEMO_PRODUCT_COUNT = DEMO_CATEGORIES.reduce((n, c) => n + c.products.length, 0);
 
 const productSchema = z.object({ name: z.string().trim().min(1).max(120), description: z.string().max(1000), price: z.number().positive() });
-const categorySchema = z.object({ name: z.string().trim().min(1).max(80), group: z.enum(["pice", "hrana"]), image: z.string().regex(/^\/galerija\/[a-z-]+\.webp$/), products: z.array(productSchema).min(1) });
+const categorySchema = z.object({ name: z.string().trim().min(1).max(80), group: z.enum(["pice", "hrana"]), image: z.string().regex(/^\/galerija\/[a-z-]+\.webp$/).nullable(), products: z.array(productSchema).min(1) });
 /** Provjera ugrađenog sadržaja (granice kao u šemi baze); bez dupliranih naziva unutar lokala. */
 export const demoContentSchema = z
   .array(categorySchema)
@@ -127,7 +165,7 @@ export interface DemoAdmin {
   insertProfile(p: { id: string; role: "owner" | "staff"; username: string; display_name: string; venue_id: string }): Promise<{ error: Err }>;
   deleteProfile(id: string): Promise<{ error: Err }>;
   listCategories(venueId: string): Res<{ id: string; name: string; position: number }[] | null>;
-  insertCategory(c: { venue_id: string; name: string; position: number; image_url: string; menu_group?: "pice" | "hrana" }): Res<{ id: string } | null>;
+  insertCategory(c: { venue_id: string; name: string; position: number; image_url: string | null; menu_group?: "pice" | "hrana" }): Res<{ id: string } | null>;
   deleteCategory(id: string): Promise<{ error: Err }>;
   listProducts(venueId: string): Res<{ id: string; category_id: string; name: string; position: number }[] | null>;
   insertProduct(p: { venue_id: string; category_id: string; name: string; description: string; price: number; position: number }): Res<{ id: string } | null>;

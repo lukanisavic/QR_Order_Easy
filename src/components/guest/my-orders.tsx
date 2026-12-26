@@ -162,7 +162,7 @@ export function MyOrders({ token, onClose, onOrderMore }: { token: string; onClo
           <PanelIcon d="M6 3H18V21L15 19L12 21L9 19L6 21ZM9 8H15M9 12H15" />
           <p className="mb-5 mt-3 text-[17px] leading-relaxed">{gt("myOrdersEmpty")}</p>
           <button type="button" className={PRIMARY} data-testid="my-orders-order" onClick={onOrderMore}>
-            {gt("orderAnother")}
+            {gt("viewMenu")}
           </button>
         </div>
       )}

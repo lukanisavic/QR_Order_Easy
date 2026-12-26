@@ -48,6 +48,7 @@ describe("F213 grupe menija: čitanje za gosta", () => {
   it("test_AS_198_demo_seed_gives_every_category_its_group", () => {
     expect(Object.fromEntries(DEMO_CATEGORIES.map((c) => [c.name, c.group]))).toEqual({
       Kafa: "pice", Sokovi: "pice", Pivo: "pice", Kokteli: "pice", Sendviči: "hrana", Deserti: "hrana", Čaj: "pice",
+      Predjela: "hrana", Salate: "hrana", Pizze: "hrana", Tjestenina: "hrana", Roštilj: "hrana", "Glavna jela": "hrana",
     });
     expect(demoContentSchema.safeParse(DEMO_CATEGORIES).success).toBe(true);
     expect(demoContentSchema.safeParse([{ ...DEMO_CATEGORIES[0], group: "ostalo" }]).success).toBe(false);

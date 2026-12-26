@@ -797,6 +797,7 @@
     "orderErrNetworkOpen": "Open My orders",
     "orderErrGeneric": "The order was not sent. Please try again.",
     "orderAnother": "Order more",
+    "viewMenu": "View menu",
     "myOrders": "My orders",
     "myOrdersLoading": "Loading orders…",
     "myOrdersEmpty": "You have not sent any orders yet.",
