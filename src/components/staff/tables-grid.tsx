@@ -4,12 +4,12 @@
  * pa se sto sam oslobađa kad su sve porudžbine poslužene/odbijene i nema otvorenih poziva. Spisak stolova dolazi sa servera
  * i tiho se osvježava rezervnim učitavanjem. Oznaka je tekst, ne samo boja.
  */
-import * as Sentry from "@sentry/nextjs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import { FALLBACK_POLL_MS, useStaffOrders } from "@/components/staff/staff-orders-provider";
 import { fetchOverviewTables } from "@/lib/staff/tables-query";
+import { createOutageReporter } from "@/lib/report-failure-client";
 import { buildTableTiles, type OverviewTable } from "@/lib/staff/tables";
 import { StaffIcon } from "@/components/staff/icons";
 import { CONNECTION_LOST, EMPTY, ERROR_BOX, PAGE, PAGE_TITLE, PLAIN_BUTTON, SKELETON } from "@/components/staff/ui";
@@ -21,14 +21,16 @@ export function TablesGrid({ venueId, initialTables }: { venueId: string; initia
   const clientRef = useRef<ReturnType<typeof createClient> | null>(null);
 
   const aliveRef = useRef(true);
+  const outage = useRef(createOutageReporter("staff: table list refresh keeps failing"));
   // Učitava spisak stolova; neuspjeh ne briše ono što već prikazujemo (ako ništa nije prikazano, ostaje poruka o grešci).
   const refreshTables = useCallback(() => {
     clientRef.current ??= createClient();
     return fetchOverviewTables(clientRef.current, venueId)
       .then((list) => {
+        outage.current.record();
         if (aliveRef.current) setTables(list);
       })
-      .catch((e) => Sentry.captureException(e));
+      .catch((e) => outage.current.record(e));
   }, [venueId]);
 
   // Rezervno osvježavanje spiska (dodan/preimenovan/deaktiviran sto) dok je tab vidljiv.

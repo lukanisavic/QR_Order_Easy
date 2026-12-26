@@ -1,5 +1,5 @@
 // F058: čista logika liste otvorenih poziva konobara i zahtjeva za plaćanje (bez servera, sigurno za klijent i testove).
-import { reviveIfNewer, type SeenRanks, type SoftGone } from "@/lib/staff/orders";
+import { arrivedDuringLoad, reviveIfNewer, type FreshRows, type SeenRanks, type SoftGone } from "@/lib/staff/orders";
 
 export type RequestKind = "waiter" | "pay_card" | "pay_cash";
 export const REQUEST_KINDS: readonly RequestKind[] = ["waiter", "pay_card", "pay_cash"];
@@ -81,7 +81,7 @@ export function noteResolved(seen: SeenRanks, id: string): void {
   seen.set(id, RESOLVED_RANK);
 }
 
-export type MergeRequestOpts = { soft?: SoftGone; startedSeq?: number };
+export type MergeRequestOpts = { soft?: SoftGone; startedSeq?: number; fresh?: FreshRows };
 
 export function mergeFetchedRequests(
   current: readonly StaffRequest[],
@@ -99,5 +99,6 @@ export function mergeFetchedRequests(
       if (keep) out.push(keep);
     }
   }
+  out.push(...arrivedDuringLoad(current, fetched, opts.fresh, opts.startedSeq));
   return normalizeRequests(out);
 }

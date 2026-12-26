@@ -1,6 +1,8 @@
 // F222: čišćenje test podataka koje se čuje. supabase-js ne baca grešku, pa je golo `await admin...delete()` tiho
 // ostavljalo redove i naloge u bazi. Svaki korak ide kroz step(); greška ne zaustavlja ostale korake.
 
+import { inCleanup } from "./live-fixtures";
+
 type StepError = { message: string; code?: string; status?: number };
 export type Step = <T extends { error: StepError | null }>(operation: PromiseLike<T>) => Promise<T>;
 
@@ -25,7 +27,8 @@ export async function collectCleanup(run: (step: Step) => Promise<void>): Promis
     return result;
   };
   try {
-    await run(step);
+    // F229: brisanja liveOpts klijenta se ovdje ponavljaju na mrežnoj grešci (ne mogu napraviti drugi red)
+    await inCleanup(() => run(step));
   } catch (e) {
     failures.push(`čišćenje prekinuto: ${e instanceof Error ? e.message : String(e)}`);
   }

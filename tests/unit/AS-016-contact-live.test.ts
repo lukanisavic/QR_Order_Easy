@@ -155,6 +155,17 @@ describe.skipIf(!have)("F081 kontakt poruke (živa baza)", () => {
     expect((await admin.from("contact_messages").select("id").eq("email", e)).data).toEqual([]);
   });
 
+  it("test_AS_013_shortest_accepted_emoji_message_is_also_accepted_by_the_database", async () => {
+    const email = mkEmail("emo");
+    const short = await submitContact(admin, { ...body, message: "😀".repeat(4), contact: email }, ip);
+    expect(short).toMatchObject({ ok: false, error: "messageInvalid", field: "message" });
+    const r = await submitContact(admin, { ...body, message: "😀".repeat(5), contact: email }, ip);
+    expect(r.ok).toBe(true);
+    expect((await admin.from("contact_messages").select("message").eq("email", email)).data).toEqual([{ message: "😀".repeat(5) }]);
+    // baza broji isto: 4 emojija odbija i kad se forma zaobiđe
+    expect((await admin.from("contact_messages").insert({ name: "Test", email, message: "😀".repeat(4) })).error?.code).toBe("23514");
+  });
+
   it("test_AS_013_honeypot_submission_stores_nothing_in_live_db", async () => {
     const email = mkEmail("bot");
     const r = await submitContact(admin, { ...body, contact: email, website: "spam" }, ip);

@@ -139,7 +139,20 @@ export function reviveIfNewer(seen: SeenRanks, soft: SoftGone | undefined, id: s
   return true;
 }
 
-export type MergeOpts = { soft?: SoftGone; startedSeq?: number };
+/** Redovi dodani događajem ili odgovorom akcije: id -> redni broj zadnjeg učitavanja liste pokrenutog do tada. */
+export type FreshRows = Map<string, number>;
+
+/**
+ * Redovi iz tekuće liste kojih nema u odgovoru zato što su stigli dok je to učitavanje trajalo (odgovor ih još nije mogao
+ * vidjeti). Učitavanje pokrenuto poslije njih je mjerodavno i smije ih ukloniti.
+ */
+export function arrivedDuringLoad<T extends { id: string }>(current: readonly T[], fetched: readonly T[], fresh: FreshRows | undefined, startedSeq: number | undefined): T[] {
+  if (!fresh || startedSeq === undefined) return [];
+  const ids = new Set(fetched.map((x) => x.id));
+  return current.filter((x) => !ids.has(x.id) && (fresh.get(x.id) ?? -1) >= startedSeq);
+}
+
+export type MergeOpts = { soft?: SoftGone; startedSeq?: number; fresh?: FreshRows };
 
 /** Lista sa servera spojena sa tekućom: zastarjeli redovi zadržavaju tekuću (noviju) verziju. */
 export function mergeFetched(current: readonly StaffOrder[], fetched: readonly StaffOrder[], seen: SeenRanks, opts: MergeOpts = {}): StaffOrder[] {
@@ -153,5 +166,6 @@ export function mergeFetched(current: readonly StaffOrder[], fetched: readonly S
       if (keep) out.push(keep);
     }
   }
+  out.push(...arrivedDuringLoad(current, fetched, opts.fresh, opts.startedSeq));
   return normalizeOrders(out);
 }

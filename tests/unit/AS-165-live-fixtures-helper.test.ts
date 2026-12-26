@@ -2,7 +2,8 @@
 // F163 / AS-165: pouzdanost automatskih testova — pomoćnik za žive testove ponavlja samo mrežne greške transporta.
 import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { isSafeToRetry, makeRetryingFetch, RECOVERED_HEADER, RETRY_BUDGET_MS, runTag, uniqueSuffix } from "../helpers/live-fixtures";
+import { inCleanup, isSafeToRetry, makeRetryingFetch, RECOVERED_HEADER, RETRY_BUDGET_MS, runTag, uniqueSuffix, WRITE_TIMEOUT_MS } from "../helpers/live-fixtures";
+import { collectCleanup } from "../helpers/loud-cleanup";
 import { liveEnvProblem, liveRequired, missingLiveEnv } from "../helpers/live-env";
 import { networkMessage } from "../helpers/retry";
 
@@ -173,5 +174,52 @@ describe("AS-165 live fixtures helper", () => {
     expect(liveEnvProblem({ CI: "true" })).toBeNull();
     expect(liveEnvProblem({ REQUIRE_LIVE: "1", ...full })).toBeNull();
     expect(liveRequired({ REQUIRE_LIVE: "0" })).toBe(false);
+  });
+});
+
+describe("AS-165 F229 otpornija priprema i čišćenje", () => {
+  const BASE = "https://x.invalid";
+  const hang = (_i: unknown, init?: RequestInit) => new Promise<Response>((_res, rej) => init?.signal?.addEventListener("abort", () => rej(init.signal!.reason)));
+  const slow = (ms: number) => (_i: unknown, init?: RequestInit) =>
+    new Promise<Response>((res, rej) => {
+      const id = setTimeout(() => res(ok()), ms);
+      init?.signal?.addEventListener("abort", () => {
+        clearTimeout(id);
+        rej(init.signal!.reason);
+      });
+    });
+
+  it("test_AS_165_single_attempt_write_gets_its_own_longer_deadline", async () => {
+    const fetcher = (base: unknown) => makeRetryingFetch(base as typeof fetch, 3, 1, 10, 5_000, 500);
+    const write = vi.fn().mockImplementation(slow(60));
+    expect((await fetcher(write)(`${BASE}/rest/v1/venues`, { method: "POST", body: "{}" })).status).toBe(200);
+    expect(write).toHaveBeenCalledTimes(1);
+    // čitanje i dalje prekida zaglavljen pokušaj poslije kratkog roka i ponavlja ga
+    const read = vi.fn().mockImplementationOnce(hang).mockResolvedValueOnce(ok());
+    expect((await fetcher(read)(`${BASE}/rest/v1/venues`)).status).toBe(200);
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(WRITE_TIMEOUT_MS).toBeGreaterThan(10_000);
+    expect(WRITE_TIMEOUT_MS).toBeLessThanOrEqual(RETRY_BUDGET_MS);
+  });
+
+  it.each([`${BASE}/rest/v1/venues?id=eq.1`, `${BASE}/auth/v1/admin/users/abc`])("test_AS_165_cleanup_delete_is_retried_after_a_network_error_%s", async (url) => {
+    const base = vi.fn().mockRejectedValueOnce(netErr()).mockResolvedValueOnce(ok());
+    const failures = await collectCleanup(async (step) => {
+      await step(makeRetryingFetch(base as unknown as typeof fetch, 3, 1)(url, { method: "DELETE" }).then(() => ({ error: null })));
+    });
+    expect(failures).toEqual([]);
+    expect(base).toHaveBeenCalledTimes(2);
+    // izvan čišćenja (provjera ponašanja) isto brisanje ima tačno jedan pokušaj
+    expect(isSafeToRetry(url, { method: "DELETE" })).toBe(false);
+  });
+
+  it("test_AS_165_cleanup_never_retries_writes_that_could_create_a_second_row", async () => {
+    await inCleanup(async () => {
+      for (const [path, method] of [["rest/v1/venues", "POST"], ["rest/v1/venues", "PATCH"], ["rest/v1/rpc/cleanup_delete_venue", "POST"]]) {
+        const base = vi.fn().mockRejectedValue(netErr());
+        await expect(makeRetryingFetch(base as unknown as typeof fetch, 4, 1)(`${BASE}/${path}`, { method, body: "{}" })).rejects.toThrow("fetch failed");
+        expect(base).toHaveBeenCalledTimes(1);
+      }
+    });
   });
 });

@@ -43,6 +43,13 @@ test.describe("F016 preusmjeravanje po ulozi", () => {
         await expect(page).toHaveURL(/\/prijava/);
       };
 
+      const reopenAfterLogout = async () => {
+        for (const p of ["/panel", "/osoblje"]) {
+          await page.goto(p);
+          await expect(page).toHaveURL(/\/prijava/);
+        }
+      };
+
       // AS-036: neprijavljen
       for (const p of ["/admin", "/panel", "/osoblje"]) {
         await page.goto(p);
@@ -61,6 +68,8 @@ test.describe("F016 preusmjeravanje po ulozi", () => {
       await page.goto("/admin");
       await expect(page).toHaveURL(/\/panel$/);
       await logout();
+      // AS-035: ni vlasnik poslije odjave ne može ponovo otvoriti zaštićene stranice
+      await reopenAfterLogout();
 
       await login(stf);
       await expect(page).toHaveURL(/\/osoblje$/, { timeout: 30_000 });
@@ -71,6 +80,7 @@ test.describe("F016 preusmjeravanje po ulozi", () => {
         await expect(page).toHaveURL(/\/osoblje$/);
       }
       await logout();
+      await reopenAfterLogout();
     } finally {
       expect.soft(await cleanupAccounts(admin, { userIds: ids, venueIds: [venueId] }), "čišćenje test naloga").toEqual([]);
     }

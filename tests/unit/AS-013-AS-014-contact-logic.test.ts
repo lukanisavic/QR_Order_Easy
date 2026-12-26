@@ -96,6 +96,19 @@ describe("kontakt forma: prazna/neispravna polja (AS-014)", () => {
 });
 
 describe("kontakt forma: zloupotreba i greške", () => {
+  // F229: forma i baza (char_length) moraju isto brojati. Emoji je u JS-u dvije jedinice, a u bazi jedan znak;
+  // zod 4.6 broji kao baza, pa ovo čuva to ponašanje (nadogradnja ili prelazak na .length ga ne smiju promijeniti).
+  it.each([
+    ["message", "messageInvalid", 5, 2000],
+    ["name", "nameInvalid", 2, 100],
+    ["venueName", "venueNameInvalid", 2, 100],
+  ] as const)("test_AS_013_emoji_%s_length_is_counted_like_the_database", (field, error, min, max) => {
+    const input = (n: number) => ({ name: "Ana", venueName: "Kafe", contact: "ana@example.invalid", message: "Dobar dan svima", [field]: "😀".repeat(n) });
+    expect(validateContact(input(min - 1))).toEqual({ ok: false, error, field });
+    expect(validateContact(input(min)).ok).toBe(true);
+    expect(validateContact(input(max)).ok).toBe(true);
+    expect(validateContact(input(max + 1))).toEqual({ ok: false, error, field });
+  });
   it("test_AS_013_honeypot_filled_pretends_success_and_stores_nothing", async () => {
     const r = await submitContact(admin, { ...good, website: "http://spam.example" }, "1.1.1.1");
     expect(r).toEqual({ ok: true, data: { id: null } });

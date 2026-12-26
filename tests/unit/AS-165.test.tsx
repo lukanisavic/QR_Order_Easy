@@ -16,6 +16,8 @@ describe("AS-165 coverage reporting with 90% threshold (STATIC config checks: re
   it("test_AS_165_static_check_coverage_script_exists", () => {
     const pkg = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
     expect(pkg.scripts["test:coverage"]).toContain("--coverage");
+    // F229: CI i radnici pokreću `npm test`; bez --coverage prag od 90% se ne provjerava
+    expect(pkg.scripts.test).toMatch(/(^| )--coverage( |$)/);
   });
 
   it("test_AS_165_jsdom_and_testing_library_work", async () => {

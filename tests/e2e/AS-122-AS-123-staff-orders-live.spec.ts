@@ -35,7 +35,8 @@ test("test_AS_122_AS_123_new_order_appears_live_with_details_and_other_venue_see
     // pretplata mora biti aktivna prije slanja (prva se učitava lista pa se spaja kanal)
     // F167/F205: čekamo stvarno stanje veze (data-realtime); „connected“ znači da su postgres_changes potvrđene, bez pauze
     await expect(staff.locator('[data-realtime="connected"]')).toBeAttached({ timeout: 30_000 });
-    const reloads = await staff.evaluate(() => performance.getEntriesByType("navigation").length);
+    // AS-122: oznaka na `window` nestaje ako se stranica ikako ponovo učita
+    await staff.evaluate(() => Object.assign(window, { noReloadMarker: true }));
 
     const guest = await guestCtx.newPage();
     await guest.goto("about:blank");
@@ -62,7 +63,7 @@ test("test_AS_122_AS_123_new_order_appears_live_with_details_and_other_venue_see
     expect(elapsed, "vrijeme od potvrde gostu do kartice").toBeLessThan(2_000);
 
     // AS-122: bez osvježavanja stranice
-    expect(await staff.evaluate(() => performance.getEntriesByType("navigation").length)).toBe(reloads);
+    expect(await staff.evaluate(() => (window as { noReloadMarker?: boolean }).noReloadMarker), "stranica je ponovo učitana").toBe(true);
     // AS-123
     await expect(card.getByTestId("order-table")).toHaveText("Sto 7");
     const lines = (await card.getByTestId("order-item").allTextContents()).join("|");

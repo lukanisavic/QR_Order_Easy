@@ -12,10 +12,10 @@ import { DEFAULT_SOUND_SETTINGS, loadSoundSettings, saveSoundSettings, type Soun
 import { createBrowserSoundEngine, type SoundEngine } from "@/lib/sound/engine";
 import { createClient } from "@/lib/supabase/client";
 import { fetchActiveOrders, fetchOrderById } from "@/lib/staff/orders-query";
-import { mergeFetched, noteGone, noteMissing, noteOrder, normalizeOrders, removeOrder, upsertOrder, type SeenRanks, type SoftGone, type StaffOrder } from "@/lib/staff/orders";
+import { mergeFetched, noteGone, noteMissing, noteOrder, normalizeOrders, removeOrder, upsertOrder, type FreshRows, type SeenRanks, type SoftGone, type StaffOrder } from "@/lib/staff/orders";
 import { fetchOpenRequests, fetchRequestById } from "@/lib/staff/requests-query";
 import { compareRequests, mergeFetchedRequests, noteRequest, noteResolved, normalizeRequests, removeRequest, upsertRequest, type StaffRequest } from "@/lib/staff/requests";
-import { reportFailure } from "@/lib/report-failure-client";
+import { createOutageReporter, reportFailure } from "@/lib/report-failure-client";
 
 /** Rezervno tiho učitavanje liste dok je tab vidljiv (ako Realtime tiho prestane da radi). */
 export const FALLBACK_POLL_MS = 30_000;
@@ -187,9 +187,14 @@ export function StaffOrdersProvider({
   // Privremeno nestali (null iz pojedinačnog čitanja): oživljava ih lista čije je učitavanje počelo poslije.
   const [soft] = useState<SoftGone>(() => new Map());
   const loadsStarted = useRef(0);
+  // F229: redovi stigli događajem dok traje učitavanje; stariji odgovor ih ne smije ukloniti.
+  const [fresh] = useState<FreshRows>(() => new Map());
+  // F229: redni broj najnovijeg primijenjenog odgovora po listi; odgovor ranije pokrenutog učitavanja se odbacuje.
+  const applied = useRef({ orders: 0, requests: 0 });
   // Brojač događaja: ako je tokom reload-a stigao događaj, lista se učitava još jednom.
   const eventSeq = useRef(0);
   const failRef = useRef(0);
+  const outage = useRef(createOutageReporter("staff: order list refresh keeps failing"));
   const [pollFailed, setPollFailed] = useState(false);
 
   const reload = useCallback(
@@ -205,25 +210,32 @@ export function StaffOrdersProvider({
         ]);
         let failed = false;
         if (ordersRes.status === "fulfilled") {
-          setOrders((cur) => mergeFetched(cur, ordersRes.value, seen, { soft, startedSeq }));
+          if (startedSeq > applied.current.orders) {
+            applied.current.orders = startedSeq;
+            setOrders((cur) => mergeFetched(cur, ordersRes.value, seen, { soft, startedSeq, fresh }));
+          }
           setLoad({ kind: "ready" });
         } else {
           failed = true;
-          Sentry.captureException(ordersRes.reason);
-          if (!silent) setLoad({ kind: "error" });
+          if (!silent && startedSeq > applied.current.orders) setLoad({ kind: "error" });
         }
         if (reqRes.status === "fulfilled") {
           const reqList = reqRes.value;
           if (reqList) {
-            setRequests((cur) => mergeFetchedRequests(cur, reqList, seen, { soft, startedSeq }));
+            if (startedSeq > applied.current.requests) {
+              applied.current.requests = startedSeq;
+              setRequests((cur) => mergeFetchedRequests(cur, reqList, seen, { soft, startedSeq, fresh }));
+            }
             setRequestsReady(true);
             setRequestsFailed(false);
           }
         } else {
           failed = true;
           setRequestsFailed(true);
-          Sentry.captureException(reqRes.reason);
         }
+        // F229 (AS-167): osvježavanje se ponavlja svakih 30 s, pa se prekid prijavljuje jednom, a ne pri svakom pokušaju.
+        const cause = [ordersRes, reqRes].find((r) => r.status === "rejected")?.reason;
+        outage.current.record(cause, !silent);
         if (failed) {
           failRef.current += 1;
           if (failRef.current >= SILENT_FAILURES_BEFORE_WARNING) setPollFailed(true);
@@ -234,20 +246,22 @@ export function StaffOrdersProvider({
         if (eventSeq.current === startSeq) return;
       }
     },
-    [venueId, seen, soft, trackRequests],
+    [venueId, seen, soft, fresh, trackRequests],
   );
 
   const applyOrder = useCallback((o: StaffOrder) => {
     eventSeq.current += 1;
     if (!noteOrder(seen, o)) return;
+    fresh.set(o.id, loadsStarted.current);
     setOrders((cur) => upsertOrder(cur, o));
-  }, [seen]);
+  }, [seen, fresh]);
 
   const applyRequest = useCallback((r: StaffRequest) => {
     eventSeq.current += 1;
     if (!noteRequest(seen, r)) return;
+    fresh.set(r.id, loadsStarted.current);
     setRequests((cur) => upsertRequest(cur, r));
-  }, [seen]);
+  }, [seen, fresh]);
 
   // F167: ako početno učitavanje poziva nije uspjelo, odmah pokušaj ponovo (ne čekaj 30 s ni SUBSCRIBED), pa „nije učitano“ ne traje.
   const retriedRequests = useRef(false);
@@ -363,6 +377,7 @@ export function StaffOrdersProvider({
                 return;
               }
               if (!noteOrder(seen, o)) return; // stariji odgovor stigao poslije novijeg
+              fresh.set(o.id, loadsStarted.current);
               setOrders((cur) => upsertOrder(cur, o));
             })
             .catch((e) => {
@@ -418,6 +433,7 @@ export function StaffOrdersProvider({
                       return;
                     }
                     if (!noteRequest(seen, r)) return;
+                    fresh.set(r.id, loadsStarted.current);
                     setRequests((cur) => upsertRequest(cur, r));
                   })
                   .catch((e) => {
@@ -477,7 +493,7 @@ export function StaffOrdersProvider({
       document.removeEventListener("visibilitychange", onVisible);
       drop();
     };
-  }, [venueId, reload, seen, soft, trackRequests]);
+  }, [venueId, reload, seen, soft, fresh, trackRequests]);
 
   const value = useMemo<Ctx>(
     () => ({ orders, requests, requestsReady, applyRequest, load, requestsFailed, realtime: pollFailed && effRealtime === "connected" ? "disconnected" : effRealtime, conn: pollFailed ? "disconnected" : conn, reload, applyOrder, soundActive, activateSound, soundSettings, setSoundMuted, setSoundVolume, previewSound }),

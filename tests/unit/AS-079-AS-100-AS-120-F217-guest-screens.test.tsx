@@ -259,7 +259,10 @@ describe("F217 Konobar i Plati", () => {
     click("want-to-pay");
     click("pay-card");
     await waitFor(() => expect(screen.getByTestId("service-error")).toHaveTextContent("Nema veze"));
-    expect(screen.getByTestId("pay-card")).toBeEnabled();
-    expect(screen.getByTestId("pay-cash")).toBeEnabled();
+    // F229: poruka se pojavi prije kraja tranzicije; dugmad se otključaju tek kad se slanje završi
+    await waitFor(() => {
+      expect(screen.getByTestId("pay-card")).toBeEnabled();
+      expect(screen.getByTestId("pay-cash")).toBeEnabled();
+    });
   });
 });

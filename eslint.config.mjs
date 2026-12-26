@@ -13,6 +13,8 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "coverage/**",
+    // Izvještaji testova po pokretanju (generisano).
+    ".vitest/**",
     // Skripte i dokazi misije nisu dio aplikacije.
     "missions/**",
   ]),

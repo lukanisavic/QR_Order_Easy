@@ -22,3 +22,26 @@ export function reportFailure(message: string, cause?: unknown): boolean {
   Sentry.captureException(new Error(message), { tags, fingerprint: [message] });
   return true;
 }
+
+/**
+ * F229 (AS-167): prijava za učitavanje koje se ponavlja samo od sebe. Jedan promašaj je prolazan; prijavljuje se drugi
+ * zaredom, jednom po prekidu (kao broj aktivnih porudžbina, F226). Kada korisnik sam zatraži učitavanje (`asked`),
+ * prijavljuje se već prvi promašaj. Uspjeh (`record()` bez uzroka) zatvara prekid; promašaji bez mreže se ne broje.
+ */
+export function createOutageReporter(message: string): { record: (cause?: unknown, asked?: boolean) => void } {
+  let failures = 0;
+  let reported = false;
+  return {
+    record(cause, asked = false) {
+      if (cause === undefined) {
+        failures = 0;
+        reported = false;
+        return;
+      }
+      if (navigator.onLine === false) return;
+      failures += 1;
+      if (reported || (failures < 2 && !asked)) return;
+      reported = reportFailure(message, cause);
+    },
+  };
+}
