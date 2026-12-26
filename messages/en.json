@@ -819,7 +819,18 @@
     "serviceSentShort": "Sent ✓",
     "servicePayAlready": "A payment request was already sent. You can send again in {time}.",
     "servicePayBlocked": "Request already sent",
-    "serviceCooldownHint": "You can try again in"
+    "serviceCooldownHint": "You can try again in",
+    "stepSent": "Sent",
+    "stepAccepted": "Accepted",
+    "stepPreparing": "Preparing",
+    "stepServed": "Served",
+    "orderLabel": "Order",
+    "waiterIntro": "The staff will see the call from your table right away.",
+    "waiterCalled": "The staff can see that {table} is waiting.",
+    "payIntro": "Choose how, and the waiter brings the bill to your table.",
+    "payComing": "The waiter is coming with the bill.",
+    "payComingCard": "The waiter is coming with the bill. Payment: card.",
+    "payComingCash": "The waiter is coming with the bill. Payment: cash."
   },
   "StaffNav": {
     "label": "Staff navigation",

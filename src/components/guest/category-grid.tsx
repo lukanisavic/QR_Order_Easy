@@ -31,6 +31,7 @@ import {
 } from "react";
 import { CategoryCardImage } from "@/components/guest/category-card-image";
 import { CategoryIcon } from "@/components/guest/category-icon";
+import { GuestHeading } from "@/components/guest/heading";
 import { ProductList } from "@/components/guest/product-list";
 import { getVisibleCategories, getCategoryProducts } from "@/lib/guest/categories";
 import { gt } from "@/lib/guest/t";
@@ -43,6 +44,9 @@ type CategoryGridProps = {
   onAdd?: (product: GuestProduct) => void;
   /** Zaglavlje prvog ekrana (logo, MENI, lokal, sto); u spisku kategorije se ne prikazuje. */
   header?: ReactNode;
+  /** F217: količine u korpi (izbor količine u spisku). */
+  quantities?: Readonly<Record<string, number>>;
+  onSetQuantity?: (product: GuestProduct, quantity: number) => void;
   /** AS-200: grupa na kojoj se meni otvara (venue_first_menu_group). */
   firstGroup?: MenuGroup;
   ref?: Ref<CategoryGridHandle>;
@@ -81,7 +85,7 @@ function usePageLoaded(): boolean {
   );
 }
 
-export function CategoryGrid({ categories, products, onAdd, header, firstGroup = DEFAULT_MENU_GROUP, ref }: CategoryGridProps) {
+export function CategoryGrid({ categories, products, onAdd, quantities, onSetQuantity, header, firstGroup = DEFAULT_MENU_GROUP, ref }: CategoryGridProps) {
   const visibleCategories = getVisibleCategories(categories, products);
   const groups = MENU_GROUPS.filter((g) => visibleCategories.some((c) => toMenuGroup(c.menu_group) === g));
   const [chosenGroup, setChosenGroup] = useState<MenuGroup | null>(null);
@@ -241,29 +245,17 @@ export function CategoryGrid({ categories, products, onAdd, header, firstGroup =
 
   if (selected) {
     return (
-      <div ref={rootRef} data-testid="category-products" data-category-id={selected.id}>
-        <div className="grid grid-cols-[48px_minmax(0,1fr)_48px] items-center gap-2">
-          <button
-            type="button"
-            onClick={back}
-            aria-label={gt("backToCategories")}
-            className="flex size-12 cursor-pointer items-center justify-center rounded-full border-[1.5px] border-foreground bg-white"
-            data-testid="category-back"
-          >
-            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M15 5L8 12L15 19" />
-            </svg>
-          </button>
-          <h1
-            ref={headingRef}
-            tabIndex={-1}
-            className="text-center text-[clamp(1.5rem,8vw,2rem)] font-extrabold uppercase leading-tight tracking-[0.02em] [overflow-wrap:anywhere]"
-            data-testid="selected-category-name"
-          >
-            {selected.name}
-          </h1>
-        </div>
-        <ProductList products={getCategoryProducts(selected.id, products)} onAdd={onAdd} />
+      <div ref={rootRef} className="guest-subscreen" data-testid="category-products" data-category-id={selected.id}>
+        <GuestHeading
+          level="h1"
+          title={selected.name}
+          titleRef={headingRef}
+          titleTestId="selected-category-name"
+          onBack={back}
+          backLabel={gt("backToCategories")}
+          backTestId="category-back"
+        />
+        <ProductList products={getCategoryProducts(selected.id, products)} onAdd={onAdd} quantities={quantities} onSetQuantity={onSetQuantity} />
       </div>
     );
   }

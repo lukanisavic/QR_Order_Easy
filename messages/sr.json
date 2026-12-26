@@ -819,7 +819,18 @@
     "serviceSentShort": "Poslato ✓",
     "servicePayAlready": "Zahtjev za plaćanje je već poslat. Ponovo možete za {time}.",
     "servicePayBlocked": "Već poslat zahtjev",
-    "serviceCooldownHint": "Možete ponovo za"
+    "serviceCooldownHint": "Možete ponovo za",
+    "stepSent": "Poslato",
+    "stepAccepted": "Prihvaćeno",
+    "stepPreparing": "U pripremi",
+    "stepServed": "Posluženo",
+    "orderLabel": "Porudžbina",
+    "waiterIntro": "Osoblje će odmah vidjeti poziv sa vašeg stola.",
+    "waiterCalled": "Osoblje vidi da ga čeka {table}.",
+    "payIntro": "Izaberite način, a konobar donosi račun za sto.",
+    "payComing": "Konobar stiže sa računom.",
+    "payComingCard": "Konobar stiže sa računom. Plaćanje: kartica.",
+    "payComingCash": "Konobar stiže sa računom. Plaćanje: keš."
   },
   "StaffNav": {
     "label": "Navigacija osoblja",

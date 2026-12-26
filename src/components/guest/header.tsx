@@ -6,17 +6,13 @@
 import { LogoImage } from "@/components/guest/logo-image";
 import { GuestMark } from "@/components/guest/mark";
 import { gt } from "@/lib/guest/t";
+import { tableText } from "@/lib/guest/table-text";
 
 type GuestHeaderProps = {
   venueName: string;
   tableName: string;
   logoUrl: string | null;
 };
-
-/** „Sto 3“ stoji sam; naziv bez riječi „sto“ („Bašta 2“) dobija oznaku „Sto:“. */
-function tableText(name: string): string {
-  return /^\s*sto(\s|\d|$)/i.test(name) ? name : gt("tableLabel").replace("{name}", name);
-}
 
 export function GuestHeader({ venueName, tableName, logoUrl }: GuestHeaderProps) {
   return (

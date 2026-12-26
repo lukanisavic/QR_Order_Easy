@@ -98,6 +98,7 @@ async function GuestMenuContent({ params }: Props) {
       <GuestMenuCart
         token={token}
         tableId={data.table_id}
+        tableName={data.table_name}
         categories={categories}
         products={products}
         firstGroup={data.venue_first_menu_group}

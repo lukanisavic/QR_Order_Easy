@@ -10,6 +10,8 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { createServiceRequestAction } from "@/app/m/[token]/actions";
 import { GuestPanel } from "@/components/guest/panel";
 import { gt } from "@/lib/guest/t";
+import { CARD, PanelIcon, PRIMARY, SECONDARY } from "@/components/guest/ui";
+import { tableText } from "@/lib/guest/table-text";
 import { getDeviceToken } from "@/lib/guest/order";
 import {
   SERVICE_COOLDOWN_SECONDS,
@@ -182,49 +184,88 @@ export function useServiceRequests(token: string) {
   return { choosing, setChoosing, sent, error, pending, left, payKind, payLabel, send, openPay };
 }
 
-export function ServicePanel({ service, view, onClose }: { service: ReturnType<typeof useServiceRequests>; view: ServiceView; onClose: () => void }) {
-  const { choosing, setChoosing, sent, error, pending, left, payLabel, send } = service;
+const PAY_ICONS = {
+  pay_card: "M5.5 5.5h13a2.5 2.5 0 0 1 2.5 2.5v8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16V8a2.5 2.5 0 0 1 2.5-2.5ZM3 10H21M7 15H10",
+  pay_cash: "M2.5 6.5h19v11h-19ZM12 9.3a2.7 2.7 0 1 0 0 5.4a2.7 2.7 0 0 0 0-5.4M5.5 9.5v.01M18.5 14.5v.01",
+} as const;
+const BELL = "M4 17H20M5.5 17C5.5 12.5 8 9.5 12 9.5C16 9.5 18.5 12.5 18.5 17M12 9.5V7.5M10.5 7.5H13.5M3 20H21";
+
+type PanelProps = { service: ReturnType<typeof useServiceRequests>; view: ServiceView; tableName?: string; onClose: () => void };
+
+export function ServicePanel({ service, view, tableName, onClose }: PanelProps) {
+  const { choosing, setChoosing, sent, error, pending, left, payKind, payLabel, send } = service;
   const title = gt(view === "waiter" ? "waiterTitle" : "servicePay");
   const confirmed = sent !== null && (view === "waiter") === (sent === "waiter");
+  // kad potvrda istekne dok je gost na ekranu, izbor se vraća (inače bi ostao samo naslov)
+  const choice = view === "pay" && (choosing || !confirmed);
+  const table = tableName ? tableText(tableName) : "";
 
   return (
-    <GuestPanel label={title} testId={`${view}-panel`}>
-      <section className="mt-10 rounded-[20px] border-[1.5px] border-foreground bg-card px-5 py-8 text-center" data-testid="service-buttons">
-        <h2 className="text-[28px] font-extrabold leading-tight">{title}</h2>
+    <GuestPanel title={title} testId={`${view}-panel`} closeTestId={`${view}-close`} onClose={onClose}>
+      <section className={`${CARD} px-5 py-8 text-center`} data-testid="service-buttons">
+        <PanelIcon d={view === "waiter" ? BELL : PAY_ICONS.pay_card} />
 
-        {view === "waiter" && (
-          <button
-            type="button"
-            className="guest-accent mt-6 min-h-[54px] w-full cursor-pointer rounded-[14px] px-3 text-lg font-bold disabled:cursor-default disabled:opacity-70"
-            data-testid="call-waiter"
-            disabled={pending || left("waiter") > 0}
-            data-cooldown={left("waiter") > 0 ? left("waiter") : undefined}
-            onClick={() => send("waiter")}
-          >
-            {left("waiter") > 0 ? `${gt("serviceWaiterSent")} (${formatCountdown(left("waiter"))})` : gt("serviceWaiter")}
-          </button>
+        {confirmed && (
+          // dok dugme samo piše „Konobar je pozvan ✓ (0:59)“, potvrda ostaje za čitač ekrana da se isti tekst ne vidi dva puta
+          <p role="status" className={view === "waiter" && left("waiter") > 0 ? "sr-only" : "mt-3 text-xl font-bold leading-snug"} data-testid="service-confirmation">
+            {sent === "waiter"
+              ? gt("serviceWaiterSent")
+              : sent === "pay"
+                ? gt("servicePaySent")
+                : gt("servicePayAlready").replace("{time}", formatCountdown(Math.max(left("pay_card"), left("pay_cash"))))}
+          </p>
         )}
 
-        {view === "pay" && choosing && (
-          <div className="mt-4" role="group" aria-label={gt("servicePayChoose")} data-testid="pay-choice">
-            <p className="mb-4 text-[17px] text-muted-foreground">{gt("servicePayChoose")}</p>
-            <div className="grid grid-cols-2 gap-3.5">
+        {view === "waiter" && (
+          <>
+            <p className="mt-2 text-[17px] leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
+              {confirmed && table ? gt("waiterCalled").replace("{table}", table) : gt("waiterIntro")}
+            </p>
+            <button
+              type="button"
+              className={`${left("waiter") > 0 ? SECONDARY : PRIMARY} mt-6 min-h-[54px]`}
+              data-testid="call-waiter"
+              disabled={pending || left("waiter") > 0}
+              data-cooldown={left("waiter") > 0 ? left("waiter") : undefined}
+              onClick={() => send("waiter")}
+            >
+              {left("waiter") > 0 ? `${gt("serviceWaiterSent")} (${formatCountdown(left("waiter"))})` : gt("serviceWaiter")}
+            </button>
+          </>
+        )}
+
+        {view === "pay" && !choice && (
+          <p className="mt-2 text-[17px] leading-relaxed text-muted-foreground">
+            {sent === "pay" && payKind ? gt(payKind === "pay_card" ? "payComingCard" : "payComingCash") : gt("payComing")}
+          </p>
+        )}
+
+        {choice && (
+          <div className="mt-2" role="group" aria-label={gt("servicePayChoose")} data-testid="pay-choice">
+            {!confirmed && (
+              <>
+                <p className="text-xl font-bold">{gt("servicePayChoose")}</p>
+                <p className="mt-1 text-[17px] leading-relaxed text-muted-foreground">{gt("payIntro")}</p>
+              </>
+            )}
+            <div className="mt-5 grid grid-cols-2 gap-3.5">
               {(["pay_card", "pay_cash"] as const).map((k) => (
                 <button
                   key={k}
                   type="button"
-                  className="min-h-[120px] cursor-pointer rounded-[18px] border-[1.5px] border-foreground bg-card px-2 text-[19px] font-bold disabled:cursor-default disabled:bg-muted disabled:text-base"
+                  className={`flex min-h-[140px] cursor-pointer flex-col items-center justify-center gap-3 rounded-[18px] border-[1.5px] border-foreground px-2 py-3 font-bold leading-tight disabled:cursor-default ${left(k) > 0 ? "bg-secondary text-[15px]" : "bg-white text-[19px]"}`}
                   data-testid={k === "pay_card" ? "pay-card" : "pay-cash"}
                   disabled={pending || left(k) > 0}
                   onClick={() => send(k)}
                 >
-                  {payLabel(k, gt(k === "pay_card" ? "servicePayCard" : "servicePayCash"))}
+                  <PanelIcon d={PAY_ICONS[k]} size={44} />
+                  <span>{payLabel(k, gt(k === "pay_card" ? "servicePayCard" : "servicePayCash"))}</span>
                 </button>
               ))}
             </div>
             <button
               type="button"
-              className="mt-3 cursor-pointer rounded-xl px-4 text-base text-muted-foreground underline"
+              className="mt-4 cursor-pointer rounded-xl px-4 text-base font-medium text-muted-foreground underline underline-offset-4"
               data-testid="pay-cancel"
               onClick={() => {
                 setChoosing(false);
@@ -236,17 +277,8 @@ export function ServicePanel({ service, view, onClose }: { service: ReturnType<t
           </div>
         )}
 
-        {confirmed && (
-          <p role="status" className="mt-4 text-[17px] font-semibold" data-testid="service-confirmation">
-            {sent === "waiter"
-              ? gt("serviceWaiterSent")
-              : sent === "pay"
-                ? gt("servicePaySent")
-                : gt("servicePayAlready").replace("{time}", formatCountdown(Math.max(left("pay_card"), left("pay_cash"))))}
-          </p>
-        )}
         {error?.view === view && (
-          <p role="alert" className="mt-4 text-base text-destructive" data-testid="service-error">
+          <p role="alert" className="mt-4 rounded-xl border-[1.5px] border-destructive bg-white px-4 py-3 text-base font-medium text-destructive" data-testid="service-error">
             {error.text}
           </p>
         )}

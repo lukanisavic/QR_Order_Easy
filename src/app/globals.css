@@ -183,6 +183,23 @@ body:has(.theme-guest) {
   outline-offset: 2px;
 }
 
+/* F217: u spisku kategorije naslov stoji pri vrhu, pa gornji ukras menija tada nema. */
+.theme-guest:has(.guest-subscreen) > * > [data-decor="top"] {
+  display: none;
+}
+
+/* F217: izbor količine u okviru boje lokala; tanka tamna ivica da se vidi i vrlo svijetla boja. */
+.guest-stepper {
+  border: 2px solid var(--brand-color);
+  box-shadow: 0 0 0 1px rgb(59 32 21 / 30%);
+}
+
+/* F217: popunjen korak statusa porudžbine. */
+.guest-step-on {
+  background: var(--brand-color);
+  box-shadow: inset 0 0 0 1px rgb(59 32 21 / 45%);
+}
+
 /* Element u boji lokala; tanka tamna ivica da se vidi i vrlo svijetla boja na bež pozadini. */
 .guest-accent {
   background: var(--brand-color);

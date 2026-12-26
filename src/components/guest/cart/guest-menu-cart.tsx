@@ -15,6 +15,9 @@ import { MyOrders } from "@/components/guest/my-orders";
 import { CategoryGrid, type CategoryGridHandle } from "@/components/guest/category-grid";
 import { BottomNav, type GuestTab } from "@/components/guest/bottom-nav";
 import { GuestPanel } from "@/components/guest/panel";
+import { QuantityStepper } from "@/components/guest/stepper";
+import { CARD, INPUT, PanelIcon, PRIMARY, closeKeyboard } from "@/components/guest/ui";
+import { tableText } from "@/lib/guest/table-text";
 import { ServicePanel, useServiceRequests } from "@/components/guest/service-buttons";
 import type { MenuGroup } from "@/lib/menu/groups";
 import { formatPrice } from "@/lib/format/price";
@@ -38,7 +41,6 @@ import {
   setNote,
   MAX_NOTE_LENGTH,
   normalizeNote,
-  MAX_QUANTITY,
   setQuantity,
   type CartItem,
 } from "@/lib/guest/cart";
@@ -47,6 +49,8 @@ import type { GuestCategory, GuestProduct } from "@/lib/guest/resolve";
 type Props = {
   token?: string;
   tableId: string;
+  /** F217: naziv stola u zaglavlju korpe i na ekranu konobara. */
+  tableName?: string;
   categories: GuestCategory[];
   products: GuestProduct[];
   /** Zaglavlje prvog ekrana (server komponenta). */
@@ -54,7 +58,7 @@ type Props = {
   firstGroup?: MenuGroup;
 };
 
-export function GuestMenuCart({ token, tableId, categories, products, header, firstGroup }: Props) {
+export function GuestMenuCart({ token, tableId, tableName, categories, products, header, firstGroup }: Props) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [tab, setTab] = useState<GuestTab>("menu");
@@ -137,6 +141,7 @@ export function GuestMenuCart({ token, tableId, categories, products, header, fi
   }, [tab]);
 
   const count = cartCount(view);
+  const quantities = useMemo(() => Object.fromEntries(items.map((i) => [i.productId, i.quantity])), [items]);
 
   function errorText(code: SubmitOrderError, productName?: string, productId?: string): string {
     if (code === "product_unavailable") {
@@ -223,182 +228,153 @@ export function GuestMenuCart({ token, tableId, categories, products, header, fi
             setConfirmed(null);
             setItems((cur) => addToCart(cur, p));
           }}
+          quantities={quantities}
+          onSetQuantity={(p, q) => setItems((cur) => setQuantity(cur, p.id, q))}
         />
       </div>
 
       {tab === "orders" && token && <MyOrders token={token} onClose={closePanel} onOrderMore={closePanel} />}
 
-      {token && (tab === "waiter" || tab === "pay") && <ServicePanel service={service} view={tab} onClose={closePanel} />}
+      {token && (tab === "waiter" || tab === "pay") && <ServicePanel service={service} view={tab} tableName={tableName} onClose={closePanel} />}
 
       {tab === "cart" && (
-        <GuestPanel ref={cartRef} label={gt("basket")} testId="cart-panel">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-2xl font-extrabold">{gt("basket")}</h2>
-              <button
-                type="button"
-                className="rounded-xl border-[1.5px] border-foreground bg-card px-4 text-sm font-medium"
-                data-testid="cart-close"
-                onClick={closePanel}
-              >
-                {gt("cartClose")}
+        <GuestPanel
+          ref={cartRef}
+          title={gt("basket")}
+          subtitle={tableName ? tableText(tableName) : undefined}
+          testId="cart-panel"
+          closeTestId="cart-close"
+          onClose={closePanel}
+        >
+          {confirmed !== null ? (
+            <div className={`${CARD} px-6 py-9 text-center`} data-testid="order-confirmation">
+              <PanelIcon d="M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18ZM8 12.5l2.7 2.7L16.5 9.5" />
+              <p className="mt-3 text-xl font-bold">{gt("orderSent")}</p>
+              <p className="mb-6 mt-1.5 text-[17px] text-muted-foreground" data-testid="order-number">
+                {gt("orderNumber")} #{confirmed}
+              </p>
+              <button type="button" className={PRIMARY} data-testid="order-done" onClick={closePanel}>
+                {gt("cartBackToMenu")}
               </button>
             </div>
-
-            {confirmed !== null ? (
-              <div className="rounded-2xl border-[1.5px] border-foreground bg-card px-6 py-8 text-center" data-testid="order-confirmation">
-                <p className="mb-1 text-lg font-semibold">{gt("orderSent")}</p>
-                <p className="mb-3" data-testid="order-number">
-                  {gt("orderNumber")} #{confirmed}
-                </p>
-                <button
-                  type="button"
-                  className="rounded-md border px-3 py-2 text-sm"
-                  data-testid="order-done"
-                  onClick={closePanel}
-                >
-                  {gt("cartBackToMenu")}
-                </button>
-              </div>
-            ) : view.length === 0 ? (
-              <div className="rounded-2xl border-[1.5px] border-foreground bg-card px-6 py-8 text-center" data-testid="cart-empty">
-                <p className="mb-3 text-muted-foreground">{gt("cartEmpty")}</p>
-                <button
-                  type="button"
-                  className="rounded-md border px-3 py-2 text-sm"
-                  data-testid="cart-back-to-menu"
-                  onClick={closePanel}
-                >
-                  {gt("cartBackToMenu")}
-                </button>
-              </div>
-            ) : (
-              <>
-                <ul className="space-y-4 rounded-2xl border-[1.5px] border-foreground bg-card p-4">
+          ) : view.length === 0 ? (
+            <div className={`${CARD} px-6 py-9 text-center`} data-testid="cart-empty">
+              <PanelIcon d="M3 4H5L7.5 15H18L20.5 7H6M9 19.5V19.51M17 19.5V19.51" />
+              <p className="mb-5 mt-3 text-[17px] leading-relaxed">{gt("cartEmpty")}</p>
+              <button type="button" className={PRIMARY} data-testid="cart-back-to-menu" onClick={closePanel}>
+                {gt("cartBackToMenu")}
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className={`${CARD} px-4 pb-4 pt-1`}>
+                <ul className="divide-y divide-border border-b border-border">
                   {view.map((item) => (
-                    <li
-                      key={item.productId}
-                      className="flex flex-wrap items-center justify-between gap-3"
-                      data-testid="cart-item"
-                      data-product-id={item.productId}
-                    >
-                      <div className="flex-1">
-                        <p className="font-medium" data-testid="cart-item-name">
-                          {item.name}
-                        </p>
-                        <p className="text-sm text-muted-foreground" data-testid="cart-item-price">
-                          {formatPrice(item.price * item.quantity)}
-                        </p>
-                        {lineStatus(item, products) !== "ok" && (
-                          <p className="text-sm font-medium text-destructive" data-testid="cart-item-unavailable">
-                            {gt("cartLineUnavailable")}
+                    <li key={item.productId} className="py-3.5" data-testid="cart-item" data-product-id={item.productId}>
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                          <p className="text-[17px] font-semibold leading-tight" data-testid="cart-item-name">
+                            {item.name}
                           </p>
-                        )}
+                          <p className="mt-0.5 text-[15px] tabular-nums text-muted-foreground" data-testid="cart-item-price">
+                            {formatPrice(item.price * item.quantity)}
+                          </p>
+                          {lineStatus(item, products) !== "ok" && (
+                            <p className="mt-1 inline-block rounded-md border border-destructive bg-white px-2 py-0.5 text-sm font-semibold text-destructive" data-testid="cart-item-unavailable">
+                              {gt("cartLineUnavailable")}
+                            </p>
+                          )}
+                        </div>
+                        <QuantityStepper
+                          className="w-[116px]"
+                          quantity={item.quantity}
+                          name={item.name}
+                          onChange={(q) => setItems((cur) => setQuantity(cur, item.productId, q))}
+                          testIds={{ decrease: "cart-decrease", quantity: "cart-item-qty", increase: "cart-increase" }}
+                        />
                       </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          className="h-8 w-8 rounded-md border"
-                          aria-label={gt("cartDecrease")}
-                          data-testid="cart-decrease"
-                          onClick={() => setItems((cur) => setQuantity(cur, item.productId, item.quantity - 1))}
-                        >
-                          −
-                        </button>
-                        <span className="w-6 text-center" data-testid="cart-item-qty">
-                          {item.quantity}
+                      <div className="mt-2 flex items-baseline justify-between gap-2 text-sm text-muted-foreground">
+                        <label htmlFor={`note-${item.productId}`}>{gt("cartNoteLabel")}</label>
+                        <span className="text-xs tabular-nums" data-testid="cart-item-note-counter">
+                          {Array.from(item.note ?? "").length}/{MAX_NOTE_LENGTH}
                         </span>
+                      </div>
+                      <div className="mt-1 flex items-center gap-2">
+                        <input
+                          id={`note-${item.productId}`}
+                          type="text"
+                          enterKeyHint="done"
+                          onKeyDown={closeKeyboard}
+                          placeholder={gt("cartNotePlaceholder")}
+                          className={INPUT}
+                          data-testid="cart-item-note-input"
+                          value={item.note ?? ""}
+                          onChange={(e) => setItems((cur) => setNote(cur, item.productId, e.target.value))}
+                        />
                         <button
                           type="button"
-                          className="h-8 w-8 rounded-md border disabled:opacity-40"
-                          aria-label={gt("cartIncrease")}
-                          disabled={item.quantity >= MAX_QUANTITY}
-                          data-testid="cart-increase"
-                          onClick={() => setItems((cur) => setQuantity(cur, item.productId, item.quantity + 1))}
-                        >
-                          +
-                        </button>
-                        <button
-                          type="button"
-                          className="rounded-md border px-2 py-1 text-sm"
+                          className="shrink-0 cursor-pointer rounded-lg px-1 text-sm font-medium text-muted-foreground underline underline-offset-4"
+                          aria-label={`${gt("cartRemove")}: ${item.name}`}
                           data-testid="cart-remove"
                           onClick={() => setItems((cur) => removeFromCart(cur, item.productId))}
                         >
                           {gt("cartRemove")}
                         </button>
                       </div>
-                      <div className="w-full">
-                        <label className="text-sm text-muted-foreground" htmlFor={`note-${item.productId}`}>
-                          {gt("cartNoteLabel")}
-                        </label>
-                        <input
-                          id={`note-${item.productId}`}
-                          type="text"
-                          placeholder={gt("cartNotePlaceholder")}
-                          className="mt-1 w-full rounded-xl border-[1.5px] border-input bg-white px-3 text-base"
-                          data-testid="cart-item-note-input"
-                          value={item.note ?? ""}
-                          onChange={(e) => setItems((cur) => setNote(cur, item.productId, e.target.value))}
-                        />
-                        <p className="text-right text-xs text-muted-foreground" data-testid="cart-item-note-counter">
-                          {Array.from(item.note ?? "").length}/{MAX_NOTE_LENGTH}
+                      {item.note && (
+                        // cijela napomena ispod polja tek kad u polju više ne stane; čitaču ekrana uvijek
+                        <p className={item.note.length > 24 ? "mt-1 text-sm italic [overflow-wrap:anywhere]" : "sr-only"} data-testid="cart-item-note">
+                          {item.note}
                         </p>
-                        {item.note && (
-                          <p className="text-sm italic" data-testid="cart-item-note">
-                            {item.note}
-                          </p>
-                        )}
-                      </div>
+                      )}
                     </li>
                   ))}
                 </ul>
-                <p className="mt-4 text-right font-semibold" data-testid="cart-total">
-                  {gt("cartTotal")}: {formatPrice(orderableTotal(view, products))}
-                </p>
-                <div className="mt-4">
-                  <label className="text-sm text-muted-foreground" htmlFor="order-note">
+                <div className="mt-4 flex items-baseline justify-between gap-2 text-[15px]">
+                  <label className="font-semibold" htmlFor="order-note">
                     {gt("orderNoteLabel")}
                   </label>
-                  <input
-                    id="order-note"
-                    type="text"
-                    className="mt-1 w-full rounded-xl border-[1.5px] border-input bg-white px-3 text-base"
-                    data-testid="order-note-input"
-                    value={orderNote}
-                    // Broji tačke koda (kao baza), pa emoji i slova sa kvačicama važe po jedan znak.
-                    onChange={(e) => setOrderNote(normalizeNote(e.target.value))}
-                  />
-                  <p className="text-right text-xs text-muted-foreground" data-testid="order-note-counter">
+                  <span className="text-xs tabular-nums text-muted-foreground" data-testid="order-note-counter">
                     {Array.from(orderNote).length}/{MAX_ORDER_NOTE_LENGTH}
-                  </p>
+                  </span>
                 </div>
-                {error && (
-                  <p role="alert" className="mt-3 text-sm text-destructive" data-testid="order-error">
-                    {error}
-                  </p>
-                )}
-                {error && errorIsNetwork && (
-                  <button
-                    type="button"
-                    className="mt-2 rounded-md border px-3 py-2 text-sm"
-                    data-testid="order-error-open-orders"
-                    onClick={() => {
-                      setTab("orders");
-                    }}
-                  >
-                    {gt("orderErrNetworkOpen")}
-                  </button>
-                )}
+                <input
+                  id="order-note"
+                  type="text"
+                  enterKeyHint="done"
+                  onKeyDown={closeKeyboard}
+                  className={`${INPUT} mt-1.5`}
+                  data-testid="order-note-input"
+                  value={orderNote}
+                  // Broji tačke koda (kao baza), pa emoji i slova sa kvačicama važe po jedan znak.
+                  onChange={(e) => setOrderNote(normalizeNote(e.target.value))}
+                />
+                <p className="mt-[18px] flex justify-between gap-3 text-[21px] font-bold" data-testid="cart-total">
+                  <span>{gt("cartTotal")}</span> <span className="whitespace-nowrap tabular-nums">{formatPrice(orderableTotal(view, products))}</span>
+                </p>
+              </div>
+              {error && (
+                <p role="alert" className="mt-4 rounded-xl border-[1.5px] border-destructive bg-card px-4 py-3 text-[15px] font-medium text-destructive [overflow-wrap:anywhere]" data-testid="order-error">
+                  {error}
+                </p>
+              )}
+              {error && errorIsNetwork && (
                 <button
                   type="button"
-                  className="guest-accent mt-4 min-h-14 w-full cursor-pointer rounded-[14px] px-5 text-lg font-bold disabled:opacity-60"
-                  data-testid="order-submit"
-                  disabled={pending}
-                  onClick={submit}
+                  className="mt-3 w-full cursor-pointer rounded-xl border-[1.5px] border-foreground bg-card px-4 text-base font-semibold"
+                  data-testid="order-error-open-orders"
+                  onClick={() => {
+                    setTab("orders");
+                  }}
                 >
-                  {gt("orderSubmit")}
+                  {gt("orderErrNetworkOpen")}
                 </button>
-              </>
-            )}
+              )}
+              <button type="button" className={`${PRIMARY} mt-[18px] min-h-14 text-[19px]`} data-testid="order-submit" disabled={pending} onClick={submit}>
+                {gt("orderSubmit")}
+              </button>
+            </>
+          )}
         </GuestPanel>
       )}
 

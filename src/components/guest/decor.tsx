@@ -1,10 +1,15 @@
 /**
  * F216: blagi ukras u uglovima (design/Main.dc.html). Ugrađeni SVG, bez fajlova: ne utiče na LCP ni na raspored.
  * Stoji iza sadržaja; roditelj mora biti `relative isolate` ili `fixed`.
+ *
+ * F217: na ekranima sa naslovom (spisak, Korpa, Moje, Konobar, Plati) nema gornjih uglova (`top={false}`, a za spisak
+ * pravilo `.guest-subscreen` u globals.css), da ukras ne prelazi preko naslova i teksta.
  */
-export function GuestDecor() {
+export function GuestDecor({ top = true }: { top?: boolean }) {
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" data-testid="guest-decor">
+      {top && (
+      <div data-decor="top">
       <svg width="138" height="140" viewBox="0 0 138 140" fill="none" className="absolute left-0 top-0">
         <path d="M0 0H138C128 46 96 58 62 70C30 82 24 118 0 132Z" fill="#e6e3d6" />
         <g stroke="#c3bda6" strokeWidth="1.4" strokeLinecap="round">
@@ -24,6 +29,8 @@ export function GuestDecor() {
           <path d="M336 58C348 48 350 36 344 24C332 32 328 46 336 58Z" />
         </g>
       </svg>
+      </div>
+      )}
       <svg width="390" height="424" viewBox="0 420 390 424" fill="none" className="absolute bottom-0 left-0 w-full" preserveAspectRatio="none">
         <path d="M390 420C340 440 318 500 262 520C196 544 150 520 96 566C52 604 36 660 0 676V844H390Z" fill="#e9e6da" />
       </svg>
