@@ -8,6 +8,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CategoryGrid } from "@/components/guest/category-grid";
+import { CATEGORY_IMAGE_QUALITY } from "@/lib/guest/image-variants";
 import type { GuestCategory, GuestProduct } from "@/lib/guest/resolve";
 import { woff2CodePoints } from "../helpers/woff2-cmap";
 
@@ -47,7 +48,9 @@ describe("AS-119 učitavanje menija gosta", () => {
   it("test_AS_119_card_images_are_not_requested_wider_than_needed", () => {
     render(<CategoryGrid categories={categories} products={products} />);
     expect(screen.getAllByTestId("category-image")[0]).toHaveAttribute("sizes", "(min-width: 640px) 160px, 96px");
-    expect(read("components/guest/category-card-image.tsx")).toContain("quality={60}");
+    // F209: kvalitet dolazi iz zajedničkog izvora sa zagrijavanjem
+    expect(CATEGORY_IMAGE_QUALITY).toBe(60);
+    expect(read("components/guest/category-card-image.tsx")).toContain("quality={CATEGORY_IMAGE_QUALITY}");
     expect(readFileSync(src("../next.config.ts"), "utf8")).toContain("qualities: [60, 75]");
   });
 

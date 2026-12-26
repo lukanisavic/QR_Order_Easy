@@ -4,12 +4,11 @@
  */
 import Image from "next/image";
 import { useCallback, type ReactNode } from "react";
+import { CATEGORY_IMAGE_QUALITY, CATEGORY_IMAGE_SIZES } from "@/lib/guest/image-variants";
 
-/**
- * F216 (AS-119): krug je 88 px na telefonu i do 118 px na širem ekranu. Na telefonu do DPR 2,6 preglednik tako uzima varijantu
- * od 256 px (oko 10 KB po slici, devet ih stane na ekran), a na 3x od 384 px; položene slike imaju dovoljno visine.
- */
-export const CATEGORY_IMAGE_SIZES = "(min-width: 640px) 160px, 96px";
+// F216 (AS-119): na telefonu do DPR 2,6 preglednik uzima varijantu od 256 px (oko 10 KB po slici, devet ih stane na ekran),
+// a na 3x od 384 px; položene slike imaju dovoljno visine.
+export { CATEGORY_IMAGE_SIZES };
 
 type Props = {
   /** null: kategorija bez slike ili sa slikom koja se nije učitala. */
@@ -44,7 +43,7 @@ export function CategoryCardImage({ src, priority, firstScreen = false, deferred
       width={128}
       height={128}
       sizes={CATEGORY_IMAGE_SIZES}
-      quality={60}
+      quality={CATEGORY_IMAGE_QUALITY}
       preload={priority}
       loading={priority || firstScreen ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : firstScreen ? "auto" : "low"}

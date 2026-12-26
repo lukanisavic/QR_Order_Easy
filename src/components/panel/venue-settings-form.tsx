@@ -15,7 +15,8 @@ import { Label } from "@/components/ui/label";
 import { IMAGE_BUCKET, validateImageMeta } from "@/lib/menu/category-image";
 import { DEFAULT_MENU_GROUP, type MenuGroup } from "@/lib/menu/groups";
 import { compressImage } from "@/lib/menu/image-compress";
-import { storedImagePath } from "@/lib/storage/stored-image";
+import { warmGuestImage } from "@/lib/guest/image-variants";
+import { storedImagePath, storedImageUrl } from "@/lib/storage/stored-image";
 import { createClient } from "@/lib/supabase/client";
 import { uploadLogoDirect } from "@/lib/venue/logo-client";
 import { BRAND_PALETTE, HEX_COLOR, VENUE_NAME_MAX, readableTextColor, type VenueSettingsErrorKey, type VenueSettingsField, type VenueSettingsResult } from "@/lib/venue/settings";
@@ -69,10 +70,12 @@ export function VenueSettingsForm({ venueId, name: initialName, logoUrl, brandCo
     setLogoError(null);
     start(async () => {
       const supabase = createClient();
+      let uploaded: string | null = null;
       const r = await uploadLogoDirect(
         {
           compress: compressImage,
           storageUpload: async (path, blob) => {
+            uploaded = path;
             const u = await supabase.storage.from(IMAGE_BUCKET).upload(path, blob, { contentType: blob.type, upsert: false });
             return { error: u.error as { message?: string; statusCode?: string | number } | null };
           },
@@ -93,6 +96,7 @@ export function VenueSettingsForm({ venueId, name: initialName, logoUrl, brandCo
       if (r.ok) {
         toast.success(t("logoSaved"));
         router.refresh(); // i nakon oporavka (server je sačuvao, odgovor je izgubljen) pregled mora pokazati novi logo
+        void warmGuestImage("logo", storedImageUrl(uploaded)); // F209 (AS-119): ne čeka se
       } else if (r.error === "imageTooLarge" || r.error === "imageBadType" || r.error === "imageRequired") setLogoError(t(`errors.${r.error}`));
       else toast.error(t(`errors.${r.error}`));
     });

@@ -6,6 +6,7 @@
 import Image from "next/image";
 import { useCallback, useState } from "react";
 import { GuestMark } from "@/components/guest/mark";
+import { LOGO_IMAGE_QUALITY, LOGO_IMAGE_WIDTH } from "@/lib/guest/image-variants";
 
 export function LogoImage({ src, alt }: { src: string; alt: string }) {
   const [broken, setBroken] = useState(false);
@@ -21,8 +22,9 @@ export function LogoImage({ src, alt }: { src: string; alt: string }) {
       ref={checkOnMount}
       src={src}
       alt={alt}
-      width={192}
+      width={LOGO_IMAGE_WIDTH}
       height={58}
+      quality={LOGO_IMAGE_QUALITY}
       loading="eager"
       fetchPriority="low"
       className="h-[58px] w-auto max-w-[min(240px,100%)] shrink-0 object-contain"

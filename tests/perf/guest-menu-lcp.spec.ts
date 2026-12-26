@@ -7,12 +7,17 @@
  * (tests/helpers/perf-profile.ts), nad produkcijskim buildom koji config sam napravi. Test pravi svoj lokal sa realnim
  * menijem; kartice iznad pregiba imaju slike iz Supabase Storage-a (pa je i LCP element otpremljena slika). Na kraju briše
  * i redove i slike. Keš optimizatora slika se briše prije hladnog uzorka (F198).
+ * F209: otpremanje ovdje ide mimo aplikacije (admin klijent), pa test potom, kao pregledač vlasnika, izvrši isti kod
+ * zagrijavanja (src/lib/guest/image-variants.ts) za iste otpremljene fajlove, i ni za šta drugo (ne za galeriju ni obrisan fajl).
+ * "Hladni" uzorak je tako prvi gost poslije vlasnikovog otpremanja.
  * LCP se čita iz PerformanceObserver-a (bez fiksnih pauza: čeka se na stvarni LCP unos poslije učitavanja).
  */
 import { readFileSync } from "node:fs";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Page } from "@playwright/test";
 import ts from "typescript";
+import { guestImageUrls, type GuestImageKind } from "../../src/lib/guest/image-variants";
 import { CATEGORY_IMAGE_MIN_ASPECT, IMAGE_MAX_BYTES, IMAGE_TYPES } from "../../src/lib/menu/category-image";
+import { storedImageUrl } from "../../src/lib/storage/stored-image";
 import { adminClient, Fixture, tableToken } from "../helpers/guest-e2e";
 import { uniqueSuffix } from "../helpers/live-fixtures";
 import { cdpNetworkConditions, clearImageCache, LCP_BUDGET_MS, SLOW_4G } from "../helpers/perf-profile";
@@ -42,6 +47,48 @@ async function seedMenu(fx: Fixture, venueId: string): Promise<void> {
   expect(r.error).toBeNull();
 }
 
+const transpile = (file: string) =>
+  ts.transpileModule(readFileSync(file, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+
+const uploadKind = (objectPath: string): GuestImageKind => (objectPath.includes("/logo/") ? "logo" : "category");
+
+/**
+ * F209: zagrijavanje iz aplikacije, izvršeno u pregledniku kao poslije vlasnikovog otpremanja. Poseban kontekst, da mjerenje
+ * ništa od ovoga nema u kešu preglednika. Vraća zagrijane adrese.
+ */
+async function warmAsOwnerUpload(browser: Browser, baseURL: string, uploaded: string[]): Promise<string[]> {
+  const images = uploaded.map((p) => ({ kind: uploadKind(p), src: storedImageUrl(p)! }));
+  const expected = images.flatMap((i) => guestImageUrls(i.kind, i.src));
+  if (!expected.length) return [];
+  const context = await browser.newContext({ baseURL, ignoreHTTPSErrors: true });
+  try {
+    const page = await context.newPage();
+    await page.goto("/galerija/rostilj.webp");
+    const seen: string[] = [];
+    page.on("response", (r) => {
+      if (r.url().includes("/_next/image")) seen.push(`${r.status()} ${r.headers()["content-type"]} ${r.headers()["x-vercel-cache"] ?? r.headers()["x-nextjs-cache"] ?? "?"}`);
+    });
+    const started = Date.now();
+    await page.evaluate(
+      async ({ code, images }) => {
+        const mod = {} as { warmGuestImage: (kind: string, src: string) => Promise<void> };
+        new Function("exports", code)(mod);
+        // jedno po jedno, kao što vlasnik otprema (ne sve odjednom)
+        for (const i of images) await mod.warmGuestImage(i.kind, i.src);
+      },
+      { code: transpile("src/lib/guest/image-variants.ts"), images },
+    );
+    console.log(`AS-119 zagrijavanje: ${expected.length} adresa za ${Date.now() - started} ms: ${seen.join("; ")}`);
+    // bez uspješnog zagrijavanja mjerenje ne bi predstavljalo stvarno otpremanje
+    // soft: i kad jedna obrada padne, uzorci se mjere i zapisuju
+    expect.soft(seen).toHaveLength(expected.length);
+    for (const s of seen) expect.soft(s).toMatch(/^200 image\/webp/);
+    return expected;
+  } finally {
+    await context.close();
+  }
+}
+
 /**
  * Stvarna funkcija kompresije iz aplikacije (src/lib/menu/image-compress.ts), prevedena u JavaScript i izvršena u pregledniku,
  * s istim opcijama kao pri otpremanju slike kategorije. Ulaz je bezgubitni PNG zadate veličine (kao fotografija s telefona).
@@ -52,9 +99,7 @@ async function compressAsUpload(
   options: { minAspect?: number } = { minAspect: CATEGORY_IMAGE_MIN_ASPECT },
   noise = 0,
 ): Promise<Compressed[]> {
-  const code = ts.transpileModule(readFileSync("src/lib/menu/image-compress.ts", "utf8"), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText;
+  const code = transpile("src/lib/menu/image-compress.ts");
   await page.goto("/galerija/rostilj.webp");
   return page.evaluate(
     async ({ code, deps, options, sizes, noise }) => {
@@ -261,7 +306,7 @@ test.describe("F089 guest menu performance", () => {
   ];
 
   for (const menu of MENUS) {
-    test(menu.name, async ({ page }) => {
+    test(menu.name, async ({ page, browser, baseURL }) => {
       test.setTimeout(180_000);
       const fx = new Fixture(adminClient(), uniqueSuffix());
       const uploaded: string[] = [];
@@ -277,6 +322,14 @@ test.describe("F089 guest menu performance", () => {
           expect(upd.error).toBeNull();
         }
         await clearImageCache();
+        const warmed = await warmAsOwnerUpload(browser, baseURL!, uploaded);
+        // F209: šta je meni stvarno tražio za otpremljene fajlove i da li je optimizator to već imao
+        const served: { url: string; cache: string }[] = [];
+        page.on("response", (r) => {
+          const u = new URL(r.url());
+          if (u.pathname === "/_next/image" && uploaded.some((p) => u.searchParams.get("url")?.endsWith(p)))
+            served.push({ url: u.pathname + u.search, cache: r.headers()["x-vercel-cache"] ?? r.headers()["x-nextjs-cache"] ?? "?" });
+        });
         await throttle(page);
         // prvi (hladni) pristup i tri topla; ocjenjuje se najgori
         const samples: LcpSample[] = [];
@@ -285,6 +338,9 @@ test.describe("F089 guest menu performance", () => {
           samples.push(await measureLcp(page, `/m/${token}`));
         }
         const times = samples.map((s) => Math.round(s.lcp));
+        console.log(`AS-119 [${menu.name}] keš optimizatora za otpremljene slike: ${served.map((s) => `w=${new URL(s.url, "http://x").searchParams.get("w")} ${s.cache}`).join(", ") || "nema"}`);
+        // meni ne smije tražiti varijantu otpremljene slike koju zagrijavanje ne pokriva
+        for (const s of served) expect(warmed.map((w) => decodeURIComponent(w))).toContain(decodeURIComponent(s.url.replace(/&dpl=[^&]+/, "")));
         console.log(`AS-119 [${menu.name}] LCP uzorci (ms): ${times.join(", ")}`);
         console.log(`AS-119 LCP element (hladni): ${samples[0].element}; TTFB zahtjeva (ms): ${samples.map((s) => Math.round(s.ttfb)).join(", ")}`);
         console.log(`AS-119 LCP slika (hladni, ms): ${samples[0].image}`);
