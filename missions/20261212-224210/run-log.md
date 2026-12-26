@@ -348,3 +348,5 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-26T08:01:22Z — PAUSED at the user's request. F222 worker stopped before it changed any file (tree clean, no processes left, live DB clean: Caffe Bar Demo with 13 categories / 46 products / 6 tables / 2 orders / 6 requests, 3 accounts, 0 files, 0 messages). Production = 4ebaa22 (F221).
   RESUME ORDER, only when the user says to continue: F222 (start from scratch) -> F209 (warm up images after upload, closes F203) -> M9 scrutiny pass 3 + UX -> M10 scrutiny + UX -> "Mission complete." -> with the user: private repo (first check Vercel auto-deploy, Actions minutes, and that CI status is read through the public API).
   Mission-state commits after d92f665 are local only; the next push includes them.
+
+- 2026-12-26T08:14:00Z — RESUMED: the user ran /mission-run. Preflight OK (223/223 clarified; supabase and playwright connected; d92f665 CI and smoke green). F222 spawned.
