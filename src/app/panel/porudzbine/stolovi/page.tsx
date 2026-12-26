@@ -5,7 +5,7 @@ import { StaffTables } from "@/components/staff/staff-tables";
 export default function Page() {
   return (
     <PageGuard area="panel">
-      <main className="flex flex-1 flex-col items-center p-4 text-center" data-area="panel" data-page="tables">
+      <main className="flex flex-1 flex-col items-center text-center" data-area="panel" data-page="tables">
         <StaffTables area="panel" />
       </main>
     </PageGuard>

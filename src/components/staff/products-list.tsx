@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { applyAvailability, groupProducts, type StaffCategory, type StaffProduct } from "@/lib/staff/products";
 import { fetchStaffMenu, type StaffMenu } from "@/lib/staff/products-query";
 import { createClient } from "@/lib/supabase/client";
+import { BTN_OUTLINE, BTN_PRIMARY, EMPTY, ERROR_BOX, PAGE, PAGE_TITLE } from "@/components/staff/ui";
 
 export function ProductsList({ venueId, initial }: { venueId: string; initial: StaffMenu | null }) {
   const t = useTranslations("StaffProducts");
@@ -100,9 +101,9 @@ export function ProductsList({ venueId, initial }: { venueId: string; initial: S
   }
 
   return (
-    <section className="w-full max-w-3xl p-4 text-left" data-testid="staff-products" aria-label={t("title")}>
-      <h1 className="mb-1 text-xl font-semibold">{t("title")}</h1>
-      <p className="mb-3 text-sm text-muted-foreground">{t("subtitle")}</p>
+    <section className={`${PAGE} max-w-3xl`} data-testid="staff-products" aria-label={t("title")}>
+      <h1 className={`${PAGE_TITLE} mb-1`}>{t("title")}</h1>
+      <p className="mb-4 text-base text-muted-foreground">{t("subtitle")}</p>
       {loading && (
         <div className="space-y-2" data-testid="products-loading" aria-busy="true">
           <Skeleton className="h-12 w-full" />
@@ -111,9 +112,9 @@ export function ProductsList({ venueId, initial }: { venueId: string; initial: S
         </div>
       )}
       {!loaded && !loading && (
-        <div role="alert" className="space-y-2" data-testid="products-error">
+        <div role="alert" className={ERROR_BOX} data-testid="products-error">
           <p>{t("loadError")}</p>
-          <Button type="button" className="min-h-11" onClick={() => void retry()}>
+          <Button type="button" className={BTN_PRIMARY} onClick={() => void retry()}>
             {t("retry")}
           </Button>
         </div>
@@ -121,8 +122,8 @@ export function ProductsList({ venueId, initial }: { venueId: string; initial: S
       {loaded && (
         <>
           {products.length > 0 && (
-            <div className="mb-4">
-              <label htmlFor="products-search" className="mb-1 block text-sm font-medium">
+            <div className="mb-5">
+              <label htmlFor="products-search" className="mb-1 block text-base font-semibold">
                 {t("search")}
               </label>
               <input
@@ -130,47 +131,47 @@ export function ProductsList({ venueId, initial }: { venueId: string; initial: S
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                className="min-h-11 w-full rounded-md border bg-background px-3 text-base focus-visible:outline-2"
+                className="min-h-12 w-full rounded-xl border-[1.5px] border-input bg-card px-3.5 text-base text-card-foreground focus-visible:outline-2"
                 data-testid="products-search"
               />
             </div>
           )}
           {products.length === 0 && (
-            <p className="text-center text-muted-foreground" data-testid="products-empty">
+            <p className={EMPTY} data-testid="products-empty">
               {t("empty")}
             </p>
           )}
           {products.length > 0 && groups.length === 0 && (
-            <p className="text-center text-muted-foreground" data-testid="products-no-match">
+            <p className={EMPTY} data-testid="products-no-match">
               {t("noMatch")}
             </p>
           )}
           {groups.map((g) => (
-            <div key={g.category.id} className="mb-5" data-testid="products-group">
-              <h2 className="mb-2 text-lg font-semibold" data-testid="products-category">
+            <div key={g.category.id} className="mb-6" data-testid="products-group">
+              <h2 className="mb-2.5 text-lg font-bold [overflow-wrap:anywhere]" data-testid="products-category">
                 {g.category.name}
               </h2>
-              <ul className="space-y-2">
+              <ul className="space-y-2.5">
                 {g.products.map((p) => (
                   <li
                     key={p.id}
-                    className="flex items-center justify-between gap-3 rounded-md border p-3"
+                    className={`flex items-center justify-between gap-3 rounded-2xl border bg-card p-3.5 text-card-foreground ${p.is_unavailable ? "border-2 border-destructive" : ""}`}
                     data-testid="staff-product"
                     data-product-id={p.id}
                     data-unavailable={p.is_unavailable ? "true" : "false"}
                   >
                     <div className="min-w-0">
-                      <p className="truncate font-medium" data-testid="staff-product-name">
+                      <p className="text-[17px] leading-snug font-semibold [overflow-wrap:anywhere]" data-testid="staff-product-name">
                         {p.name}
                       </p>
-                      <p className={`text-sm ${p.is_unavailable ? "font-semibold text-destructive" : "text-muted-foreground"}`} data-testid="staff-product-state">
+                      <p className={`text-[15px] ${p.is_unavailable ? "font-bold text-destructive" : "text-muted-foreground"}`} data-testid="staff-product-state">
                         {p.is_unavailable ? t("unavailable") : t("available")}
                       </p>
                     </div>
                     <Button
                       type="button"
                       variant={p.is_unavailable ? "default" : "outline"}
-                      className="min-h-11 shrink-0"
+                      className={`${p.is_unavailable ? BTN_PRIMARY : BTN_OUTLINE} max-w-[45%] shrink-0 whitespace-normal`}
                       disabled={pending.has(p.id)}
                       aria-pressed={p.is_unavailable}
                       aria-label={`${p.is_unavailable ? t("markAvailable") : t("markUnavailable")}: ${p.name}`}

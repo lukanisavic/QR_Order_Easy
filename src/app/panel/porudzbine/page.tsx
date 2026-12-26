@@ -5,7 +5,7 @@ import { ActiveOrders } from "@/components/staff/active-orders";
 export default function Page() {
   return (
     <PageGuard area="panel">
-      <main className="flex flex-1 flex-col items-center p-4 text-center" data-area="panel" data-page="orders">
+      <main className="flex flex-1 flex-col items-center text-center" data-area="panel" data-page="orders">
         <ActiveOrders area="panel" />
       </main>
     </PageGuard>

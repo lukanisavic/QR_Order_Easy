@@ -7,7 +7,11 @@ const m = vi.hoisted(() => ({ action: vi.fn(), toastOk: vi.fn(), toastErr: vi.fn
 vi.mock("@/app/nalog/actions", () => ({ changePasswordAction: m.action }));
 vi.mock("sonner", () => ({ toast: { success: m.toastOk, error: m.toastErr }, Toaster: () => null }));
 vi.mock("next/server", () => ({ connection: async () => undefined }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: null } }) } }) }));
 vi.mock("next/navigation", () => ({
+  // F218: osoblje na /nalog dobija okvir panela (navigacija i prekidač jezika)
+  usePathname: () => "/nalog",
+  useRouter: () => ({ refresh: vi.fn() }),
   redirect: (to: string) => {
     throw new Error(`REDIRECT:${to}`);
   },

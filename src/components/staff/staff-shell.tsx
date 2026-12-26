@@ -1,9 +1,10 @@
 import * as Sentry from "@sentry/nextjs";
-import { PanelLanguageSwitch } from "@/components/panel/language-switch";
 import { SoundControl } from "@/components/staff/sound-control";
+import { StaffFrame } from "@/components/staff/staff-frame";
 import { StaffNav } from "@/components/staff/staff-nav";
 import { RealtimeMarker, StaffOrdersProvider } from "@/components/staff/staff-orders-provider";
 import type { Area } from "@/lib/auth/roles";
+import { fetchStaffIdentity } from "@/lib/staff/identity";
 import { requireRole } from "@/lib/auth/venue-access.server";
 import { fetchActiveOrders } from "@/lib/staff/orders-query";
 import { fetchOpenRequests } from "@/lib/staff/requests-query";
@@ -19,14 +20,22 @@ import { createClient } from "@/lib/supabase/server";
 export async function StaffShell({ area, base, children }: { area: Area; base: string; children: React.ReactNode }) {
   const access = await requireRole(area);
   const owner = area === "panel";
-  const shell = (
+  // Vlasnik ostaje u svom panelu (zaglavlje, bočni meni, jezik); osoblje dobija svoj okvir (F218).
+  const identity = !owner && access.kind === "allowed" ? await fetchStaffIdentity() : null;
+  const content = (
     <>
-      {!owner && <PanelLanguageSwitch />}
-      <StaffNav base={base} showAccount={!owner} />
-      <SoundControl />
+      <SoundControl floating={!owner} />
       <RealtimeMarker />
       <div className="flex min-w-0 flex-1 flex-col">{children}</div>
     </>
+  );
+  const shell = owner ? (
+    <>
+      <StaffNav base={base} showAccount={false} />
+      {content}
+    </>
+  ) : (
+    <StaffFrame identity={identity}>{content}</StaffFrame>
   );
   if (access.kind !== "allowed") return shell;
   let initial: StaffOrder[] | null = null;

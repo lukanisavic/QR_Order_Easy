@@ -12,6 +12,8 @@ import { resolveRequestAction } from "@/app/osoblje/actions";
 import { Button } from "@/components/ui/button";
 import { useStaffOrders } from "@/components/staff/staff-orders-provider";
 import { TimeAgo } from "@/components/staff/time-ago";
+import { StaffIcon } from "@/components/staff/icons";
+import { BTN_PRIMARY, ERROR_BOX, PLAIN_BUTTON } from "@/components/staff/ui";
 import type { StaffRequest } from "@/lib/staff/requests";
 
 export function ServiceRequestCard({ request, now }: { request: StaffRequest; now: number | null }) {
@@ -50,21 +52,24 @@ export function ServiceRequestCard({ request, now }: { request: StaffRequest; no
 
   return (
     <li
-      className="rounded-md border-2 border-amber-500 bg-amber-50 p-3 text-left text-amber-950 dark:bg-amber-950 dark:text-amber-50"
+      className="flex min-w-0 flex-[1_1_340px] items-center gap-3.5 rounded-2xl border-2 border-primary bg-accent px-3.5 py-3 text-left text-foreground"
       data-testid="service-request-card"
       data-request-id={request.id}
       data-kind={request.kind}
     >
-      <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-lg font-semibold" data-testid="request-table">
+      <StaffIcon name={request.kind} size={30} />
+      <div className="min-w-0 flex-1">
+        <h3 className="text-lg leading-tight font-bold [overflow-wrap:anywhere]" data-testid="request-table">
           {request.table_name ?? t("noTable")}
         </h3>
-        <span className="rounded bg-amber-500 px-2 py-0.5 text-sm font-semibold text-black" data-testid="request-kind">
-          {t(`kind.${request.kind}`)}
-        </span>
+        <p className="text-base leading-snug">
+          <span data-testid="request-kind">{t(`kind.${request.kind}`)}</span>
+          {now !== null && ", "}
+          <TimeAgo createdAt={request.created_at} now={now} className="" />
+        </p>
       </div>
-      <TimeAgo createdAt={request.created_at} now={now} />
-      <Button type="button" className="mt-3 min-h-11 w-full" disabled={busy} onClick={() => void resolve()} data-testid="request-resolve">
+      {/* tamno dugme na narandžastoj kartici: ne smije se stopiti s podlogom */}
+      <Button type="button" className={`${BTN_PRIMARY} shrink-0 bg-foreground text-background hover:bg-foreground/85`} disabled={busy} onClick={() => void resolve()} data-testid="request-resolve">
         {t("resolve")}
       </Button>
     </li>
@@ -76,17 +81,17 @@ export function ServiceRequestList({ now }: { now: number | null }) {
   const { requests, requestsFailed, reload } = useStaffOrders();
   if (requests.length === 0 && !requestsFailed) return null;
   return (
-    <section className="mb-4" aria-label={t("title")} data-testid="service-requests">
-      <h2 className="mb-2 text-left text-base font-semibold">{t("title")}</h2>
+    <section className="mb-6" aria-label={t("title")} data-testid="service-requests">
+      <h2 className="sr-only">{t("title")}</h2>
       {requestsFailed && (
-        <div role="alert" className="mb-2 space-y-2" data-testid="requests-error">
+        <div role="alert" className={`${ERROR_BOX} mb-3`} data-testid="requests-error">
           <p>{t("loadError")}</p>
-          <button type="button" className="min-h-11 rounded-md border px-4 text-sm focus-visible:outline-2" onClick={() => void reload(true)}>
+          <button type="button" className={PLAIN_BUTTON} onClick={() => void reload(true)}>
             {t("retry")}
           </button>
         </div>
       )}
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="service-request-list">
+      <ul className="flex flex-wrap gap-3.5" data-testid="service-request-list">
         {requests.map((r) => (
           <ServiceRequestCard key={r.id} request={r} now={now} />
         ))}

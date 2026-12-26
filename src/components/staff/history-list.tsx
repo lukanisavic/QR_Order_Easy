@@ -11,6 +11,7 @@ import { formatPrice } from "@/lib/format/price";
 import { appendPage, cursorOf, currentHistoryCutoff, formatServedAt, type HistoryOrder } from "@/lib/staff/history";
 import { fetchServedPage, type HistoryPage } from "@/lib/staff/history-query";
 import { orderTotal } from "@/lib/staff/orders";
+import { CARD, EMPTY, ERROR_BOX, NOTE, PAGE, PAGE_TITLE, PLAIN_BUTTON, SKELETON } from "@/components/staff/ui";
 
 export function HistoryList({ venueId, cutoff: initialCutoff, initial, showWho = false }: { venueId: string; cutoff: string; initial: HistoryPage | null; showWho?: boolean }) {
   const t = useTranslations("StaffHistory");
@@ -68,39 +69,39 @@ export function HistoryList({ venueId, cutoff: initialCutoff, initial, showWho =
   }, [orders, venueId, cutoff]);
 
   return (
-    <section className="w-full max-w-5xl p-4" data-testid="history" aria-label={t("title")}>
-      <h1 className="mb-1 text-xl font-semibold">{t("title")}</h1>
-      <p className="mb-3 text-sm text-muted-foreground">{t("subtitle")}</p>
+    <section className={PAGE} data-testid="history" aria-label={t("title")}>
+      <h1 className={`${PAGE_TITLE} mb-1`}>{t("title")}</h1>
+      <p className="mb-4 text-base text-muted-foreground">{t("subtitle")}</p>
       {!loaded && (
-        <div role="alert" className="space-y-2" data-testid="history-error">
+        <div role="alert" className={ERROR_BOX} data-testid="history-error">
           <p>{t("loadError")}</p>
-          <button type="button" disabled={busy} className="min-h-11 rounded-md border px-4 text-sm focus-visible:outline-2" onClick={() => void loadMore()}>
+          <button type="button" disabled={busy} className={PLAIN_BUTTON} onClick={() => void loadMore()}>
             {t("retry")}
           </button>
         </div>
       )}
       {loaded && orders.length === 0 && (
-        <p className="text-center text-muted-foreground" data-testid="history-empty">
+        <p className={EMPTY} data-testid="history-empty">
           {t("empty")}
         </p>
       )}
       {orders.length > 0 && (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="history-list">
+        <ul className="grid items-start gap-3.5 sm:grid-cols-2 lg:grid-cols-3" data-testid="history-list">
           {orders.map((o) => (
-            <li key={o.id} className="min-w-0 rounded-md border p-3 text-left" data-testid="history-card" data-order-id={o.id}>
+            <li key={o.id} className={`${CARD} min-w-0`} data-testid="history-card" data-order-id={o.id}>
               <div className="flex items-baseline justify-between gap-2">
-                <h2 className="text-lg font-semibold" data-testid="history-table">
+                <h2 className="min-w-0 text-[22px] leading-tight font-bold [overflow-wrap:anywhere]" data-testid="history-table">
                   {o.table_name ?? t("noTable")}
                 </h2>
-                <span className="text-sm text-muted-foreground" data-testid="history-number">
+                <span className="shrink-0 text-base text-muted-foreground" data-testid="history-number">
                   #{o.daily_number}
                 </span>
               </div>
-              <p className="text-xs text-muted-foreground" data-testid="history-served-at">
+              <p className="mt-1 text-[15px] text-muted-foreground" data-testid="history-served-at">
                 {t("servedAt")}: {formatServedAt(o.served_at)}
               </p>
               {showWho && (
-                <p className="text-xs text-muted-foreground" data-testid="history-who">
+                <p className="text-[15px] text-muted-foreground" data-testid="history-who">
                   <span data-testid="history-accepted-by">
                     {tw("acceptedBy")}: {o.accepted_by_name?.trim() || tw("unknown")}
                   </span>
@@ -110,14 +111,14 @@ export function HistoryList({ venueId, cutoff: initialCutoff, initial, showWho =
                   </span>
                 </p>
               )}
-              <ul className="mt-2 space-y-1" data-testid="history-items">
+              <ul className="my-2.5 space-y-1.5 text-[17px] [overflow-wrap:anywhere]" data-testid="history-items">
                 {o.items.map((i) => (
                   <li key={i.id} data-testid="history-item">
                     <span>
                       {i.quantity}× {i.name_snapshot}
                     </span>
                     {i.note && (
-                      <p className="whitespace-pre-line text-sm italic text-muted-foreground [overflow-wrap:anywhere]" data-testid="history-item-note">
+                      <p className={`${NOTE} mt-0.5`} data-testid="history-item-note">
                         {i.note}
                       </p>
                     )}
@@ -125,11 +126,11 @@ export function HistoryList({ venueId, cutoff: initialCutoff, initial, showWho =
                 ))}
               </ul>
               {o.note && (
-                <p className="mt-2 whitespace-pre-line rounded bg-muted px-2 py-1 text-sm [overflow-wrap:anywhere]" data-testid="history-note">
+                <p className={`${NOTE} mb-2.5`} data-testid="history-note">
                   {t("orderNote")}: {o.note}
                 </p>
               )}
-              <p className="mt-2 text-right font-semibold" data-testid="history-total">
+              <p className="text-right text-[17px] font-bold" data-testid="history-total">
                 {t("total")}: {formatPrice(orderTotal(o.items))}
               </p>
             </li>
@@ -137,7 +138,7 @@ export function HistoryList({ venueId, cutoff: initialCutoff, initial, showWho =
         </ul>
       )}
       {busy && loaded && (
-        <div className="mt-3 h-12 animate-pulse rounded-md bg-muted" data-testid="history-loading" aria-busy="true" />
+        <div className={`${SKELETON} mt-3 h-12`} data-testid="history-loading" aria-busy="true" />
       )}
       {loaded && failed && (
         <p role="alert" className="mt-3 text-sm text-destructive" data-testid="history-more-error">
@@ -146,7 +147,7 @@ export function HistoryList({ venueId, cutoff: initialCutoff, initial, showWho =
       )}
       {loaded && hasMore && (
         <div className="mt-4 text-center">
-          <button type="button" disabled={busy} className="min-h-11 rounded-md border px-4 text-sm focus-visible:outline-2" data-testid="history-more" onClick={() => void loadMore()}>
+          <button type="button" disabled={busy} className={PLAIN_BUTTON} data-testid="history-more" onClick={() => void loadMore()}>
             {t("loadMore")}
           </button>
         </div>

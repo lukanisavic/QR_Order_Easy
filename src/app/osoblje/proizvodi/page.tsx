@@ -5,7 +5,7 @@ import { StaffProducts } from "@/components/staff/staff-products";
 export default function Page() {
   return (
     <PageGuard area="osoblje">
-      <main className="flex flex-1 flex-col items-center p-4 text-center" data-area="osoblje" data-page="products">
+      <main className="flex flex-1 flex-col" data-area="osoblje" data-page="products">
         <StaffProducts />
       </main>
     </PageGuard>

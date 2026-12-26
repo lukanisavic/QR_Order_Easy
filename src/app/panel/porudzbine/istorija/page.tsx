@@ -5,7 +5,7 @@ import { StaffHistory } from "@/components/staff/staff-history";
 export default function Page() {
   return (
     <PageGuard area="panel">
-      <main className="flex flex-1 flex-col items-center p-4 text-center" data-area="panel" data-page="history">
+      <main className="flex flex-1 flex-col items-center text-center" data-area="panel" data-page="history">
         <StaffHistory area="panel" />
       </main>
     </PageGuard>

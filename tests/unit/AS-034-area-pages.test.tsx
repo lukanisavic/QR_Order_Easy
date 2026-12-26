@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import sr from "../../messages/sr.json";
 
 vi.mock("next-intl/server", () => ({
-  getTranslations: async () => (key: string) => (sr.Areas as unknown as Record<string, string>)[key],
+  getTranslations: async (ns: string) => (key: string) => (sr as unknown as Record<string, Record<string, string>>)[ns][key],
 }));
 vi.mock("@/components/auth/page-guard", () => ({ PageGuard: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock("@/lib/auth/logout", () => ({ logout: vi.fn() }));
@@ -36,7 +36,7 @@ describe("početne stranice po ulozi", () => {
   it.each([
     ["admin", AdminPage, "Superadmin panel"],
     ["panel", PanelPage, "Panel lokala"],
-    ["osoblje", OsobljePage, "Panel osoblja"],
+    ["osoblje", OsobljePage, "Aktivne porudžbine"],
   ] as const)("test_AS_034_%s_page_shows_title_and_logout", async (_n, Page, title) => {
     render(await Page());
     expect(screen.getByRole("heading")).toHaveTextContent(title);

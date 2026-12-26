@@ -839,6 +839,8 @@
     "history": "Istorija",
     "products": "Proizvodi",
     "account": "Moj nalog",
+    "accountShort": "Nalog",
+    "activeCount": "{count, plural, one {# aktivna porudžbina} few {# aktivne porudžbine} other {# aktivnih porudžbina}}",
     "emptyActive": "Nema aktivnih porudžbina.",
     "emptyTab": "Uskoro."
   },

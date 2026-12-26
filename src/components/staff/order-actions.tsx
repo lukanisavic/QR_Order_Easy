@@ -11,6 +11,7 @@ import { acceptOrderAction, advanceOrderAction, rejectOrderAction } from "@/app/
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useStaffOrders } from "@/components/staff/staff-orders-provider";
+import { BTN_OUTLINE, BTN_PRIMARY } from "@/components/staff/ui";
 import { REJECT_REASON_MAX, clampReason, hasVisibleChar, reasonLength } from "@/lib/orders/status";
 import { nextAdvance, reasonError, type AdvanceStatus, type OrderActionResult } from "@/lib/staff/order-actions";
 
@@ -88,27 +89,27 @@ export function OrderActions({ orderId }: { orderId: string }) {
   };
 
   return (
-    <div className="mt-3 flex gap-2" data-testid="order-actions">
-      <Button type="button" className="min-h-11 flex-1" disabled={busy} onClick={accept} data-testid="order-accept">
+    <div className="mt-3.5 flex gap-2" data-testid="order-actions">
+      <Button type="button" className={`${BTN_PRIMARY} flex-1`} disabled={busy} onClick={accept} data-testid="order-accept">
         {t("accept")}
       </Button>
-      <Button type="button" variant="outline" className="min-h-11 flex-1" disabled={busy} onClick={() => setOpen(true)} data-testid="order-reject">
+      <Button type="button" variant="outline" className={`${BTN_OUTLINE} min-w-24`} disabled={busy} onClick={() => setOpen(true)} data-testid="order-reject">
         {t("reject")}
       </Button>
       <Dialog open={open} onOpenChange={(o) => (busy ? null : setOpen(o))}>
-        <DialogContent data-testid="reject-dialog">
+        <DialogContent data-testid="reject-dialog" className="max-h-[calc(100dvh-2rem)] overflow-y-auto text-base sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{t("rejectTitle")}</DialogTitle>
-            <DialogDescription>{t("rejectBody")}</DialogDescription>
+            <DialogTitle className="pr-12 text-xl leading-tight font-bold">{t("rejectTitle")}</DialogTitle>
+            <DialogDescription className="text-base">{t("rejectBody")}</DialogDescription>
           </DialogHeader>
           <div className="space-y-1">
-            <label htmlFor={`reject-reason-${orderId}`} className="text-sm font-medium">
+            <label htmlFor={`reject-reason-${orderId}`} className="text-base font-semibold">
               {t("reasonLabel")}
             </label>
             <textarea
               id={`reject-reason-${orderId}`}
               data-testid="reject-reason"
-              className="min-h-24 w-full rounded-md border bg-background p-2 text-sm focus-visible:outline-2"
+              className="min-h-28 w-full rounded-xl border-[1.5px] border-input bg-card p-3 text-base focus-visible:outline-2"
               value={reason}
               aria-invalid={fieldError !== null}
               onChange={(e) => {
@@ -116,7 +117,7 @@ export function OrderActions({ orderId }: { orderId: string }) {
                 setFieldError(null);
               }}
             />
-            <p className="text-right text-xs text-muted-foreground">
+            <p className="text-right text-sm text-muted-foreground">
               {reasonLength(reason)}/{REJECT_REASON_MAX}
             </p>
             {fieldError && (
@@ -126,8 +127,8 @@ export function OrderActions({ orderId }: { orderId: string }) {
             )}
           </div>
           <DialogFooter>
-            <DialogClose render={<Button type="button" variant="outline" disabled={busy} />}>{t("cancel")}</DialogClose>
-            <Button type="button" variant="destructive" disabled={busy || !hasVisibleChar(reason)} onClick={() => void reject()} data-testid="reject-confirm">
+            <DialogClose render={<Button type="button" variant="outline" className={BTN_OUTLINE} disabled={busy} />}>{t("cancel")}</DialogClose>
+            <Button type="button" variant="destructive" className={`${BTN_PRIMARY} border-destructive`} disabled={busy || !hasVisibleChar(reason)} onClick={() => void reject()} data-testid="reject-confirm">
               {t("confirmReject")}
             </Button>
           </DialogFooter>
@@ -170,8 +171,8 @@ export function OrderAdvance({ orderId, status }: { orderId: string; status: str
   }
 
   return (
-    <div className="mt-3" data-testid="order-advance-wrap">
-      <Button type="button" className="min-h-11 w-full" disabled={busy} onClick={() => void go(next)} data-testid="order-advance">
+    <div className="mt-3.5" data-testid="order-advance-wrap">
+      <Button type="button" className={`${BTN_PRIMARY} w-full`} disabled={busy} onClick={() => void go(next)} data-testid="order-advance">
         {t(`advance.${next}`)}
       </Button>
     </div>

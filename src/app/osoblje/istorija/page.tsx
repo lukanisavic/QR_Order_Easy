@@ -6,7 +6,7 @@ import { StaffHistory } from "@/components/staff/staff-history";
 export default function Page() {
   return (
     <PageGuard area="osoblje">
-      <main className="flex flex-1 flex-col items-center p-4 text-center" data-area="osoblje" data-page="history">
+      <main className="flex flex-1 flex-col" data-area="osoblje" data-page="history">
         <StaffHistory />
       </main>
     </PageGuard>

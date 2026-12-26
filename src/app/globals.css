@@ -135,6 +135,42 @@
   color: var(--foreground);
 }
 
+/* F218: tamnoplave površine unutar svijetle teme (zaglavlje osoblja): dugmad i fokus prate tamnu podlogu. */
+.theme-brand .on-navy {
+  --background: #0e1726;
+  --foreground: #ffffff;
+  --muted: #26344e;
+  --border: #5b6a84;
+  --ring: #f2a01e;
+  color: var(--foreground);
+}
+
+/*
+ * F218: panel prijavljenog korisnika (klasa na body-ju, components/staff/body-theme.tsx): vidljiv fokus,
+ * dijalozi sa zatamnjenom pozadinom i dugmetom X od 44 px, obavijesti iznad trake na dnu telefona.
+ */
+body.theme-brand :focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+body.theme-brand [data-slot="dialog-overlay"] {
+  background: rgb(14 23 38 / 50%);
+}
+
+/* dijalog odbijanja i kod vlasnika (tamna tema do F219): X je dodirna meta od 44 px */
+[data-testid="reject-dialog"] > [data-slot="dialog-close"],
+body.theme-brand [data-slot="dialog-content"] > [data-slot="dialog-close"] {
+  width: 44px;
+  height: 44px;
+}
+
+@media (max-width: 767px) {
+  body.theme-brand [data-sonner-toaster][data-y-position="bottom"] {
+    bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+}
+
 /* Meni gosta: bež pozadina i tamnobraon slova; narandžastu dugmad nadjačava boja lokala (--brand-color). */
 .theme-guest {
   --background: #f3f1ea;

@@ -839,6 +839,8 @@
     "history": "History",
     "products": "Products",
     "account": "My account",
+    "accountShort": "Account",
+    "activeCount": "{count, plural, one {# active order} other {# active orders}}",
     "emptyActive": "No active orders.",
     "emptyTab": "Coming soon."
   },

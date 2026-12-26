@@ -28,12 +28,12 @@ export function useNow(intervalMs: number = TIME_AGO_INTERVAL_MS): number | null
   return now;
 }
 
-export function TimeAgo({ createdAt, now }: { createdAt: string; now: number | null }) {
+export function TimeAgo({ createdAt, now, className = "text-xs text-muted-foreground" }: { createdAt: string; now: number | null; className?: string }) {
   const t = useTranslations("StaffOrders.timeAgo");
   const ago = now === null ? null : timeAgo(createdAt, now);
   const text = !ago ? "" : ago.unit === "now" ? t("now") : t(ago.unit, { count: ago.count });
   return (
-    <time dateTime={createdAt} className="text-xs text-muted-foreground" data-testid="order-time-ago">
+    <time dateTime={createdAt} className={className} data-testid="order-time-ago">
       {text}
     </time>
   );

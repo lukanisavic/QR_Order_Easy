@@ -38,6 +38,7 @@ export function PasswordForm() {
             id={f.name}
             name={f.name}
             type="password"
+            className="h-11 text-base md:text-base"
             autoComplete={f.autoComplete}
             required
             aria-invalid={err?.field === f.name || undefined}
@@ -49,7 +50,7 @@ export function PasswordForm() {
           )}
         </div>
       ))}
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" className="h-11 text-base font-bold" disabled={pending}>
         {t("submit")}
       </Button>
     </form>
