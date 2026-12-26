@@ -336,3 +336,5 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-26T04:15:32Z — F217 COMPLETE (code bf80287: CI, perf, smoke green, served in production; d06d029 CI green; 324ee74 is handoff only, CI running at this check). Screenshots viewed by orchestrator. Minor copy note for a later UI pass: empty "Moje" offers "Poruči još" although nothing was ordered yet -> added to F221. Two leftover test venues still await the user. F218 spawned.
 
 - 2026-12-26T05:07:55Z — F218 COMPLETE (code ca17b5c: CI, perf, smoke green, served in production; 324ee74 CI green; aa392f7 is handoff only, CI running at this check). Live DB: demo venue unchanged, two known leftover test venues. F219 spawned.
+
+- 2026-12-26T06:24:49Z — F219 COMPLETE (code e15aee5: CI and smoke green, served in production; e6a00e7 CI failed only on AS-041 e2e, fixed in e15aee5; perf green on e6a00e7; dbf07b3 is handoff only, CI running at this check). AS-041 test change reviewed by orchestrator: still proves foreign venues and admin lists never reach owner/staff. Live DB unchanged. F220 spawned.

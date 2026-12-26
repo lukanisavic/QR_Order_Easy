@@ -25,3 +25,10 @@ Tema `.theme-brand` mora obuhvatiti i portale (dijalozi, padajući meniji) i `To
 
 ## Dodatak (F211)
 Stranica `/iskljucen` više ne nudi Viber (odluka korisnika o kontaktu); ostali kanali ostaju, test AS-039 uskladiti, `viberLink` ukloniti ako se više ne koristi.
+
+## Dodatak (F219)
+- Dugme X u dijalozima: pristupačno ime na jeziku panela, ne engleski „Close“.
+- „Choose File“ (slika kategorije, logo) zamijeniti sopstvenim prevedenim dugmetom; tastatura i čitač ekrana rade.
+- Podešavanja: primjer u polju za boju i prva ponuđena narandžasta odgovaraju podrazumijevanoj narandžastoj menija, ne staroj #f97316 (sačuvane boje lokala se ne mijenjaju).
+- Proizvodi: izbor kategorije i spisak pokazuju grupu (Piće/Hrana).
+- Kad su svi paneli svijetli: svijetla tema na `body` od prvog prikaza, bez tamnog bljeska; ukloniti tamnu temu i test AS_020 za Toaster uskladiti.
