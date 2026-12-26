@@ -1,5 +1,6 @@
 // @vitest-environment node
 // F068: automatsko brisanje porudžbina starijih od 7 dana (živa baza). AS-141.
+// F225: čišćenje briše u SVIM lokalima, pa na udaljenoj bazi samo uz E2E_ALLOW_LIVE_RETENTION=1; u CI-ju obavezno (lokalni stek).
 import nextEnv from "@next/env";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -7,6 +8,7 @@ import { liveOpts, uniqueSuffix } from "../helpers/live-fixtures";
 import { retryNet } from "../helpers/retry";
 import { loudCleanup } from "../helpers/loud-cleanup";
 import { randomPassword } from "../helpers/e2e-accounts";
+import { dangerousTestAllowed } from "../helpers/local-stack";
 
 nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -14,6 +16,7 @@ const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const secret = process.env.SUPABASE_SECRET_KEY;
 const have = Boolean(url && anonKey && secret);
 if (process.env.CI && !have) throw new Error("CI zahtijeva Supabase tajne za žive testove");
+const runCleanup = dangerousTestAllowed(process.env, "E2E_ALLOW_LIVE_RETENTION") && have;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Client = SupabaseClient<any, "public", any>;
 const DAY = 86_400_000;
@@ -22,7 +25,7 @@ const ago = (days: number) => new Date(Date.now() - days * DAY).toISOString();
 const JUST_OVER = 7 + 1 / 24;
 const JUST_UNDER = 7 - 1 / 24;
 
-describe.skipIf(!have)("F068 brisanje starih porudžbina (živa baza)", () => {
+describe.skipIf(!runCleanup)("F068 brisanje starih porudžbina (živa baza)", () => {
   const admin: Client = createClient(url ?? "http://localhost:54321", secret ?? "missing", liveOpts);
   const sfx = uniqueSuffix();
   const venueIds: string[] = [];
@@ -146,8 +149,21 @@ describe.skipIf(!have)("F068 brisanje starih porudžbina (živa baza)", () => {
     expect(await stats(B)).toEqual(before);
   }, 60_000);
 
+  it("test_AS_141_signed_in_owner_cannot_read_the_cron_schedule", async () => {
+    expect((await ownerA.rpc("cron_job_schedules")).error).not.toBeNull();
+  }, 30_000);
+
+  it("test_AS_141_application_roles_cannot_run_cleanup", async () => {
+    const anon = createClient(url!, anonKey!, liveOpts);
+    expect((await anon.rpc("delete_old_orders")).error).not.toBeNull();
+    expect((await ownerA.rpc("delete_old_orders")).error).not.toBeNull();
+  }, 30_000);
+});
+
+// Samo čitanje, pa se provjerava i na udaljenoj (živoj) bazi.
+describe.skipIf(!have)("F068 raspored čišćenja (samo čitanje)", () => {
   it("test_AS_141_cron_job_delete_old_orders_is_scheduled_daily_at_02_00_and_active", async () => {
-    const r = await admin.rpc("cron_job_schedules");
+    const r = await createClient(url!, secret!, liveOpts).rpc("cron_job_schedules");
     expect(r.error).toBeNull();
     const job = (r.data as { jobname: string; schedule: string; active: boolean; command: string }[]).find((j) => j.jobname === "delete-old-orders");
     expect(job).toBeDefined();
@@ -156,12 +172,5 @@ describe.skipIf(!have)("F068 brisanje starih porudžbina (živa baza)", () => {
     expect(job!.command).toMatch(/\bdelete_old_orders\s*\(\s*\)/);
     // aplikacione uloge ne smiju čitati raspored
     expect((await createClient(url!, anonKey!, liveOpts).rpc("cron_job_schedules")).error).not.toBeNull();
-    expect((await ownerA.rpc("cron_job_schedules")).error).not.toBeNull();
-  }, 30_000);
-
-  it("test_AS_141_application_roles_cannot_run_cleanup", async () => {
-    const anon = createClient(url!, anonKey!, liveOpts);
-    expect((await anon.rpc("delete_old_orders")).error).not.toBeNull();
-    expect((await ownerA.rpc("delete_old_orders")).error).not.toBeNull();
   }, 30_000);
 });

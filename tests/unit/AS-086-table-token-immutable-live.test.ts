@@ -26,7 +26,7 @@ describe.skipIf(!have)("F136 token stola je nepromjenjiv (živa baza)", () => {
   const token = generateTableToken();
 
   beforeAll(async () => {
-    const v = await retryNet(() => admin.from("venues").insert({ name: `F136 ${suffix}`, status: "active" }).select().single());
+    const v = await retryNet(() => admin.from("venues").insert({ name: `test-f136 ${suffix}`, status: "active" }).select().single());
     expect(v.error).toBeNull();
     venueId = v.data!.id;
     const email = `test-f136-${suffix}@example.invalid`;

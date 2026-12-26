@@ -25,7 +25,7 @@ describe.skipIf(!have)("AS-066 reorder_categories RPC (živa baza, pravi vlasnik
   const b: Side = { venueId: "", userId: "", client: mk(anonKey), ids: [] };
 
   async function seed(side: Side, tag: string) {
-    const v = await retryNet(() => admin.from("venues").insert({ name: `F143 ${tag} ${suffix}`, status: "active" }).select().single());
+    const v = await retryNet(() => admin.from("venues").insert({ name: `test-f143 ${tag} ${suffix}`, status: "active" }).select().single());
     expect(v.error).toBeNull();
     side.venueId = v.data!.id;
     const email = `test-f143-${tag}-${suffix}@example.invalid`;

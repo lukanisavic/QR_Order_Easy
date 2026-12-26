@@ -30,7 +30,10 @@ HASH0=$(psql "$DB_URL" -At -c "$POLDEF" | md5sum | cut -d' ' -f1)
 # Privremena politika i pravo koje dodaje anon mutacija (AS-060); "alter policy" skripta ih ne bi uklonila.
 ANON_UNDO="drop policy if exists mutation_orders_anon on public.orders; revoke select on public.orders from anon;"
 ANON_ADDED=0
+# F225: SQL fajl koji vraća izmjenu funkcije/probni objekat (prazno = nema ničega za vratiti).
+EXTRA_UNDO=""
 restore() {
+  if [ -n "$EXTRA_UNDO" ]; then psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$EXTRA_UNDO" || return 1; EXTRA_UNDO=""; fi
   if [ "$ANON_ADDED" = 1 ]; then psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c "$ANON_UNDO" || return 1; ANON_ADDED=0; fi
   psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$WORK/restore.sql"
 }
@@ -160,6 +163,35 @@ statusmut "venues_update" "venues.update" \
 # F122 (AS-039): profiles_select USING bez venue_is_live -> probe 'profiles' mora pasti.
 statusmut "profiles_select" "profiles" \
   "alter policy profiles_select on public.profiles using ((select private.is_superadmin()) or id = (select auth.uid()) or (venue_id = (select private.app_venue_id()) and (select private.app_role()) = 'owner'))"
+
+# F225 (AS-024/057/060): testovi opasnih putanja moraju pasti na pokvarenoj bazi.
+extramut() { # ime mutacija.sql vracanje.sql fajl test
+  local v
+  echo "== mutacija: $1 -> $5"
+  EXTRA_UNDO="$3"
+  psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$2" || exit 1
+  v=$(readverdict "$4" "$5")
+  if [ "$v" = "KILLED" ]; then echo "OK: MUTACIJA $1 -> pao $5"
+  else echo "FAIL: mutacija $1 nije uhvacena u $5 (verdikt: ${v:-nema})"; fail=1; fi
+  restore || exit 1
+  v=$(readverdict "$4" "$5")
+  if [ "$v" = "PASSED" ]; then echo "OK: $5 prolazi poslije vracanja"
+  else echo "FAIL: $5 ne prolazi poslije vracanja (verdikt: ${v:-nema})"; fail=1; fi
+}
+ORPHANDEF="select pg_get_functiondef('public.orphan_owner_auth_user_id(text)'::regprocedure)"
+psql "$DB_URL" -At -v ON_ERROR_STOP=1 -c "$ORPHANDEF" > "$WORK/orphan.sql" || exit 1
+grep -vi "not exists" "$WORK/orphan.sql" > "$WORK/orphan-mut.sql"
+if cmp -s "$WORK/orphan.sql" "$WORK/orphan-mut.sql"; then echo "FAIL: uslov 'nema profil' nije pronadjen u funkciji"; exit 1; fi
+extramut orphan_without_profile_condition "$WORK/orphan-mut.sql" "$WORK/orphan.sql" \
+  tests/unit/AS-024-orphan-owner-local.test.ts test_AS_024_old_account_with_profile_is_never_returned
+C=tests/unit/AS-057-AS-060-db-exposure-catalog.test.ts
+echo "create function public.mutation_probe() returns int language sql as 'select 1';" > "$WORK/fn.sql"
+echo "drop function if exists public.mutation_probe();" > "$WORK/fn-undo.sql"
+extramut new_public_function "$WORK/fn.sql" "$WORK/fn-undo.sql" "$C" test_AS_057_AS_060_only_allow_listed_functions_are_callable_by_anon_and_signed_in_users
+echo "create view public.mutation_probe_view as select id from public.orders; grant select on public.mutation_probe_view to anon;" > "$WORK/view.sql"
+echo "drop view if exists public.mutation_probe_view;" > "$WORK/view-undo.sql"
+extramut new_anon_view "$WORK/view.sql" "$WORK/view-undo.sql" "$C" test_AS_057_AS_060_no_view_is_reachable_by_anon_or_signed_in_users
+if [ "$(psql "$DB_URL" -At -c "$ORPHANDEF")" != "$(cat "$WORK/orphan.sql")" ]; then echo "FAIL: orphan funkcija nije vracena"; fail=1; fi
 
 # Politike su na kraju tacno kao na pocetku.
 HASH1=$(psql "$DB_URL" -At -c "$POLDEF" | md5sum | cut -d' ' -f1)

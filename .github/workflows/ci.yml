@@ -74,7 +74,7 @@ jobs:
         timeout-minutes: 25
         run: bash scripts/ci-playwright-install.sh deps chromium
       - run: node scripts/check-prerender-warnings.mjs
-      - name: Mutation proof of RLS move tests (local stack only)
+      - name: Mutation proof of RLS and database guard tests (local stack only)
         run: bash scripts/ci-rls-mutation.sh
       # F202 (AS-167): produkcijski build sa lažnim backendom i lažnim Sentry-jem; zadnji korak jer prepisuje .next.
       - name: Sentry privacy (no passwords or personal data leave the app)
