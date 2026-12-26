@@ -19,3 +19,6 @@ Demo seed i živi Caffe Bar Demo dobijaju nekoliko kategorija hrane sa proizvodi
 - Svaka nova tvrdnja ima test sa ID-em u imenu. Postojeći testovi se mijenjaju samo gdje se izgled namjerno promijenio (navesti ih u handoff-u); provjere ponašanja se ne slabe.
 - Pun npm test (pragovi 90), lint, typecheck i CI (verify + e2e) zeleni; objavljeno na produkciji i provjereno.
 - Porudžbine i zahtjevi u Caffe Bar Demo netaknuti; obrisani samo sopstveni test podaci; bez stvarne e-pošte.
+
+## Dodatak (F217)
+Prazan ekran „Moje“: dugme „Poruči još“ kad još nema porudžbina zamijeniti sa „Pogledaj meni“ (ponašanje isto).
