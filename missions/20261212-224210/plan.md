@@ -264,7 +264,8 @@ Ukupno: 9 faza (milestone), 105 dijelova, 189 tvrdnji (AS-171..AS-189 dodate nak
 | F227 | Testovi koji primijete gubitak ponašanja (M9 scr. 3, FU-2) [CLARIFIED-AUTO] [COMPLETE] | 45 | F226 | AS-067, AS-150, AS-153, AS-182, AS-185 |
 | F228 | Rezerva brzine za oštre ekrane i detaljne slike (M9 scr. 3, FU-5) [CLARIFIED-AUTO] [PARTIAL→F230] [COMPLETE] | 45 | F227 | AS-119 |
 | F229 | Sitni ostaci M9 (M9 scr. 3, FU-6) [CLARIFIED-AUTO] [COMPLETE] | 45 | F228 | AS-013, AS-035, AS-115, AS-122, AS-165 |
-| F230 | Prvi gost na hladnom serveru (F228 FU) [CLARIFIED-AUTO] [DEFERRED] | 45 | F228 | AS-119 |
+| F230 | Prvi gost na hladnom serveru (F228 FU; M9 scr. 4, FU-1) [CLARIFIED-AUTO] | 45 | F228 | AS-119 |
+| F231 | Logo na svakoj kartici PDF-a i sve tri vrste slika (M9 scr. 4, FU-2) [CLARIFIED-AUTO] | 45 | F230 | AS-185, AS-067 |
 
 ## M10 — Redizajn (korisnik odobrio ekrane 2026-12-25)
 
