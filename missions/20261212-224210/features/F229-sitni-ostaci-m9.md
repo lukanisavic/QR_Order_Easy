@@ -18,3 +18,6 @@ Prvi dio (3. prolaz) fajla `missions/20261212-224210/milestones/M9-scrutiny.md`:
 
 ## Dodatak (F225)
 Živi testovi povremeno padaju na mrežnom isteku od 10 s pri pripremi ili čišćenju (`tests/helpers/live-fixtures.ts`; u F225 to su bili AS-131 i AS-052). Učiniti pripremu i čišćenje otpornijim (duži rok, a ponavljanje samo tamo gdje upis ne može nastati dvaput). Provjere ponašanja se ne ponavljaju i ne slabe.
+
+## Dodatak (F226)
+Ekrani osoblja šalju prijavu pri svakom neuspjelom osvježavanju (na 30 s). Svesti na jednu prijavu po prekidu, po uzoru na `use-active-order-count.ts` iz F226, sa testom (AS-167).

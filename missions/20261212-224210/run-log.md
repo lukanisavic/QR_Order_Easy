@@ -360,3 +360,5 @@ Orchestrator decisions during /mission-run (no user prompts).
 - 2026-12-26T11:00:31Z — F224 COMPLETE (code e120f9b: CI and smoke green, served in production; bcc67f4 is handoff only). Diff of the scrubber and the prerender script reviewed by orchestrator. Live DB unchanged. F225 spawned.
 
 - 2026-12-26T11:41:03Z — F225 COMPLETE (code 476d319: CI and smoke green, served in production; a7822e9 is handoff only). No migration, no real hole found. Local full run: 2 live files (AS-131, AS-052) hit network timeouts in setup/cleanup and passed once alone; hardening added to F229, offline workers lowered to 2 in worker-rules.md. Live DB checked by orchestrator: unchanged. F226 spawned.
+
+- 2026-12-26T12:18:17Z — F226 COMPLETE (code 0d6ab3d: CI, perf, smoke green, served in production; 0006061 is handoff only). The two changed old tests reviewed by orchestrator: only failure cases moved from "taken" to a generic error; the real "taken" case is still asserted. Repeated staff refresh reports (every 30 s) added to F229. Live DB unchanged. F227 spawned.
